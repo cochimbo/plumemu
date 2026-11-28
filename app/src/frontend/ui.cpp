@@ -807,9 +807,18 @@ void Ui::chooseSoundfont(UiActions& out) {
 // The games with songs taken out, by file name without extension: Sega's (Sacar la música
 // de todos los juegos) and Nintendo's (their instrument editor's).
 const std::map<std::string, int>& Ui::gamesWithMusic() {
-    // (The same folders, which each counts in its own way.)
-    withMusic_ = musicBatch_.gamesWithMusic();
-    for (const auto& [stem, songs] : nintendoEditor_.gamesWithMusic()) withMusic_[stem] = std::max(withMusic_[stem], songs);
+    // (The same folders, which each counts in its own way.) Made anew only when either
+    // changed: made every time, what one call returned was overwritten by the next, and the
+    // game sheet, which looked up its game in one and its end in another, showed the count
+    // of whatever game the reused entry held then, a different one each frame.
+    const std::map<std::string, int>& sega = musicBatch_.gamesWithMusic();
+    const std::map<std::string, int>& nintendo = nintendoEditor_.gamesWithMusic();
+    if (withMusicBuilt_ && sega == withMusicSega_ && nintendo == withMusicNintendo_) return withMusic_;
+    withMusicBuilt_ = true;
+    withMusicSega_ = sega;
+    withMusicNintendo_ = nintendo;
+    withMusic_ = sega;
+    for (const auto& [stem, songs] : nintendo) withMusic_[stem] = std::max(withMusic_[stem], songs);
     return withMusic_;
 }
 
@@ -2028,7 +2037,7 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
         const ImVec2 box(pos.x + 6, pos.y + 6);
         if (g.texture && g.height > 0) {
             // Of a whole sleeve (back, spine and front), only the front.
-            const float u0 = BoxShelf::coverFront(g.width, g.height, g.system);
+            const float u0 = BoxShelf::coverFront(g.width, g.height, g.system, maybeEuropean(g.tags));
             const float gw = static_cast<float>(g.width) * (1 - u0);
             float w = coverW, h = coverW * static_cast<float>(g.height) / gw;
             if (h > coverH) {
@@ -2119,7 +2128,7 @@ void Ui::drawLibraryBoxes(const std::vector<size_t>& visible) {
     items.reserve(visible.size());
     for (size_t i : visible) {
         const Library::Game& g = games[i];
-        items.push_back({g.texture, g.width, g.height, g.system, g.label, g.labelWidth, g.labelHeight, false});
+        items.push_back({g.texture, g.width, g.height, g.system, g.label, g.labelWidth, g.labelHeight, false, maybeEuropean(g.tags)});
     }
     // The chosen game's manual, from what ScreenScraper downloaded of it.
     const int chosen = libraryView_.selected;
@@ -2266,7 +2275,7 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
     };
     ImGui::Spacing();
     if (g.texture && g.width > 0 && g.height > 0) {
-        image(g.texture, g.width, g.height, coverMax, BoxShelf::coverFront(g.width, g.height, g.system));
+        image(g.texture, g.width, g.height, coverMax, BoxShelf::coverFront(g.width, g.height, g.system, maybeEuropean(g.tags)));
     } else {
         const ImVec2 a = ImGui::GetCursorScreenPos();
         const float h = std::min(width * 1.4f, coverMax);
@@ -2346,7 +2355,8 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
 
     ImGui::Spacing();
     ImGui::SeparatorText(tr("Descripción"));
-    if (const auto music = gamesWithMusic().find(g.stem); music != gamesWithMusic().end()) {
+    const std::map<std::string, int>& withMusic = gamesWithMusic();
+    if (const auto music = withMusic.find(g.stem); music != withMusic.end()) {
         const int songs = music->second;
         const float s = ImGui::GetTextLineHeight();
         drawMusicNote(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), s, IM_COL32(255, 214, 90, 255));
@@ -2406,7 +2416,7 @@ void Ui::useCoverImage(const std::string& file) {
                 std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
                 const std::vector<unsigned char> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
                 if (stbi_info_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &channels) &&
-                    BoxShelf::coverFront(w, h, games[i].system) <= 0)
+                    BoxShelf::coverFront(w, h, games[i].system, maybeEuropean(games[i].tags)) <= 0)
                     notify(tr("Esa imagen no es una portada completa (contraportada, lomo y portada): se usa como portada."));
             }
             break;

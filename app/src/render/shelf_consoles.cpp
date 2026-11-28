@@ -288,7 +288,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         // A Super Nintendo cover taller than wide (a European one standing up) gets a box to match.
         if (item.system == ConsoleSystem::Snes && item.texture && item.width > 0 && item.height > 0) {
             const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
-            const float f = coverFront(item.width, item.height, item.system);
+            const float f = coverFront(item.width, item.height, item.system, item.european);
             if ((f > 0 ? w * (1 - f) : w) < h) std::swap(s.w, s.h);
         }
         return s;
@@ -300,7 +300,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     const bool hucard = pcEngine(item.system);
     if (hucard) {
         const float aspect = item.texture && item.width > 0 && item.height > 0
-                                 ? (static_cast<float>(item.width) * (1 - coverFront(item.width, item.height, item.system))) /
+                                 ? (static_cast<float>(item.width) * (1 - coverFront(item.width, item.height, item.system, item.european))) /
                                        static_cast<float>(item.height)
                                  : 14.2f / 12.5f;
         if (aspect < 0.85f) return s;
@@ -312,7 +312,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     if (item.system != ConsoleSystem::MegaCD || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
-    const float f = coverFront(item.width, item.height, item.system);
+    const float f = coverFront(item.width, item.height, item.system, item.european);
     const float aspect = (f > 0 ? w * (1 - f) : w) / h;
     if (aspect < 0.85f) return s;  // the tall box, as a Mega Drive's
     // A jewel case: 14.2 x 12.5 x 1 cm.
@@ -396,7 +396,7 @@ BoxShelf::Mat4 BoxShelf::cartridgeInBox(const Mat4& box, ConsoleSystem s, const 
     return box * translate(0, -size.h / 2 + kWall + 0.1f + c.h / 2, -size.d / 2 + kWall + 0.006f + c.d / 2);
 }
 
-float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
+float BoxShelf::coverFront(int width, int height, ConsoleSystem system, bool european) {
     if (nintendo(system)) {
         using namespace nintendo_parts;
         if (width <= 0 || height <= 0) return 0;
@@ -406,8 +406,10 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
         const float aspect = frontAspect(system);
         if (w >= h * aspect * 1.6f) return std::clamp(1 - aspect * h / w, 0.0f, 0.9f);
         // A European Super Nintendo one, its front standing up: about 1.6 times as wide as
-        // tall, where a front lying down alone is 1.42.
-        if (system == ConsoleSystem::Snes && w >= h * 1.55f) return std::clamp(1 - (12.7f / 18.0f) * h / w, 0.0f, 0.9f);
+        // tall, where a front lying down alone is 1.42. Not of a game of America or Japan:
+        // its front scanned with a bit of the spine, or its box opened out, is as wide, and
+        // was taken for one standing up, cut to a strip of it.
+        if (system == ConsoleSystem::Snes && european && w >= h * 1.55f) return std::clamp(1 - (12.7f / 18.0f) * h / w, 0.0f, 0.9f);
         return 0;
     }
     using namespace sega_parts;
@@ -470,7 +472,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         const float cardShine = 0.25f;
         // With a whole sleeve its back and spine are printed on the box; else the spine takes
         // the edge of the front next to it.
-        const Sleeve cover = sleeve(item.width, item.height, item.system);
+        const Sleeve cover = sleeve(item.width, item.height, item.system, item.european);
         const bool wrap = cover.spine[2] > cover.spine[0];
         const std::array<float, 4> spine =
             wrap ? cover.spine
@@ -552,7 +554,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
     const Vec3 plastic{0.045f, 0.045f, 0.055f};
     const float inner = bd - kWall;
     // With a whole sleeve its back and spine go round the tray.
-    const Sleeve cover = sleeve(item.width, item.height, item.system);
+    const Sleeve cover = sleeve(item.width, item.height, item.system, item.european);
     const bool wrap = cover.spine[2] > cover.spine[0];
     // The tray: its back and four walls, open at the front.
     add(translate(0, 0, -bd / 2 + kWall / 2) * scale(bw, bh, kWall), plastic, 0.6f, wrap ? 1 << 5 : 0);
@@ -647,7 +649,7 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
                 if (light > 0 && item.texture) {
                     screen.texture = item.texture;
                     screen.texFaces = 1 << 4;
-                    screen.texRect = sleeve(item.width, item.height, item.system).front;
+                    screen.texRect = sleeve(item.width, item.height, item.system, item.european).front;
                     screen.colour = {1, 1, 1};
                     screen.glow = 0.6f;
                 }
@@ -723,7 +725,7 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             if (light > 0 && item.texture) {
                 screen.texture = item.texture;
                 screen.texFaces = 1 << 4;
-                screen.texRect = sleeve(item.width, item.height, item.system).front;
+                screen.texRect = sleeve(item.width, item.height, item.system, item.european).front;
                 screen.glow = 0.6f;
             }
             parts_.push_back(screen);

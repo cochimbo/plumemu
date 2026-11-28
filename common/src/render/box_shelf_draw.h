@@ -134,9 +134,9 @@ struct Sleeve {
     std::array<float, 4> front{0, 0, 1, 1}, spine{0, 0, 0, 1}, back{0, 0, 0, 1};
 };
 
-inline Sleeve sleeve(int width, int height, ConsoleSystem system) {
+inline Sleeve sleeve(int width, int height, ConsoleSystem system, bool european = true) {
     Sleeve s;
-    const float f = BoxShelf::coverFront(width, height, system);
+    const float f = BoxShelf::coverFront(width, height, system, european);
     if (f <= 0) return s;
     const float side = 1 - f;  // the front's width, and the back's
     s.front = {f, 0, 1, 1};
