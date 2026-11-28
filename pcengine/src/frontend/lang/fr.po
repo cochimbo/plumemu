@@ -5,6 +5,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: fr\n"
 
+msgid "Los discos de PC Engine CD necesitan la BIOS de la consola, la System Card (un archivo .pce como syscard3.pce), y plumemu no la incluye: indica dónde la tienes en Consola > BIOS."
+msgstr "Les disques PC Engine CD ont besoin du BIOS de la console, la System Card (un fichier .pce comme syscard3.pce), et plumemu ne l'inclut pas : indiquez où il se trouve dans Console > BIOS."
+
+msgid "No se pudo leer la BIOS de la PC Engine CD (%s): %s"
+msgstr "Impossible de lire le BIOS de la PC Engine CD (%s) : %s"
+
 msgid "el .zip está dañado"
 msgstr "le .zip est endommagé"
 

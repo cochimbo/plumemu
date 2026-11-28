@@ -327,6 +327,7 @@ private:
     // The account and the kinds of media, from the settings to the downloader.
     void applyScraperSettings();
     void drawBios(UiActions& out);
+    void drawSystemCard(UiActions& out);
     void drawNetplay(const UiState& state, UiActions& out);
     void rescanLibrary();
     bool handleLibrary(const SDL_Event& e);
@@ -420,11 +421,13 @@ private:
     // What the file browser (or the system dialog) is choosing a file or folder for.
     enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage };
     BrowseFor browseFor_ = BrowseFor::Game;
-    int biosSlot_ = 0;  // the region whose BIOS is being chosen
+    int biosSlot_ = 0;  // the region whose BIOS is being chosen, or the System Card's
+    static constexpr int kSystemCardSlot = 3;
     std::string coverImageFor_;  // the game (its path) whose cover image is being chosen
     CoverImage coverImageKind_ = CoverImage::Front;  // and what it is meant to be
     std::string biosStatus_;
     std::map<std::string, BiosInfo> biosChecked_;  // what each chosen file looks like, read once
+    std::map<std::string, std::string> systemCardChecked_;  // and each System Card: why it is not one
     bool openRequested_ = false;
     bool pendingSave_ = false;  // a binding changed outside frame()
     bool pendingGameOptions_ = false;  // one of a game's own buttons changed outside frame()

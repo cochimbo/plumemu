@@ -17,6 +17,13 @@ releases.
   TurboGrafx-16 cover). Without the model, a white PC Engine of simple shapes. Its pseudo-3D
   view works like the others': the background in front of the backdrop, the sprites in
   front of it.
+- **The PC Engine CD / TurboGrafx-CD.** Discs (`.cue` with their `.bin`, or `.chd`) of the
+  CD-ROM², the Super CD-ROM² and the Arcade Card, with their own library tab: the CD drive,
+  CD audio, the ADPCM voice chip, the fader, the backup RAM (saved next to the game) and the
+  Arcade Card's 2 MB. They boot from a System Card the user supplies (the 3.0 works for all),
+  chosen in Console > BIOS (now one window for the Mega CD's BIOS and the System Card); in
+  `plumemu-headless`, with `--system-card`. On the 3D shelf the disc lies on the
+  TurboGrafx-16.
 - **The WonderSwan and the WonderSwan Color.** Cartridges (`.ws`, `.wsc`, or inside a
   `.zip`) open with their own library tabs, battery saves (SRAM or EEPROM), savestates,
   rewind, netplay, RAM cheat codes (`1A2B:09`), RetroAchievements and `plumemu-headless`

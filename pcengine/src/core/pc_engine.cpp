@@ -225,6 +225,30 @@ void PcEngine::runFrame() {
 
 uint32_t PcEngine::checksum() { return static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, ram_, sizeof ram_)); }
 
+std::vector<uint8_t> PcEngine::achievementsHashData() {
+    if (!cdMode()) return rom_;
+    // As RetroAchievements hashes a CD: the title at the end of the header in the data
+    // track's second sector, then the boot program it points to.
+    const plum::CdImage::Track* track = nullptr;
+    for (const plum::CdImage::Track& t : disc_->tracks())
+        if (!t.audio) {
+            track = &t;
+            break;
+        }
+    if (!track) return {};
+    uint8_t sector[2048];
+    disc_->readData(track->start + 1, sector);
+    if (std::memcmp(sector + 32, "PC Engine CD-ROM SYSTEM", 23) != 0) return {};
+    std::vector<uint8_t> data(sector + 106, sector + 128);
+    const int32_t first = sector[0] << 16 | sector[1] << 8 | sector[2];
+    for (int i = 0; i < sector[3]; ++i) {
+        uint8_t program[2048];
+        disc_->readData(track->start + first + i, program);
+        data.insert(data.end(), program, program + sizeof program);
+    }
+    return data;
+}
+
 uint32_t PcEngine::readAchievementsMemory(uint32_t address, uint8_t* buffer, uint32_t count) {
     // RetroAchievements' map: the RAM, then on a CD the CD's RAM, the Super CD-ROM²'s and the BRAM.
     uint32_t n = 0;

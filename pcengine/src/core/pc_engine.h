@@ -84,8 +84,8 @@ public:
     void setCheats(const std::vector<plum::CheatPatch>& cheats) { cheats_ = cheats; }
 
     uint32_t checksum() override;
-    uint32_t achievementsConsole() const override { return 8; }  // RC_CONSOLE_PC_ENGINE
-    std::vector<uint8_t> achievementsHashData() override { return rom_; }
+    uint32_t achievementsConsole() const override { return cdMode() ? 76 : 8; }  // RC_CONSOLE_PC_ENGINE(_CD)
+    std::vector<uint8_t> achievementsHashData() override;
     uint32_t readAchievementsMemory(uint32_t address, uint8_t* buffer, uint32_t count) override;
 
     HuC6280& cpu() { return cpu_; }

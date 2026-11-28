@@ -11,7 +11,7 @@ plum::ConsoleBase& GameConsole::base() const {
 
 ConsoleSystem GameConsole::system() const {
     if (nin_) return fromNintendo(nin_->system());
-    if (pce_) return ConsoleSystem::PcEngine;
+    if (pce_) return pce_->cdMode() ? ConsoleSystem::PcEngineCd : ConsoleSystem::PcEngine;
     if (ws_) return ws_->color() ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
     const plumsg::MegaDrive& md = *md_;
     if (md.isGameGear()) return ConsoleSystem::GameGear;

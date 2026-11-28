@@ -16,8 +16,8 @@ namespace plum {
 const AppInfo& appInfo() {
     static const AppInfo info{
         "plumemu", PLUM_VERSION, "plumemu", "plumemu", "plumemu.ini", "https://github.com/cochimbo/plumemu",
-        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.zip)",
-        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.zip",
+        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.zip)",
+        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.zip",
         plumemu::isGameFile,
         "Game Genie, Action Replay o Pro Action Replay"};
     return info;
@@ -38,6 +38,7 @@ const SystemInfo kSystems[] = {
     {"Super Nintendo", "SNES", 4, "Nintendo - Super Nintendo Entertainment System",
      "Nintendo - Super Nintendo Entertainment System"},
     {"PC Engine", "PCEngine", 31, "NEC - PC Engine - TurboGrafx 16", "NEC - PC Engine - TurboGrafx 16"},
+    {"PC Engine CD", "PCEngineCD", 114, nullptr, "NEC - PC Engine CD - TurboGrafx-CD"},
     {"WonderSwan", "WonderSwan", 45, "Bandai - WonderSwan", "Bandai - WonderSwan"},
     {"WonderSwan Color", "WonderSwanColor", 46, "Bandai - WonderSwan Color", "Bandai - WonderSwan Color"},
 };

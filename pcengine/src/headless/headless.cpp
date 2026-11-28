@@ -1,4 +1,4 @@
-// plumemu-headless with a PC Engine HuCard: the shared runner (common/src/headless) around
+// plumemu-headless with a PC Engine HuCard or CD: the shared runner (common/src/headless) around
 // the PC Engine. Run it with --help for the options.
 #include "headless.h"
 
@@ -17,9 +17,11 @@ using namespace plum::headless;
 
 namespace {
 
-const char* kUsage = R"(usage: plumemu-headless <game.pce> [options]
+const char* kUsage = R"(usage: plumemu-headless <game.pce|game.cue|game.chd> [options]
 
-  game                  a HuCard (.pce, or inside a .zip)
+  game                  a HuCard (.pce, or inside a .zip), or a PC Engine CD disc (.cue
+                        or .chd), which needs --system-card
+  --system-card FILE    the System Card (a .pce) that a disc boots from
 
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
@@ -47,7 +49,7 @@ public:
     const std::vector<int16_t>& samples() override { return pce.audioSamples(); }
     bool writeRam(const std::string& path) override { return writeFile(path, pce.ram(), PcEngine::kRamSize); }
     std::string title() override { return {}; }
-    std::string system() override { return kSystemKey; }
+    std::string system() override { return pce.cdMode() ? kCdSystemKey : kSystemKey; }
     bool pal() override { return false; }
 };
 
@@ -56,6 +58,7 @@ public:
 int headlessMain(int argc, char** argv) {
     RunOptions o;
     bool turbografx = false, multitap = false;
+    std::string systemCard;
     if (argc < 2) {
         std::fputs(kUsage, stderr);
         return 2;
@@ -68,6 +71,7 @@ int headlessMain(int argc, char** argv) {
         } else if (o.parse(args)) {
         } else if (a == "--turbografx") turbografx = true;
         else if (a == "--multitap") multitap = true;
+        else if (a == "--system-card") systemCard = args.value();
         else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
             return 2;
@@ -89,7 +93,8 @@ int headlessMain(int argc, char** argv) {
     PceGame run;
     std::vector<uint8_t> rom;
     std::string error;
-    if (!readGameFile(o.game, rom, &error) || !run.pce.loadRom(std::move(rom), &error)) {
+    if (isCdGame(o.game) ? !openCdGame(run.pce, o.game, systemCard, &error)
+                         : !readGameFile(o.game, rom, &error) || !run.pce.loadRom(std::move(rom), &error)) {
         std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.c_str());
         return 1;
     }

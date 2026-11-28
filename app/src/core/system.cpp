@@ -40,6 +40,7 @@ Family current = Family::Sega;
 Family familyOf(const std::string& path) {
     if (plumpce::hasRomExtension(path)) return Family::PcEngine;
     if (plumws::hasRomExtension(path)) return Family::WonderSwan;
+    if (plumpce::isCdGame(path)) return Family::PcEngine;
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
     if (plumnin::isGameFile(path))  // a .zip: Nintendo's, the PC Engine's or the WonderSwan's if it has one of their games
         for (const std::string& name : zipNames(path)) {
@@ -53,7 +54,7 @@ Family familyOf(const std::string& path) {
 const char* systemName(ConsoleSystem s) {
     switch (familyOf(s)) {
         case Family::Nintendo: return plumnin::systemName(toNintendo(s));
-        case Family::PcEngine: return plumpce::kSystemName;
+        case Family::PcEngine: return s == ConsoleSystem::PcEngineCd ? plumpce::kCdSystemName : plumpce::kSystemName;
         case Family::WonderSwan: return s == ConsoleSystem::WonderSwanColor ? plumws::kColorSystemName : plumws::kSystemName;
         default: return plumsg::systemName(toSega(s));
     }
@@ -63,7 +64,7 @@ const char* systemKey(ConsoleSystem s) {
     static const char* const kKeys[] = {"MegaDrive", "32X", "MegaCD", "MasterSystem", "GameGear"};
     switch (familyOf(s)) {
         case Family::Nintendo: return plumnin::systemKey(toNintendo(s));
-        case Family::PcEngine: return plumpce::kSystemKey;
+        case Family::PcEngine: return s == ConsoleSystem::PcEngineCd ? plumpce::kCdSystemKey : plumpce::kSystemKey;
         case Family::WonderSwan: return s == ConsoleSystem::WonderSwanColor ? plumws::kColorSystemKey : plumws::kSystemKey;
         default: return kKeys[static_cast<int>(s)];
     }
@@ -72,7 +73,7 @@ const char* systemKey(ConsoleSystem s) {
 ConsoleSystem detectSystem(const std::string& path) {
     switch (familyOf(path)) {
         case Family::Nintendo: return fromNintendo(plumnin::detectSystem(path));
-        case Family::PcEngine: return ConsoleSystem::PcEngine;
+        case Family::PcEngine: return plumpce::isCdGame(path) ? ConsoleSystem::PcEngineCd : ConsoleSystem::PcEngine;
         case Family::WonderSwan: return plumws::isColorGame(path) ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
         default: return fromSega(plumsg::detectSystem(path));
     }
