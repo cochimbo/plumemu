@@ -24,8 +24,9 @@ namespace plumemu {
 
 class AppMain {
 public:
-    // Before anything else: the folders and files of plumsg's old versions get their new
-    // names (prepareFolders), and the firmware folder (settingsLoaded).
+    // Before anything else: plumsg's and plumnin's data taken in the first time, and the
+    // folders of plumsg's old versions renamed (prepareFolders); the firmware folder
+    // (settingsLoaded).
     static void prepareFolders(const Paths& paths, const std::string& settingsDir);
     static void settingsLoaded(const Paths& paths);
 

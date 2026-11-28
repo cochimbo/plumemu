@@ -57,6 +57,7 @@ add_executable(plumemu WIN32
   src/frontend/buttons.cpp
   ${PLUM_COMMON_DIR}/src/frontend/audio.cpp
   src/frontend/settings.cpp
+  src/frontend/migrate.cpp
   ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp
   ${PLUM_COMMON_DIR}/src/frontend/game_options.cpp
   ${SEGA}/src/frontend/instrument_editor.cpp
@@ -191,6 +192,16 @@ add_custom_command(TARGET plumemu POST_BUILD
 endif()  # PLUM_BUILD_FRONTEND
 
 if(PLUM_BUILD_TESTS)
+  # Taking in plumsg's and plumnin's data the first time (src/frontend/migrate.cpp).
+  if(PLUM_BUILD_FRONTEND)
+    add_executable(plumemu_migrate_tests tests/migrate_tests.cpp src/frontend/migrate.cpp src/frontend/settings.cpp
+                   src/frontend/buttons.cpp ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp
+                   ${PLUM_COMMON_DIR}/src/frontend/game_options.cpp ${PLUM_COMMON_DIR}/src/frontend/input.cpp
+                   ${PLUM_COMMON_DIR}/src/frontend/crash.cpp ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp)
+    target_include_directories(plumemu_migrate_tests PRIVATE src/frontend)
+    target_link_libraries(plumemu_migrate_tests PRIVATE plumemu_app ${plumemu_sdl2})
+    add_test(NAME plumemu_migrate COMMAND plumemu_migrate_tests ${CMAKE_CURRENT_BINARY_DIR}/migrate_test)
+  endif()
   # plumemu-headless gives what plumsg-headless and plumnin-headless gave, frame by frame
   # and in the sound, for each console's built-in test program.
   add_test(NAME plumemu_headless COMMAND ${CMAKE_COMMAND} -DPLUMEMU=$<TARGET_FILE:plumemu-headless>
