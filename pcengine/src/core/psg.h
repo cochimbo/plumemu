@@ -56,6 +56,8 @@ public:
     void run(int64_t clocks);
     // The samples so far (left, right, left...), and their removal.
     const std::vector<int16_t>& samples() const { return samples_; }
+    std::vector<int16_t>& samples() { return samples_; }  // the CD's sound is mixed into them
+    int sampleRate() const { return sampleRate_; }
     void clearSamples() { samples_.clear(); }
     // A channel's output now, 0 when it is off or silent (for the tests and the
     // instrument views): its sample, from -16 to 15, as the channel plays it.

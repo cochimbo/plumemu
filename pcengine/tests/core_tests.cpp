@@ -2,6 +2,7 @@
 // written here, on a bus that is 2 MB of plain memory, and the video chips draw what the
 // tests put in their VRAM and palette, and the PSG plays what they write to it.
 #include <algorithm>
+#include <cstring>
 #include <cstdint>
 #include <cstdio>
 #include <memory>
@@ -808,6 +809,240 @@ void testMachine() {
           "machine: a 384 KB card's banks as the console maps them");
 }
 
+// --- The CD ---
+
+// A disc made in memory: track 1 data (LBA 0-39, its sectors' bytes counting from the
+// sector's number), track 2 CD audio (LBA 190-389, a square wave).
+std::unique_ptr<plum::CdImage> testDisc() {
+    std::vector<plum::CdImage::Track> tracks(2);
+    tracks[0].number = 1;
+    tracks[0].begin = -150;
+    tracks[0].start = tracks[0].dataBegin = 0;
+    tracks[0].end = tracks[0].dataEnd = 39;
+    tracks[0].sectorBytes = 2048;
+    tracks[1].number = 2;
+    tracks[1].audio = true;
+    tracks[1].begin = 40;
+    tracks[1].start = tracks[1].dataBegin = 190;
+    tracks[1].end = tracks[1].dataEnd = 389;
+    tracks[1].offset = 40 * 2048;
+    std::vector<uint8_t> data(40 * 2048 + 200 * 2352);
+    for (size_t s = 0; s < 40; ++s)
+        for (size_t i = 0; i < 2048; ++i) data[s * 2048 + i] = static_cast<uint8_t>(s * 7 + i);
+    for (size_t i = 40 * 2048; i < data.size(); i += 4) {
+        const int16_t v = ((i / 400) & 1) ? 12000 : -12000;
+        for (int ch = 0; ch < 2; ++ch) {
+            data[i + ch * 2] = static_cast<uint8_t>(v);
+            data[i + ch * 2 + 1] = static_cast<uint8_t>(v >> 8);
+        }
+    }
+    auto disc = std::make_unique<plum::CdImage>();
+    disc->openTracks(tracks, data);
+    return disc;
+}
+
+// A System Card that only waits: its reset vector points at a BRA to itself.
+std::vector<uint8_t> waitingCard() {
+    std::vector<uint8_t> card(0x2000, 0xFF);
+    card[0] = 0x80;  // BRA -2
+    card[1] = 0xFE;
+    card[0x1FFE] = 0x00;
+    card[0x1FFF] = 0xE0;
+    return card;
+}
+
+constexpr uint32_t kCd = 0x1FF800;
+
+// Sends a command the way the System Card does: select, then each byte with an ACK.
+void sendCommand(PcEngine& pce, std::initializer_list<uint8_t> bytes) {
+    pce.busWrite(kCd + 0, 0x81);
+    for (uint8_t b : bytes) {
+        pce.busWrite(kCd + 1, b);
+        pce.busWrite(kCd + 2, pce.busRead(kCd + 2) | 0x80);
+        pce.busWrite(kCd + 2, pce.busRead(kCd + 2) & 0x7F);
+    }
+}
+
+// Takes the status and message bytes; the status.
+int finishCommand(PcEngine& pce) {
+    if (pce.cd().phase() != CdUnit::Phase::Status) return -1;
+    const int status = pce.busRead(kCd + 1);
+    for (int i = 0; i < 2; ++i) {
+        pce.busWrite(kCd + 2, pce.busRead(kCd + 2) | 0x80);
+        pce.busWrite(kCd + 2, pce.busRead(kCd + 2) & 0x7F);
+    }
+    return pce.cd().phase() == CdUnit::Phase::BusFree ? status : -2;
+}
+
+std::vector<uint8_t> readAnswer(PcEngine& pce) {
+    std::vector<uint8_t> out;
+    while (pce.cd().phase() == CdUnit::Phase::DataIn && (pce.busRead(kCd) & 0x40)) out.push_back(pce.busRead(kCd + 8));
+    return out;
+}
+
+void testCd() {
+    PcEngine pce;
+    std::string error;
+    check(!pce.loadCd(waitingCard(), nullptr, &error) && !error.empty(), "CD: no disc, no game");
+    check(pce.loadCd(waitingCard(), testDisc(), &error) && pce.cdMode() && pce.hasSave(), "CD: a System Card and a disc");
+    pce.setSampleRate(48000);
+    check(pce.busRead(kCd + 0xC1) == 0xAA && pce.busRead(kCd + 0xC2) == 0x55, "CD: the Super System Card's signature");
+
+    // READ (6): two sectors from LBA 3, after the seek; the data-ready interrupt, then done.
+    pce.busWrite(kCd + 2, CdUnit::TransferReady | CdUnit::TransferDone);
+    sendCommand(pce, {0x08, 0x00, 0x00, 0x03, 0x02, 0x00});
+    check(pce.cd().phase() == CdUnit::Phase::DataIn && !(pce.busRead(kCd) & 0x40), "CD: READ seeks first (busy, no data yet)");
+    for (int i = 0; i < 3; ++i) pce.runFrame();
+    check((pce.busRead(kCd) & 0xF8) == 0xC8 && (pce.busRead(kCd + 3) & 0x40) && pce.cd().irq(),
+          "CD: a sector is ready: BSY, REQ and I/O, and its interrupt");
+    std::vector<uint8_t> got;
+    for (int s = 0; s < 2; ++s) {
+        for (int i = 0; i < 50 && !(pce.busRead(kCd) & 0x40); ++i) pce.runFrame();
+        std::vector<uint8_t> part = readAnswer(pce);
+        got.insert(got.end(), part.begin(), part.end());
+    }
+    bool same = got.size() == 4096;
+    for (size_t i = 0; same && i < got.size(); ++i) same = got[i] == static_cast<uint8_t>((3 + i / 2048) * 7 + i % 2048);
+    check(same, "CD: the two sectors' bytes (" + std::to_string(got.size()) + ")");
+    check((pce.busRead(kCd + 3) & 0x60) == 0x20, "CD: then the transfer-done interrupt");
+    check(finishCommand(pce) == 0, "CD: status good, message, and the bus is free");
+
+    // The table of contents.
+    sendCommand(pce, {0xDE, 0x00, 0, 0, 0, 0, 0, 0, 0, 0});
+    std::vector<uint8_t> toc = readAnswer(pce);
+    check(toc.size() == 2 && toc[0] == 0x01 && toc[1] == 0x02 && finishCommand(pce) == 0, "CD: the first and last tracks");
+    sendCommand(pce, {0xDE, 0x02, 0x02, 0, 0, 0, 0, 0, 0, 0});
+    toc = readAnswer(pce);
+    check(toc.size() == 4 && toc[0] == 0x00 && toc[1] == 0x04 && toc[2] == 0x40 && toc[3] == 0x00 && finishCommand(pce) == 0,
+          "CD: track 2 starts at 00:04:40, audio");
+    sendCommand(pce, {0xDE, 0x02, 0x01, 0, 0, 0, 0, 0, 0, 0});
+    toc = readAnswer(pce);
+    check(toc.size() == 4 && toc[3] == 0x04 && finishCommand(pce) == 0, "CD: track 1 is data");
+
+    // CD audio: track 2 from its start, by track number; it plays after the seek.
+    sendCommand(pce, {0xD8, 0x01, 0x02, 0, 0, 0, 0, 0, 0, 0x80});
+    for (int i = 0; i < 3; ++i) pce.runFrame();
+    check(finishCommand(pce) == 0 && pce.cd().audio() == CdUnit::Audio::Playing, "CD audio: plays from track 2");
+    pce.clearAudio();
+    for (int i = 0; i < 3; ++i) pce.runFrame();
+    int loudest = 0;
+    for (int16_t s : pce.audioSamples()) loudest = std::max(loudest, std::abs(static_cast<int>(s)));
+    check(loudest > 4000, "CD audio: mixed with the PSG (" + std::to_string(loudest) + ")");
+    sendCommand(pce, {0xDD, 0x0A, 0, 0, 0, 0, 0, 0, 0, 0});
+    std::vector<uint8_t> q = readAnswer(pce);
+    check(q.size() == 10 && q[0] == 0x00 && q[2] == 0x02 && finishCommand(pce) == 0, "CD audio: the subchannel says track 2, playing");
+    sendCommand(pce, {0xDA, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+    check(finishCommand(pce) == 0 && pce.cd().audio() == CdUnit::Audio::Paused, "CD audio: paused");
+    // To the end of a short stretch, with an interrupt.
+    sendCommand(pce, {0xD8, 0x01, 0x00, 0x00, 0x00, 0xC8, 0, 0, 0, 0x00});
+    for (int i = 0; i < 3; ++i) pce.runFrame();
+    finishCommand(pce);
+    sendCommand(pce, {0xD9, 0x02, 0x00, 0x00, 0x00, 0xCC, 0, 0, 0, 0x00});
+    check(finishCommand(pce) == 0, "CD audio: an end with an interrupt");
+    for (int i = 0; i < 10; ++i) pce.runFrame();
+    check(pce.cd().audio() == CdUnit::Audio::Stopped && (pce.busRead(kCd + 3) & 0x20), "CD audio: stops there, and interrupts");
+
+    // ADPCM: 256 bytes written through the port, played at 16 kHz, with the end interrupt.
+    pce.busWrite(kCd + 0xD, 0x80);  // reset
+    pce.busWrite(kCd + 0xD, 0x00);
+    pce.busWrite(kCd + 8, 0x00);
+    pce.busWrite(kCd + 9, 0x00);
+    pce.busWrite(kCd + 0xD, 0x03);  // the write address
+    pce.busWrite(kCd + 0xD, 0x00);
+    for (int i = 0; i < 256; ++i) pce.busWrite(kCd + 0xA, i < 128 ? 0x77 : 0x99);
+    check(pce.cd().adpcmRam()[0] == 0x77 && pce.cd().adpcmRam()[255] == 0x99, "ADPCM: written into its RAM");
+    pce.busWrite(kCd + 9, 0x01);    // 0x0100: the length
+    pce.busWrite(kCd + 8, 0x00);
+    pce.busWrite(kCd + 0xD, 0x10);
+    pce.busWrite(kCd + 9, 0x00);
+    pce.busWrite(kCd + 0xD, 0x0C);  // the read address: 0
+    check(pce.busRead(kCd + 0xA) == 0x77, "ADPCM: read back through the port");
+    pce.busWrite(kCd + 0xD, 0x0C);
+    pce.busWrite(kCd + 0xE, 0x0E);  // 32 kHz / 2
+    pce.busWrite(kCd + 2, CdUnit::AdpcmEnd);
+    pce.busWrite(kCd + 0xD, 0x60);  // play, and stop at the end
+    check(pce.cd().adpcmPlaying() && (pce.busRead(kCd + 0xC) & 0x08), "ADPCM: playing");
+    pce.clearAudio();
+    for (int i = 0; i < 4; ++i) pce.runFrame();
+    loudest = 0;
+    for (int16_t s : pce.audioSamples()) loudest = std::max(loudest, std::abs(static_cast<int>(s)));
+    check(!pce.cd().adpcmPlaying() && (pce.busRead(kCd + 0xC) & 0x01) && pce.cd().irq(),
+          "ADPCM: 512 samples later it stopped, with the end interrupt");
+    check(loudest > 1000, "ADPCM: and it was heard (" + std::to_string(loudest) + ")");
+
+    // ADPCM DMA: a sector straight from the drive into its RAM.
+    pce.busWrite(kCd + 0xD, 0x80);
+    pce.busWrite(kCd + 0xD, 0x00);
+    pce.busWrite(kCd + 0xD, 0x03);
+    pce.busWrite(kCd + 0xD, 0x00);
+    sendCommand(pce, {0x08, 0x00, 0x00, 0x05, 0x01, 0x00});
+    pce.busWrite(kCd + 0xB, 0x03);
+    for (int i = 0; i < 4; ++i) pce.runFrame();
+    check(pce.cd().adpcmRam()[0] == static_cast<uint8_t>(5 * 7) && pce.cd().adpcmRam()[2047] == static_cast<uint8_t>(5 * 7 + 2047) &&
+              finishCommand(pce) == 0,
+          "ADPCM: DMA from the drive");
+
+    // The BRAM: locked until 0x1807 opens it, locked again by reading 0x1803.
+    check(pce.busRead(0xF7 * 0x2000) == 0xFF, "BRAM: locked");
+    pce.busWrite(kCd + 7, 0x80);
+    check(pce.busRead(0xF7 * 0x2000) == 'H' && pce.busRead(0xF7 * 0x2000 + 3) == 'M', "BRAM: open, formatted (HUBM)");
+    pce.clearSaveChanged();
+    pce.busWrite(0xF7 * 0x2000 + 0x10, 0x42);
+    check(pce.saveChanged() && pce.saveData()[0x10] == 0x42, "BRAM: written, the battery save is due");
+    pce.busRead(kCd + 3);
+    pce.busWrite(0xF7 * 0x2000 + 0x11, 0x43);
+    check(pce.busRead(0xF7 * 0x2000 + 0x10) == 0xFF && pce.saveData()[0x11] == 0, "BRAM: locked again by reading 0x1803");
+
+    // The CD's RAM and the Super CD-ROM²'s.
+    pce.busWrite(0x80 * 0x2000 + 5, 0x12);
+    pce.busWrite(0x7F * 0x2000 + 0x1FFF, 0x34);
+    check(pce.busRead(0x80 * 0x2000 + 5) == 0x12 && pce.busRead(0x7F * 0x2000 + 0x1FFF) == 0x34, "CD: its RAM and the Super CD-ROM²'s");
+
+    // The Arcade Card: its port 0 at 0x1000, moving on by one after each byte.
+    constexpr uint32_t kAc = 0x1FFA00;
+    check(pce.busRead(kAc + 0xFF) == 0x51 && pce.busRead(kAc + 0xFE) == 0x10, "Arcade Card: it is there");
+    pce.busWrite(kAc + 2, 0x00);
+    pce.busWrite(kAc + 3, 0x10);
+    pce.busWrite(kAc + 4, 0x00);
+    pce.busWrite(kAc + 7, 0x01);
+    pce.busWrite(kAc + 9, 0x11);  // add to the base after each byte
+    for (uint8_t v : {0xA1, 0xA2, 0xA3}) pce.busWrite(0x40 * 0x2000 + 0x123, v);
+    pce.busWrite(kAc + 3, 0x10);
+    pce.busWrite(kAc + 2, 0x01);
+    check(pce.busRead(0x40 * 0x2000) == 0xA2 && pce.busRead(0x40 * 0x2000 + 0x1FFF) == 0xA3, "Arcade Card: a port that moves on");
+    // Port 1: base 0x1000 plus an offset of 2.
+    pce.busWrite(kAc + 0x12, 0x00);
+    pce.busWrite(kAc + 0x13, 0x10);
+    pce.busWrite(kAc + 0x15, 0x02);
+    pce.busWrite(kAc + 0x19, 0x02);
+    check(pce.busRead(0x41 * 0x2000) == 0xA3, "Arcade Card: base plus offset");
+    pce.busWrite(kAc + 0xE0, 0x01);
+    pce.busWrite(kAc + 0xE4, 0x04);
+    check(pce.busRead(kAc + 0xE0) == 0x10, "Arcade Card: the shifter");
+
+    // A savestate: the same frames after it, CD audio playing.
+    sendCommand(pce, {0xD8, 0x01, 0x02, 0, 0, 0, 0, 0, 0, 0x80});
+    for (int i = 0; i < 3; ++i) pce.runFrame();
+    finishCommand(pce);
+    std::vector<uint8_t> state;
+    check(pce.saveState(state), "CD: a savestate saves");
+    pce.clearAudio();
+    for (int i = 0; i < 5; ++i) pce.runFrame();
+    const std::vector<int16_t> before = pce.audioSamples();
+    const int32_t lba = pce.cd().audioLba();
+    check(pce.loadState(state, &error), "CD: and loads (" + error + ")");
+    pce.clearAudio();
+    for (int i = 0; i < 5; ++i) pce.runFrame();
+    // (The PSG's place within an output sample is not in the state: a sample more or less.)
+    const size_t n = pce.audioSamples().size();
+    check(pce.cd().audioLba() == lba && n + 4 >= before.size() && n <= before.size() + 4,
+          "CD: the same frames after it (LBA " + std::to_string(pce.cd().audioLba()) + " / " + std::to_string(lba) + ", " +
+              std::to_string(pce.audioSamples().size()) + " / " + std::to_string(before.size()) + " samples)");
+    PcEngine card;
+    card.loadRom(waitingCard());
+    check(!card.loadState(state, &error), "CD: a disc's state is refused with no disc");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -841,6 +1076,7 @@ int main(int argc, char** argv) {
     testPsg();
     testPads();
     testMachine();
+    testCd();
     std::printf("%s: %d failure(s)\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;
 }

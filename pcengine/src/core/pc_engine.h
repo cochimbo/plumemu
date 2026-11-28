@@ -1,6 +1,8 @@
 // The PC Engine / TurboGrafx-16 with a HuCard: the HuC6280 and its PSG, the VDC and the
-// VCE, 8 KB of RAM and the pad port, run line by line. The machine plumemu drives as it
-// drives the other consoles (plum::ConsoleBase): frames, sound, pads, savestates.
+// VCE, 8 KB of RAM and the pad port, run line by line. Or with the CD-ROM² unit: a System
+// Card in the HuCard slot and a disc in the drive, with the CD's 64 KB of RAM, the Super
+// CD-ROM²'s 192 KB and an Arcade Card. The machine plumemu drives as it drives the other
+// consoles (plum::ConsoleBase): frames, sound, pads, savestates.
 #pragma once
 
 #include <cstdint>
@@ -9,7 +11,9 @@
 #include <vector>
 
 #include "core/cheat_list.h"
+#include "core/cd_image.h"
 #include "core/console_base.h"
+#include "cd_unit.h"
 #include "huc6260.h"
 #include "huc6270.h"
 #include "huc6280.h"
@@ -30,10 +34,24 @@ public:
     // the TurboGrafx-16's cards with their data lines reversed. False, with why, if it is
     // not one.
     bool loadRom(std::vector<uint8_t> data, std::string* error = nullptr);
+    // A CD game: the System Card the user has (any of them; a Super one, 3.0, for the
+    // Super CD-ROM² games) and the disc. False, with why, if the card is not a HuCard.
+    bool loadCd(std::vector<uint8_t> systemCard, std::unique_ptr<plum::CdImage> disc, std::string* error = nullptr);
     bool loaded() const { return !rom_.empty(); }
+    bool cdMode() const { return disc_ != nullptr; }
+    plum::CdImage* disc() { return disc_.get(); }
     // The card as it runs (without its header, the lines put right) and its CRC-32.
     const std::vector<uint8_t>& rom() const { return rom_; }
     uint32_t romCrc() const { return romCrc_; }
+    // What savestates and battery saves are tied to: the card's CRC, or the disc's.
+    uint32_t gameCrc() const { return discCrc_ ? discCrc_ : romCrc_; }
+
+    // The CD's battery-backed RAM (BRAM), where CD games save: to keep between sessions.
+    std::vector<uint8_t> saveData() const;
+    void setSaveData(const std::vector<uint8_t>& data);
+    bool hasSave() const { return cdMode(); }
+    bool saveChanged() const { return cd_.bramChanged(); }
+    void clearSaveChanged() { cd_.clearBramChanged(); }
     // The card came with its lines reversed: a TurboGrafx-16 one.
     bool turboGrafxCard() const { return reversed_; }
     // The picture saved inside a state file, 0xFFRRGGBB.
@@ -74,16 +92,19 @@ public:
     HuC6270& vdc() { return vdc_; }
     HuC6260& vce() { return vce_; }
     Psg& psg() { return psg_; }
+    CdUnit& cd() { return cd_; }
+    ArcadeCard& arcadeCard() { return arcade_; }
     uint8_t* ram() { return ram_; }
 
     // The physical bus as the processor sees it (the debugger's and the tests' way in).
     uint8_t busRead(uint32_t address) { return read(address); }
+    void busWrite(uint32_t address, uint8_t value) { write(address, value); }
 
 protected:
     static const StateFormat kStateFormat;
     const StateFormat& stateFormat() const override { return kStateFormat; }
     std::string stateError(StateError e) const override;
-    uint32_t stateCrc() const override { return romCrc_; }
+    uint32_t stateCrc() const override { return gameCrc(); }
     void saveStateHeader(plum::StateWriter&) override {}
     void saveBlocks(StateBlocks& blocks) override;
     bool loadBlock(uint32_t id, plum::StateReader& r) override;
@@ -114,6 +135,12 @@ private:
     int64_t psgClocks_ = 0;   // master clocks the PSG has not run yet
     std::unique_ptr<plum::VideoFrame> frame_;
     std::vector<plum::CheatPatch> cheats_;
+    // The CD.
+    std::unique_ptr<plum::CdImage> disc_;
+    uint32_t discCrc_ = 0;
+    CdUnit cd_;
+    ArcadeCard arcade_;
+    std::vector<uint8_t> cdRam_, superRam_;  // 64 KB at banks 0x80-0x87, 192 KB at 0x68-0x7F
 };
 
 // A PC Engine cheat code: a RAM address and its byte, "F8XXXX:YY" (the physical address,
