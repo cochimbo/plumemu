@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 # plumemu: one emulator for Sega's consoles (the core in sega/), Nintendo's (nintendo/)
-# and NEC's PC Engine (pcengine/),
+# NEC's PC Engine (pcengine/) and Bandai's WonderSwan (wonderswan/, its core only for now),
 # with the code they share in common/ and the program itself in app/. One build folder:
 #   build/app/plumemu, build/app/plumemu-headless
-#   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests (each core's tests)
+#   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests,
+#   build/wonderswan/core_tests (each core's tests)
 #   build/tests/common/common_tests (the shared code's)
 # PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO or PLUM_BUILD_PCENGINE off builds the others with
 # their tests (no plumemu).
@@ -21,6 +22,7 @@ endif()
 option(PLUM_BUILD_SEGA "Build the Sega core (Mega Drive, 32X, Mega CD, Master System, Game Gear)" ON)
 option(PLUM_BUILD_NINTENDO "Build the Nintendo core (Game Boy, Game Boy Color, NES, Super Nintendo)" ON)
 option(PLUM_BUILD_PCENGINE "Build the PC Engine / TurboGrafx-16 core" ON)
+option(PLUM_BUILD_WONDERSWAN "Build the WonderSwan / WonderSwan Color core" ON)
 option(PLUM_FETCH_SDL2 "Download and build SDL2 if it is not installed" ON)
 option(PLUM_BUILD_TESTS "Build the test programs" ON)
 # Off builds only the cores, the headless runners and the tests: no SDL2, ImGui or OpenGL.
@@ -48,6 +50,9 @@ if(PLUM_BUILD_NINTENDO)
 endif()
 if(PLUM_BUILD_PCENGINE)
   add_subdirectory(pcengine)
+endif()
+if(PLUM_BUILD_WONDERSWAN)
+  add_subdirectory(wonderswan)
 endif()
 # plumemu, the one program with every core (app/), when they are all built.
 if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE)
