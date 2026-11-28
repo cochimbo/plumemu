@@ -9,6 +9,7 @@
 
 #include "../../../nintendo/src/headless/headless.h"
 #include "../../../pcengine/src/headless/headless.h"
+#include "../../../wonderswan/src/headless/headless.h"
 #include "../../../sega/src/headless/headless.h"
 #include "../core/system.h"
 
@@ -24,7 +25,8 @@ bool endsWith(const std::string& s, const char* end) {
 
 // Nintendo's runner for its options (--system for its test pattern, --synth...), a
 // Nintendo cartridge, or a .vgm, .vgz or .spc to play (Sega's plays one with --play-vgm);
-// the PC Engine's for a HuCard or its options; else Sega's.
+// the PC Engine's for a HuCard or its options; the WonderSwan's for a .ws or .wsc or its
+// options; else Sega's.
 plumemu::Family familyOf(int argc, char** argv) {
     static const char* const kNintendoOnly[] = {"--system",    "--firmware", "--synth",  "--synth-chip",
                                                  "--rip-songs", "--spc",      "--zapper", "--super-scope"};
@@ -33,6 +35,7 @@ plumemu::Family familyOf(int argc, char** argv) {
         for (const char* o : kNintendoOnly)
             if (a == o) return plumemu::Family::Nintendo;
         if (a == "--turbografx" || a == "--multitap") return plumemu::Family::PcEngine;
+        if (a == "--mono" || a == "--color") return plumemu::Family::WonderSwan;
         if (a.compare(0, 2, "--") == 0) continue;
         // (A file that is an option's value: --play-vgm's, --vgm's output...)
         const std::string before = i > 1 ? argv[i - 1] : "";
@@ -53,7 +56,8 @@ int main(int argc, char** argv) {
         std::puts("usage: plumemu-headless <game> [options]\n\n"
                   "A Sega game (Mega Drive, 32X, Mega CD, Master System, Game Gear) takes the first\n"
                   "list of options, a Nintendo one (Game Boy, Game Boy Color, NES, Super Nintendo) the\n"
-                  "second, a PC Engine one the third. --test-rom alone is Sega's test program; with\n"
+                  "second, a PC Engine one the third, a WonderSwan one the fourth. --test-rom alone is\n"
+                  "Sega's test program; with\n"
                   "--system, Nintendo's.\n\n"
                   "== Sega ==\n");
         std::fflush(stdout);
@@ -63,13 +67,17 @@ int main(int argc, char** argv) {
         plumnin::headlessMain(argc, argv);
         std::puts("\n== PC Engine ==\n");
         std::fflush(stdout);
-        return plumpce::headlessMain(argc, argv);
+        plumpce::headlessMain(argc, argv);
+        std::puts("\n== WonderSwan ==\n");
+        std::fflush(stdout);
+        return plumws::headlessMain(argc, argv);
     }
     const plumemu::Family f = familyOf(argc, argv);
     plumemu::setFamily(f);
     switch (f) {
         case plumemu::Family::Nintendo: return plumnin::headlessMain(argc, argv);
         case plumemu::Family::PcEngine: return plumpce::headlessMain(argc, argv);
+        case plumemu::Family::WonderSwan: return plumws::headlessMain(argc, argv);
         default: return plumsg::headlessMain(argc, argv);
     }
 }

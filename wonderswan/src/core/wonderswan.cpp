@@ -84,6 +84,7 @@ std::vector<uint8_t> WonderSwan::saveData() const { return !sram_.empty() ? sram
 void WonderSwan::setSaveData(const std::vector<uint8_t>& data) {
     std::vector<uint8_t>& to = !sram_.empty() ? sram_ : cartEeprom_.data();
     for (size_t i = 0; i < to.size() && i < data.size(); ++i) to[i] = data[i];
+    clearSaveChanged();
 }
 
 void WonderSwan::startUp() {
@@ -147,6 +148,7 @@ void WonderSwan::write(uint32_t address, uint8_t value) {
         ram_[address] = value;
     } else if (address < 0x20000 && !sram_.empty()) {
         sram_[((static_cast<uint32_t>(port_[kSramBank]) << 16) | (address & 0xFFFF)) % sram_.size()] = value;
+        sramChanged_ = true;
     }
 }
 
@@ -390,6 +392,36 @@ bool WonderSwan::loadBlock(uint32_t id, plum::StateReader& r) {
         updateIrq();
     }
     return r.ok();
+}
+
+bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* error) {
+    const size_t colon = code.find(':');
+    auto hex = [](const std::string& s, uint32_t* v) {
+        if (s.empty() || s.size() > 5) return false;
+        uint32_t n = 0;
+        for (char c : s) {
+            const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+            if (d < 0) return false;
+            n = n << 4 | static_cast<uint32_t>(d);
+        }
+        *v = n;
+        return true;
+    };
+    uint32_t address = 0, value = 0;
+    if (colon == std::string::npos || !hex(code.substr(0, colon), &address) || !hex(code.substr(colon + 1), &value) ||
+        value > 0xFF) {
+        if (error) *error = plum::tr("un código de WonderSwan es una dirección de la RAM y su byte: XXXX:YY");
+        return false;
+    }
+    if (address >= WonderSwan::kRamSize) {
+        if (error) *error = plum::tr("la dirección no es de la RAM (0000-FFFF)");
+        return false;
+    }
+    out->address = address;
+    out->value = static_cast<uint16_t>(value);
+    out->byte = true;
+    out->ram = true;
+    return true;
 }
 
 }  // namespace plumws

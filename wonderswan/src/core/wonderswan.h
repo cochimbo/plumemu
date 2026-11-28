@@ -65,6 +65,12 @@ public:
     bool hasSave() const { return !sram_.empty() || cartEeprom_.present(); }
     std::vector<uint8_t> saveData() const;
     void setSaveData(const std::vector<uint8_t>& data);
+    // Written since clearSaveChanged(): the battery save is due.
+    bool saveChanged() const { return sramChanged_ || cartEeprom_.changed(); }
+    void clearSaveChanged() {
+        sramChanged_ = false;
+        cartEeprom_.clearChanged();
+    }
     // The console's own EEPROM (the owner's name and settings).
     std::vector<uint8_t>& consoleEeprom() { return internalEeprom_.data(); }
 
@@ -133,6 +139,7 @@ private:
     uint32_t romCrc_ = 0;
     CartridgeInfo info_;
     bool color_ = true;
+    bool sramChanged_ = false;
     // The ports the machine keeps itself (0x40-0x5F, 0x62, 0xA0-0xFF).
     uint8_t port_[0x100] = {};
     uint8_t irqStatus_ = 0;
@@ -144,5 +151,9 @@ private:
     std::unique_ptr<plum::VideoFrame> frame_;
     std::vector<plum::CheatPatch> cheats_;
 };
+
+// A WonderSwan cheat code: a RAM address and its byte, "XXXX:YY" (0000-FFFF; a WonderSwan
+// has 0000-3FFF). False, with why, if it is not one.
+bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* error);
 
 }  // namespace plumws

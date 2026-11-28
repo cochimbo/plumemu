@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 # plumemu: one emulator for Sega's consoles (the core in sega/), Nintendo's (nintendo/)
-# NEC's PC Engine (pcengine/) and Bandai's WonderSwan (wonderswan/, its core only for now),
+# NEC's PC Engine (pcengine/) and Bandai's WonderSwan and WonderSwan Color (wonderswan/),
 # with the code they share in common/ and the program itself in app/. One build folder:
 #   build/app/plumemu, build/app/plumemu-headless
 #   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests,
 #   build/wonderswan/core_tests (each core's tests)
 #   build/tests/common/common_tests (the shared code's)
-# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO or PLUM_BUILD_PCENGINE off builds the others with
+# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO, PLUM_BUILD_PCENGINE or PLUM_BUILD_WONDERSWAN off builds the others with
 # their tests (no plumemu).
 project(plumemu LANGUAGES C CXX)
 
@@ -55,7 +55,7 @@ if(PLUM_BUILD_WONDERSWAN)
   add_subdirectory(wonderswan)
 endif()
 # plumemu, the one program with every core (app/), when they are all built.
-if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE)
+if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE AND PLUM_BUILD_WONDERSWAN)
   set(PLUM_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
   set(PLUM_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
   add_subdirectory(app)

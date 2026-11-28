@@ -5,6 +5,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
+msgid "el .zip está dañado"
+msgstr "the .zip is damaged"
+
+msgid "el .zip no tiene ningún cartucho de WonderSwan (.ws, .wsc)"
+msgstr "the .zip has no WonderSwan cartridge (.ws, .wsc) in it"
+
 msgid "el archivo no es un estado de WonderSwan"
 msgstr "the file is not a WonderSwan state"
 
@@ -23,5 +29,14 @@ msgstr "the state is from a newer version of plumemu"
 msgid "el estado está dañado"
 msgstr "the state is damaged"
 
+msgid "la dirección no es de la RAM (0000-FFFF)"
+msgstr "the address is not in RAM (0000-FFFF)"
+
 msgid "no es un cartucho de WonderSwan"
 msgstr "it is not a WonderSwan cartridge"
+
+msgid "no se pudo leer el archivo"
+msgstr "the file could not be read"
+
+msgid "un código de WonderSwan es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "a WonderSwan code is a RAM address and its byte: XXXX:YY"

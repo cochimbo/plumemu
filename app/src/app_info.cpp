@@ -24,7 +24,7 @@ const AppInfo& appInfo() {
 }
 
 // The consoles as the common code sees them (core/systems.h), by plumemu's numbers
-// (core/system.h): Sega's, then Nintendo's, then the PC Engine.
+// (core/system.h): Sega's, then Nintendo's, then the PC Engine, then the WonderSwans.
 namespace {
 const SystemInfo kSystems[] = {
     {"Mega Drive", "MegaDrive", 1, "Sega - Mega Drive - Genesis", "Sega - Mega Drive - Genesis"},
@@ -38,6 +38,8 @@ const SystemInfo kSystems[] = {
     {"Super Nintendo", "SNES", 4, "Nintendo - Super Nintendo Entertainment System",
      "Nintendo - Super Nintendo Entertainment System"},
     {"PC Engine", "PCEngine", 31, "NEC - PC Engine - TurboGrafx 16", "NEC - PC Engine - TurboGrafx 16"},
+    {"WonderSwan", "WonderSwan", 45, "Bandai - WonderSwan", "Bandai - WonderSwan"},
+    {"WonderSwan Color", "WonderSwanColor", 46, "Bandai - WonderSwan Color", "Bandai - WonderSwan Color"},
 };
 static_assert(std::size(kSystems) == plumemu::kSystemCount);
 }  // namespace
@@ -54,7 +56,8 @@ const PadButtons& padButtons() {
     static const PadButtons kNintendo = {&PadState::up, &PadState::down, &PadState::left, &PadState::right,
                                          &PadState::y,  &PadState::b,    &PadState::a,    &PadState::start,
                                          &PadState::l,  &PadState::x,    &PadState::r,    &PadState::select};
-    // The PC Engine's I and II, Select and Run are where a Nintendo pad has A and B.
+    // The PC Engine's I and II, Select and Run, and the WonderSwan's A, B and Start, are
+    // where a Nintendo pad has them.
     return plumemu::family() == plumemu::Family::Sega ? kSega : kNintendo;
 }
 
