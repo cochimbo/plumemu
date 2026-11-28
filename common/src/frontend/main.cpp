@@ -653,7 +653,9 @@ int main(int argc, char** argv) {
         // ROM cheats change the cartridge, which the savestate the guest gets does not carry.
         app->console->setCheats({});
         // The guest plays on pad 2: it has to be plugged in (the guest gets the host's types).
-        extras.netStarted();
+        extras.netStarted(host);
+        // A light gun's aim travels with its player's pad, and each frame's guns come from it.
+        net->onPads = [&](ConsoleBase&, const PadState& one, const PadState& two) { extras.netGuns(one, two); };
         paused = slowMotion = false;
         ui->notify(host ? trf("Esperando al otro jugador en el puerto %d", settings.netPort)
                         : trf("Conectando con %s", settings.netAddress.c_str()));
@@ -984,7 +986,7 @@ int main(int argc, char** argv) {
                     app->console->setSampleRate(audio->rate());
                     // The menus that own the pad do not stop a netplay game, but their presses are not the game's.
                     bool advanced = false;
-                    timed([&] { advanced = net->advance(*app->console, padMenuOpen ? PadState{} : input->poll(0, keyboard)); });
+                    timed([&] { advanced = net->advance(*app->console, padMenuOpen ? PadState{} : extras.netPad(input->poll(0, keyboard))); });
                     turnTarget = app->console->refreshRate();
                     if (advanced) {
                         achievements.doFrame();

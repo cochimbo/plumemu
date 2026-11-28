@@ -57,8 +57,12 @@ public:
     // The Trucos window opened for `path`.
     void cheatsFor(const std::string& path);
     // Netplay started (the guest plays on pad 2, which has to be plugged in) and ended.
-    void netStarted();
+    void netStarted(bool host);
     void netStopped();
+    // In netplay: this player's pad with the light gun they hold (its aim and the
+    // mouse's buttons), and the guns from both players' pads, before each frame runs.
+    PadState netPad(const PadState& pad) const;
+    void netGuns(const PadState& one, const PadState& two);
     // The game is being stopped, and has been (also when the program quits: stopping()).
     void stopping() { stopRecording(); }
     void stopped() { allNotesOff(); }
@@ -88,6 +92,9 @@ private:
     void applySound();
     void stopRecording();
     bool smsAimed(int port) const;
+    // In netplay, the light gun this player holds (0 or 1, the Justifier's two), or -1.
+    int netGun() const;
+    int netPlayer_ = -1;  // in netplay, 0 the host and 1 the guest
     // Nintendo's: the synthesizer.
     void watchSongs(std::vector<plumnin::SynthMusic::Song> songs, bool keepAsked);
     void applySynth();

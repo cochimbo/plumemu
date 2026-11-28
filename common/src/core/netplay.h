@@ -28,9 +28,11 @@ public:
     virtual void keepPeer() {}
 };
 
-// The two players' pads in 12 bits, for the packets: padButtons(), in its order.
-uint16_t packPad(const PadState& p);
-PadState unpackPad(uint16_t bits);
+// One player's pad in 32 bits, for the packets: the 12 of padButtons(), in its order,
+// the mouse's three buttons, then the light gun's aim, x + 1 in 9 bits and y + 1 in 8
+// (0: off the picture).
+uint32_t packPad(const PadState& p);
+PadState unpackPad(uint32_t bits);
 
 struct NetplayConfig {
     int inputDelay = 2;   // frames between pressing a button and it taking effect
@@ -59,7 +61,7 @@ public:
         Ended,       // see endReason()
     };
     using Config = NetplayConfig;
-    static constexpr uint8_t kProtocolVersion = 1;
+    static constexpr uint8_t kProtocolVersion = 2;
 
     NetplaySession(NetTransport& transport, Role role, Config config = {});
 
@@ -101,6 +103,10 @@ public:
     // tests can record each frame's result: the last call for a frame is the one that
     // counts.
     std::function<void(uint32_t frame, ConsoleBase& md)> onFrame;
+    // Called before each frame runs, after the pads are set, with the two players' pads:
+    // for what the pads carry besides buttons (a light gun's aim), which the program
+    // hands the console itself.
+    std::function<void(ConsoleBase& md, const PadState& one, const PadState& two)> onPads;
 
 private:
     enum Type : uint8_t { Hello = 1, Welcome, Reject, Chunk, ChunkAck, Input, Bye };
@@ -115,7 +121,7 @@ private:
     void startPlaying(uint32_t nowMs);
     void runFrame(ConsoleBase& md, uint32_t f, bool saveFirst);
     PadState remoteFor(uint32_t f) const;
-    void addRemote(uint32_t f, uint16_t bits);
+    void addRemote(uint32_t f, uint32_t bits);
     void finalize();
     size_t ring(uint32_t f) const { return f % states_.size(); }
 
@@ -139,8 +145,8 @@ private:
     uint32_t romCrc_ = 0;
 
     // Pads by frame. Both start with inputDelay neutral frames.
-    std::vector<uint16_t> local_;
-    std::vector<uint16_t> remote_;
+    std::vector<uint32_t> local_;
+    std::vector<uint32_t> remote_;
     uint32_t remoteAck_ = 0;  // how many of our pads the other side has
     uint32_t frame_ = 0;
     uint32_t mismatch_ = UINT32_MAX;  // first frame run with a wrong guess
@@ -148,7 +154,7 @@ private:
     int lastRollback_ = 0;
     // Per frame in flight: the savestate at its start, the guess used, a checksum.
     std::vector<std::vector<uint8_t>> states_;
-    std::vector<uint16_t> guessed_;
+    std::vector<uint32_t> guessed_;
     std::vector<uint32_t> checks_;
     std::vector<uint32_t> ranFrame_;    // which frame each ring slot's guess and checksum are for
     std::vector<uint32_t> stateFrame_;  // and its savestate (only frames run on a guess have one)

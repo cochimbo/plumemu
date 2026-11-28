@@ -415,21 +415,24 @@ void AppMain::cheatsFor(const std::string& path) {
     cheatsSystem_ = app.romLoaded && path == app.romPath ? app.console->system() : detectSystem(path);
 }
 
-void AppMain::netStarted() {
+void AppMain::netStarted(bool host) {
+    netPlayer_ = host ? 0 : 1;
+    // The light guns' aim travels with the pads; the Master System's controllers do not.
     if (plumnin::Console* n = nintendo()) {
         n->setPadType(0, plumnin::PadType::Pad);
-        n->setPadType(1, plumnin::PadType::Pad);
+        if (!plumnin::isLightGun(n->padType(1))) n->setPadType(1, plumnin::PadType::Pad);
         return;
     }
     MegaDrive& console = *sega();
-    // A light gun's aim does not travel over the network either.
-    if (console.padType(1) == PadType::None || isLightGun(console.padType(1)) || isMasterSystemController(console.padType(1)))
+    const PadType two = console.padType(1);
+    if (two == PadType::None || isMasterSystemController(two) || (isLightGun(two) && console.isMasterSystem()))
         console.setPadType(1, PadType::SixButton);
     if (isMasterSystemController(console.padType(0))) console.setPadType(0, PadType::SixButton);
     console.setAutoControllers(false);
 }
 
 void AppMain::netStopped() {
+    netPlayer_ = -1;
     if (MegaDrive* md = sega()) md->setAutoControllers(true);
     m_->applyConsole();
 }
@@ -556,7 +559,9 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
     // (not over the menus), and each player's stick or d-pad.
     uiState.crosshairs.clear();
     uiState.hideMouse = false;
-    if (mouseAims() && !m_->netPlaying()) {
+    // In netplay, only the gun this player holds, aimed as their first gun.
+    const int netGun = m_->netPlaying() ? this->netGun() : -1;
+    if (mouseAims() && (!m_->netPlaying() || netGun >= 0)) {
         if (app.romPath != gunRom_) {
             gunRom_ = app.romPath;
             gunAim_.forget();
@@ -591,16 +596,17 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
             // A Master System game: each port's own (the paddle draws no crosshair).
             // A Nintendo light gun: one, aimed by the mouse and the first player.
             if (sms ? !smsAimed(g) : g == 1 && (!md || md->padType(1) != PadType::Justifier)) continue;
+            if (netGun >= 0 && g != 0) continue;
             float sx, sy;
             m_->input.leftStick(g, &sx, &sy);
             if (!paused) gunAim_.move(g, m_->input.poll(g, keyboard), sx, sy, seconds);
             if (sms && md->controller(g) == PadType::Paddle) continue;
             // The Justifier's pink gun waits until the second player takes it.
-            if (!sms && !gunAim_.used(g)) continue;
+            if (!sms && netGun < 0 && !gunAim_.used(g)) continue;
             anyGun = true;
             UiState::Crosshair c;
             c.onPicture = gunAim_.crosshair(g, &c.x, &c.y);
-            c.gun = g;
+            c.gun = netGun >= 0 ? netGun : g;
             uiState.crosshairs.push_back(c);
         }
         uiState.hideMouse = anyGun && mouseFree && gunAim_.over(static_cast<float>(mx), static_cast<float>(my));
@@ -669,25 +675,98 @@ bool AppMain::playMusic(double frameSeconds, Audio& audio, FramePacer& pacer, do
     return true;
 }
 
+namespace {
+
+// A Nintendo light gun from the pad of the player who holds it (input's slots: A is the
+// Sega pad's C, X its Y): A or the mouse's left button the trigger, B or the right one
+// the Super Scope's Cursor and a Zapper shot off the screen (to reload), Start or the
+// middle one Pause, X held the Turbo switch.
+plumnin::GunState nintendoGun(plumnin::PadType type, const PadState& pad) {
+    plumnin::GunState gun;
+    const bool fire = pad.c || pad.mouseLeft, second = pad.b || pad.mouseRight;
+    const bool zapper = type == plumnin::PadType::Zapper;
+    gun.pause = pad.start || pad.mouseMiddle;
+    gun.turbo = pad.y;
+    gun.trigger = fire || (zapper && second);
+    gun.cursor = !zapper && second;
+    if (!(zapper && second)) {
+        gun.x = pad.aimX;
+        gun.y = pad.aimY;
+    }
+    return gun;
+}
+
+// A Mega Drive light gun from its player's pad, as LightGunAim::state() makes it: A or
+// the mouse's left button the trigger, C or the right one the trigger off the screen,
+// Start or the middle one Start, B and X the Menacer's A and B.
+plumsg::GunState segaGun(const PadState& pad) {
+    plumsg::GunState gun;
+    const bool reload = pad.c || pad.mouseRight;
+    gun.trigger = pad.a || reload || pad.mouseLeft;
+    gun.start = pad.start || pad.mouseMiddle;
+    gun.a = pad.b;
+    gun.b = pad.x;
+    if (!reload) {
+        gun.x = pad.aimX;
+        gun.y = pad.aimY;
+    }
+    return gun;
+}
+
+}  // namespace
+
+int AppMain::netGun() const {
+    if (netPlayer_ < 0 || !mouseAims()) return -1;
+    if (const plumnin::Console* n = nintendo()) return netPlayer_ == 1 && plumnin::isLightGun(n->padType(1)) ? 0 : -1;
+    const MegaDrive* md = sega();
+    if (!md || md->isMasterSystem()) return -1;
+    if (md->padType(1) == PadType::Justifier) return netPlayer_;
+    return md->padType(1) == PadType::Menacer && netPlayer_ == 0 ? 0 : -1;
+}
+
+PadState AppMain::netPad(const PadState& pad) const {
+    PadState p = pad;
+    if (netGun() < 0) return p;
+    const VideoFrame& f = m_->app.console->frame();
+    const MegaDrive* md = sega();
+    const int lines = md && f.interlaced ? f.height / 2 : f.height;
+    int x, y;
+    gunAim_.position(0, f.consoleWidth(), lines, &x, &y);
+    p.aimX = static_cast<int16_t>(x);
+    p.aimY = static_cast<int16_t>(y);
+    p.mouseLeft = gunAim_.mouseTrigger();
+    p.mouseRight = gunAim_.mouseReload();
+    p.mouseMiddle = gunAim_.mouseStart();
+    return p;
+}
+
+void AppMain::netGuns(const PadState& one, const PadState& two) {
+    if (plumnin::Console* n = nintendo()) {
+        // The second port's gun is the guest's, the second player.
+        if (plumnin::isLightGun(n->padType(1))) n->setGun(1, nintendoGun(n->padType(1), two));
+        return;
+    }
+    MegaDrive* md = sega();
+    if (!md || md->isMasterSystem() || !isLightGun(md->padType(1))) return;
+    md->setGun(0, segaGun(one));
+    if (md->padType(1) == PadType::Justifier) md->setGun(1, segaGun(two));
+}
+
 void AppMain::aim(bool keyboard) {
     if (!mouseAims()) return;
     if (plumnin::Console* n = nintendo()) {
         // The Zapper and the Super Scope, in the second port, aimed by the mouse and the
-        // first player. The player's buttons as the Nintendo pad names them (input's
-        // slots: A is the Sega pad's C, X its Y): A or the mouse's left button the
-        // trigger, B or the right one the Super Scope's Cursor and a Zapper shot off the
-        // screen (to reload), Start or the middle one Pause, X held the Turbo switch.
+        // first player.
         const VideoFrame& f = n->frame();
-        const PadState pad = m_->input.poll(0, keyboard);
-        const bool fire = pad.c || gunAim_.mouseTrigger(), second = pad.b || gunAim_.mouseReload();
-        plumnin::GunState gun;
-        gun.pause = pad.start || gunAim_.mouseStart();
-        gun.turbo = pad.y;
-        const bool zapper = n->padType(1) == plumnin::PadType::Zapper;
-        gun.trigger = fire || (zapper && second);
-        gun.cursor = !zapper && second;
-        if (!(zapper && second)) gunAim_.position(0, f.consoleWidth(), f.height, &gun.x, &gun.y);
-        n->setGun(1, gun);
+        PadState pad = m_->input.poll(0, keyboard);
+        int x, y;
+        gunAim_.position(0, f.consoleWidth(), f.height, &x, &y);
+        pad.aimX = static_cast<int16_t>(x);
+        pad.aimY = static_cast<int16_t>(y);
+        pad.mouseLeft = gunAim_.mouseTrigger();
+        pad.mouseRight = gunAim_.mouseReload();
+        pad.mouseMiddle = gunAim_.mouseStart();
+        n->setGun(1, nintendoGun(n->padType(1), pad));
         return;
     }
     MegaDrive& console = *sega();

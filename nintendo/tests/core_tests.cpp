@@ -1003,6 +1003,14 @@ PadState scriptedPad(int player, uint32_t n) {
 
 void testNetplay() {
     check(packPad(unpackPad(0xA5C)) == 0xA5C && packPad(PadState{}) == 0, "netplay: los mandos caben en 12 bits");
+    PadState gun;
+    gun.aimX = 255;
+    gun.aimY = 239;
+    gun.mouseLeft = gun.mouseMiddle = true;
+    const PadState back = unpackPad(packPad(gun));
+    check(back.aimX == 255 && back.aimY == 239 && back.mouseLeft && !back.mouseRight && back.mouseMiddle &&
+              unpackPad(packPad(PadState{})).aimX == -1,
+          "netplay: the light gun's aim and the mouse's buttons travel with the pad");
 
     constexpr uint32_t kFrames = 400;
     NetplaySession::Config config;
@@ -1436,6 +1444,56 @@ void testZapper() {
     nes->setPadType(1, PadType::Pad);
     const auto pad = lightReads(100, 100, true);
     check(pad.second == 0, "zapper: a pad in the port has no trigger");
+}
+
+// The Zapper in netplay: the guest holds it, aimed at the white stripes with the trigger
+// pulled on a few frames; both consoles see the light and the trigger, and the same frames.
+void testNetplayZapper() {
+    NetplaySession::Config config;
+    SimLink link;
+    SimEnd hostEnd(link, true), guestEnd(link, false);
+    NetplaySession host(hostEnd, NetplaySession::Role::Host, config);
+    NetplaySession guest(guestEnd, NetplaySession::Role::Guest, config);
+    std::string error;
+    auto a = std::make_unique<Nes>(), b = std::make_unique<Nes>();
+    check(a->loadRomData(nesProgram(false, true), &error) && b->loadRomData(nesProgram(false, true), &error),
+          "netplay zapper: the program");
+    a->setPadType(1, PadType::Zapper);  // the host's pad types win
+    auto guns = [](ConsoleBase& c, const PadState&, const PadState& two) {
+        GunState g;
+        g.x = two.aimX;
+        g.y = two.aimY;
+        g.trigger = two.a;
+        static_cast<Nes&>(c).setGun(1, g);
+    };
+    host.onPads = guns;
+    guest.onPads = guns;
+    constexpr uint32_t kFrames = 120;
+    std::vector<uint32_t> hashA(kFrames), hashB(kFrames);
+    host.onFrame = [&](uint32_t f, ConsoleBase& c) { if (f < kFrames) hashA[f] = frameHash(c.frame()); };
+    guest.onFrame = [&](uint32_t f, ConsoleBase& c) { if (f < kFrames) hashB[f] = frameHash(c.frame()); };
+    auto aimed = [](uint32_t f) {
+        PadState p;
+        // Across row 100, a pixel further each frame: some of them are white.
+        p.aimX = static_cast<int16_t>((f * 7) % 256);
+        p.aimY = 100;
+        p.a = f >= 60 && f < 64;
+        return p;
+    };
+    for (int step = 0; step < 20000; ++step) {
+        link.now = static_cast<uint32_t>(step);
+        host.poll(*a, link.now);
+        guest.poll(*b, link.now);
+        if (step % 16 == 0 && host.frame() < kFrames) host.advance(*a, PadState{});
+        if (step % 17 == 3 && guest.frame() < kFrames) guest.advance(*b, aimed(guest.frame()));
+        if (host.frame() >= kFrames) host.catchUp(*a);
+        if (guest.frame() >= kFrames) guest.catchUp(*b);
+        if (host.confirmedFrames() >= kFrames && guest.confirmedFrames() >= kFrames) break;
+    }
+    check(host.confirmedFrames() >= kFrames && guest.confirmedFrames() >= kFrames, "netplay zapper: both play to the end");
+    check(hashA == hashB && host.desyncFrame() < 0, "netplay zapper: the two consoles see the same");
+    check(a->peek(0x11) == 1 && b->peek(0x11) == 1, "netplay zapper: both see the light the guest aims at");
+    check(a->peek(0x12) == 1 && b->peek(0x12) == 1, "netplay zapper: both see the guest's trigger");
 }
 
 // A program that reads the Super Scope in the second port: the I/O port's bit 7 high so
@@ -2793,6 +2851,7 @@ int main() {
     testNes();
     testSnes();
     testZapper();
+    testNetplayZapper();
     testSuperScope();
     testNecDsp();
     testSuperFx();
