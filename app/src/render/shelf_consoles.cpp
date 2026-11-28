@@ -62,6 +62,9 @@ const ModelFile kModelFiles[] = {
     {ConsoleModel::Mega32X, "mega32x.glb", 210.0f / 135.0f, 0.0f, {0, 65.0f / 135.0f, 0}, nullptr, 0.0f, kMega32xBox},
     {ConsoleModel::MegaCD, "megacd.glb", 280.0f / 135.0f, 0.0f, {0, 0, 0}, nullptr, 0.0f, kMegaCdBox},
     {ConsoleModel::MegaCDTray, "megacd-tray.glb", 280.0f / 135.0f, 0.0f, {0, 0, 0}, nullptr, 0.0f, kMegaCdBox},
+    // The TurboGrafx-16 by tudor13mai, CC BY 4.0 (turned to lie flat): 356 mm wide, its
+    // HuCard bay at the front, at the right: the card lies on its floor, 31 mm up.
+    {ConsoleModel::PcEngine, "turbografx16.glb", 356.0f / 135.0f, 0.0f, {0.664f, 0.241f, 0.786f}, nullptr, 0.0f, nullptr},
 };
 
 // Where things are on plumsg's own Mega-CD, in the millimetres megacd.py measures in
@@ -712,8 +715,8 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             // label up and the end that stays out to the viewer.
             using P = plumpce::ConsoleLayout;
             mesh(ConsoleModel::PcEngine, identity());
-            return translate(P::kSlot[0], kFloorY + P::kSlot[1], kConsoleZ + P::kSlot[2] + P::kOut - c.h / 2) * rotateY(180) *
-                   rotateX(-90);
+            const Vec3 slot = slotOf(ConsoleModel::PcEngine, P::kSlot[0], P::kSlot[1], P::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y, kConsoleZ + slot.z + P::kOut - c.h / 2) * rotateY(180) * rotateX(-90);
         }
         case ConsoleSystem::WonderSwan:
         case ConsoleSystem::WonderSwanColor: {
@@ -918,7 +921,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::MegaCD: *eye = {0.5f, 1.2f, 5.9f}, *target = {0.0f, -0.25f, 1.9f}; break;
         case ConsoleSystem::MasterSystem: *eye = {0.4f, 1.0f, 5.5f}, *target = {0.2f, -0.35f, 1.4f}; break;
         case ConsoleSystem::GameGear: *eye = {0.15f, 0.5f, 4.3f}, *target = {0.0f, -0.12f, 1.6f}; break;
-        case ConsoleSystem::PcEngine: *eye = {0.4f, 0.7f, 4.2f}, *target = {0.0f, -0.6f, 1.6f}; break;
+        case ConsoleSystem::PcEngine: *eye = {0.4f, 1.0f, 5.2f}, *target = {0.1f, -0.45f, 1.6f}; break;  // the TurboGrafx-16
         case ConsoleSystem::WonderSwan:
         case ConsoleSystem::WonderSwanColor: *eye = {0.4f, 0.4f, 3.9f}, *target = {0.0f, -0.4f, 1.6f}; break;
         default: break;

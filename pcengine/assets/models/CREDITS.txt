@@ -1,0 +1,10 @@
+Console models for the PC Engine in plumemu's 3D library view
+=============================================================
+
+turbografx16.glb
+  "Turbografx-16 console" by tudor13mai (https://sketchfab.com/tudor13mai).
+  Source: https://sketchfab.com/3d-models/turbografx-16-console-19a2f6d086a74a21b82867c7554558dc
+  License: Creative Commons Attribution 4.0 (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: its root node turned so that it lies flat, its front towards +z (it came
+  tilted); plumemu scales it to the console's real size and puts the HuCards in its bay.
