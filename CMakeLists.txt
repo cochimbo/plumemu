@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
-# plumemu: one emulator for Sega's consoles (the core in sega/) and Nintendo's (nintendo/),
+# plumemu: one emulator for Sega's consoles (the core in sega/), Nintendo's (nintendo/)
+# and, as it is written, NEC's PC Engine (pcengine/),
 # with the code they share in common/ and the program itself in app/. One build folder:
 #   build/app/plumemu, build/app/plumemu-headless
-#   build/sega/core_tests, build/nintendo/core_tests... (each core's tests)
+#   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests (each core's tests)
 #   build/tests/common/common_tests (the shared code's)
 # PLUM_BUILD_SEGA or PLUM_BUILD_NINTENDO off builds one core with its tests (no plumemu).
 project(plumemu LANGUAGES C CXX)
@@ -18,6 +19,7 @@ endif()
 
 option(PLUM_BUILD_SEGA "Build the Sega core (Mega Drive, 32X, Mega CD, Master System, Game Gear)" ON)
 option(PLUM_BUILD_NINTENDO "Build the Nintendo core (Game Boy, Game Boy Color, NES, Super Nintendo)" ON)
+option(PLUM_BUILD_PCENGINE "Build the PC Engine / TurboGrafx-16 core" ON)
 option(PLUM_FETCH_SDL2 "Download and build SDL2 if it is not installed" ON)
 option(PLUM_BUILD_TESTS "Build the test programs" ON)
 # Off builds only the cores, the headless runners and the tests: no SDL2, ImGui or OpenGL.
@@ -25,7 +27,7 @@ option(PLUM_BUILD_FRONTEND "Build plumemu with its window (needs SDL2 and OpenGL
 
 # The options above set each program's own (PLUMSG_*, PLUMNIN_*), unless those are given.
 foreach(opt FETCH_SDL2 BUILD_TESTS BUILD_FRONTEND)
-  foreach(app PLUMSG PLUMNIN)
+  foreach(app PLUMSG PLUMNIN PLUMPCE)
     if(NOT DEFINED ${app}_${opt})
       set(${app}_${opt} ${PLUM_${opt}} CACHE BOOL "Set from PLUM_${opt}")
     endif()
@@ -42,6 +44,9 @@ if(PLUM_BUILD_SEGA)
 endif()
 if(PLUM_BUILD_NINTENDO)
   add_subdirectory(nintendo)
+endif()
+if(PLUM_BUILD_PCENGINE)
+  add_subdirectory(pcengine)
 endif()
 # plumemu, the one program with both cores (app/), when both are built.
 if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO)

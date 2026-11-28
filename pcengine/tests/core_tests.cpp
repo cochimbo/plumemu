@@ -1,0 +1,376 @@
+// The PC Engine core's tests. No game is needed: the processor runs short programs
+// written here, on a bus that is 2 MB of plain memory.
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "huc6280.h"
+
+using namespace plumpce;
+
+namespace {
+
+int failures = 0;
+
+void check(bool ok, const std::string& what) {
+    std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
+    if (!ok) ++failures;
+}
+
+// 2 MB of memory, and a log of the writes that reach the bus.
+struct FlatBus : HuC6280Bus {
+    std::vector<uint8_t> memory = std::vector<uint8_t>(0x200000, 0);
+    std::vector<std::pair<uint32_t, uint8_t>> writes;
+    uint8_t read(uint32_t address) override { return memory[address & 0x1FFFFF]; }
+    void write(uint32_t address, uint8_t value) override {
+        memory[address & 0x1FFFFF] = value;
+        writes.emplace_back(address, value);
+    }
+};
+
+// A program at 0xE000 (bank 0, through MPR7), the reset vector pointing at it, and the
+// MPRs as a game sets them: the I/O page at 0x0000 and the RAM (bank 0xF8) at 0x2000.
+struct Rig {
+    FlatBus bus;
+    HuC6280 cpu{bus};
+    explicit Rig(const std::vector<uint8_t>& code, bool fast = true) {
+        uint32_t at = 0;
+        for (uint8_t b : code) bus.memory[at++] = b;
+        bus.memory[0x1FFE] = 0x00;
+        bus.memory[0x1FFF] = 0xE0;
+        cpu.reset();
+        cpu.state().mpr[0] = 0xFF;
+        cpu.state().mpr[1] = 0xF8;
+        cpu.state().s = 0xFF;
+        cpu.state().fast = fast ? 1 : 0;
+    }
+    HuC6280::State& st() { return cpu.state(); }
+    // Steps `n` instructions; the processor cycles they took.
+    int steps(int n) {
+        int cycles = 0;
+        for (int i = 0; i < n; ++i) {
+            cpu.step();
+            cycles += cpu.lastCycles();
+        }
+        return cycles;
+    }
+    uint8_t ram(uint16_t offset) { return bus.memory[0x1F0000 + offset]; }
+    void setRam(uint16_t offset, uint8_t v) { bus.memory[0x1F0000 + offset] = v; }
+};
+
+void testReset() {
+    Rig r({0xEA});
+    check(r.st().pc == 0xE000, "reset: PC from the vector at 0xFFFE (bank 0 through MPR7)");
+    check(r.st().mpr[7] == 0x00, "reset: MPR7 is bank 0");
+    check((r.st().p & HuC6280::I) != 0, "reset: interrupts off");
+    Rig slow({0xEA}, false);
+    check(slow.cpu.step() == 2 * HuC6280::kSlowClocks, "NOP at 1.79 MHz: 2 cycles of 12 master clocks");
+    check(r.cpu.step() == 2 * HuC6280::kFastClocks, "NOP at 7.16 MHz: 2 cycles of 3 master clocks");
+}
+
+void testMpr() {
+    // LDA #$42; TAM #$04 (MPR2 = $42); LDA #$99; STA $4000; LDA #0; TMA #$04
+    Rig r({0xA9, 0x42, 0x53, 0x04, 0xA9, 0x99, 0x8D, 0x00, 0x40, 0xA9, 0x00, 0x43, 0x04});
+    r.steps(6);
+    check(r.st().mpr[2] == 0x42, "TAM sets the MPRs of its mask");
+    check(r.bus.memory[0x42u << 13] == 0x99, "a write at 0x4000 lands in the bank MPR2 holds");
+    check(r.st().a == 0x42, "TMA reads an MPR back");
+    check(r.cpu.physical(0x2005) == 0x1F0005, "the zero page is at 0x2000, in MPR1's bank");
+}
+
+void testLoadsStores() {
+    // LDX #$10; LDA #$AB; STA $20,X; LDY $30; STZ $31; LDA ($40); LDA ($50),Y
+    Rig r({0xA2, 0x10, 0xA9, 0xAB, 0x95, 0x20, 0xA4, 0x30, 0x64, 0x31, 0xB2, 0x40, 0xB1, 0x50});
+    r.setRam(0x31, 0x77);
+    r.setRam(0x40, 0x00);
+    r.setRam(0x41, 0x22);  // (0x40) -> 0x2200
+    r.setRam(0x200, 0x5A);
+    r.setRam(0x50, 0x00);
+    r.setRam(0x51, 0x23);  // (0x50),Y -> 0x2300 + Y
+    r.steps(3);
+    check(r.ram(0x30) == 0xAB, "STA zp,X stores in the zero page at 0x2000");
+    r.steps(1);
+    check(r.st().y == 0xAB, "LDY zp");
+    r.steps(1);
+    check(r.ram(0x31) == 0, "STZ zp");
+    r.steps(1);
+    check(r.st().a == 0x5A, "LDA (zp): the 65C02's indirect without an index");
+    r.setRam(0x300 + 0xAB, 0x80);
+    r.steps(1);
+    check(r.st().a == 0x80 && (r.st().p & HuC6280::N), "LDA (zp),Y with N set");
+}
+
+void testArithmetic() {
+    // CLC; LDA #$7F; ADC #$01 -> $80, V N
+    Rig r({0x18, 0xA9, 0x7F, 0x69, 0x01, 0x38, 0xE9, 0x81, 0xF8, 0x18, 0xA9, 0x19, 0x69, 0x28,
+           0x38, 0xA9, 0x10, 0xE9, 0x01});
+    r.steps(3);
+    check(r.st().a == 0x80 && (r.st().p & HuC6280::V) && (r.st().p & HuC6280::N) && !(r.st().p & HuC6280::C),
+          "ADC: 0x7F + 1 overflows to 0x80");
+    // SEC; SBC #$81 -> 0x80 - 0x81 = 0xFF, borrow
+    r.steps(2);
+    check(r.st().a == 0xFF && !(r.st().p & HuC6280::C), "SBC with a borrow");
+    // SED; CLC; LDA #$19; ADC #$28 -> 47 in BCD, one cycle more
+    r.steps(3);
+    const int adcCycles = r.steps(1);
+    check(r.st().a == 0x47 && !(r.st().p & HuC6280::C), "ADC in decimal: 19 + 28 = 47");
+    check(adcCycles == 3, "ADC in decimal takes a cycle more");
+    // SEC; LDA #$10; SBC #$01 -> 09 in BCD
+    r.steps(3);
+    check(r.st().a == 0x09 && (r.st().p & HuC6280::C), "SBC in decimal: 10 - 1 = 09");
+
+    Rig d({0xF8, 0x38, 0xA9, 0x99, 0x69, 0x00});  // 99 + 0 + 1 = 100: 00, carry
+    d.steps(4);
+    check(d.st().a == 0x00 && (d.st().p & HuC6280::C) && (d.st().p & HuC6280::Z), "ADC in decimal: 99 + 1 carries to 00");
+}
+
+void testTFlag() {
+    // LDX #$10; LDA #$05; SET; ADC #$03 (zero page 0x10 += 3, A untouched); SET; ORA #$F0; AND #$0F
+    Rig r({0xA2, 0x10, 0xA9, 0x05, 0x18, 0xF4, 0x69, 0x03, 0xF4, 0x09, 0xF0, 0x29, 0x0F});
+    r.setRam(0x10, 0x20);
+    r.steps(4);
+    check((r.st().p & HuC6280::T) != 0, "SET sets T");
+    const int cycles = r.steps(1);
+    check(r.ram(0x10) == 0x23 && r.st().a == 0x05, "with T, ADC adds to the zero page byte at X and not to A");
+    check(cycles == 2 + 3 + 0, "with T, ADC takes three cycles more");
+    check(!(r.st().p & HuC6280::T), "T lasts one instruction");
+    r.steps(2);
+    check(r.ram(0x10) == 0xF3, "with T, ORA too");
+    r.steps(1);
+    check(r.st().a == 0x05, "without T, AND works on A again");
+}
+
+void testBits() {
+    // SMB3 $10; RMB0 $10; BBS3 $10,+2; LDA #1 (skipped); BBR0 $10,+2; LDA #2 (skipped); LDA #3
+    Rig r({0xB7, 0x10, 0x07, 0x10, 0xBF, 0x10, 0x02, 0xA9, 0x01, 0x0F, 0x10, 0x02, 0xA9, 0x02, 0xA9, 0x03});
+    r.setRam(0x10, 0x01);
+    r.steps(2);
+    check(r.ram(0x10) == 0x08, "SMB3 and RMB0");
+    const int taken = r.steps(1);
+    check(r.st().pc == 0xE009 && taken == 8, "BBS3 taken: 6 cycles and 2 more");
+    r.steps(2);
+    check(r.st().a == 0x03, "BBR0 taken");
+
+    // LDA #$0F; TSB $20; TRB $21; TST #$80,$22
+    Rig b({0xA9, 0x0F, 0x04, 0x20, 0x14, 0x21, 0x83, 0x80, 0x22});
+    b.setRam(0x20, 0xC0);
+    b.setRam(0x21, 0xFF);
+    b.setRam(0x22, 0x40);
+    b.steps(2);
+    check(b.ram(0x20) == 0xCF && (b.st().p & HuC6280::Z) && (b.st().p & HuC6280::N), "TSB sets A's bits; Z as A & M; N V from M");
+    b.steps(1);
+    check(b.ram(0x21) == 0xF0 && !(b.st().p & HuC6280::Z), "TRB clears A's bits");
+    b.steps(1);
+    check((b.st().p & HuC6280::Z) && (b.st().p & HuC6280::V) && !(b.st().p & HuC6280::N), "TST: Z from the mask, N V from memory");
+}
+
+void testSwaps() {
+    // LDA #1; LDX #2; LDY #3; SAX; SAY; SXY; CLA; CLX; CLY
+    Rig r({0xA9, 0x01, 0xA2, 0x02, 0xA0, 0x03, 0x22, 0x42, 0x02, 0x62, 0x82, 0xC2});
+    r.steps(4);
+    check(r.st().a == 2 && r.st().x == 1, "SAX");
+    r.steps(1);
+    check(r.st().a == 3 && r.st().y == 2, "SAY");
+    r.steps(1);
+    check(r.st().x == 2 && r.st().y == 1, "SXY");
+    const uint8_t p = r.st().p;
+    r.steps(3);
+    check(r.st().a == 0 && r.st().x == 0 && r.st().y == 0 && r.st().p == p, "CLA CLX CLY clear and leave the flags");
+}
+
+void testCalls() {
+    // E000: BSR +3 -> E005; E002: LDA #$11; E004: NOP... E005: LDX #$22; RTS
+    Rig r({0x44, 0x03, 0xA9, 0x11, 0xEA, 0xA2, 0x22, 0x60});
+    const int bsr = r.steps(1);
+    check(r.st().pc == 0xE005 && bsr == 8, "BSR: 8 cycles to its target");
+    check(r.ram(0x1FF) == 0xE0 && r.ram(0x1FE) == 0x01, "BSR pushes its last byte's address on the stack at 0x2100");
+    r.steps(2);
+    check(r.st().pc == 0xE002, "RTS returns after the BSR");
+    r.steps(1);
+    check(r.st().a == 0x11 && r.st().x == 0x22, "the call ran");
+
+    // JMP ($E0FF) reads its two bytes across the page; JMP ($E010,X)
+    Rig j({0x6C, 0xFF, 0xE0});
+    j.bus.memory[0xFF] = 0x34;
+    j.bus.memory[0x100] = 0xE1;
+    j.steps(1);
+    check(j.st().pc == 0xE134, "JMP (abs) without the 6502's page bug");
+    Rig k({0xA2, 0x04, 0x7C, 0x10, 0xE0});
+    k.bus.memory[0x14] = 0x78;
+    k.bus.memory[0x15] = 0xE5;
+    k.steps(2);
+    check(k.st().pc == 0xE578, "JMP (abs,X)");
+
+    // PHX; PHY; PLA; PLA
+    Rig s({0xA2, 0x0A, 0xA0, 0x0B, 0xDA, 0x5A, 0x68, 0xFA});
+    s.steps(5);
+    check(s.st().a == 0x0B, "PHY then PLA");
+    s.steps(1);
+    check(s.st().x == 0x0A && s.st().s == 0xFF, "PHX then PLX");
+}
+
+void testBlockTransfers() {
+    // op $20ss,$2040,#4 over the bytes A0..A7 at 0x2010..0x2017.
+    auto run = [](uint8_t op, uint8_t source, int* cycles = nullptr) {
+        auto r = std::make_unique<Rig>(std::vector<uint8_t>{op, source, 0x20, 0x40, 0x20, 0x04, 0x00});
+        for (int i = 0; i < 8; ++i) r->setRam(static_cast<uint16_t>(0x10 + i), static_cast<uint8_t>(0xA0 + i));
+        const int c = r->steps(1);
+        if (cycles) *cycles = c;
+        return r;
+    };
+    int cycles = 0;
+    auto r = run(0x73, 0x10, &cycles);
+    check(r->ram(0x40) == 0xA0 && r->ram(0x43) == 0xA3 && r->ram(0x44) == 0, "TII copies upwards");
+    check(cycles == 17 + 6 * 4, "TII: 17 cycles and 6 a byte");
+    r = run(0xC3, 0x17);
+    check(r->ram(0x40) == 0xA7 && r->ram(0x3D) == 0xA4 && r->ram(0x41) == 0, "TDD copies downwards");
+    r = run(0xD3, 0x10);
+    check(r->ram(0x40) == 0xA3 && r->ram(0x41) == 0x00, "TIN: every byte to the same address (a port)");
+    r = run(0xE3, 0x10);
+    check(r->ram(0x40) == 0xA2 && r->ram(0x41) == 0xA3 && r->ram(0x42) == 0x00, "TIA: to two addresses in turn (the VDC's data)");
+    r = run(0xF3, 0x10);
+    check(r->ram(0x40) == 0xA0 && r->ram(0x41) == 0xA1 && r->ram(0x42) == 0xA0 && r->ram(0x43) == 0xA1, "TAI: from two addresses in turn");
+}
+
+void testVideoWrites() {
+    // ST0 #$05; ST1 #$34; ST2 #$12; LDA $0000 (the VDC, through MPR0)
+    Rig r({0x03, 0x05, 0x13, 0x34, 0x23, 0x12, 0xAD, 0x00, 0x00});
+    const int st0 = r.steps(1);
+    r.steps(2);
+    check(r.bus.writes.size() == 3 && r.bus.writes[0] == std::make_pair(0x1FE000u, uint8_t{0x05}) &&
+              r.bus.writes[1] == std::make_pair(0x1FE002u, uint8_t{0x34}) && r.bus.writes[2] == std::make_pair(0x1FE003u, uint8_t{0x12}),
+          "ST0 ST1 ST2 write to the VDC");
+    check(st0 == 5, "ST0: 4 cycles and the video chip's wait state");
+    const int lda = r.steps(1);
+    check(lda == 6, "LDA from the VDC: 5 cycles and the wait state");
+}
+
+void testTimer() {
+    // LDA #2; STA $0C00 (reload); LDA #1; STA $0C01 (on); CLI; loop: BRA loop
+    Rig r({0xA9, 0x02, 0x8D, 0x00, 0x0C, 0xA9, 0x01, 0x8D, 0x01, 0x0C, 0x58, 0x80, 0xFE});
+    r.bus.memory[0x1FFA] = 0x00;
+    r.bus.memory[0x1FFB] = 0xF0;  // the timer's vector: 0xF000
+    r.bus.memory[0x1000] = 0x40;  // RTI
+    r.steps(5);
+    check(r.st().timerOn && r.st().timerCounter == 2, "the timer starts from its reload value");
+    check(r.bus.writes.empty(), "the timer's registers do not reach the bus");
+    uint64_t start = r.st().clock;
+    while (r.st().pc != 0xF000 && r.st().clock - start < 100000) r.cpu.step();
+    const uint64_t took = r.st().clock - start;
+    check(r.st().pc == 0xF000, "the timer interrupts through 0xFFFA");
+    check(took >= 3u * HuC6280::kTimerClocks - 40 && took <= 3u * HuC6280::kTimerClocks + 40,
+          "it fires after (reload + 1) ticks of 1024 cycles at 7.16 MHz (" + std::to_string(took) + " clocks)");
+    check((r.cpu.read(0x1403) & HuC6280::TimerIrq) != 0, "0x1403 shows the timer's request");
+    r.cpu.write(0x1403, 0);
+    check((r.cpu.read(0x1403) & HuC6280::TimerIrq) == 0, "a write to 0x1403 acknowledges it");
+    r.cpu.write(0x1402, HuC6280::TimerIrq);
+    check((r.cpu.read(0x1402) & 7) == HuC6280::TimerIrq, "0x1402 reads back its mask");
+}
+
+void testInterrupts() {
+    // CLI; NOP; NOP...
+    Rig r({0x58, 0xEA, 0xEA, 0xEA, 0x00, 0xEA});
+    r.bus.memory[0x1FF8] = 0x00;
+    r.bus.memory[0x1FF9] = 0xF1;  // IRQ1 (the VDC): 0xF100
+    r.bus.memory[0x1FF6] = 0x00;
+    r.bus.memory[0x1FF7] = 0xF2;  // IRQ2 and BRK: 0xF200
+    r.bus.memory[0x1100] = 0x40;  // RTI
+    r.steps(1);
+    r.cpu.setIrq(HuC6280::Irq1, true);
+    r.cpu.write(0x1402, HuC6280::Irq1);  // masked
+    r.steps(1);
+    check(r.st().pc == 0xE002, "a masked line does not interrupt");
+    r.cpu.write(0x1402, 0);
+    const int cycles = r.steps(1);
+    check(r.st().pc == 0xF100 && cycles == 8, "IRQ1 through 0xFFF8, in 8 cycles");
+    check((r.st().p & HuC6280::I) && !(r.ram(0x1FD) & HuC6280::B), "the interrupt sets I and pushes P without B");
+    r.cpu.setIrq(HuC6280::Irq1, false);
+    r.steps(1);
+    check(r.st().pc == 0xE002 && !(r.st().p & HuC6280::I), "RTI returns with I as it was");
+    r.steps(2);
+    r.steps(1);  // BRK
+    check(r.st().pc == 0xF200 && (r.ram(0x1FD) & HuC6280::B), "BRK through 0xFFF6 with B pushed");
+    check(r.ram(0x1FE) == 0x06 && r.ram(0x1FF) == 0xE0, "BRK returns past its signature byte");
+
+    // The timer before IRQ1 before IRQ2.
+    Rig p({0x58, 0xEA});
+    p.bus.memory[0x1FFA] = 0x00;
+    p.bus.memory[0x1FFB] = 0xF3;
+    p.bus.memory[0x1FF8] = 0x00;
+    p.bus.memory[0x1FF9] = 0xF1;
+    p.steps(1);
+    p.cpu.setIrq(HuC6280::Irq2, true);
+    p.cpu.setIrq(HuC6280::Irq1, true);
+    p.st().timerPending = HuC6280::TimerIrq;
+    p.steps(1);
+    check(p.st().pc == 0xF300, "the timer first");
+}
+
+void testSpeed() {
+    // CSH; NOP; CSL; NOP
+    Rig r({0xD4, 0xEA, 0x54, 0xEA}, false);
+    check(r.cpu.step() == 3 * HuC6280::kSlowClocks, "CSH is itself at the old speed");
+    check(r.cpu.step() == 2 * HuC6280::kFastClocks, "after CSH, 7.16 MHz");
+    r.cpu.step();
+    check(r.cpu.step() == 2 * HuC6280::kSlowClocks, "after CSL, 1.79 MHz");
+}
+
+void testProgram() {
+    // The sum of 1..100 in 16 bits, a loop of ADC with carry into the high byte:
+    //   STZ $00; STZ $01 (the sum, low and high); LDY #100
+    //   loop: TYA; CLC; ADC $00; STA $00; BCC +2; INC $01; DEY; BNE loop; then BRA .
+    Rig r({0x64, 0x00, 0x64, 0x01, 0xA0, 0x64,
+           0x98, 0x18, 0x65, 0x00, 0x85, 0x00, 0x90, 0x02, 0xE6, 0x01, 0x88, 0xD0, 0xF3, 0x80, 0xFE});
+    for (int i = 0; i < 2000 && r.st().pc != 0xE013; ++i) r.cpu.step();
+    check(r.ram(0) + 256 * r.ram(1) == 5050, "a loop: 1 + 2 + ... + 100 = 5050");
+}
+
+void testCycleTable() {
+    struct Case { std::vector<uint8_t> code; int cycles; const char* what; };
+    const Case cases[] = {
+        {{0xA5, 0x00}, 4, "LDA zp: 4 cycles (one more than the 6502)"},
+        {{0xAD, 0x00, 0x30}, 5, "LDA abs: 5"},
+        {{0xB1, 0x00}, 7, "LDA (zp),Y: 7"},
+        {{0xE6, 0x00}, 6, "INC zp: 6"},
+        {{0x20, 0x00, 0xE1}, 7, "JSR: 7"},
+        {{0x48}, 3, "PHA: 3"},
+        {{0x68}, 4, "PLA: 4"},
+        {{0x80, 0x00}, 4, "BRA: 4"},
+        {{0xD0, 0x00}, 2, "BNE not taken: 2"},
+        {{0xF0, 0x00}, 4, "BEQ taken: 4"},  // Z set below, for both
+        {{0x53, 0x01}, 5, "TAM: 5"},
+        {{0x43, 0x01}, 4, "TMA: 4"},
+        {{0xFB}, 2, "an opcode the chip does not have: a 2-cycle NOP"},
+    };
+    for (const Case& c : cases) {
+        Rig r(c.code);
+        if (c.code[0] == 0xF0 || c.code[0] == 0xD0) r.st().p |= HuC6280::Z;
+        r.setRam(1, 0x30);  // the zero page pointer at 0x00 to RAM-like 0x3000, not the I/O page
+        check(r.steps(1) == c.cycles, c.what);
+    }
+}
+
+}  // namespace
+
+int main() {
+    testReset();
+    testMpr();
+    testLoadsStores();
+    testArithmetic();
+    testTFlag();
+    testBits();
+    testSwaps();
+    testCalls();
+    testBlockTransfers();
+    testVideoWrites();
+    testTimer();
+    testInterrupts();
+    testSpeed();
+    testProgram();
+    testCycleTable();
+    std::printf("%s: %d failure(s)\n", failures ? "FAILED" : "passed", failures);
+    return failures ? 1 : 0;
+}
