@@ -8,21 +8,22 @@ los dos emuladores que antes vivían aparte, con toda su historia:
 | [`sega/`](sega/README.md) | plumsg | Mega Drive, 32X, Mega CD, Master System y Game Gear | [cochimbo/plumsg](https://github.com/cochimbo/plumsg) |
 | [`nintendo/`](nintendo/README.md) | plumnin | Game Boy, Game Boy Color, NES y Super Nintendo | [cochimbo/plumnin](https://github.com/cochimbo/plumnin) |
 
-Siguen siendo dos programas, cada uno con su instalador, sus ajustes y sus carpetas de
-datos de siempre (`plumsg/plumsg` y `plumnin/plumnin`), pero el código que comparten
+Ahora son **un solo programa, plumemu**, que abre los juegos de las nueve consolas con
+una sola biblioteca, unos solos ajustes (`plumemu/plumemu`) y un solo instalador. La
+primera vez que se abre se trae los datos de plumsg y plumnin (ajustes, partidas,
+carátulas, trucos...), sin tocar los originales. El código que comparten las dos familias
 está una sola vez en [`common/`](common/CMakeLists.txt) (namespace `plum`): la ventana y
-su bucle (`common/src/frontend/main.cpp`), buena parte de la interfaz, los ajustes, la
-red, los logros, el sonido General MIDI, las grabaciones, el rebobinado, la vista 3D,
-los textos y sus traducciones, y el runner headless con sus tests (`tests/common`).
+su bucle, buena parte de la interfaz, los ajustes, la red, los logros, el sonido General
+MIDI, las grabaciones, el rebobinado, la vista 3D, los textos y sus traducciones, y el
+runner headless con sus tests (`tests/common`).
 
-En `sega/` y `nintendo/` queda lo de cada uno: los núcleos de sus consolas, su consola
-para la ventana (`frontend/app_console.h`) y lo que solo él hace en ella
-(`frontend/app_main.cpp`: el sonido Roland, la Partitura y las pistolas de plumsg; el
-sintetizador y el firmware de plumnin), su biblioteca con ScreenScraper, su editor de
-instrumentos y sus textos propios. Lo que cada programa pone de suyo (nombre, versión,
-carpeta de datos) lo dice su `AppInfo` (`sega/src/app_info.cpp`,
-`nintendo/src/app_info.cpp`). Las bibliotecas de terceros que usan los dos están en
-`third_party/`.
+En `sega/` y `nintendo/` quedan los núcleos de cada familia y lo que solo ella hace (el
+sonido Roland, la Partitura y las pistolas de Sega; el sintetizador y el firmware de
+Nintendo, los editores de instrumentos...). [`app/`](app/CMakeLists.txt) los junta en
+plumemu: la consola que lleva un juego de cualquiera de las dos, la interfaz, la
+biblioteca con ScreenScraper, la estantería 3D de las nueve consolas, la migración de
+datos, sus textos propios, el instalador (`app/installer`) y la AppImage
+(`app/tools/linux`). Las bibliotecas de terceros están en `third_party/`.
 
 ## Compilar
 
@@ -34,13 +35,12 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-Los ejecutables salen en `build/sega/` (`plumsg`, `plumsg-headless`...) y en
-`build/nintendo/` (`plumnin`, `plumnin-headless`...). Opciones:
+plumemu y plumemu-headless salen en `build/app/`. Opciones:
 
 | Opción | Por defecto | Qué hace |
 |---|---|---|
-| `PLUM_BUILD_SEGA` | `ON` | Compila plumsg |
-| `PLUM_BUILD_NINTENDO` | `ON` | Compila plumnin |
+| `PLUM_BUILD_SEGA` | `ON` | Compila las consolas de Sega |
+| `PLUM_BUILD_NINTENDO` | `ON` | Compila las consolas de Nintendo |
 | `PLUM_BUILD_FRONTEND` | `ON` | Los programas con ventana (necesitan SDL2 y OpenGL); en `OFF`, solo los núcleos, los headless y los tests |
 | `PLUM_BUILD_TESTS` | `ON` | Los programas de prueba |
 | `PLUM_FETCH_SDL2` | `ON` | Descarga y compila SDL2 si no está instalado |
@@ -50,8 +50,9 @@ opciones `PLUMSG_*` o `PLUMNIN_*` de siempre.
 
 ## Versiones
 
-Cada programa se publica con sus propias etiquetas: `plumsg-v1.2.0` publica plumsg y
-`plumnin-v0.4.0-alpha` publica plumnin (instalador de Windows y AppImage).
+Una etiqueta `v*` (`v0.0.1-alpha`, `v1.2.0`) publica plumemu: el instalador de Windows y
+la AppImage de Linux van en la misma release. Las etiquetas con sufijo (`-alpha`,
+`-beta`, `-rc`) salen como prerelease.
 
 ## Comprobar que nada cambia
 
