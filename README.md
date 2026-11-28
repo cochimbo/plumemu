@@ -1,33 +1,95 @@
+<p align="center"><img src="app/src/frontend/assets/icon.png" alt="La ciruela de plumemu" width="128"><br><img src="app/src/frontend/assets/logo.png" alt="PLUMEMU" width="360"></p>
+
 # plumemu
 
-Emulador de las consolas de 8 y 16 bits de Sega y Nintendo. Junta en un solo repositorio
-los dos emuladores que antes vivían aparte, con toda su historia:
+**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo** para Windows y Linux (también
+la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
+distintas profundidades, una biblioteca con carátulas y una estantería 3D donde las consolas
+y las cajas de los juegos están en la misma sala.
 
-| Carpeta | Programa | Consolas | Antes en |
-|---|---|---|---|
-| [`sega/`](sega/README.md) | plumsg | Mega Drive, 32X, Mega CD, Master System y Game Gear | [cochimbo/plumsg](https://github.com/cochimbo/plumsg) |
-| [`nintendo/`](nintendo/README.md) | plumnin | Game Boy, Game Boy Color, NES y Super Nintendo | [cochimbo/plumnin](https://github.com/cochimbo/plumnin) |
+Un solo programa, un solo instalador y una sola carpeta de ajustes para las nueve consolas:
 
-Ahora son **un solo programa, plumemu**, que abre los juegos de las nueve consolas con
-una sola biblioteca, unos solos ajustes (`plumemu/plumemu`) y un solo instalador. La
-primera vez que se abre se trae los datos de plumsg y plumnin (ajustes, partidas,
-carátulas, trucos...), sin tocar los originales. El código que comparten las dos familias
-está una sola vez en [`common/`](common/CMakeLists.txt) (namespace `plum`): la ventana y
-su bucle, buena parte de la interfaz, los ajustes, la red, los logros, el sonido General
-MIDI, las grabaciones, el rebobinado, la vista 3D, los textos y sus traducciones, y el
-runner headless con sus tests (`tests/common`).
+| Familia | Consola | Ficheros |
+|---|---|---|
+| Sega | Mega Drive / Genesis | `.md` `.gen` `.bin` `.smd` |
+| Sega | 32X | `.32x` |
+| Sega | Mega CD / Sega CD (y Mega CD 32X) | `.cue` `.chd` `.iso` |
+| Sega | Master System | `.sms` |
+| Sega | Game Gear | `.gg` |
+| Nintendo | Game Boy | `.gb` |
+| Nintendo | Game Boy Color | `.gbc` |
+| Nintendo | NES / Famicom | `.nes` |
+| Nintendo | Super Nintendo / Super Famicom | `.sfc` `.smc` |
 
-En `sega/` y `nintendo/` quedan los núcleos de cada familia y lo que solo ella hace (el
-sonido Roland, la Partitura y las pistolas de Sega; el sintetizador y el firmware de
-Nintendo, los editores de instrumentos...). [`app/`](app/CMakeLists.txt) los junta en
-plumemu: la consola que lleva un juego de cualquiera de las dos, la interfaz, la
-biblioteca con ScreenScraper, la estantería 3D de las nueve consolas, la migración de
-datos, sus textos propios, el instalador (`app/installer`) y la AppImage
-(`app/tools/linux`). Las bibliotecas de terceros están en `third_party/`.
+Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
+
+## Qué tiene
+
+- **Vista pseudo-3D** por planos o en vóxeles, con perfiles 3D por juego, luz lateral,
+  cámara viva, pantalla ancha (16:9, 16:10 o a medida) y sprites sin límite.
+- **Biblioteca** con varias carpetas, una pestaña por consola, carátulas y vídeos de
+  ScreenScraper, manuales en PDF y una **estantería 3D** con las nueve consolas, sus cajas y
+  sus cartuchos.
+- **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
+  cámara lenta, *run-ahead* y overclock.
+- **Trucos** (Game Genie, Action Replay, GameShark, Pro Action Replay) con las listas de cada
+  juego para elegir desde un menú.
+- **Juego en red** a dos jugadores con *rollback* al estilo GGPO, por internet o en casa.
+- **RetroAchievements**: logros, retos y clasificaciones, con modo hardcore.
+- **Música**: el sonido Roland de la Mega Drive y el sintetizador General MIDI de las
+  consolas de Nintendo, con su SoundFont, los editores de instrumentos, exportar canciones a
+  MP3 y la **Partitura**, que enseña en pentagrama lo que suena.
+- **Filtros** de imagen (scanlines, CRT, LCD) y escalado experimental (xBR, Anime4K).
+- **Pistolas de luz** de Sega (Menacer, Justifier, Light Phaser) apuntadas con el ratón.
+- **Grabación** de la partida en vídeo (`.avi`) o GIF.
+- Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
+  letra grande (Steam Deck, ROG Ally...).
+
+Algunas de estas funciones todavía son de una sola familia (el sonido Roland, la Partitura
+y las pistolas de luz de Sega; el sintetizador de Nintendo). La siguiente fase del
+proyecto las lleva a las nueve consolas, junto con la Zapper de la NES y el Super Scope de
+la Super Nintendo.
+
+## Descargar
+
+Las versiones están en [releases](https://github.com/cochimbo/plumemu/releases): el
+instalador de Windows (`plumemu-<versión>-setup.exe`) y la AppImage de Linux
+(`plumemu-<versión>-x86_64.AppImage`, que en la Steam Deck se añade como juego externo, sin
+Proton). La primera será la `0.0.1-alpha`.
+
+**Si usabas plumsg o plumnin**, los emuladores de los que sale plumemu: la primera vez que
+se abre copia sus ajustes, controles, perfiles por juego, estados guardados, trucos,
+carátulas y sonidos a su propia carpeta (`plumemu/plumemu`: `%APPDATA%\plumemu\plumemu` en
+Windows, `~/.local/share/plumemu/plumemu` en Linux), sin tocar los originales.
+
+**BIOS y firmware.** El Mega CD necesita la BIOS de la región del disco: se indica dónde
+está en **Consola > BIOS del Mega CD**. Algunos juegos de Super Nintendo llevan un chip
+con su propio programa (DSP-1 a DSP-4, ST010, ST011): su fichero (`dsp1b.rom`...) va junto
+al juego o en la carpeta `firmware` junto a `plumemu.ini`.
+
+## Desde la línea de órdenes
+
+```sh
+plumemu juego.md                 # abre un juego (de cualquiera de las nueve consolas)
+plumemu --library ~/roms --boxes # la biblioteca como estantería 3D
+plumemu --help                   # todas las opciones
+```
+
+`plumemu-headless` es el emulador sin ventana, sin sonido y sin tarjeta gráfica, para tests,
+CI y reproducir fallos: corre un juego los fotogramas que se le digan con un guion de
+botones, guarda capturas, el sonido o el hash de cada fotograma, y comprueba que salgan los
+mismos que otra vez.
+
+```sh
+plumemu-headless juego.sfc --frames 600 --png ultimo.png
+plumemu-headless juego.gb --input jugada.txt --hash-log hashes.txt
+plumemu-headless --help
+```
 
 ## Compilar
 
-Los dos a la vez, desde la raíz:
+Hacen falta CMake 3.16, un compilador de C++17, SDL2 (si no está instalado se descarga y se
+compila) y OpenGL 3.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -39,22 +101,38 @@ plumemu y plumemu-headless salen en `build/app/`. Opciones:
 
 | Opción | Por defecto | Qué hace |
 |---|---|---|
-| `PLUM_BUILD_SEGA` | `ON` | Compila las consolas de Sega |
-| `PLUM_BUILD_NINTENDO` | `ON` | Compila las consolas de Nintendo |
-| `PLUM_BUILD_FRONTEND` | `ON` | Los programas con ventana (necesitan SDL2 y OpenGL); en `OFF`, solo los núcleos, los headless y los tests |
+| `PLUM_BUILD_FRONTEND` | `ON` | La ventana (necesita SDL2 y OpenGL); en `OFF`, solo los núcleos, plumemu-headless y los tests |
 | `PLUM_BUILD_TESTS` | `ON` | Los programas de prueba |
 | `PLUM_FETCH_SDL2` | `ON` | Descarga y compila SDL2 si no está instalado |
+| `PLUM_BUILD_SEGA`, `PLUM_BUILD_NINTENDO` | `ON` | Con una en `OFF` se compila solo el núcleo de la otra familia con sus tests (sin plumemu) |
+| `PLUMEMU_VERSION` | git describe | La versión que enseñan Acerca de y los informes de fallo |
 
-Cada carpeta se sigue pudiendo compilar sola (`cmake -S sega -B build-sega`), con sus
-opciones `PLUMSG_*` o `PLUMNIN_*` de siempre.
+## Tests
 
-## Versiones
+No hay ROMs comerciales en el repositorio ni en la CI. Cada núcleo tiene sus tests
+(`sega/tests`, `nintendo/tests`), con programas de prueba propios y las suites libres de
+siempre: los tests de un paso de Tom Harte del 68000, ZEXDOC del Z80, la 240p Test Suite,
+los de blargg, mooneye y acid2 de Game Boy, los de la NES, los de krom y SingleStepTests de
+la Super Nintendo. [`tools/reference`](tools/reference/README.md) guarda la imagen y el
+sonido de una serie de ejecuciones, y la CI comprueba en cada PR que no cambien sin querer.
 
-Una etiqueta `v*` (`v0.0.1-alpha`, `v1.2.0`) publica plumemu: el instalador de Windows y
-la AppImage de Linux van en la misma release. Las etiquetas con sufijo (`-alpha`,
-`-beta`, `-rc`) salen como prerelease.
+## Cómo está organizado
 
-## Comprobar que nada cambia
+| Carpeta | Qué hay |
+|---|---|
+| [`app/`](app/CMakeLists.txt) | plumemu: la consola que lleva un juego de Sega o de Nintendo, la interfaz, la biblioteca, la estantería 3D, la migración de datos, el instalador (`app/installer`) y la AppImage (`app/tools/linux`) |
+| [`common/`](common/CMakeLists.txt) | Lo que no depende de la consola: la ventana y su bucle, buena parte de la interfaz, los ajustes, la red, los logros, el sonido General MIDI, la vista 3D, el runner headless y los textos comunes |
+| [`sega/`](sega/README.md) | El núcleo de Sega (68000, Z80, VDP, YM2612, 32X, Mega CD...), el sonido Roland, la Partitura y sus tests |
+| [`nintendo/`](nintendo/README.md) | El núcleo de Nintendo (Game Boy, NES, Super Nintendo y los chips de sus cartuchos), el sintetizador y sus tests |
+| `third_party/` | Bibliotecas de terceros incluidas en el repositorio |
 
-[`tools/reference`](tools/reference/README.md) guarda cómo se ven y cómo suenan una
-serie de ejecuciones de los dos headless antes de juntarlos, y la CI lo compara en cada PR.
+Lo que trae cada versión está en el [CHANGELOG](CHANGELOG.md). Un fallo o una idea:
+[issues](https://github.com/cochimbo/plumemu/issues).
+
+## Licencias
+
+El código propio es [MIT](LICENSE). Las bibliotecas de terceros, los modelos 3D de las
+consolas (con sus créditos en `models/CREDITS-sega.txt` y `models/CREDITS-nintendo.txt`
+de la instalación), la SoundFont GeneralUser GS, PDFium y el codificador shine tienen sus
+propias licencias, que van con el instalador; el detalle está en las secciones de licencias
+de [sega/README.md](sega/README.md#licenses) y [nintendo/README.md](nintendo/README.md#license).
