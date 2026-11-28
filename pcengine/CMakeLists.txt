@@ -1,16 +1,26 @@
 # The PC Engine / TurboGrafx-16 core (namespace plumpce): plumpce_core, with no SDL or OS
-# dependencies, and its tests. Added by plumemu's root CMakeLists.txt, or built alone.
+# dependencies but plum_common, and its tests. Added by plumemu's root CMakeLists.txt, or built alone.
 cmake_minimum_required(VERSION 3.16)
-project(plumpce LANGUAGES CXX)
+project(plumpce LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(PLUMPCE_BUILD_TESTS "Build the core's tests" ON)
 
+# The code shared with the other cores (plumemu's common/, namespace plum): the frame.
+set(PLUM_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(PLUM_COMMON_DIR ${PLUM_ROOT}/common)
+if(NOT TARGET plum_common)
+  add_subdirectory(${PLUM_COMMON_DIR} ${CMAKE_BINARY_DIR}/common)
+endif()
+
 add_library(plumpce_core STATIC
-  src/core/huc6280.cpp)
+  src/core/huc6280.cpp
+  src/core/huc6260.cpp
+  src/core/huc6270.cpp)
 target_include_directories(plumpce_core PUBLIC src/core)
+target_link_libraries(plumpce_core PUBLIC plum_common)
 if(MSVC)
   target_compile_options(plumpce_core PRIVATE /W4 /utf-8)
 else()
