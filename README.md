@@ -134,7 +134,7 @@ Lo que trae cada versión está en el [CHANGELOG](CHANGELOG.md). Un fallo o una 
 ## Licencias
 
 El código propio es [MIT](LICENSE). Las bibliotecas de terceros, los modelos 3D de las
-consolas (con sus créditos en `models/CREDITS-sega.txt` y `models/CREDITS-nintendo.txt`
-de la instalación), la SoundFont GeneralUser GS, PDFium y el codificador shine tienen sus
+consolas (con sus créditos en `models/CREDITS-sega.txt`, `models/CREDITS-nintendo.txt` y
+`models/CREDITS-pcengine.txt` de la instalación), la SoundFont GeneralUser GS, PDFium y el codificador shine tienen sus
 propias licencias, que van con el instalador; el detalle está en las secciones de licencias
 de [sega/README.md](sega/README.md#licenses) y [nintendo/README.md](nintendo/README.md#license).

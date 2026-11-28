@@ -12,8 +12,9 @@ releases.
   (`F80123:09`) and `plumemu-headless`. The console is new code in `pcengine/`: the HuC6280
   processor, the VDC and VCE video chips, the six-channel PSG and the pads with the
   multitap.
-- **The PC Engine on the 3D shelf**: the white console with its HuCard slot at the front,
-  the HuCards and their jewel cases (a tall box for a TurboGrafx-16 cover). Its pseudo-3D
+- **The PC Engine on the 3D shelf**: a TurboGrafx-16 (tudor13mai's model, CC BY 4.0) with
+  the HuCard in its bay at the front, the HuCards and their jewel cases (a tall box for a
+  TurboGrafx-16 cover). Without the model, a white PC Engine of simple shapes. Its pseudo-3D
   view works like the others': the background in front of the backdrop, the sprites in
   front of it.
 - **The WonderSwan and the WonderSwan Color.** Cartridges (`.ws`, `.wsc`, or inside a

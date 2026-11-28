@@ -4,10 +4,15 @@
 #include <cstdint>
 #include <vector>
 
-#include "cd_image.h"
+#include "core/cd_image.h"
 #include "m68k.h"
 
 namespace plumsg {
+
+// The disc reader is the common code's, which the PC Engine CD shares.
+using plum::CdImage;
+using plum::lbaToMsf;
+using plum::msfToLba;
 
 // The Mega CD: a second 68000 (the sub CPU, at 12.5 MHz) with 512 KB of program RAM,
 // 256 KB of word RAM it shares with the console's 68000, 8 KB of backup RAM, the CD

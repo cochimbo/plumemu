@@ -30,6 +30,9 @@ msgstr "%d cheats on"
 msgid "%s necesita una tarjeta gráfica con OpenGL 3.3 y sus drivers actualizados."
 msgstr "%s needs a graphics card with OpenGL 3.3 and up-to-date drivers."
 
+msgid "%s no es un .wav que plumemu sepa leer"
+msgstr "%s is not a .wav plumemu can read"
+
 msgid ""
 "%s se cerró por un fallo la última vez.\n"
 "El informe está en %s"
@@ -1563,11 +1566,59 @@ msgstr "Xylophone"
 msgid "Zona muerta del stick"
 msgstr "Stick dead zone"
 
+msgid "a la pista %d le falta su INDEX 01"
+msgstr "track %d is missing its INDEX 01"
+
 msgid "activado"
 msgstr "on"
 
 msgid "desactivado"
 msgstr "off"
+
+msgid "el .chd está dañado o es de un tipo que plumemu no lee"
+msgstr "the .chd is damaged or of a kind plumemu cannot read"
+
+msgid "el .chd no es de un CD"
+msgstr "the .chd is not of a CD"
+
+msgid "el .chd tiene una pista que plumemu no entiende"
+msgstr "the .chd has a track plumemu does not understand"
+
+msgid "el .chd tiene una pista vacía"
+msgstr "the .chd has an empty track"
+
+msgid "el .chd usa un tipo de pista que plumemu no lee (%s)"
+msgstr "the .chd uses a kind of track plumemu cannot read (%s)"
+
+msgid "el archivo es demasiado pequeño para ser un disco"
+msgstr "the file is too small to be a disc"
+
+msgid "la hoja .cue no encaja con sus archivos"
+msgstr "the .cue sheet does not match its files"
+
+msgid "la hoja .cue no tiene pistas"
+msgstr "the .cue sheet has no tracks"
+
+msgid "la hoja .cue tiene un tiempo mal escrito (%s)"
+msgstr "the .cue sheet has a badly written time (%s)"
+
+msgid "la hoja .cue tiene una pista antes de su archivo"
+msgstr "the .cue sheet has a track before its file"
+
+msgid "la hoja .cue usa un tipo de pista que plumemu no lee (%s)"
+msgstr "the .cue sheet uses a kind of track plumemu cannot read (%s)"
+
+msgid "la pista %d está vacía"
+msgstr "track %d is empty"
+
+msgid "los tiempos de la hoja .cue van hacia atrás"
+msgstr "the .cue sheet's times go backwards"
+
+msgid "no se encuentra %s, que la hoja .cue necesita"
+msgstr "%s, which the .cue sheet needs, cannot be found"
+
+msgid "no se puede abrir %s"
+msgstr "%s cannot be opened"
 
 msgid "pantalla"
 msgstr "screen"

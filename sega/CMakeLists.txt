@@ -65,34 +65,6 @@ else()
   target_compile_options(plumsg_ymfm PRIVATE -w)
 endif()
 
-# libchdr (BSD-3-Clause) reads Mega CD discs compressed as .chd. Pinned to a known commit.
-# It brings its own copy of miniz for decompressing; its symbols are renamed so they
-# do not clash with plum_miniz.
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(CHDR_WANT_TESTS OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(libchdr
-  GIT_REPOSITORY https://github.com/rtissera/libchdr.git
-  GIT_TAG 47d794151b2b64f6aba60304e6480f4f5a2bc24b)
-FetchContent_GetProperties(libchdr)
-if(NOT libchdr_POPULATED)
-  FetchContent_Populate(libchdr)
-  add_subdirectory(${libchdr_SOURCE_DIR} ${libchdr_BINARY_DIR} EXCLUDE_FROM_ALL)
-endif()
-foreach(sym miniz_def_alloc_func miniz_def_free_func miniz_def_realloc_func mz_adler32 mz_crc32 mz_error mz_free
-    mz_inflate mz_inflateEnd mz_inflateInit mz_inflateInit2 mz_inflateReset mz_uncompress mz_uncompress2 mz_version
-    tinfl_decompress tinfl_decompress_mem_to_callback tinfl_decompress_mem_to_heap tinfl_decompress_mem_to_mem
-    tinfl_decompressor_alloc tinfl_decompressor_free)
-  target_compile_definitions(miniz PRIVATE ${sym}=chdr_${sym})
-  target_compile_definitions(chdr-static PRIVATE ${sym}=chdr_${sym})
-endforeach()
-foreach(t chdr-static miniz chdr-lzma zstd)
-  if(MSVC)
-    target_compile_options(${t} PRIVATE /W0)
-  else()
-    target_compile_options(${t} PRIVATE -w)
-  endif()
-endforeach()
-
 # rcheevos (MIT, RetroAchievements) for the achievements: its client, runtime and web
 # API, without its own hashing (plumsg hashes the games itself). Pinned to v12.5.0.
 FetchContent_Declare(rcheevos
@@ -162,12 +134,11 @@ add_library(plumsg_core STATIC
   src/core/paprium.cpp
   src/core/svp.cpp
   src/core/music_track.cpp
-  src/core/cd_image.cpp
   src/core/megacd.cpp
 )
 # stb_image_write (public domain / MIT, vendored) encodes the JPEG frames of the AVI recordings.
 target_include_directories(plumsg_core PUBLIC src src/core PRIVATE ${PLUM_ROOT}/third_party/tsf ${PLUM_ROOT}/third_party/stb)
-target_link_libraries(plumsg_core PUBLIC plum_common plum_miniz Threads::Threads PRIVATE plumsg_ymfm chdr-static plumsg_decoders)
+target_link_libraries(plumsg_core PUBLIC plum_common plum_miniz Threads::Threads PRIVATE plumsg_ymfm plum_cd plumsg_decoders)
 
 # What plumsg tells the common code about itself (its name, its consoles, its pad's buttons:
 # src/app_info.cpp), built into each of plumsg's programs and tests rather than into the core,

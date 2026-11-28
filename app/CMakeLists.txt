@@ -195,8 +195,10 @@ endif()
 add_custom_command(TARGET plumemu POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${SEGA}/assets/models $<TARGET_FILE_DIR:plumemu>/models
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${NINTENDO}/assets/models $<TARGET_FILE_DIR:plumemu>/models
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${PCENGINE}/assets/models $<TARGET_FILE_DIR:plumemu>/models
   COMMAND ${CMAKE_COMMAND} -E copy ${SEGA}/assets/models/CREDITS.txt $<TARGET_FILE_DIR:plumemu>/models/CREDITS-sega.txt
   COMMAND ${CMAKE_COMMAND} -E copy ${NINTENDO}/assets/models/CREDITS.txt $<TARGET_FILE_DIR:plumemu>/models/CREDITS-nintendo.txt
+  COMMAND ${CMAKE_COMMAND} -E copy ${PCENGINE}/assets/models/CREDITS.txt $<TARGET_FILE_DIR:plumemu>/models/CREDITS-pcengine.txt
   COMMAND ${CMAKE_COMMAND} -E rm -f $<TARGET_FILE_DIR:plumemu>/models/CREDITS.txt)
 endif()  # PLUM_BUILD_FRONTEND
 

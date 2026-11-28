@@ -23,9 +23,6 @@ msgstr "%.0f s visibles"
 msgid "%s es una carpeta: abre un juego de dentro, o añádela a la biblioteca"
 msgstr "%s est un dossier : ouvrez un jeu qu'il contient, ou ajoutez-le à la bibliothèque"
 
-msgid "%s no es un .wav que plumsg sepa leer"
-msgstr "%s n'est pas un .wav que plumsg sait lire"
-
 msgid "%s: %d %s, de %s a %s. Sugerencia: %s."
 msgstr "%s : %d %s, de %s à %s. Suggestion : %s."
 
@@ -585,32 +582,11 @@ msgstr "Revenir à celui du jeu"
 msgid "Volver a oír este instrumento"
 msgstr "Entendre à nouveau cet instrument"
 
-msgid "a la pista %d le falta su INDEX 01"
-msgstr "il manque l'INDEX 01 de la piste %d"
-
 msgid "agudo"
 msgstr "aigu"
 
 msgid "de PSG 3"
 msgstr "du PSG 3"
-
-msgid "el .chd está dañado o es de un tipo que plumsg no lee"
-msgstr "le .chd est endommagé ou d'un type que plumsg ne lit pas"
-
-msgid "el .chd no es de un CD"
-msgstr "le .chd n'est pas celui d'un CD"
-
-msgid "el .chd tiene una pista que plumsg no entiende"
-msgstr "le .chd a une piste que plumsg ne comprend pas"
-
-msgid "el .chd tiene una pista vacía"
-msgstr "le .chd a une piste vide"
-
-msgid "el .chd usa un tipo de pista que plumsg no lee (%s)"
-msgstr "le .chd utilise un type de piste que plumsg ne lit pas (%s)"
-
-msgid "el archivo es demasiado pequeño para ser un disco"
-msgstr "le fichier est trop petit pour être un disque"
 
 msgid "el archivo es demasiado pequeño para ser una ROM: %s"
 msgstr "le fichier est trop petit pour être une ROM : %s"
@@ -639,27 +615,6 @@ msgstr "le zip ne contient aucune ROM (.md, .gen, .bin, .smd, .32x, .sms ou .gg)
 msgid "grave"
 msgstr "grave"
 
-msgid "la hoja .cue no encaja con sus archivos"
-msgstr "la feuille .cue ne correspond pas à ses fichiers"
-
-msgid "la hoja .cue no tiene pistas"
-msgstr "la feuille .cue n'a pas de pistes"
-
-msgid "la hoja .cue tiene un tiempo mal escrito (%s)"
-msgstr "la feuille .cue a un temps mal écrit (%s)"
-
-msgid "la hoja .cue tiene una pista antes de su archivo"
-msgstr "la feuille .cue a une piste avant son fichier"
-
-msgid "la hoja .cue usa un tipo de pista que plumsg no lee (%s)"
-msgstr "la feuille .cue utilise un type de piste que plumsg ne lit pas (%s)"
-
-msgid "la pista %d está vacía"
-msgstr "la piste %d est vide"
-
-msgid "los tiempos de la hoja .cue van hacia atrás"
-msgstr "les temps de la feuille .cue reculent"
-
 msgid "medio"
 msgstr "médium"
 
@@ -675,14 +630,8 @@ msgstr "ce n'est pas un disque Mega CD"
 msgid "no mide 128 KB, como las BIOS del Mega CD"
 msgstr "il ne fait pas 128 Ko, comme les BIOS du Mega CD"
 
-msgid "no se encuentra %s, que la hoja .cue necesita"
-msgstr "%s, dont la feuille .cue a besoin, est introuvable"
-
 msgid "no se encuentra el archivo"
 msgstr "le fichier est introuvable"
-
-msgid "no se puede abrir %s"
-msgstr "impossible d'ouvrir %s"
 
 msgid "no se puede descomprimir %s de %s"
 msgstr "impossible de décompresser %s de %s"
