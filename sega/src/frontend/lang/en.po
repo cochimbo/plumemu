@@ -23,9 +23,6 @@ msgstr "%.0f s in view"
 msgid "%s es una carpeta: abre un juego de dentro, o añádela a la biblioteca"
 msgstr "%s is a folder: open a game inside it, or add it to the library"
 
-msgid "%s no es un .wav que plumsg sepa leer"
-msgstr "%s is not a .wav plumsg can read"
-
 msgid "%s: %d %s, de %s a %s. Sugerencia: %s."
 msgstr "%s: %d %s, from %s to %s. Suggestion: %s."
 
@@ -585,32 +582,11 @@ msgstr "Back to the game's"
 msgid "Volver a oír este instrumento"
 msgstr "Hear this instrument again"
 
-msgid "a la pista %d le falta su INDEX 01"
-msgstr "track %d is missing its INDEX 01"
-
 msgid "agudo"
 msgstr "high"
 
 msgid "de PSG 3"
 msgstr "from PSG 3"
-
-msgid "el .chd está dañado o es de un tipo que plumsg no lee"
-msgstr "the .chd is damaged or of a kind plumsg cannot read"
-
-msgid "el .chd no es de un CD"
-msgstr "the .chd is not of a CD"
-
-msgid "el .chd tiene una pista que plumsg no entiende"
-msgstr "the .chd has a track plumsg does not understand"
-
-msgid "el .chd tiene una pista vacía"
-msgstr "the .chd has an empty track"
-
-msgid "el .chd usa un tipo de pista que plumsg no lee (%s)"
-msgstr "the .chd uses a kind of track plumsg cannot read (%s)"
-
-msgid "el archivo es demasiado pequeño para ser un disco"
-msgstr "the file is too small to be a disc"
 
 msgid "el archivo es demasiado pequeño para ser una ROM: %s"
 msgstr "the file is too small to be a ROM: %s"
@@ -639,27 +615,6 @@ msgstr "the zip has no ROM in it (.md, .gen, .bin, .smd, .32x, .sms or .gg): %s"
 msgid "grave"
 msgstr "low"
 
-msgid "la hoja .cue no encaja con sus archivos"
-msgstr "the .cue sheet does not match its files"
-
-msgid "la hoja .cue no tiene pistas"
-msgstr "the .cue sheet has no tracks"
-
-msgid "la hoja .cue tiene un tiempo mal escrito (%s)"
-msgstr "the .cue sheet has a badly written time (%s)"
-
-msgid "la hoja .cue tiene una pista antes de su archivo"
-msgstr "the .cue sheet has a track before its file"
-
-msgid "la hoja .cue usa un tipo de pista que plumsg no lee (%s)"
-msgstr "the .cue sheet uses a kind of track plumsg cannot read (%s)"
-
-msgid "la pista %d está vacía"
-msgstr "track %d is empty"
-
-msgid "los tiempos de la hoja .cue van hacia atrás"
-msgstr "the .cue sheet's times go backwards"
-
 msgid "medio"
 msgstr "mid"
 
@@ -675,14 +630,8 @@ msgstr "it is not a Mega CD disc"
 msgid "no mide 128 KB, como las BIOS del Mega CD"
 msgstr "it is not 128 KB, like the Mega CD BIOS files"
 
-msgid "no se encuentra %s, que la hoja .cue necesita"
-msgstr "%s, which the .cue sheet needs, cannot be found"
-
 msgid "no se encuentra el archivo"
 msgstr "the file cannot be found"
-
-msgid "no se puede abrir %s"
-msgstr "%s cannot be opened"
 
 msgid "no se puede descomprimir %s de %s"
 msgstr "%s cannot be unpacked from %s"

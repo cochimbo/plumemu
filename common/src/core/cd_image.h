@@ -6,12 +6,12 @@
 #include <string>
 #include <vector>
 
-namespace plumsg {
+namespace plum {
 
-// A Mega CD disc image: a .cue sheet with its .bin (or .wav) files, a lone .iso or
-// .bin, or a compressed .chd. It is read one raw 2352-byte sector at a time, whatever
-// the image stores: a data sector stored as 2048 bytes gets its sync pattern and
-// header made up, and audio comes out as little-endian 16-bit stereo.
+// A CD's image (a Mega CD's or a PC Engine CD's): a .cue sheet with its .bin (or .wav)
+// files, a lone .iso or .bin, or a compressed .chd. It is read one raw 2352-byte sector at
+// a time, whatever the image stores: a data sector stored as 2048 bytes gets its sync
+// pattern and header made up, and audio comes out as little-endian 16-bit stereo.
 //
 // Sectors are numbered by LBA, as the drive does: 0 is where track 1's data starts
 // (00:02:00 on the disc), and the 150 sectors before it are track 1's pregap.
@@ -96,6 +96,4 @@ inline void lbaToMsf(int32_t lba, int& m, int& s, int& f) {
 }
 inline int32_t msfToLba(int m, int s, int f) { return (m * 60 + s) * 75 + f - CdImage::kPregap; }
 
-std::FILE* openFileUtf8(const std::string& path, const char* mode);
-
-}  // namespace plumsg
+}  // namespace plum

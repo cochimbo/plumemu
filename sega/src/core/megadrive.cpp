@@ -7,7 +7,7 @@
 #include <filesystem>
 
 #include "miniz.h"
-#include "cd_image.h"
+#include "core/cd_image.h"
 #include "core/state_io.h"
 #include "system.h"
 

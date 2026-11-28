@@ -30,6 +30,9 @@ msgstr "%d truques ativos"
 msgid "%s necesita una tarjeta gráfica con OpenGL 3.3 y sus drivers actualizados."
 msgstr "O %s precisa de uma placa de vídeo com OpenGL 3.3 e drivers atualizados."
 
+msgid "%s no es un .wav que plumemu sepa leer"
+msgstr "%s não é um .wav que o plumemu saiba ler"
+
 msgid ""
 "%s se cerró por un fallo la última vez.\n"
 "El informe está en %s"
@@ -1563,11 +1566,59 @@ msgstr "Xilofone"
 msgid "Zona muerta del stick"
 msgstr "Zona morta do analógico"
 
+msgid "a la pista %d le falta su INDEX 01"
+msgstr "falta o INDEX 01 da faixa %d"
+
 msgid "activado"
 msgstr "ativado"
 
 msgid "desactivado"
 msgstr "desligado"
+
+msgid "el .chd está dañado o es de un tipo que plumemu no lee"
+msgstr "o .chd está danificado ou é de um tipo que o plumemu não lê"
+
+msgid "el .chd no es de un CD"
+msgstr "o .chd não é de um CD"
+
+msgid "el .chd tiene una pista que plumemu no entiende"
+msgstr "o .chd tem uma faixa que o plumemu não entende"
+
+msgid "el .chd tiene una pista vacía"
+msgstr "o .chd tem uma faixa vazia"
+
+msgid "el .chd usa un tipo de pista que plumemu no lee (%s)"
+msgstr "o .chd usa um tipo de faixa que o plumemu não lê (%s)"
+
+msgid "el archivo es demasiado pequeño para ser un disco"
+msgstr "o arquivo é pequeno demais para ser um disco"
+
+msgid "la hoja .cue no encaja con sus archivos"
+msgstr "a folha .cue não bate com seus arquivos"
+
+msgid "la hoja .cue no tiene pistas"
+msgstr "a folha .cue não tem faixas"
+
+msgid "la hoja .cue tiene un tiempo mal escrito (%s)"
+msgstr "a folha .cue tem um tempo mal escrito (%s)"
+
+msgid "la hoja .cue tiene una pista antes de su archivo"
+msgstr "a folha .cue tem uma faixa antes do seu arquivo"
+
+msgid "la hoja .cue usa un tipo de pista que plumemu no lee (%s)"
+msgstr "a folha .cue usa um tipo de faixa que o plumemu não lê (%s)"
+
+msgid "la pista %d está vacía"
+msgstr "a faixa %d está vazia"
+
+msgid "los tiempos de la hoja .cue van hacia atrás"
+msgstr "os tempos da folha .cue andam para trás"
+
+msgid "no se encuentra %s, que la hoja .cue necesita"
+msgstr "não foi encontrado %s, que a folha .cue precisa"
+
+msgid "no se puede abrir %s"
+msgstr "não é possível abrir %s"
 
 msgid "pantalla"
 msgstr "ecrã"

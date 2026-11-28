@@ -37,7 +37,7 @@
 #include "mars/mars_program.h"
 #include "megacd/megacd_program.h"
 #include "megacd32x/megacd32x_program.h"
-#include "cd_image.h"
+#include "core/cd_image.h"
 #include "core/netplay.h"
 #include "notation.h"
 #include "pad_test_rom.h"

@@ -20,11 +20,11 @@
 
 #include "miniz.h"
 
-namespace plumsg {
+namespace plum {
 
 namespace fs = std::filesystem;
 
-std::FILE* openFileUtf8(const std::string& path, const char* mode) {
+static std::FILE* openFileUtf8(const std::string& path, const char* mode) {
 #ifdef _WIN32
     std::wstring wmode(mode, mode + std::strlen(mode));
     return _wfopen(fs::u8path(path).c_str(), wmode.c_str());
@@ -230,7 +230,7 @@ bool CdImage::parseCue(const std::string& text, const std::vector<uint64_t>& fil
             t.bigEndian = t.audio && bigEndian;
             if (mode == "MODE1/2048") t.sectorBytes = 2048;
             else if (mode == "AUDIO" || mode == "MODE1/2352" || mode == "MODE2/2352") t.sectorBytes = 2352;
-            else return fail(trf("la hoja .cue usa un tipo de pista que plumsg no lee (%s)", w[2].c_str()));
+            else return fail(trf("la hoja .cue usa un tipo de pista que plumemu no lee (%s)", w[2].c_str()));
             cue.push_back(t);
         } else if (key == "INDEX" && w.size() >= 3 && !cue.empty()) {
             const int n = std::atoi(w[1].c_str());
@@ -328,7 +328,7 @@ bool CdImage::openCue(const std::string& path, std::string* error) {
         files_.push_back(data);
         uint64_t base = 0, size = fileSize(data);
         if (w.size() > 2 && upper(w[2]) == "WAVE" && !waveData(data, base, size)) {
-            if (error) *error = trf("%s no es un .wav que plumsg sepa leer", w[1].c_str());
+            if (error) *error = trf("%s no es un .wav que plumemu sepa leer", w[1].c_str());
             return false;
         }
         bases.push_back(base);
@@ -376,7 +376,7 @@ bool CdImage::openChd(const std::string& path, std::string* error) {
     if (!chd_->stdio) return fail(trf("no se puede abrir %s", path.c_str()));
     if (chd_open_file(chd_->stdio, CHD_OPEN_READ, nullptr, &chd_->file) != CHDERR_NONE) {
         chd_->file = nullptr;
-        return fail(tr("el .chd está dañado o es de un tipo que plumsg no lee"));
+        return fail(tr("el .chd está dañado o es de un tipo que plumemu no lee"));
     }
     const chd_header* h = chd_get_header(chd_->file);
     chd_->hunkBytes = h->hunkbytes;
@@ -396,11 +396,11 @@ bool CdImage::openChd(const std::string& path, std::string* error) {
             CHDERR_NONE) {
             if (std::sscanf(meta, kTrackMetadata2Format, &number, type, subtype, &frames, &pregap, pgtype, pgsub,
                             &postgap) != 8)
-                return fail(tr("el .chd tiene una pista que plumsg no entiende"));
+                return fail(tr("el .chd tiene una pista que plumemu no entiende"));
         } else if (chd_get_metadata(chd_->file, CDROM_TRACK_METADATA_TAG, i, meta, sizeof meta - 1, &len, nullptr,
                                     nullptr) == CHDERR_NONE) {
             if (std::sscanf(meta, kTrackMetadataFormat, &number, type, subtype, &frames) != 4)
-                return fail(tr("el .chd tiene una pista que plumsg no entiende"));
+                return fail(tr("el .chd tiene una pista que plumemu no entiende"));
         } else {
             break;
         }
@@ -411,7 +411,7 @@ bool CdImage::openChd(const std::string& path, std::string* error) {
         t.bigEndian = t.audio;
         if (kind == "MODE1" || kind == "MODE2_FORM1") t.sectorBytes = 2048;
         else if (kind == "MODE1_RAW" || kind == "MODE2_RAW" || kind == "AUDIO") t.sectorBytes = 2352;
-        else return fail(trf("el .chd usa un tipo de pista que plumsg no lee (%s)", kind.c_str()));
+        else return fail(trf("el .chd usa un tipo de pista que plumemu no lee (%s)", kind.c_str()));
         const bool pregapStored = pgtype[0] == 'V';
         const int storedPregap = pregapStored ? pregap : 0;
         if (tracks_.empty()) {
@@ -494,4 +494,4 @@ uint32_t CdImage::identity() {
     return static_cast<uint32_t>(crc);
 }
 
-}  // namespace plumsg
+}  // namespace plum

@@ -30,6 +30,9 @@ msgstr "%d codes de triche actifs"
 msgid "%s necesita una tarjeta gráfica con OpenGL 3.3 y sus drivers actualizados."
 msgstr "%s a besoin d'une carte graphique avec OpenGL 3.3 et des pilotes à jour."
 
+msgid "%s no es un .wav que plumemu sepa leer"
+msgstr "%s n'est pas un .wav que plumemu sait lire"
+
 msgid ""
 "%s se cerró por un fallo la última vez.\n"
 "El informe está en %s"
@@ -1563,11 +1566,59 @@ msgstr "Xylophone"
 msgid "Zona muerta del stick"
 msgstr "Zone morte du stick"
 
+msgid "a la pista %d le falta su INDEX 01"
+msgstr "il manque l'INDEX 01 de la piste %d"
+
 msgid "activado"
 msgstr "activé"
 
 msgid "desactivado"
 msgstr "désactivé"
+
+msgid "el .chd está dañado o es de un tipo que plumemu no lee"
+msgstr "le .chd est endommagé ou d'un type que plumemu ne lit pas"
+
+msgid "el .chd no es de un CD"
+msgstr "le .chd n'est pas celui d'un CD"
+
+msgid "el .chd tiene una pista que plumemu no entiende"
+msgstr "le .chd a une piste que plumemu ne comprend pas"
+
+msgid "el .chd tiene una pista vacía"
+msgstr "le .chd a une piste vide"
+
+msgid "el .chd usa un tipo de pista que plumemu no lee (%s)"
+msgstr "le .chd utilise un type de piste que plumemu ne lit pas (%s)"
+
+msgid "el archivo es demasiado pequeño para ser un disco"
+msgstr "le fichier est trop petit pour être un disque"
+
+msgid "la hoja .cue no encaja con sus archivos"
+msgstr "la feuille .cue ne correspond pas à ses fichiers"
+
+msgid "la hoja .cue no tiene pistas"
+msgstr "la feuille .cue n'a pas de pistes"
+
+msgid "la hoja .cue tiene un tiempo mal escrito (%s)"
+msgstr "la feuille .cue a un temps mal écrit (%s)"
+
+msgid "la hoja .cue tiene una pista antes de su archivo"
+msgstr "la feuille .cue a une piste avant son fichier"
+
+msgid "la hoja .cue usa un tipo de pista que plumemu no lee (%s)"
+msgstr "la feuille .cue utilise un type de piste que plumemu ne lit pas (%s)"
+
+msgid "la pista %d está vacía"
+msgstr "la piste %d est vide"
+
+msgid "los tiempos de la hoja .cue van hacia atrás"
+msgstr "les temps de la feuille .cue reculent"
+
+msgid "no se encuentra %s, que la hoja .cue necesita"
+msgstr "%s, dont la feuille .cue a besoin, est introuvable"
+
+msgid "no se puede abrir %s"
+msgstr "impossible d'ouvrir %s"
 
 msgid "pantalla"
 msgstr "écran"
