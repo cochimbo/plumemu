@@ -464,6 +464,14 @@ void Ppu::pixel() {
 }
 
 void Ppu::output(int x, int bgIdx, int bgPal, uint16_t bgTile, int spIdx, int spPal, int slot) {
+    if (sensorLine_ >= 0) {
+        uint8_t c = palette[0];
+        if (spIdx && (!bgIdx || !(spAttr_[static_cast<size_t>(slot)] & 0x20)))
+            c = palette[static_cast<size_t>(16 + spPal * 4 + spIdx)];
+        else if (bgIdx)
+            c = palette[static_cast<size_t>(bgPal * 4 + bgIdx)];
+        sense(x, c);
+    }
     if (!drawing_ || !frame_) return;
     const int row = scanline_ - kFirstShownLine;
     if (row < 0 || row >= kShownLines) return;
@@ -517,6 +525,8 @@ void Ppu::output(int x, int bgIdx, int bgPal, uint16_t bgTile, int spIdx, int sp
 
 // Rendering off: the backdrop, or the palette entry v points at.
 void Ppu::blankPixel() {
+    if (sensorLine_ >= 0 && scanline_ < 240 && dot_ >= 1 && dot_ <= 256)
+        sense(dot_ - 1, (v_ & 0x3F00) == 0x3F00 ? paletteRead(v_) : palette[0]);
     if (!drawing_ || !frame_) return;
     const int row = scanline_ - kFirstShownLine, x = dot_ - 1;
     if (row < 0 || row >= kShownLines) return;
@@ -602,6 +612,35 @@ void Ppu::step() {
         if (!preventVbl_) status_ |= 0x80;
         preventVbl_ = false;
     }
+}
+
+// The beam draws pixel x of this line in `colour`: if it is near where the Zapper points,
+// whether it is bright (as the photodiode sees it, with the colour emphasis and the gray
+// mode). Each line's first pixel of the window starts it again for this frame.
+void Ppu::sense(int x, uint8_t colour) {
+    const int r = scanline_ - sensorLine_ + 2;
+    if (r < 0 || r > 4 || x < sensorX_ - 2 || x > sensorX_ + 2) return;
+    const size_t i = static_cast<size_t>(r);
+    if (x == std::max(sensorX_ - 2, 0)) {
+        sensorFrame_[i] = frames_;
+        sensorBright_[i] = false;
+    }
+    const uint32_t rgb = rgb_[static_cast<size_t>(mask_ & 0xE0) << 1 | (colour & (mask_ & 1 ? 0x30 : 0x3F))];
+    const int red = (rgb >> 16) & 0xFF, green = (rgb >> 8) & 0xFF, blue = rgb & 0xFF;
+    if ((red * 2 + green * 5 + blue) / 8 >= 0x60) {
+        sensorFrame_[i] = frames_;
+        sensorBright_[i] = true;
+    }
+}
+
+bool Ppu::lightSensed() const {
+    if (sensorLine_ < 0) return false;
+    for (int r = 0; r < 5; ++r) {
+        const int line = sensorLine_ - 2 + r;
+        const size_t i = static_cast<size_t>(r);
+        if (sensorFrame_[i] == frames_ && sensorBright_[i] && scanline_ >= line && scanline_ - line < 26) return true;
+    }
+    return false;
 }
 
 }  // namespace plumnin::nes

@@ -277,10 +277,12 @@ int run(RunGame& game, const RunOptions& o) {
     for (long frame = 0; frame < frames && !netplay; ++frame) {
         bool quit = false;
         PadState pads[2];
+        int aimX = -1, aimY = -1;
         for (const Command& c : commands) {
             if (frame < c.first || frame > c.last) continue;
             switch (c.kind) {
                 case Command::Buttons: orPad(pads[0], c.pad[0]), orPad(pads[1], c.pad[1]); break;
+                case Command::Aim: aimX = c.x, aimY = c.y; break;
                 case Command::LoadState:
                     if (!loadStateFile(md, c.file)) ioError = true;
                     game.stateLoaded();
@@ -291,6 +293,7 @@ int run(RunGame& game, const RunOptions& o) {
             }
         }
         md.setPads(pads[0], pads[1]);
+        game.aim(aimX, aimY, pads[1]);
         game.beforeFrame();
         md.runFrame();
         ++ran;

@@ -75,6 +75,11 @@ public:
         if (port >= 0 && port < 2) padTypes_[static_cast<size_t>(port)] = t;
     }
     PadType padType(int port) const { return padTypes_[static_cast<size_t>(port & 1)]; }
+    // The light gun plugged into a port (setPadType Zapper or SuperScope): where it aims.
+    void setGun(int port, const GunState& s) {
+        if (port >= 0 && port < 2) guns_[static_cast<size_t>(port)] = s;
+    }
+    const GunState& gun(int port) const { return guns_[static_cast<size_t>(port & 1)]; }
 
     // refreshRate(): 59.73 on the Game Boy, 60.1 on the NES...
 
@@ -159,6 +164,7 @@ protected:
 
     std::array<PadState, 2> pads_{};
     std::array<PadType, 2> padTypes_{PadType::Pad, PadType::Pad};
+    std::array<GunState, 2> guns_{};
     // The chip's channels heard at full volume (a bit per synthesizer voice); the rest at
     // `percent`.
     // The chip's channels heard at full volume (a bit per synthesizer voice), those not

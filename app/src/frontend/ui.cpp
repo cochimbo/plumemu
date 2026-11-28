@@ -105,6 +105,24 @@ const char* padTypeName(PadType t) {
     }
     return "";
 }
+// A Nintendo console's second port: a pad, nothing, or a light gun (the Zapper on the NES,
+// the Super Scope on the Super Nintendo; on the other consoles they are a pad).
+const plumnin::PadType kNintendoPad2[] = {plumnin::PadType::Pad, plumnin::PadType::None, plumnin::PadType::Zapper,
+                                          plumnin::PadType::SuperScope};
+const char* const kNintendoPad2Names[] = {N_("Mando"), N_("Sin mando"), N_("Zapper (NES)"),
+                                          N_("Super Scope (Super Nintendo)")};
+const char* const kNintendoPad2Tips[] = {
+    nullptr,
+    N_("Como si no hubiera nada enchufado en el segundo puerto. En una partida en red el mando 2\n"
+       "se enchufa."),
+    N_("La pistola de luz de la NES, solo con juegos de NES (Duck Hunt, Hogan's Alley...). Se apunta\n"
+       "con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, y el derecho o B\n"
+       "disparan fuera de la pantalla."),
+    N_("La pistola de luz de la Super Nintendo, solo con sus juegos (Super Scope 6, Yoshi's Safari...).\n"
+       "Se apunta con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, el derecho\n"
+       "o B son Cursor, el central o Start Pausa, y X mantenido el Turbo."),
+};
+
 const char* padTypeTip(PadType t) {
     if (t == PadType::None) return kNoPadTip;
     if (isLightGun(t)) return kLightGunTip;
@@ -478,14 +496,14 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             ImGui::PopID();
         }
         ImGui::SeparatorText(tr("Mando 2 de Nintendo"));
-        for (plumnin::PadType t : {plumnin::PadType::Pad, plumnin::PadType::None}) {
-            if (ImGui::MenuItem(t == plumnin::PadType::None ? tr("Sin mando") : tr("Mando"), nullptr, settings_.nintendoPad2 == t)) {
+        for (int i = 0; i < static_cast<int>(std::size(kNintendoPad2)); ++i) {
+            const plumnin::PadType t = kNintendoPad2[i];
+            if (ImGui::MenuItem(tr(kNintendoPad2Names[i]), nullptr, settings_.nintendoPad2 == t)) {
                 settings_.nintendoPad2 = t;
                 out.consoleChanged = out.settingsChanged = true;
             }
-            if (t == plumnin::PadType::None && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                ImGui::SetTooltip("%s", tr("Como si no hubiera nada enchufado en el segundo puerto. En una partida en red el mando 2\n"
-                                           "se enchufa."));
+            if (kNintendoPad2Tips[i] && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s", tr(kNintendoPad2Tips[i]));
         }
         ImGui::EndDisabled();
         ImGui::SeparatorText(tr("Overclock"));
@@ -2777,13 +2795,15 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
                 }
             }
             ImGui::SameLine();
-            int n = s.nintendoPad2 == plumnin::PadType::None ? 1 : 0;
-            static const char* const kNintendo[] = {N_("Mando"), N_("Sin mando")};
+            int n = 0;
+            for (int i = 0; i < static_cast<int>(std::size(kNintendoPad2)); ++i)
+                if (s.nintendoPad2 == kNintendoPad2[i]) n = i;
             ImGui::SetNextItemWidth(110);
-            if (comboTr(tr("Mando 2 de Nintendo"), &n, kNintendo, 2)) {
-                s.nintendoPad2 = n ? plumnin::PadType::None : plumnin::PadType::Pad;
+            if (comboTr(tr("Mando 2 de Nintendo"), &n, kNintendoPad2Names, static_cast<int>(std::size(kNintendoPad2)))) {
+                s.nintendoPad2 = kNintendoPad2[n];
                 edited = true;
             }
+            if (ImGui::IsItemHovered() && kNintendoPad2Tips[n]) ImGui::SetTooltip("%s", tr(kNintendoPad2Tips[n]));
         } else if (key == "overclock") {
             edited |= overclockCombo(tr(opt.label), s.overclock);
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kOverclockTip));

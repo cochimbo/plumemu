@@ -725,6 +725,24 @@ msgstr ""
 "Gâchette : clic gauche ou A. Les jeux qui en ont besoin l'ont déjà dans le port 1 s'il y\n"
 "a une manette. Jeux Master System uniquement ; en partie en réseau, une manette est branchée."
 
+msgid ""
+"La pistola de luz de la NES, solo con juegos de NES (Duck Hunt, Hogan's Alley...). Se apunta\n"
+"con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, y el derecho o B\n"
+"disparan fuera de la pantalla."
+msgstr ""
+"Le pistolet optique de la NES, seulement avec les jeux NES (Duck Hunt, Hogan's Alley...). On vise\n"
+"avec la souris ou la croix de la manette 1 : le bouton gauche ou A tirent, et le droit ou B\n"
+"tirent hors de l'écran."
+
+msgid ""
+"La pistola de luz de la Super Nintendo, solo con sus juegos (Super Scope 6, Yoshi's Safari...).\n"
+"Se apunta con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, el derecho\n"
+"o B son Cursor, el central o Start Pausa, y X mantenido el Turbo."
+msgstr ""
+"Le pistolet optique de la Super Nintendo, seulement avec ses jeux (Super Scope 6, Yoshi's Safari...).\n"
+"On vise avec la souris ou la croix de la manette 1 : le bouton gauche ou A tirent, le droit\n"
+"ou B font Cursor, celui du milieu ou Start Pause, et X maintenu le Turbo."
+
 msgid "La unidad FM (YM2413) venía en las Master System japonesas; con esto está también en las demás regiones, para los juegos que la usan si la encuentran."
 msgstr "L'unité FM (YM2413) équipait les Master System japonaises ; avec ceci elle est aussi présente dans les autres régions, pour les jeux qui s'en servent s'ils la trouvent."
 
@@ -1204,6 +1222,9 @@ msgstr "Son FM de la Master System"
 msgid "Suavizar píxeles"
 msgstr "Lisser les pixels"
 
+msgid "Super Scope (Super Nintendo)"
+msgstr "Super Scope (Super Nintendo)"
+
 msgid "Tab o gatillo derecho (mantener)  avance rápido;  F9  cámara lenta"
 msgstr "Tab ou gâchette droite (maintenir)  avance rapide ;  F9  ralenti"
 
@@ -1281,6 +1302,9 @@ msgstr "Vidéo..."
 
 msgid "Vóxeles"
 msgstr "Voxels"
+
+msgid "Zapper (NES)"
+msgstr "Zapper (NES)"
 
 msgid "Zoom"
 msgstr "Zoom"

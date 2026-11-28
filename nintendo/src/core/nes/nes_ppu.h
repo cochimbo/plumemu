@@ -42,6 +42,21 @@ public:
     int scanline() const { return scanline_; }
     int dot() const { return dot_; }
 
+    // The Zapper's photodiode: the dot and PPU line it points at (-1, -1: none). It sees
+    // light while the beam is a few lines past a bright pixel there; the CRT's phosphor
+    // and the Zapper's circuit keep the light for about 25 lines.
+    void setLightSensor(int x, int line) {
+        if (x != sensorX_ || line != sensorLine_) clearLightSensor();
+        sensorX_ = x;
+        sensorLine_ = line;
+    }
+    bool lightSensed() const;
+    // What the sensor saw is not part of a savestate: forgotten when one is loaded.
+    void clearLightSensor() {
+        sensorFrame_.fill(0xFFFFFFFFu);
+        sensorBright_.fill(false);
+    }
+
     std::array<uint8_t, 0x1000> vram{};  // nametables (2 KB, or 4 KB with four-screen VRAM)
     std::array<uint8_t, 0x100> oam{};
     std::array<uint8_t, 0x20> palette{};
@@ -114,6 +129,13 @@ private:
     std::array<uint8_t, 8> secIndex_{};  // the OAM number of each sprite in secondary OAM
 
     std::array<uint32_t, 512> rgb_{};
+
+    // The Zapper: where it points, and for each of the 5 lines around it the frame when
+    // the beam last went by and whether it was bright there.
+    void sense(int x, uint8_t colour);
+    int sensorX_ = -1, sensorLine_ = -1;
+    std::array<uint32_t, 5> sensorFrame_{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+    std::array<bool, 5> sensorBright_{};
 };
 
 }  // namespace plumnin::nes

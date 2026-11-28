@@ -144,6 +144,7 @@ private:
     void dma(uint16_t address);
     void stopDmc();
     uint8_t readPad(int port);
+    void aimZapper();
     void latchPads();
     void applyRamCheats();
 

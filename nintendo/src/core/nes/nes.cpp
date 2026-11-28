@@ -195,6 +195,20 @@ void Nes::busWrite(uint16_t a, uint8_t v) {
     }
 }
 
+// Where the Zapper points (the first port that has one), as a dot of the PPU's lines.
+void Nes::aimZapper() {
+    for (int port = 0; port < 2; ++port) {
+        const GunState& g = guns_[static_cast<size_t>(port)];
+        if (padTypes_[static_cast<size_t>(port)] != PadType::Zapper) continue;
+        if (g.onScreen(256, nes::kShownLines))
+            ppu_.setLightSensor(g.x, g.y + nes::kFirstShownLine);
+        else
+            ppu_.setLightSensor(-1, -1);
+        return;
+    }
+    ppu_.setLightSensor(-1, -1);
+}
+
 void Nes::latchPads() {
     for (int port = 0; port < 2; ++port) {
         const PadState& s = pads_[static_cast<size_t>(port)];
@@ -205,7 +219,13 @@ void Nes::latchPads() {
 }
 
 uint8_t Nes::readPad(int port) {
-    if (padTypes_[static_cast<size_t>(port)] == PadType::None) return 0;
+    const PadType type = padTypes_[static_cast<size_t>(port)];
+    if (type == PadType::Zapper) {
+        // The Zapper: D3 low while it sees light, D4 high while the trigger is pulled.
+        const GunState& g = guns_[static_cast<size_t>(port)];
+        return static_cast<uint8_t>((ppu_.lightSensed() ? 0 : 0x08) | (g.trigger ? 0x10 : 0));
+    }
+    if (type != PadType::Pad) return 0;
     if (strobe_) latchPads();
     uint8_t& s = shift_[static_cast<size_t>(port)];
     const uint8_t bit = s & 1;
@@ -356,6 +376,7 @@ void Nes::runFrame() {
     if (!cart_) return;
     applyRamCheats();
     ppu_.setDrawing(drawing_);
+    aimZapper();
     // A frame is about 29781 cycles; give up after two in case one never ends.
     const int64_t limit = cycle_ + 60000;
     const size_t before = audio_.output().size() / 2;
@@ -503,6 +524,7 @@ bool Nes::loadBlock(uint32_t id, StateReader& r) {
     } else if (id == fourcc("NSMM")) {
         r(ram_, openBus_, strobe_, shift_);
     } else if (id == fourcc("NSPP")) {
+        ppu_.clearLightSensor();
         ppu_.state(r);
     } else if (id == fourcc("NSAP")) {
         apu_.state(r);

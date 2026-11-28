@@ -725,6 +725,24 @@ msgstr ""
 "Trigger: left click or A. Games that need it already have it in port 1 if a pad\n"
 "is there. Master System games only; in a netplay game a pad is plugged in."
 
+msgid ""
+"La pistola de luz de la NES, solo con juegos de NES (Duck Hunt, Hogan's Alley...). Se apunta\n"
+"con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, y el derecho o B\n"
+"disparan fuera de la pantalla."
+msgstr ""
+"The NES light gun, NES games only (Duck Hunt, Hogan's Alley...). Aim it with the\n"
+"mouse or player 1's d-pad: the left button or A fire, and the right one or B\n"
+"fire off the screen."
+
+msgid ""
+"La pistola de luz de la Super Nintendo, solo con sus juegos (Super Scope 6, Yoshi's Safari...).\n"
+"Se apunta con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, el derecho\n"
+"o B son Cursor, el central o Start Pausa, y X mantenido el Turbo."
+msgstr ""
+"The Super Nintendo light gun, its games only (Super Scope 6, Yoshi's Safari...).\n"
+"Aim it with the mouse or player 1's d-pad: the left button or A fire, the right one\n"
+"or B are Cursor, the middle one or Start Pause, and X held Turbo."
+
 msgid "La unidad FM (YM2413) venía en las Master System japonesas; con esto está también en las demás regiones, para los juegos que la usan si la encuentran."
 msgstr "The FM unit (YM2413) came with Japanese Master Systems; with this it is also there in the other regions, for the games that use it when they find it."
 
@@ -1204,6 +1222,9 @@ msgstr "Master System FM sound"
 msgid "Suavizar píxeles"
 msgstr "Smooth pixels"
 
+msgid "Super Scope (Super Nintendo)"
+msgstr "Super Scope (Super Nintendo)"
+
 msgid "Tab o gatillo derecho (mantener)  avance rápido;  F9  cámara lenta"
 msgstr "Tab or right trigger (hold)  fast forward;  F9  slow motion"
 
@@ -1281,6 +1302,9 @@ msgstr "Video..."
 
 msgid "Vóxeles"
 msgstr "Voxels"
+
+msgid "Zapper (NES)"
+msgstr "Zapper (NES)"
 
 msgid "Zoom"
 msgstr "Zoom"

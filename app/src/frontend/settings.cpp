@@ -77,7 +77,11 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             }
             s.padType[key == "pad1" ? 0 : 1] = t;
         } else if (key == "nintendo_pad2") {
-            s.nintendoPad2 = lower(value) == "none" ? plumnin::PadType::None : plumnin::PadType::Pad;
+            const std::string v = lower(value);
+            s.nintendoPad2 = v == "none"         ? plumnin::PadType::None
+                             : v == "zapper"     ? plumnin::PadType::Zapper
+                             : v == "superscope" ? plumnin::PadType::SuperScope
+                                                 : plumnin::PadType::Pad;
         } else if (key == "fm_master_system") {
             s.smsFm = yes(value);
         } else if (key == "overclock") {
@@ -113,11 +117,17 @@ void Settings::writeConsole(std::ostream& out) const {
     out << "# region: auto (the game's), japan, usa or europe. pad1/pad2, a Sega console's ports: 3 or 6 buttons;\n"
         << "# pad2 = 0: nothing plugged in, menacer or justifier: that light gun, aimed with the mouse or the left\n"
         << "# stick. Either one = phaser or paddle: the Master System's Light Phaser or paddle (Master System\n"
-        << "# games only). nintendo_pad2: a Nintendo console's second port, pad or none.\n"
+        << "# games only). nintendo_pad2: a Nintendo console's second port: pad, none, zapper (the NES's\n"
+        << "# light gun, NES games only) or superscope (the Super Nintendo's, its games only).\n"
         << "region = " << kRegionNames[static_cast<int>(region)] << "\n"
         << "pad1 = " << padIni(padType[0]) << "\n"
         << "pad2 = " << padIni(padType[1]) << "\n"
-        << "nintendo_pad2 = " << (nintendoPad2 == plumnin::PadType::None ? "none" : "pad") << "\n"
+        << "nintendo_pad2 = "
+        << (nintendoPad2 == plumnin::PadType::None         ? "none"
+            : nintendoPad2 == plumnin::PadType::Zapper     ? "zapper"
+            : nintendoPad2 == plumnin::PadType::SuperScope ? "superscope"
+                                                           : "pad")
+        << "\n"
         << "# fm_master_system: yes, the Master System FM unit outside Japan too.\n"
         << "fm_master_system = " << flag(smsFm) << "\n"
         << "# overclock: the console's processor speed in percent, from 100 (the console's) to 400.\n"

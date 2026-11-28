@@ -27,9 +27,10 @@ std::string jsonString(const std::string& s);
 
 // What a script line does on its frames.
 struct Command {
-    enum Kind { Buttons, Screenshot, SaveState, LoadState, DumpRam, Hash, Reset, Power, Quit } kind = Buttons;
+    enum Kind { Buttons, Screenshot, SaveState, LoadState, DumpRam, Hash, Reset, Power, Quit, Aim } kind = Buttons;
     long first = 0, last = 0;  // frames, both included
     PadState pad[2];
+    int x = -1, y = -1;  // Aim: where the light gun points, in the picture's pixels
     std::string file;
     int line = 0;
 };

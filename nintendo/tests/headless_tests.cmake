@@ -104,6 +104,13 @@ run(2 --test-rom --frames)
 run(2 --test-rom --no-such-option)
 run(2 --test-rom --system dreamcast)
 
+# The light guns: each only with its console's games, aimed by the script's aim lines.
+run(0 --test-rom --system nes --zapper --frames 10 --do "0-9 aim 100 100" --do "5 p2.a" --quiet)
+run(0 --test-rom --system snes --super-scope --frames 10 --do "3+4 aim 10 20" --do "4 p2.a p2.x" --quiet)
+run(2 --test-rom --system gb --zapper --frames 10)
+run(2 --test-rom --system nes --super-scope --frames 10)
+run(2 --test-rom --system nes --zapper --do "3 aim 1")
+
 # Netplay over UDP on this machine: a host and a guest, each with its own player's
 # script, see the same frames as one console fed both scripts.
 file(WRITE "${WORK}/p1.txt" "10-40 right\n30+20 a\n100-150 up b\n")
