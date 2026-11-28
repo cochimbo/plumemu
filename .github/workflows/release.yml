@@ -1,12 +1,10 @@
 # plumemu's Windows installer and Linux AppImage. A v* tag (v0.0.1-alpha, v1.2.0) publishes
-# both in that release; pushes to main and pull requests only build them.
+# both in that release. Run by hand without a tag, it only builds them (as artifacts).
 name: Release
 
 on:
   push:
-    branches: [main]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
     inputs:
       release_tag:
