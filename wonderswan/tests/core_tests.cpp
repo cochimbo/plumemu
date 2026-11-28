@@ -1,12 +1,16 @@
 // The WonderSwan core's tests. No game is needed: the processor runs short programs
 // written here, on a bus that is 1 MB of plain memory and 256 ports that remember what
-// was written to them.
+// was written to them, and the display draws what the tests put in its RAM and ports.
 #include <cstdint>
 #include <cstdio>
 #include <string>
 #include <vector>
 
+#include <memory>
+
 #include "core/state_io.h"
+#include "core/video_frame.h"
+#include "display.h"
 #include "v30mz.h"
 
 using namespace plumws;
@@ -382,6 +386,160 @@ void testSavestate() {
     check(r.r(V30MZ::AX) == ax, "savestate: and on the same way");
 }
 
+// A display with its own 64 KB of RAM, the LCD on and a frame to draw in.
+struct Screen {
+    std::vector<uint8_t> ram = std::vector<uint8_t>(0x10000, 0);
+    Display display;
+    std::unique_ptr<plum::VideoFrame> frame = std::make_unique<plum::VideoFrame>();
+    explicit Screen(bool color) : display(ram.data(), color) {}
+    void map(uint32_t base, int col, int row, uint16_t entry) {
+        const uint32_t at = base + static_cast<uint32_t>((row * 32 + col) * 2);
+        ram[at] = static_cast<uint8_t>(entry);
+        ram[at + 1] = static_cast<uint8_t>(entry >> 8);
+    }
+    // A 2-bit tile all of colour `c`.
+    void tile2(int tile, int c) {
+        for (int row = 0; row < 8; ++row) {
+            ram[0x2000 + tile * 16 + row * 2] = (c & 1) ? 0xFF : 0;
+            ram[0x2000 + tile * 16 + row * 2 + 1] = (c & 2) ? 0xFF : 0;
+        }
+    }
+    uint32_t at(int x, int y) {
+        display.renderLine(y, *frame);
+        return frame->pixel(x, y);
+    }
+};
+
+constexpr uint32_t grey(int shade) {
+    const uint32_t v = static_cast<uint32_t>(255 - shade * 17);
+    return 0xFF000000u | (v << 16) | (v << 8) | v;
+}
+
+void testMonoScreens() {
+    Screen s(false);
+    // The shades: pool 0 white, 1 grey 7, 2 grey 10, 3 black. Palettes 0 and 4: colours 0-3 to pools 0-3.
+    s.display.write(0x1C, 0x70);
+    s.display.write(0x1D, 0xFA);
+    s.display.write(0x20, 0x10);
+    s.display.write(0x21, 0x32);
+    s.display.write(0x28, 0x10);
+    s.display.write(0x29, 0x32);
+    s.display.write(Display::BackColor, 3);
+    s.tile2(1, 1);
+    s.map(0, 0, 0, 0x0001);
+    s.map(0, 1, 0, 0x0800);  // tile 0, palette 4
+    s.display.write(Display::DispCtrl, 0x01);
+    check(s.at(0, 0) == grey(7) && s.frame->width == 224 && s.frame->height == 144, "display: SCR1's tile in its shade, 224x144");
+    check(s.at(16, 0) == grey(0), "display: colour 0 of palettes 0-3 is white, not see-through");
+    check(s.at(8, 0) == grey(15), "display: colour 0 of palettes 4-7 shows the backdrop");
+    check(s.frame->planeBInfo[0].layer == plum::Layer::Back && s.frame->planeBInfo[0].source == 1, "display: SCR1 is the back layer, with its tile");
+    s.display.write(Display::Scr1X, 4);
+    check(s.at(3, 0) == grey(7) && s.at(4, 0) == grey(15), "display: SCR1 scrolls");
+    s.display.write(Display::Scr1X, 0);
+    s.display.write(Display::Scr1Y, 0xFC);  // line 4 shows the map's row 0
+    check(s.at(0, 4) == grey(7) && s.at(0, 3) == grey(0), "display: and wraps at 256 lines");
+    s.display.write(Display::Scr1Y, 0);
+
+    // SCR2 (its map at 0x0800) in a window, inside then outside.
+    for (int c = 0; c < 32; ++c) s.map(0x800, c, 0, 0x0001);
+    s.display.write(Display::MapBase, 0x10);
+    s.display.write(Display::Scr2WinX0, 40);
+    s.display.write(Display::Scr2WinX1, 47);
+    s.display.write(Display::Scr2WinY0, 0);
+    s.display.write(Display::Scr2WinY1, 7);
+    s.display.write(Display::DispCtrl, 0x22);
+    check(s.at(40, 0) == grey(7) && s.at(39, 0) == grey(15) && s.at(48, 0) == grey(15), "display: SCR2 inside its window");
+    s.display.write(Display::DispCtrl, 0x32);
+    check(s.at(40, 0) == grey(15) && s.at(39, 0) == grey(7), "display: and outside it");
+    check(s.frame->planeAInfo[39].layer == plum::Layer::Front, "display: SCR2 is the front layer");
+    // The LCD off: all blank.
+    s.display.write(Display::LcdCtrl, 0);
+    check(s.at(39, 0) == 0xFFFFFFFFu, "display: the LCD off shows nothing");
+    s.display.write(Display::LcdCtrl, 1);
+    // A WonderSwan has no colour modes.
+    s.display.write(Display::DispMode, 0xE0);
+    check(s.display.read(Display::DispMode) == 0 && !s.display.colorMode(), "display: no colour mode on a WonderSwan");
+}
+
+void testSprites() {
+    Screen s(false);
+    s.display.write(0x1C, 0x70);
+    s.display.write(0x1D, 0xFA);
+    for (int pal : {0, 8, 9}) {
+        s.display.write(static_cast<uint8_t>(0x20 + pal * 2), 0x10);
+        s.display.write(static_cast<uint8_t>(0x21 + pal * 2), 0x32);
+    }
+    s.display.write(0x33, 0x00);  // palette 9: colours 2 and 3 white
+    s.display.write(0x32, 0x00);  // and 0 and 1 too
+    s.tile2(1, 1);
+    s.tile2(2, 3);
+    // The table at 0x0400: sprite 0 (tile 1, palette 8) at 20,10; sprite 1 (tile 2, palette 8,
+    // in front of SCR2) at 24,10; sprite 2 at 100,10 behind SCR2.
+    const uint8_t table[] = {0x01, 0x00, 10, 20, 0x02, 0x20, 10, 24, 0x01, 0x00, 10, 100};
+    for (size_t i = 0; i < sizeof table; ++i) s.ram[0x400 + i] = table[i];
+    s.display.write(Display::SprBase, 0x02);
+    s.display.write(Display::SprFirst, 0);
+    s.display.write(Display::SprCount, 3);
+    s.display.latchSprites();
+    s.display.write(Display::BackColor, 2);
+    s.display.write(Display::DispCtrl, 0x04);
+    check(s.at(20, 12) == grey(7) && s.at(19, 12) == grey(10), "sprites: drawn at their place");
+    check(s.at(24, 12) == grey(7) && s.at(28, 12) == grey(15), "sprites: the lower one in front where they meet");
+    check(s.at(20, 9) == grey(10) && s.at(20, 18) == grey(10), "sprites: 8 lines high");
+    s.at(20, 12);
+    check(s.frame->spriteInfo[static_cast<size_t>(12) * plum::VideoFrame::kMaxWidth + 20].layer == plum::Layer::Sprite &&
+              s.frame->spriteInfo[static_cast<size_t>(12) * plum::VideoFrame::kMaxWidth + 20].source == 0,
+          "sprites: their own layer, with their number");
+    // SCR2 (palette 9, all white) over the ones without the priority bit.
+    for (int c = 0; c < 32; ++c) s.map(0x800, c, 1, 0x1201);
+    s.display.write(Display::MapBase, 0x10);
+    s.display.write(Display::DispCtrl, 0x06);
+    check(s.at(100, 12) == grey(0) && s.at(28, 12) == grey(15), "sprites: behind SCR2, or in front with their bit 13");
+    // A table changed after the latch shows next frame.
+    s.ram[0x400 + 3] = 60;
+    check(s.at(20, 12) == grey(0), "sprites: the copy made at the latch");
+    s.display.latchSprites();
+    s.display.write(Display::DispCtrl, 0x04);
+    check(s.at(60, 12) == grey(7), "sprites: the new table after the next latch");
+}
+
+void testColorModes() {
+    Screen s(true);
+    auto color = [&](int pal, int idx, uint16_t rgb) {
+        const int at = 0xFE00 + pal * 32 + idx * 2;
+        s.ram[static_cast<size_t>(at)] = static_cast<uint8_t>(rgb);
+        s.ram[static_cast<size_t>(at + 1)] = static_cast<uint8_t>(rgb >> 8);
+    };
+    color(2, 5, 0x0F80);
+    color(0, 0, 0x000F);  // the backdrop: palette 0, colour 0
+    // A 4-bit packed tile 3, all colour 5 (0x4000 + 3 * 32).
+    for (int i = 0; i < 32; ++i) s.ram[0x4000 + 3 * 32 + i] = 0x55;
+    s.map(0, 0, 0, 0x0403);  // tile 3, palette 2
+    s.display.write(Display::DispMode, 0xE0);
+    s.display.write(Display::DispCtrl, 0x01);
+    check(s.display.packed() && s.at(0, 0) == 0xFFFF8800u, "colour: 4-bit packed tiles, 12-bit colours");
+    check(s.at(8, 0) == 0xFF0000FFu, "colour: colour 0 is always see-through in 4 bits (the backdrop)");
+    // Planar: planes 0 and 2 set make colour 5 too.
+    for (int row = 0; row < 8; ++row) {
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4)] = 0xFF;
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4 + 1)] = 0x00;
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4 + 2)] = 0xFF;
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4 + 3)] = 0x00;
+    }
+    s.display.write(Display::DispMode, 0xC0);
+    check(!s.display.packed() && s.at(0, 0) == 0xFFFF8800u, "colour: 4-bit planar tiles");
+    // The second bank of tiles (bit 13): tile 512 + 3.
+    for (int i = 0; i < 32; ++i) s.ram[static_cast<size_t>(0x4000 + 515 * 32 + i)] = 0;
+    s.map(0, 0, 0, 0x2403);
+    check(s.at(0, 0) == 0xFF0000FFu, "colour: bit 13 picks the second bank of tiles");
+    // 2 bits in colour: the palettes from RAM.
+    s.tile2(1, 1);
+    color(1, 1, 0x00F0);
+    s.map(0, 0, 0, 0x0201);
+    s.display.write(Display::DispMode, 0x80);
+    check(s.at(0, 0) == 0xFF00FF00u, "colour: 2-bit tiles with RAM palettes");
+}
+
 }  // namespace
 
 int main() {
@@ -399,6 +557,9 @@ int main() {
     testInterrupts();
     testMisc();
     testSavestate();
+    testMonoScreens();
+    testSprites();
+    testColorModes();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }
