@@ -76,10 +76,11 @@ jobs:
           # A release shows its own version in About and crash reports; other builds, git describe.
           $p = "PLUMEMU"
           $version = if ($env:RELEASE_TAG) { "-D${p}_VERSION=$env:APP_VERSION" } else { "-D${p}_VERSION=" }
-          cmake -S . -B build -A x64 "-DCMAKE_PREFIX_PATH=$env:SDL2_ROOT/cmake" "-DSDL2_DIR=$env:SDL2_ROOT/cmake" $version `
+          cmake -S . -B build -A x64 -T host=x64 "-DCMAKE_PREFIX_PATH=$env:SDL2_ROOT/cmake" "-DSDL2_DIR=$env:SDL2_ROOT/cmake" $version `
             "-D${p}_SCREENSCRAPER_DEVID=$env:SS_DEVID" "-D${p}_SCREENSCRAPER_DEVPASSWORD=$env:SS_DEVPASSWORD"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build build --config Release --parallel --target plumemu
+          # Two projects at a time: more ran the compiler out of memory (C1060) on the runner.
+          cmake --build build --config Release --parallel 2 --target plumemu
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Stage files for the installer
