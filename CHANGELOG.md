@@ -23,6 +23,9 @@ releases.
   Vertical games show turned upright, with the keys turned with them. The console is new code
   in `wonderswan/`: the NEC V30MZ processor, the display chip in its grey and colour modes,
   the four-channel sound with its voice and sweep, the EEPROMs and the cartridge's banks.
+- **The WonderSwans on the 3D shelf**: the white WonderSwan and the pearl blue Color, held
+  horizontally, their cartridge going into the back from above, and the games' boxes.
+- **Rounded parts of the built-in 3D consoles** no longer show small spikes at their corners.
 
 ## 0.0.2-alpha
 

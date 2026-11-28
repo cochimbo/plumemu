@@ -3,7 +3,9 @@
 namespace plumemu {
 
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
-    if (pcEngineModel(model))
+    if (wonderSwanModel(model))
+        plumws::buildConsoleModel(static_cast<plumws::ConsoleModel>(static_cast<int>(model) - kWonderSwanModelFirst), out);
+    else if (pcEngineModel(model))
         plumpce::buildConsoleModel(static_cast<plumpce::ConsoleModel>(static_cast<int>(model) - kPcEngineModelFirst), out);
     else if (nintendoModel(model))
         plumnin::buildConsoleModel(static_cast<plumnin::ConsoleModel>(static_cast<int>(model) - kNintendoModelFirst), out);
@@ -13,6 +15,8 @@ void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
 
 ConsoleModel consoleModelOf(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return ConsoleModel::PcEngine;
+    if (s == ConsoleSystem::WonderSwan) return ConsoleModel::WonderSwan;
+    if (s == ConsoleSystem::WonderSwanColor) return ConsoleModel::WonderSwanColor;
     return fromNintendo(plumnin::consoleModelOf(toNintendo(s)));
 }
 
@@ -22,6 +26,10 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
         const plumpce::CartridgeShape c = plumpce::hucardShape();
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
+    if (familyOf(s) == Family::WonderSwan) {
+        const plumws::CartridgeShape c = plumws::cartridgeShape();
+        return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
+    }
     const plumnin::CartridgeShape c = plumnin::cartridgeShape(toNintendo(s));
     return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
 }
@@ -29,6 +37,7 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
 void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
     if (familyOf(s) == Family::Sega) plumsg::buildCartridgeModel(toSega(s), out);
     else if (familyOf(s) == Family::PcEngine) plumpce::buildHuCardModel(out);
+    else if (familyOf(s) == Family::WonderSwan) plumws::buildCartridgeModel(s == ConsoleSystem::WonderSwanColor, out);
     else plumnin::buildCartridgeModel(toNintendo(s), out);
 }
 

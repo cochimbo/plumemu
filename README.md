@@ -31,7 +31,7 @@ Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
 - **Vista pseudo-3D** por planos o en vóxeles, con perfiles 3D por juego, luz lateral,
   cámara viva, pantalla ancha (16:9, 16:10 o a medida) y sprites sin límite.
 - **Biblioteca** con varias carpetas, una pestaña por consola, carátulas y vídeos de
-  ScreenScraper, manuales en PDF y una **estantería 3D** con las diez consolas, sus cajas y
+  ScreenScraper, manuales en PDF y una **estantería 3D** con las doce consolas, sus cajas y
   sus cartuchos.
 - **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
   cámara lenta, *run-ahead* y overclock.
@@ -49,8 +49,7 @@ Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
   letra grande (Steam Deck, ROG Ally...).
 
 La PC Engine y la WonderSwan son las últimas en llegar: todavía no tienen las funciones de
-música (el sonido Roland, el sintetizador y la Partitura), y la WonderSwan aún no está en la
-estantería 3D. Los juegos de la WonderSwan que se juegan con la consola girada salen en
+música (el sonido Roland, el sintetizador y la Partitura). Los juegos de la WonderSwan que se juegan con la consola girada salen en
 vertical.
 
 ## Descargar

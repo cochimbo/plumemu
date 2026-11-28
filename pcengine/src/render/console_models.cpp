@@ -54,8 +54,9 @@ public:
             const int q = i / corner;
             const float a = (static_cast<float>(q) + static_cast<float>(i % corner) / static_cast<float>(corner - 1)) * kPi / 2;
             const float ccx = (q == 0 || q == 3) ? hx - rr : -(hx - rr), ccz = (q == 0 || q == 1) ? hz - rr : -(hz - rr);
-            *nx = std::cos(a), *nz = std::sin(a);
-            *px = cx + ccx + rr * *nx, *pz = cz + ccz + rr * *nz;
+            const float ca = std::cos(a), sa = std::sin(a);
+            *nx = ca, *nz = sa;
+            *px = cx + ccx + rr * ca, *pz = cz + ccz + rr * sa;  // not through nx and nz: they may be the same
         };
         for (size_t k = 0; k + 1 < ring.size(); ++k) {
             const float y0 = ring[k].first, y1 = ring[k + 1].first, di = ring[k + 1].second - ring[k].second;

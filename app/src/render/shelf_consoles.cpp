@@ -206,6 +206,9 @@ float tipped(ConsoleSystem s, float open) { return s == ConsoleSystem::Nes ? smo
 namespace {
 bool nintendo(ConsoleSystem s) { return familyOf(s) == Family::Nintendo; }
 bool pcEngine(ConsoleSystem s) { return familyOf(s) == Family::PcEngine; }
+bool wonderSwan(ConsoleSystem s) { return familyOf(s) == Family::WonderSwan; }
+// A WonderSwan game's box: a cardboard one standing up, 10.2 x 13.3 x 2.3 cm.
+constexpr float kWsBoxW = 10.2f / 13.5f, kWsBoxH = 13.3f / 13.5f, kWsBoxD = 2.3f / 13.5f;
 }  // namespace
 
 void BoxShelf::loadConsoleModels(const std::vector<std::string>& folders) {
@@ -309,6 +312,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         s.d = 1.4f / 13.5f;
         return s;
     }
+    if (wonderSwan(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
     if (item.system != ConsoleSystem::MegaCD || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
@@ -420,6 +424,7 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
         return std::clamp(1 - (w - 0.12f * h) / 2 / w, 0.0f, 0.9f);
     }
     if (width < height * 6 / 5) return 0;
+    if (wonderSwan(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
     return std::clamp(1 - kBoxW / kBoxH * h / w, 0.0f, 0.9f);
 }
 
@@ -570,6 +575,8 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::GameGear: lidColour = {0.25f, 0.12f, 0.35f}; break;
         case ConsoleSystem::MegaCD: lidColour = {0.1f, 0.2f, 0.4f}; break;
         case ConsoleSystem::PcEngine: lidColour = {0.82f, 0.82f, 0.8f}; break;
+        case ConsoleSystem::WonderSwan: lidColour = {0.85f, 0.85f, 0.83f}; break;
+        case ConsoleSystem::WonderSwanColor: lidColour = {0.3f, 0.42f, 0.62f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -707,6 +714,30 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             mesh(ConsoleModel::PcEngine, identity());
             return translate(P::kSlot[0], kFloorY + P::kSlot[1], kConsoleZ + P::kSlot[2] + P::kOut - c.h / 2) * rotateY(180) *
                    rotateX(-90);
+        }
+        case ConsoleSystem::WonderSwan:
+        case ConsoleSystem::WonderSwanColor: {
+            // Standing on its bottom edge, held horizontally; the cartridge goes into the
+            // recess at its back from above, its label to the back, and the screen shows the
+            // game's cover once it is on.
+            using W = plumws::ConsoleLayout;
+            const bool color = s == ConsoleSystem::WonderSwanColor;
+            mesh(color ? ConsoleModel::WonderSwanColor : ConsoleModel::WonderSwan, identity());
+            if (!custom_[static_cast<int>(color ? ConsoleModel::WonderSwanColor : ConsoleModel::WonderSwan)].vao) led(W::kLed, true);
+            const float* sc = color ? W::kWscScreen : W::kWsScreen;
+            Part screen;
+            screen.model = base * translate(sc[0], sc[1], W::kDepth / 2 + 0.003f) * scale(sc[2], sc[3], 0.002f);
+            screen.colour = color ? Vec3{0.05f, 0.06f, 0.07f} : Vec3{0.5f, 0.53f, 0.47f};
+            screen.shine = 1.0f;
+            if (light > 0 && item.texture) {
+                screen.texture = item.texture;
+                screen.texFaces = 1 << 4;
+                screen.texRect = sleeve(item.width, item.height, item.system).front;
+                screen.colour = {1, 1, 1};
+                screen.glow = 0.6f;
+            }
+            parts_.push_back(screen);
+            return translate(W::kSlot[0], kFloorY + W::kSlot[1] + c.h / 2 - c.insert, kConsoleZ + W::kSlot[2]);
         }
         case ConsoleSystem::GameGear: {
             mesh(ConsoleModel::GameGear, identity());
@@ -861,8 +892,10 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
         p = {p3.x, lerp(p2.y, p3.y, s), p3.z};
     }
     const float turn = system_ == ConsoleSystem::MegaCD ? -90.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
-    // A Game Gear's cartridge goes in with its label to the back, the top of it showing.
-    const float spin = system_ == ConsoleSystem::GameGear ? 180.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
+    // A Game Gear's cartridge goes in with its label to the back, the top of it showing, and
+    // a WonderSwan's into the back, its label outwards.
+    const bool back = system_ == ConsoleSystem::GameGear || wonderSwan(system_);
+    const float spin = back ? 180.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
     addCartridge(item, translate(p.x, p.y, p.z) * rotateY(spin) * rotation(cartTurn_) * rotateX(turn));
 }
 
@@ -886,6 +919,8 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::MasterSystem: *eye = {0.4f, 1.0f, 5.5f}, *target = {0.2f, -0.35f, 1.4f}; break;
         case ConsoleSystem::GameGear: *eye = {0.15f, 0.5f, 4.3f}, *target = {0.0f, -0.12f, 1.6f}; break;
         case ConsoleSystem::PcEngine: *eye = {0.4f, 0.7f, 4.2f}, *target = {0.0f, -0.6f, 1.6f}; break;
+        case ConsoleSystem::WonderSwan:
+        case ConsoleSystem::WonderSwanColor: *eye = {0.4f, 0.4f, 3.9f}, *target = {0.0f, -0.4f, 1.6f}; break;
         default: break;
     }
 }

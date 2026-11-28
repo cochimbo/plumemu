@@ -102,6 +102,7 @@ add_executable(plumemu WIN32
   ${SEGA}/src/render/console_models.cpp
   ${NINTENDO}/src/render/console_models.cpp
   ${PCENGINE}/src/render/console_models.cpp
+  ${WONDERSWAN}/src/render/console_models.cpp
   ${PLUM_COMMON_DIR}/src/render/gltf_model.cpp
   ${PLUM_COMMON_DIR}/src/render/upscale.cpp
 )
