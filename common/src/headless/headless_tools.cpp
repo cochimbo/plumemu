@@ -169,6 +169,18 @@ bool parseLine(const std::string& raw, int lineNo, const std::string& where, std
         {"dump-ram", Command::DumpRam},      {"hash", Command::Hash},           {"reset", Command::Reset},
         {"power", Command::Power},           {"quit", Command::Quit},
     };
+    if (verb == "aim") {
+        // aim X Y: the light gun points at pixel (X, Y) of the picture on those frames.
+        c.kind = Command::Aim;
+        char* end = nullptr;
+        if (words.size() != 4) return fail("aim needs X and Y");
+        c.x = static_cast<int>(std::strtol(words[2].c_str(), &end, 10));
+        if (*end) return fail("bad X '" + words[2] + "'");
+        c.y = static_cast<int>(std::strtol(words[3].c_str(), &end, 10));
+        if (*end) return fail("bad Y '" + words[3] + "'");
+        out.push_back(c);
+        return true;
+    }
     const auto v = kVerbs.find(verb);
     if (v != kVerbs.end()) {
         c.kind = v->second;

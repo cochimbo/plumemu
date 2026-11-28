@@ -24,7 +24,8 @@ bool endsWith(const std::string& s, const char* end) {
 // Nintendo cartridge, or a .vgm, .vgz or .spc to play (Sega's plays one with --play-vgm);
 // else Sega's.
 plumemu::Family familyOf(int argc, char** argv) {
-    static const char* const kNintendoOnly[] = {"--system", "--firmware", "--synth", "--synth-chip", "--rip-songs", "--spc"};
+    static const char* const kNintendoOnly[] = {"--system",    "--firmware", "--synth",  "--synth-chip",
+                                                 "--rip-songs", "--spc",      "--zapper", "--super-scope"};
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         for (const char* o : kNintendoOnly)
@@ -33,7 +34,7 @@ plumemu::Family familyOf(int argc, char** argv) {
         // (A file that is an option's value: --play-vgm's, --vgm's output...)
         const std::string before = i > 1 ? argv[i - 1] : "";
         if (before.compare(0, 2, "--") == 0 && before != "--quiet" && before != "--no-pad2" && before != "--six-button" &&
-            before != "--no-sprite-limit" && before != "--pal")
+            before != "--no-sprite-limit" && before != "--pal" && before != "--zapper" && before != "--super-scope")
             continue;
         if (endsWith(a, ".vgm") || endsWith(a, ".vgz") || endsWith(a, ".spc")) return plumemu::Family::Nintendo;
         if (plumemu::familyOf(a) == plumemu::Family::Nintendo) return plumemu::Family::Nintendo;

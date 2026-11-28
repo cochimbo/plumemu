@@ -91,6 +91,19 @@ public:
     // its trigger or Start (the mouse always uses the first). The Justifier's second gun
     // shows its crosshair only then, so one player does not see two.
     bool used(int gun) const { return (gun & 1) == 0 || used_[static_cast<size_t>(gun & 1)]; }
+    // Where a gun points on a `width` x `height` picture, or false (and -1, -1) off it.
+    bool position(int gun, int width, int height, int* x, int* y) const {
+        const size_t g = static_cast<size_t>(gun & 1);
+        *x = *y = -1;
+        if (!used(gun) || aimX_[g] < 0 || aimY_[g] < 0 || aimX_[g] >= 1 || aimY_[g] >= 1) return false;
+        *x = static_cast<int>(aimX_[g] * static_cast<float>(width));
+        *y = static_cast<int>(aimY_[g] * static_cast<float>(height));
+        return true;
+    }
+    // The mouse's buttons as mouseButtons() last gave them: left, right, middle.
+    bool mouseTrigger() const { return mouseTrigger_; }
+    bool mouseReload() const { return mouseReload_; }
+    bool mouseStart() const { return mouseStart_; }
     // A new game: nobody has used the second gun yet.
     void forget() { used_ = {false, false}; }
     // Whether the window point (x, y) is on the picture.

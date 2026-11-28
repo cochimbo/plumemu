@@ -55,6 +55,10 @@ Running
   --frames N            frames to run (default 600); frames are numbered from 0
   --region jp|us|eu     force the console's region (default: what the game says)
   --no-pad2             nothing plugged into the second port (the script's p2 buttons do nothing)
+  --zapper              the NES's Zapper in the second port (NES games), aimed by the script's
+                        aim lines; p2.a is its trigger
+  --super-scope         the Super Nintendo's Super Scope in the second port (its games), aimed by
+                        the script's aim lines; p2.a Fire, p2.b Cursor, p2.start Pause, p2.x Turbo
   --no-sprite-limit     draw every sprite on a line (the option against flicker)
   --widescreen W:H      draw the picture W:H wide (16:9, 16:10) instead of 4:3
   --widescreen L,R      or with L more columns on the left and R on the right (up to 56)
@@ -126,6 +130,8 @@ Input scripts: one command per line, # starts a comment.
   FRAMES reset               press the reset button before the frame
   FRAMES power               switch off and on again before the frame
   FRAMES quit                stop after this frame
+  FRAMES aim X Y             the light gun (--zapper, --super-scope) points at pixel X, Y of
+                             the picture on those frames; on the others, off the screen
 FRAMES is N (one frame), N-M (M included) or N+K (K frames from N). Lines with
 buttons add up; a button is held only on the frames its lines cover.
 
@@ -191,6 +197,19 @@ public:
         }
         return ok;
     }
+    // The light gun in the second port: where the script aims it, and the second pad's
+    // buttons as its own (A the trigger, B Cursor, Start Pause, X Turbo).
+    void aim(int x, int y, const PadState& pad2) override {
+        if (!isLightGun(console_->padType(1))) return;
+        GunState g;
+        g.x = x;
+        g.y = y;
+        g.trigger = pad2.a;
+        g.cursor = pad2.b;
+        g.pause = pad2.start;
+        g.turbo = pad2.x;
+        console_->setGun(1, g);
+    }
     std::string title() override { return console_->title(); }
     std::string system() override { return systemKey(console_->system()); }
     bool pal() override { return console_->effectiveRegion() == Region::EuropePal; }
@@ -205,6 +224,7 @@ public:
 int headlessMain(int argc, char** argv) {
     RunOptions o;
     ConsoleSystem testSystem = ConsoleSystem::Nes;
+    PadType gun = PadType::Pad;  // --zapper or --super-scope
     long synthChip = 0;
     std::string synthFont, ripDir, spcOut, effectsFile;
     int wideLeft = 0, wideRight = 0;
@@ -242,6 +262,8 @@ int headlessMain(int argc, char** argv) {
             else if (std::sscanf(v.c_str(), "%d,%d", &wideLeft, &wideRight) != 2 || wideLeft < 0 || wideRight < 0) args.setMissing();
         }
         else if (a == "--firmware") Console::setFirmwareFolders({args.value()});
+        else if (a == "--zapper") gun = PadType::Zapper;
+        else if (a == "--super-scope") gun = PadType::SuperScope;
         else if (a == "--synth") synthFont = args.value();
         else if (a == "--synth-chip") args.number(&synthChip);
         else if (a == "--effects") effectsFile = args.value();
@@ -386,6 +408,15 @@ int headlessMain(int argc, char** argv) {
     Console& md = *console;
     md.setRegion(region);
     if (o.noPad2 && !netplay) md.setPadType(1, PadType::None);  // the guest plays on pad 2
+    if (gun != PadType::Pad) {
+        const ConsoleSystem s = md.system();
+        if (netplay || (gun == PadType::Zapper ? s != ConsoleSystem::Nes : s != ConsoleSystem::Snes)) {
+            std::fprintf(stderr, "%s\n", gun == PadType::Zapper ? "--zapper: only with an NES game, and not in netplay"
+                                                                 : "--super-scope: only with a Super Nintendo game, and not in netplay");
+            return 2;
+        }
+        md.setPadType(1, gun);
+    }
     md.setUnlimitedSprites(o.noSpriteLimit);
     md.setWidescreen(wideLeft, wideRight);
     md.setOverclock(static_cast<int>(o.overclock));
