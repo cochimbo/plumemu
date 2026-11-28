@@ -11,7 +11,11 @@ releases.
   game: in the library with their own tab, with savestates, rewind, netplay, RAM cheat codes
   (`F80123:09`) and `plumemu-headless`. The console is new code in `pcengine/`: the HuC6280
   processor, the VDC and VCE video chips, the six-channel PSG and the pads with the
-  multitap. Its 3D shelf, pseudo-3D view and the rest come next.
+  multitap.
+- **The PC Engine on the 3D shelf**: the white console with its HuCard slot at the front,
+  the HuCards and their jewel cases (a tall box for a TurboGrafx-16 cover). Its pseudo-3D
+  view works like the others': the background in front of the backdrop, the sprites in
+  front of it.
 
 ## 0.0.2-alpha
 

@@ -2,12 +2,12 @@
 
 # plumemu
 
-**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo** para Windows y Linux (también
-la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
+**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, y de la PC Engine** para Windows
+y Linux (también la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
 distintas profundidades, una biblioteca con carátulas y una estantería 3D donde las consolas
 y las cajas de los juegos están en la misma sala.
 
-Un solo programa, un solo instalador y una sola carpeta de ajustes para las nueve consolas:
+Un solo programa, un solo instalador y una sola carpeta de ajustes para las diez consolas:
 
 | Familia | Consola | Ficheros |
 |---|---|---|
@@ -20,6 +20,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las nuev
 | Nintendo | Game Boy Color | `.gbc` |
 | Nintendo | NES / Famicom | `.nes` |
 | Nintendo | Super Nintendo / Super Famicom | `.sfc` `.smc` |
+| NEC | PC Engine / TurboGrafx-16 | `.pce` |
 
 Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
 
@@ -28,7 +29,7 @@ Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
 - **Vista pseudo-3D** por planos o en vóxeles, con perfiles 3D por juego, luz lateral,
   cámara viva, pantalla ancha (16:9, 16:10 o a medida) y sprites sin límite.
 - **Biblioteca** con varias carpetas, una pestaña por consola, carátulas y vídeos de
-  ScreenScraper, manuales en PDF y una **estantería 3D** con las nueve consolas, sus cajas y
+  ScreenScraper, manuales en PDF y una **estantería 3D** con las diez consolas, sus cajas y
   sus cartuchos.
 - **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
   cámara lenta, *run-ahead* y overclock.
@@ -45,10 +46,8 @@ Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
   letra grande (Steam Deck, ROG Ally...).
 
-Algunas de estas funciones todavía son de una sola familia (el sonido Roland, la Partitura
-y las pistolas de luz de Sega; el sintetizador de Nintendo). La siguiente fase del
-proyecto las lleva a las nueve consolas, junto con la Zapper de la NES y el Super Scope de
-la Super Nintendo.
+La PC Engine es la última en llegar: todavía no tiene las funciones de música (el sonido
+Roland, el sintetizador y la Partitura).
 
 ## Descargar
 
@@ -70,7 +69,7 @@ al juego o en la carpeta `firmware` junto a `plumemu.ini`.
 ## Desde la línea de órdenes
 
 ```sh
-plumemu juego.md                 # abre un juego (de cualquiera de las nueve consolas)
+plumemu juego.md                 # abre un juego (de cualquiera de las diez consolas)
 plumemu --library ~/roms --boxes # la biblioteca como estantería 3D
 plumemu --help                   # todas las opciones
 ```
@@ -104,7 +103,7 @@ plumemu y plumemu-headless salen en `build/app/`. Opciones:
 | `PLUM_BUILD_FRONTEND` | `ON` | La ventana (necesita SDL2 y OpenGL); en `OFF`, solo los núcleos, plumemu-headless y los tests |
 | `PLUM_BUILD_TESTS` | `ON` | Los programas de prueba |
 | `PLUM_FETCH_SDL2` | `ON` | Descarga y compila SDL2 si no está instalado |
-| `PLUM_BUILD_SEGA`, `PLUM_BUILD_NINTENDO` | `ON` | Con una en `OFF` se compila solo el núcleo de la otra familia con sus tests (sin plumemu) |
+| `PLUM_BUILD_SEGA`, `PLUM_BUILD_NINTENDO`, `PLUM_BUILD_PCENGINE` | `ON` | Con alguna en `OFF` se compilan solo los otros núcleos con sus tests (sin plumemu) |
 | `PLUMEMU_VERSION` | git describe | La versión que enseñan Acerca de y los informes de fallo |
 
 ## Tests

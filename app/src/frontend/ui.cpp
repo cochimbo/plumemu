@@ -1341,8 +1341,8 @@ void Ui::drawAbout() {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (ImGui::GetContentRegionAvail().x - w) * 0.5f));
         ImGui::Image(static_cast<ImTextureID>(logoTexture_), ImVec2(w, w * logoHeight_ / logoWidth_));
     }
-    ImGui::TextUnformatted(tr("plumemu, emulador de Sega (Mega Drive, 32X, Mega CD, Master System y Game Gear) y de\n"
-                              "Nintendo (Game Boy, Game Boy Color, NES y Super Nintendo) con efecto pseudo-3D."));
+    ImGui::TextUnformatted(tr("plumemu, emulador de Sega (Mega Drive, 32X, Mega CD, Master System y Game Gear), de\n"
+                              "Nintendo (Game Boy, Game Boy Color, NES y Super Nintendo) y de la PC Engine con efecto pseudo-3D."));
     ImGui::TextDisabled("%s", trf("Versión %s", appInfo().version).c_str());
     ImGui::Spacing();
     ImGui::TextUnformatted(tr("Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."));
