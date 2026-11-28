@@ -53,6 +53,8 @@ public:
     ~InstrumentEditor();
     InstrumentEditor(const InstrumentEditor&) = delete;
     InstrumentEditor& operator=(const InstrumentEditor&) = delete;
+    // A console's channels, as the synthesizer counts them (the Partitura's too).
+    static std::vector<std::string> voiceNames(ConsoleSystem system);
 
     // The sound folder, ending in a separator.
     void setFolder(std::string folder) {

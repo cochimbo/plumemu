@@ -351,7 +351,7 @@ void SynthMusic::setAssignments(Assignments assigned) {
 }
 
 void SynthMusic::updateChipVoices() {
-    chipVoices_ = 0;
+    chipVoices_ = followOnly_ ? kAllVoices : 0;
     silentVoices_ = mutedVoices_;
     for (int i = 0; i < kVoices; ++i) {
         const Voice& v = voices_[static_cast<size_t>(i)];
@@ -399,10 +399,21 @@ void SynthMusic::emit(uint64_t clock, Ev type, int channel, int value, int extra
     log_->push_back(line);
 }
 
-void SynthMusic::beginFrame(uint64_t clock) { frameStart_ = clock; }
+void SynthMusic::beginFrame(uint64_t clock) {
+    frameStart_ = clock;
+    score_.setClock(clock);
+}
+
+void SynthMusic::setFollowOnly(bool on) {
+    if (on == followOnly_) return;
+    followOnly_ = on;
+    allNotesOff();
+    updateChipVoices();
+}
 
 void SynthMusic::allNotesOff() {
     events_.clear();
+    score_.endAll(score_.clock());
     for (Voice& v : voices_) v.on = v.midi = false;
     channels_ = {};
     if (synth_->font && synth_->rate) {
@@ -503,7 +514,8 @@ void SynthMusic::noteOn(int voice, const VoiceState& s, uint64_t clock) {
         updateChipVoices();
     }
     v.drum = a.drum >= 0;
-    const bool quiet = a.original || ((mutedVoices_ >> voice) & 1) || silenced_.count(fp);
+    if (!v.drum && rule.traits.kind != Kind::Noise) score_.start(voice, pitch, clock, fp);
+    const bool quiet = followOnly_ || a.original || ((mutedVoices_ >> voice) & 1) || silenced_.count(fp);
     // The noise only plays drums.
     v.midi = !quiet && (v.drum || (a.program >= 0 && rule.traits.kind != Kind::Noise));
     if (!v.midi) return;
@@ -556,6 +568,7 @@ void SynthMusic::noteOff(int voice, uint64_t clock) {
             if (v.peakEnvelope >= 0 && static_cast<double>(v.peakAt - v.start) > 0.1 * clockHz_) ++h.swelled;
         }
     }
+    score_.end(voice, clock);
     // Drums ring out by themselves, as on a GM module.
     if (v.on && v.midi && !v.drum) emit(clock, Ev::NoteOff, voice, v.note);
     v.on = v.midi = false;
@@ -772,7 +785,13 @@ void SynthMusic::update(int voice, const VoiceState& s, uint64_t clock) {
         noteOn(voice, s, clock);
         return;
     }
-    if (!noise) pitchTo(voice, s.note, clock);
+    if (!noise) {
+        // A slide to another note is written as the next note (a vibrato is not).
+        const int scored = score_.scored(voice);
+        if (scored >= 0 && std::fabs(s.note - scored) > 0.75)
+            score_.start(voice, static_cast<int>(std::lround(s.note)), clock, v.fingerprint);
+        pitchTo(voice, s.note, clock);
+    }
     expression(voice, s.amplitude, clock);
     if (s.pan != v.pan) panTo(voice, s.pan, clock);
 }
@@ -818,7 +837,8 @@ void SynthMusic::render(int16_t* out, int frames) {
 
 void SynthMusic::endFrame(uint64_t clock, std::vector<int16_t>& out, size_t from, double rate) {
     gm::Synth& s = *synth_;
-    if (!s.font) {
+    score_.setClock(clock);
+    if (!s.font || followOnly_) {
         events_.clear();
         frameStart_ = clock;
         return;

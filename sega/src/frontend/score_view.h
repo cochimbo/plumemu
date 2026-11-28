@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -21,7 +22,10 @@ struct ScoreMusic {
     bool playing = false;
     bool track = false;    // a track: it stops and goes back to the start, and the playhead seeks
     bool canSpeed = true;  // x0.5 and x2 can be chosen (not in hardcore, nor in a netplay game)
-    const RolandSound* sound = nullptr;          // what each instrument plays, for its name
+    // The console's channels by number (the Mega Drive's when empty), and what an
+    // instrument sounds as, for its track's header (none: nothing written).
+    std::vector<std::string> voiceNames;
+    std::function<std::string(uint32_t fingerprint)> soundName;
     const std::set<uint32_t>* silenced = nullptr;  // the instruments switched off
 };
 

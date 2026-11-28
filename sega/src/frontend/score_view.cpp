@@ -21,6 +21,13 @@ const char* const kVoiceNames[RolandSound::kVoices] = {
     "PSG 2",  "PSG 3",  N_("Ruido"),  "DAC",      "FM 7",         "FM 8",          "FM 9",
     N_("Bombo"), N_("Caja"), N_("Tom"), N_("Platillo"), N_("Charles")};
 
+// A channel's name: the console's, or the Mega Drive's.
+std::string voiceName(const ScoreMusic& music, int voice) {
+    if (!music.voiceNames.empty())
+        return voice >= 0 && voice < static_cast<int>(music.voiceNames.size()) ? music.voiceNames[static_cast<size_t>(voice)] : "?";
+    return voice >= 0 && voice < RolandSound::kVoices ? tr(kVoiceNames[voice]) : "?";
+}
+
 std::string noteName(int note) {
     static const char* kNames[12] = {N_("Do"), N_("Do#"), N_("Re"), N_("Re#"), N_("Mi"), N_("Fa"), N_("Fa#"), N_("Sol"), N_("Sol#"), N_("La"), N_("La#"), N_("Si")};
     note = std::clamp(note, 0, 127);
@@ -490,16 +497,14 @@ void ScoreWindow::draw(const ScoreMusic* music, ScoreRequests& out) {
         d->AddRectFilled(ImVec2(origin.x, y0 + 1), ImVec2(left - 4, y0 + rowHeight - 1), ImGui::GetColorU32(ImGuiCol_FrameBg), 4.0f);
         d->AddRectFilled(ImVec2(origin.x, y0 + 1), ImVec2(origin.x + 5, y0 + rowHeight - 1), color, 2.0f);
         std::string channels;
-        for (int v = 0; v < RolandSound::kVoices; ++v)
-            if ((row.voices >> v) & 1) channels += (channels.empty() ? "" : ", ") + std::string(tr(kVoiceNames[v]));
+        for (int v = 0; v < 32; ++v)
+            if ((row.voices >> v) & 1) channels += (channels.empty() ? "" : ", ") + voiceName(*music, v);
         ImGui::SetCursorScreenPos(ImVec2(origin.x + 12, y0 + 6));
         ImGui::PushClipRect(ImVec2(origin.x, y0), ImVec2(left - 8, y0 + rowHeight), true);
         ImGui::TextUnformatted(channels.c_str());
-        if (music->sound) {
-            const RolandSound::Assignment a = music->sound->assignmentFor(row.fingerprint);
+        if (music->soundName) {
             ImGui::SetCursorScreenPos(ImVec2(origin.x + 12, ImGui::GetCursorScreenPos().y));
-            ImGui::TextDisabled("%s", music->sound->followOnly() || a.original || a.program < 0 ? tr("Sonido original")
-                                                                                              : RolandSound::programName(a.program));
+            ImGui::TextDisabled("%s", music->soundName(row.fingerprint).c_str());
         }
         ImGui::PopClipRect();
         ImGui::SetCursorScreenPos(ImVec2(origin.x + 12, y0 + rowHeight - ImGui::GetFrameHeight() - 6));
@@ -755,7 +760,7 @@ void ScoreWindow::draw(const ScoreMusic* music, ScoreRequests& out) {
     }
     if (tip) {
         const double held = static_cast<double>((tip->end ? tip->end : tip->start) - tip->start) / music->clockRate;
-        ImGui::SetTooltip("%s  %s  (%.2f s)", noteName(tip->note).c_str(), tr(kVoiceNames[tip->voice]), held);
+        ImGui::SetTooltip("%s  %s  (%.2f s)", noteName(tip->note).c_str(), voiceName(*music, tip->voice).c_str(), held);
     }
     ImGui::End();
 }
