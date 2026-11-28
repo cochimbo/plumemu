@@ -17,6 +17,9 @@ msgstr "o arquivo não é um estado de PC Engine"
 msgid "el estado es de otra HuCard"
 msgstr "o estado é de outro HuCard"
 
+msgid "el estado es de otro disco"
+msgstr "o estado é de outro disco"
+
 msgid "el estado es de una versión más nueva de plumemu"
 msgstr "o estado é de uma versão mais nova do plumemu"
 
@@ -28,6 +31,9 @@ msgstr "o endereço não é da RAM (F80000-F81FFF, ou 2000-3FFF)"
 
 msgid "no es una HuCard de PC Engine"
 msgstr "não é um HuCard de PC Engine"
+
+msgid "no hay disco"
+msgstr "não há disco"
 
 msgid "no se pudo leer el archivo"
 msgstr "não foi possível ler o arquivo"

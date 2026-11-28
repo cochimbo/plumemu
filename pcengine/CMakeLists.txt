@@ -22,9 +22,10 @@ add_library(plumpce_core STATIC
   src/core/psg.cpp
   src/core/pads.cpp
   src/core/pc_engine.cpp
-  src/core/game_file.cpp)
+  src/core/game_file.cpp
+  src/core/cd_unit.cpp)
 target_include_directories(plumpce_core PUBLIC src/core)
-target_link_libraries(plumpce_core PUBLIC plum_common)
+target_link_libraries(plumpce_core PUBLIC plum_common plum_cd)
 if(MSVC)
   target_compile_options(plumpce_core PRIVATE /W4 /utf-8)
 else()
