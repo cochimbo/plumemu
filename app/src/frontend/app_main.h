@@ -115,6 +115,7 @@ private:
     // The Partitura: the editor's track while it has one open, else the game's notes.
     plumsg::ScoreMusic scoreMusic_;
     bool trackScore_ = false;
+    bool songScore_ = false;  // the Partitura shows the Nintendo editor's song
     // The light guns' crosshairs, while the second port has one and a Mega Drive game runs,
     // or a Master System game has a Light Phaser or a paddle (whose knob follows the
     // crosshair across) in a port.

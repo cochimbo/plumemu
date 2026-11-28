@@ -230,8 +230,12 @@ public:
         nintendoEditor_.setFolder(std::move(soundFolder));
     }
     void openInstrumentEditor() { nintendoEditor_.open(); }
+    // A music file in the instrument editor of its console: a Nintendo one (Game Boy,
+    // NES, SPC) in Nintendo's, played from `seek` seconds if not negative; true then.
+    bool openNintendoTrack(const std::string& path, double seek = -1);
     // A song of the Nintendo instrument editor is playing: the game waits, and this is its sound.
     bool songPlaying() const { return nintendoEditor_.playing(); }
+    const plumnin::InstrumentEditor& nintendoEditor() const { return nintendoEditor_; }
     bool editorOpen() const { return nintendoEditor_.isOpen(); }
     void playSong(double seconds, double rate, std::vector<int16_t>& out) { nintendoEditor_.play(seconds, rate, out); }
     // The Partitura is open: the game's notes are followed even with its own sound.

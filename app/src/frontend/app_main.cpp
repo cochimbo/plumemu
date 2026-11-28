@@ -28,6 +28,13 @@ std::string rolandSoundName(const plumsg::RolandSound& sound, uint32_t fp) {
     return plumsg::RolandSound::programName(a.program);
 }
 
+// And a Nintendo one.
+std::string nintendoSoundName(const plumnin::SynthMusic& synth, uint32_t fp) {
+    const plumnin::SynthMusic::Assignment a = synth.assignmentFor(fp);
+    if (synth.followOnly() || a.original || a.program < 0) return tr("Sonido original");
+    return plumnin::SynthMusic::programName(a.program);
+}
+
 }  // namespace
 
 const char* const kHelp = N_(
@@ -391,7 +398,9 @@ void AppMain::openWindows(const AppCommandLine& cmd, int stage) {
     if (stage == 0 && cmd.bios) ui.openBios();
     if (stage != 1) return;
     if (cmd.editor) {
-        if (nintendo()) {
+        // A Nintendo song goes to Nintendo's editor, whatever game is open.
+        if (!cmd.track.empty() && ui.openNintendoTrack(cmd.track, cmd.seek)) {
+        } else if (nintendo()) {
             ui.openInstrumentEditor();
         } else {
             const Settings& settings = m_->settings;
@@ -555,6 +564,7 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
     uiState.editor.soundfontReady = rolandFontOk_;
     // The Partitura: the editor's track while it has one open, else the game's notes.
     scoreMusic_ = plumsg::ScoreMusic{};
+    songScore_ = false;
     trackScore_ = editor_->isOpen() && editor_->trackLoaded();
     if (trackScore_) {
         scoreMusic_.notes = &editor_->trackScore();
@@ -566,7 +576,7 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
         const plumsg::RolandSound* sound = &editor_->synth();
         scoreMusic_.soundName = [sound](uint32_t fp) { return rolandSoundName(*sound, fp); };
         scoreMusic_.silenced = &editor_->silencedInstruments();
-    } else if (app.romLoaded && md && md->rolandSound()) {
+    } else if (app.romLoaded && md && md->rolandSound() && !m_->ui.songPlaying()) {
         scoreMusic_.notes = &roland_->score();
         scoreMusic_.now = static_cast<double>(roland_->scoreClock()) / plumsg::RolandSound::kScoreClock;
         scoreMusic_.playing = !paused;
@@ -574,6 +584,16 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
         const plumsg::RolandSound* sound = roland_.get();
         scoreMusic_.soundName = [sound](uint32_t fp) { return rolandSoundName(*sound, fp); };
         scoreMusic_.silenced = &gameSilenced_;
+    } else if ((songScore_ = m_->ui.songPlaying())) {
+        // A song of the Nintendo instrument editor: its synthesizer's notes as it plays.
+        const plumnin::SynthMusic* synth = &m_->ui.nintendoEditor().synth();
+        scoreMusic_.notes = &synth->score();
+        scoreMusic_.clockRate = synth->clockHz();
+        scoreMusic_.now = static_cast<double>(synth->scoreClock()) / synth->clockHz();
+        scoreMusic_.playing = true;
+        scoreMusic_.canSpeed = false;
+        scoreMusic_.voiceNames = m_->ui.nintendoEditor().songVoiceNames();
+        scoreMusic_.soundName = [synth](uint32_t fp) { return nintendoSoundName(*synth, fp); };
     } else if (app.romLoaded && n && n->synth()) {
         // A Nintendo game's: its synthesizer's notes, on the console's sound clock.
         const plumnin::SynthMusic* synth = n->synth();
@@ -583,11 +603,7 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
         scoreMusic_.playing = !paused;
         scoreMusic_.canSpeed = !m_->hardcore() && !netSession;
         scoreMusic_.voiceNames = plumnin::InstrumentEditor::voiceNames(n->system());
-        scoreMusic_.soundName = [synth](uint32_t fp) {
-            const plumnin::SynthMusic::Assignment a = synth->assignmentFor(fp);
-            if (synth->followOnly() || a.original || a.program < 0) return std::string(tr("Sonido original"));
-            return std::string(plumnin::SynthMusic::programName(a.program));
-        };
+        scoreMusic_.soundName = [synth](uint32_t fp) { return nintendoSoundName(*synth, fp); };
         scoreMusic_.silenced = &gameSilenced_;
     }
     uiState.score = scoreMusic_.notes ? &scoreMusic_ : nullptr;
@@ -660,7 +676,7 @@ void AppMain::actions(const UiActions& act, bool& paused, bool padMenuOpen) {
         if (act.score.stop) editor_->stopTrack();
         if (act.score.seek >= 0) editor_->seekTrack(act.score.seek);
         if (act.score.toggleSound) editor_->toggleInstrument(act.score.toggleSound);
-    } else if (act.score.toggleSound) {
+    } else if (act.score.toggleSound && !songScore_) {
         if (!gameSilenced_.erase(act.score.toggleSound)) gameSilenced_.insert(act.score.toggleSound);
         if (nintendo()) synth_->setListening(0, gameSilenced_);
         else roland_->setListening(0, gameSilenced_);

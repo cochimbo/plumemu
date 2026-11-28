@@ -282,7 +282,7 @@ UiActions Ui::frame(const UiState& state) {
                 break;
             case BrowseFor::Track:
                 if (trackForNintendo_) nintendoEditor_.openTrack(picked);
-                else if (editor_) editor_->openTrack(picked);
+                else if (!openNintendoTrack(picked) && editor_) editor_->openTrack(picked);
                 break;
             case BrowseFor::CoverImage: useCoverImage(picked); break;
             case BrowseFor::CdBios: {
@@ -812,6 +812,17 @@ const std::map<std::string, int>& Ui::gamesWithMusic() {
     return withMusic_;
 }
 
+bool Ui::openNintendoTrack(const std::string& path, double seek) {
+    std::vector<uint8_t> bytes;
+    plumnin::VgmFile file;
+    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+    bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    if (bytes.empty() || !file.parse(std::move(bytes), nullptr)) return false;
+    nintendoEditor_.open();
+    if (nintendoEditor_.openTrack(path) && seek >= 0) nintendoEditor_.playFrom(seek);
+    return true;
+}
+
 void Ui::chooseTrack(bool forNintendo) {
     trackForNintendo_ = forNintendo;
     std::string chosen;
@@ -820,7 +831,7 @@ void Ui::chooseTrack(bool forNintendo) {
     switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, settings_.lastFolder, Pick::AnyFile, &chosen)) {
         case DialogResult::Chosen:
             if (forNintendo) nintendoEditor_.openTrack(chosen);
-            else if (editor_) editor_->openTrack(chosen);
+            else if (!openNintendoTrack(chosen) && editor_) editor_->openTrack(chosen);
             break;
         case DialogResult::Cancelled: break;
         case DialogResult::Unavailable: browser_.open(settings_.lastFolder, Pick::AnyFile); break;

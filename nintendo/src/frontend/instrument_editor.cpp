@@ -744,6 +744,14 @@ void InstrumentEditor::drawTrack(const EditorView& view, EditorRequests& out) {
     }
     drawRip();
 
+    if (playFrom_ >= 0 && player_.loaded() && !recording_) {
+        player_.seek(playFrom_);
+        playing_ = true;
+        live_ = false;
+        applyListening(view);
+    }
+    playFrom_ = -1;
+
     // Transport.
     ImGui::BeginDisabled(!player_.loaded() || recording_);
     if (ImGui::Button(playing_ ? tr("Pausa") : tr("Tocar"), ImVec2(80, 0))) {

@@ -84,10 +84,16 @@ public:
 
     // A song is playing: the game waits, and its sound is play()'s.
     bool playing() const { return open_ && playing_; }
+    // The song playing, for the Partitura: the editor's synthesizer hears it (also when
+    // it sounds original), and the channels of its console.
+    const SynthMusic& synth() const { return synth_; }
+    std::vector<std::string> songVoiceNames() const { return voiceNames(trackSystem()); }
     void play(double seconds, double rate, std::vector<int16_t>& out);
     // Opens a .vgm, .vgz or .spc, or a .zip of them (a vgmrips pack). A file from elsewhere is
     // copied into the game's track folder, so it is there next time.
     bool openTrack(const std::string& path);
+    // Plays the open track from `seconds` (the command line's --seek), at the next draw.
+    void playFrom(double seconds) { playFrom_ = seconds; }
     // The folder of a game's songs.
     static std::string tracksFor(const std::string& folder, const std::string& game);
     // Sacar canciones for `game` without the window (Sacar la música de todos los
@@ -178,6 +184,7 @@ private:
     bool synthOutput_ = true;
     bool loop_ = true;
     float seekTo_ = -1;
+    double playFrom_ = -1;
     int chipPercent_ = 0;
     SynthMusic::Assignments own_;      // for the whole game
     SynthMusic::Assignments songOwn_;  // for the song open alone
