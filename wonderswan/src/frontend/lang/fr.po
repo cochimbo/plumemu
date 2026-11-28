@@ -1,0 +1,27 @@
+# plumemu (the WonderSwan's texts) in French. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+
+msgid "el archivo no es un estado de WonderSwan"
+msgstr "le fichier n'est pas un état de WonderSwan"
+
+msgid "el estado es de otro cartucho"
+msgstr "l'état provient d'une autre cartouche"
+
+msgid "el estado es de una WonderSwan Color, no de una WonderSwan"
+msgstr "l'état provient d'une WonderSwan Color, pas d'une WonderSwan"
+
+msgid "el estado es de una WonderSwan, no de una WonderSwan Color"
+msgstr "l'état provient d'une WonderSwan, pas d'une WonderSwan Color"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "l'état provient d'une version plus récente de plumemu"
+
+msgid "el estado está dañado"
+msgstr "l'état est endommagé"
+
+msgid "no es un cartucho de WonderSwan"
+msgstr "ce n'est pas une cartouche de WonderSwan"

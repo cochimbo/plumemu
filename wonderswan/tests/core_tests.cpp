@@ -1,6 +1,7 @@
 // The WonderSwan core's tests. No game is needed: the processor runs short programs
 // written here, on a bus that is 1 MB of plain memory and 256 ports that remember what
 // was written to them, and the display draws what the tests put in its RAM and ports.
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -11,7 +12,10 @@
 #include "core/state_io.h"
 #include "core/video_frame.h"
 #include "display.h"
+#include "eeprom.h"
+#include "sound.h"
 #include "v30mz.h"
+#include "wonderswan.h"
 
 using namespace plumws;
 
@@ -540,9 +544,193 @@ void testColorModes() {
     check(s.at(0, 0) == 0xFF00FF00u, "colour: 2-bit tiles with RAM palettes");
 }
 
+int risingEdges(const std::vector<int16_t>& stereo) {
+    int n = 0;
+    for (size_t i = 2; i < stereo.size(); i += 2)
+        if (stereo[i - 2] < 0 && stereo[i] >= 0) ++n;
+    return n;
+}
+
+void testSound() {
+    std::vector<uint8_t> ram(0x10000, 0);
+    Sound s(ram.data());
+    // Channel 1's waveform at 0x0400 (port 0x8F = 0x10): 16 samples of 15, 16 of 0.
+    for (int i = 0; i < 8; ++i) ram[0x400 + i] = 0xFF;
+    s.write(0x8F, 0x10);
+    s.write(0x80, 0x00);
+    s.write(0x81, 0x07);  // 2048 - 0x700 = 256 cycles a step: 375 Hz
+    s.write(0x88, 0xF8);
+    s.write(0x90, 0x01);
+    s.setSampleRate(48000);
+    s.run(3072000);
+    const int edges = risingEdges(s.samples());
+    check(edges >= 370 && edges <= 380, "sound: a 32-step waveform at 3072000 / 32 / (2048 - f) Hz (" + std::to_string(edges) + ")");
+    check(s.samples().size() >= 2 * 47990 && s.samples().size() <= 2 * 48010, "sound: 48000 stereo samples a second");
+    int maxL = 0, maxR = 0;
+    for (size_t i = 0; i < s.samples().size(); i += 2) {
+        maxL = std::max(maxL, static_cast<int>(s.samples()[i]));
+        maxR = std::max(maxR, static_cast<int>(s.samples()[i + 1]));
+    }
+    check(maxL > maxR && maxR > 0, "sound: louder on the left with volume F8");
+    check(s.channelSample(2) == 0 && s.frequency(0) == 0x700, "sound: an off channel plays nothing");
+    // Channel 4's noise: the shift register moves.
+    s.write(0x86, 0x00);
+    s.write(0x87, 0x07);
+    s.write(0x8E, 0x18);
+    s.write(0x90, 0x88);
+    s.run(10000);
+    check((s.read(0x92) | s.read(0x93)) != 0, "sound: channel 4's noise runs its shift register");
+    // Channel 3's sweep: its frequency goes up by its amount.
+    s.write(0x84, 0x00);
+    s.write(0x85, 0x01);
+    s.write(0x8C, 0x10);
+    s.write(0x8D, 0x00);
+    s.write(0x8D, 0x01);
+    s.write(0x90, 0x44);
+    s.run(8192 * 2 * 3);
+    check(s.frequency(2) == 0x130, "sound: channel 3's sweep (" + std::to_string(s.frequency(2)) + ")");
+    // Channel 2's voice: the byte written as its volume is the sample.
+    s.write(0x89, 0xC0);
+    s.write(0x90, 0x22);
+    check(s.channelSample(1) == 0xC0, "sound: channel 2 plays its voice byte");
+}
+
+void testEeprom() {
+    Eeprom e(128);
+    auto command = [&](int cmd, uint8_t control) {
+        e.write(2, static_cast<uint8_t>(cmd));
+        e.write(3, static_cast<uint8_t>(cmd >> 8));
+        e.write(4, control);
+    };
+    e.write(0, 0x34);
+    e.write(1, 0x12);
+    command(0x100 | (1 << 6) | 5, 0x20);  // WRITE 5, not yet enabled
+    command(0x100 | (2 << 6) | 5, 0x10);
+    check(e.read(0) == 0xFF && e.read(1) == 0xFF, "EEPROM: writes need EWEN first");
+    command(0x100 | 0x30, 0x40);  // EWEN
+    e.write(0, 0x34);
+    e.write(1, 0x12);
+    command(0x100 | (1 << 6) | 5, 0x20);
+    e.write(0, 0);
+    e.write(1, 0);
+    command(0x100 | (2 << 6) | 5, 0x10);
+    check(e.read(0) == 0x34 && e.read(1) == 0x12 && e.data()[10] == 0x34, "EEPROM: a word written and read back");
+    check((e.read(4) & 0x03) == 0x03, "EEPROM: ready");
+    command(0x100 | (3 << 6) | 5, 0x40);  // ERASE 5
+    check(e.data()[10] == 0xFF, "EEPROM: ERASE");
+    Eeprom big(2048);
+    big.write(2, 0x00);
+    big.write(3, 0x13);  // 1 00 11xxxxxxxx (10 bits of address): EWEN
+    big.write(4, 0x40);
+    big.write(0, 0xAA);
+    big.write(1, 0x55);
+    big.write(2, 0xFF);
+    big.write(3, 0x17);  // 1 01 1111111111: WRITE 1023
+    big.write(4, 0x20);
+    check(big.data()[2046] == 0xAA && big.data()[2047] == 0x55, "EEPROM: 2 KB, 10 bits of address");
+}
+
+// A cartridge of 64 KB that sets the interrupt base and the vertical blank interrupt, whose
+// handler counts frames at 0000:1000 and makes the count the backdrop's shade, and plays a
+// square wave on channel 1.
+std::vector<uint8_t> countingCartridge() {
+    std::vector<uint8_t> rom(0x10000, 0xFF);
+    const std::vector<uint8_t> code = {
+        0xFA, 0x31, 0xC0, 0x8E, 0xD8, 0x8E, 0xC0,
+        0xC7, 0x06, 0x38, 0x00, 0x00, 0x01, 0xC7, 0x06, 0x3A, 0x00, 0x00, 0xF0,
+        0xB0, 0x08, 0xE6, 0xB0, 0xB0, 0x40, 0xE6, 0xB2,
+        0xBF, 0x00, 0x04, 0xB9, 0x08, 0x00, 0xB0, 0xFF, 0xF3, 0xAA, 0xB9, 0x08, 0x00, 0xB0, 0x00, 0xF3, 0xAA,
+        0xB0, 0x10, 0xE6, 0x8F, 0xB8, 0x00, 0x07, 0xE7, 0x80, 0xB0, 0xFF, 0xE6, 0x88, 0xB0, 0x01, 0xE6, 0x90,
+        0xFB, 0xF4, 0xEB, 0xFD};
+    std::copy(code.begin(), code.end(), rom.begin());
+    const std::vector<uint8_t> handler = {0x50, 0xFE, 0x06, 0x00, 0x10, 0xA0, 0x00, 0x10, 0x24, 0x07, 0xE6, 0x01,
+                                          0xB0, 0x40, 0xE6, 0xB6, 0x58, 0xCF};
+    std::copy(handler.begin(), handler.end(), rom.begin() + 0x100);
+    // The reset jump to F000:0000 and the header: a Color game, 1 Kbit of EEPROM.
+    const uint8_t footer[16] = {0xEA, 0x00, 0x00, 0x00, 0xF0, 0x00, 0x01, 0x01, 0x23, 0x00, 0x01, 0x10, 0x04, 0x00, 0x00, 0x00};
+    std::copy(footer, footer + 16, rom.end() - 16);
+    return rom;
+}
+
+void testMachine() {
+    WonderSwan ws;
+    std::string error;
+    check(!ws.loadRom(std::vector<uint8_t>(16, 0), &error) && !error.empty(), "machine: too small to be a cartridge");
+    check(ws.loadRom(countingCartridge(), &error), "machine: a cartridge loads");
+    check(ws.info().color && ws.info().eepromBytes == 128 && ws.hasSave() && ws.info().vertical == false,
+          "machine: its header (a Color game, 1 Kbit of EEPROM)");
+    ws.setSampleRate(48000);
+    for (int i = 0; i < 10; ++i) ws.runFrame();
+    check(ws.ram()[0x1000] >= 9 && ws.ram()[0x1000] <= 10,
+          "machine: the vertical blank interrupt once a frame (" + std::to_string(ws.ram()[0x1000]) + ")");
+    // The frame was drawn before the last count: it shows the one before.
+    const int shade = (ws.ram()[0x1000] - 1) & 7;
+    const uint32_t expect = [&] {
+        const int pools[8] = {0, 2, 4, 6, 8, 10, 12, 15};
+        const uint32_t v = static_cast<uint32_t>(255 - pools[shade] * 17);
+        return 0xFF000000u | (v << 16) | (v << 8) | v;
+    }();
+    check(ws.frame().pixel(100, 50) == expect && ws.frame().width == 224, "machine: the count as the backdrop's shade");
+    const double rate = ws.refreshRate();
+    check(rate > 75.4 && rate < 75.5, "machine: 75.47 frames a second (" + std::to_string(rate) + ")");
+    check(risingEdges(ws.audioSamples()) > 40, "machine: and its square wave (" + std::to_string(risingEdges(ws.audioSamples())) + " rises)");
+
+    // The keys: A in the button group, the cross in the X group; a press interrupts.
+    plum::PadState pad;
+    pad.a = true;
+    pad.left = true;
+    ws.portWrite(0xB2, 0x42);
+    ws.setPads(pad, plum::PadState{});
+    check((ws.portRead(0xB4) & 0x02) != 0, "machine: a key pressed raises the key interrupt");
+    ws.portWrite(0xB5, 0x40);
+    check((ws.portRead(0xB5) & 0x0F) == 0x04, "machine: A in the button group");
+    ws.portWrite(0xB5, 0x20);
+    check((ws.portRead(0xB5) & 0x0F) == 0x08, "machine: Left is X4");
+    ws.portWrite(0xB6, 0x02);
+    check((ws.portRead(0xB4) & 0x02) == 0, "machine: and the interrupt acknowledged");
+
+    // The banks: ROM bank 0 at 0x20000, the linear one above 0x40000.
+    std::vector<uint8_t> big(0x80000, 0);
+    for (size_t b = 0; b < big.size() / 0x10000; ++b) big[b * 0x10000] = static_cast<uint8_t>(0x40 + b);
+    const std::vector<uint8_t> card = countingCartridge();
+    std::copy(card.end() - 16, card.end(), big.end() - 16);
+    WonderSwan banks;
+    banks.loadRom(big);
+    banks.portWrite(0xC2, 3);
+    banks.portWrite(0xC0, 0);
+    check(banks.busRead(0x20000) == 0x43 && banks.busRead(0x50000) == 0x45 && banks.busRead(0xF0000) == 0x47,
+          "machine: ROM bank 0, and the linear banks mirrored to the cartridge's size");
+    check(banks.busRead(0xFFFF0) == 0xEA, "machine: the reset jump at the top");
+
+    // A WonderSwan (not Color) has 16 KB of RAM and no colour modes.
+    WonderSwan mono;
+    mono.setColor(false);
+    mono.loadRom(countingCartridge());
+    mono.ram()[0x5000] = 0x12;
+    check(mono.busRead(0x5000) == 0x90 && (mono.portRead(0xA0) & 0x02) == 0, "machine: a WonderSwan's 16 KB of RAM, and it says it is not a Color");
+
+    // A savestate: the same frames after it as before.
+    std::vector<uint8_t> state;
+    check(ws.saveState(state), "machine: a savestate saves");
+    for (int i = 0; i < 5; ++i) ws.runFrame();
+    const uint8_t count = ws.ram()[0x1000];
+    const uint32_t crc = ws.checksum();
+    check(ws.loadState(state, &error), "machine: and loads (" + error + ")");
+    for (int i = 0; i < 5; ++i) ws.runFrame();
+    check(ws.ram()[0x1000] == count && ws.checksum() == crc, "machine: the same frames after it");
+    check(!mono.loadState(state, &error), "machine: a Color's state is refused on a WonderSwan");
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--write-cartridge") {
+        const std::vector<uint8_t> rom = countingCartridge();
+        FILE* f = std::fopen(argv[2], "wb");
+        const bool ok = f && std::fwrite(rom.data(), 1, rom.size(), f) == rom.size();
+        if (f) std::fclose(f);
+        return ok ? 0 : 1;
+    }
     testReset();
     testMoves();
     testAddressing();
@@ -560,6 +748,9 @@ int main() {
     testMonoScreens();
     testSprites();
     testColorModes();
+    testSound();
+    testEeprom();
+    testMachine();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }
