@@ -16,7 +16,11 @@ if(NOT TARGET plum_common)
 endif()
 
 add_library(plumws_core STATIC
-  src/core/v30mz.cpp)
+  src/core/v30mz.cpp
+  src/core/display.cpp
+  src/core/sound.cpp
+  src/core/eeprom.cpp
+  src/core/wonderswan.cpp)
 target_include_directories(plumws_core PUBLIC src/core)
 target_link_libraries(plumws_core PUBLIC plum_common)
 if(MSVC)

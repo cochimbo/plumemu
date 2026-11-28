@@ -33,6 +33,7 @@ SETS = {
     "sega": ("sega/src", "sega/src/frontend/lang", "plumemu (Sega's texts)"),
     "nintendo": ("nintendo/src", "nintendo/src/frontend/lang", "plumemu (Nintendo's texts)"),
     "pcengine": ("pcengine/src", "pcengine/src/frontend/lang", "plumemu (the PC Engine's texts)"),
+    "wonderswan": ("wonderswan/src", "wonderswan/src/frontend/lang", "plumemu (the WonderSwan's texts)"),
     "app": ("app/src", "app/src/frontend/lang", "plumemu"),
 }
 LANGUAGES = {"en": "English", "fr": "French", "pt": "Portuguese"}
@@ -171,7 +172,7 @@ def main():
     args = ap.parse_args()
     for which in args.sets:
         if which not in SETS:
-            ap.error("unknown set %r (common, sega, nintendo, pcengine or app)" % which)
+            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan or app)" % which)
     common = texts_in_code(SETS["common"][0])
     problems = 0
     total = 0
@@ -181,7 +182,7 @@ def main():
             code_texts = common
         elif which == "app":
             cores = {**texts_in_code(SETS["sega"][0]), **texts_in_code(SETS["nintendo"][0]),
-                     **texts_in_code(SETS["pcengine"][0]), **common}
+                     **texts_in_code(SETS["pcengine"][0]), **texts_in_code(SETS["wonderswan"][0]), **common}
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in cores}
         else:
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in common}

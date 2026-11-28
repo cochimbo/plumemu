@@ -1,13 +1,21 @@
 // The WonderSwan core's tests. No game is needed: the processor runs short programs
 // written here, on a bus that is 1 MB of plain memory and 256 ports that remember what
-// was written to them.
+// was written to them, and the display draws what the tests put in its RAM and ports.
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <string>
 #include <vector>
 
+#include <memory>
+
 #include "core/state_io.h"
+#include "core/video_frame.h"
+#include "display.h"
+#include "eeprom.h"
+#include "sound.h"
 #include "v30mz.h"
+#include "wonderswan.h"
 
 using namespace plumws;
 
@@ -382,9 +390,347 @@ void testSavestate() {
     check(r.r(V30MZ::AX) == ax, "savestate: and on the same way");
 }
 
+// A display with its own 64 KB of RAM, the LCD on and a frame to draw in.
+struct Screen {
+    std::vector<uint8_t> ram = std::vector<uint8_t>(0x10000, 0);
+    Display display;
+    std::unique_ptr<plum::VideoFrame> frame = std::make_unique<plum::VideoFrame>();
+    explicit Screen(bool color) : display(ram.data(), color) {}
+    void map(uint32_t base, int col, int row, uint16_t entry) {
+        const uint32_t at = base + static_cast<uint32_t>((row * 32 + col) * 2);
+        ram[at] = static_cast<uint8_t>(entry);
+        ram[at + 1] = static_cast<uint8_t>(entry >> 8);
+    }
+    // A 2-bit tile all of colour `c`.
+    void tile2(int tile, int c) {
+        for (int row = 0; row < 8; ++row) {
+            ram[0x2000 + tile * 16 + row * 2] = (c & 1) ? 0xFF : 0;
+            ram[0x2000 + tile * 16 + row * 2 + 1] = (c & 2) ? 0xFF : 0;
+        }
+    }
+    uint32_t at(int x, int y) {
+        display.renderLine(y, *frame);
+        return frame->pixel(x, y);
+    }
+};
+
+constexpr uint32_t grey(int shade) {
+    const uint32_t v = static_cast<uint32_t>(255 - shade * 17);
+    return 0xFF000000u | (v << 16) | (v << 8) | v;
+}
+
+void testMonoScreens() {
+    Screen s(false);
+    // The shades: pool 0 white, 1 grey 7, 2 grey 10, 3 black. Palettes 0 and 4: colours 0-3 to pools 0-3.
+    s.display.write(0x1C, 0x70);
+    s.display.write(0x1D, 0xFA);
+    s.display.write(0x20, 0x10);
+    s.display.write(0x21, 0x32);
+    s.display.write(0x28, 0x10);
+    s.display.write(0x29, 0x32);
+    s.display.write(Display::BackColor, 3);
+    s.tile2(1, 1);
+    s.map(0, 0, 0, 0x0001);
+    s.map(0, 1, 0, 0x0800);  // tile 0, palette 4
+    s.display.write(Display::DispCtrl, 0x01);
+    check(s.at(0, 0) == grey(7) && s.frame->width == 224 && s.frame->height == 144, "display: SCR1's tile in its shade, 224x144");
+    check(s.at(16, 0) == grey(0), "display: colour 0 of palettes 0-3 is white, not see-through");
+    check(s.at(8, 0) == grey(15), "display: colour 0 of palettes 4-7 shows the backdrop");
+    check(s.frame->planeBInfo[0].layer == plum::Layer::Back && s.frame->planeBInfo[0].source == 1, "display: SCR1 is the back layer, with its tile");
+    s.display.write(Display::Scr1X, 4);
+    check(s.at(3, 0) == grey(7) && s.at(4, 0) == grey(15), "display: SCR1 scrolls");
+    s.display.write(Display::Scr1X, 0);
+    s.display.write(Display::Scr1Y, 0xFC);  // line 4 shows the map's row 0
+    check(s.at(0, 4) == grey(7) && s.at(0, 3) == grey(0), "display: and wraps at 256 lines");
+    s.display.write(Display::Scr1Y, 0);
+
+    // SCR2 (its map at 0x0800) in a window, inside then outside.
+    for (int c = 0; c < 32; ++c) s.map(0x800, c, 0, 0x0001);
+    s.display.write(Display::MapBase, 0x10);
+    s.display.write(Display::Scr2WinX0, 40);
+    s.display.write(Display::Scr2WinX1, 47);
+    s.display.write(Display::Scr2WinY0, 0);
+    s.display.write(Display::Scr2WinY1, 7);
+    s.display.write(Display::DispCtrl, 0x22);
+    check(s.at(40, 0) == grey(7) && s.at(39, 0) == grey(15) && s.at(48, 0) == grey(15), "display: SCR2 inside its window");
+    s.display.write(Display::DispCtrl, 0x32);
+    check(s.at(40, 0) == grey(15) && s.at(39, 0) == grey(7), "display: and outside it");
+    check(s.frame->planeAInfo[39].layer == plum::Layer::Front, "display: SCR2 is the front layer");
+    // The LCD off: all blank.
+    s.display.write(Display::LcdCtrl, 0);
+    check(s.at(39, 0) == 0xFFFFFFFFu, "display: the LCD off shows nothing");
+    s.display.write(Display::LcdCtrl, 1);
+    // A WonderSwan has no colour modes.
+    s.display.write(Display::DispMode, 0xE0);
+    check(s.display.read(Display::DispMode) == 0 && !s.display.colorMode(), "display: no colour mode on a WonderSwan");
+}
+
+void testSprites() {
+    Screen s(false);
+    s.display.write(0x1C, 0x70);
+    s.display.write(0x1D, 0xFA);
+    for (int pal : {0, 8, 9}) {
+        s.display.write(static_cast<uint8_t>(0x20 + pal * 2), 0x10);
+        s.display.write(static_cast<uint8_t>(0x21 + pal * 2), 0x32);
+    }
+    s.display.write(0x33, 0x00);  // palette 9: colours 2 and 3 white
+    s.display.write(0x32, 0x00);  // and 0 and 1 too
+    s.tile2(1, 1);
+    s.tile2(2, 3);
+    // The table at 0x0400: sprite 0 (tile 1, palette 8) at 20,10; sprite 1 (tile 2, palette 8,
+    // in front of SCR2) at 24,10; sprite 2 at 100,10 behind SCR2.
+    const uint8_t table[] = {0x01, 0x00, 10, 20, 0x02, 0x20, 10, 24, 0x01, 0x00, 10, 100};
+    for (size_t i = 0; i < sizeof table; ++i) s.ram[0x400 + i] = table[i];
+    s.display.write(Display::SprBase, 0x02);
+    s.display.write(Display::SprFirst, 0);
+    s.display.write(Display::SprCount, 3);
+    s.display.latchSprites();
+    s.display.write(Display::BackColor, 2);
+    s.display.write(Display::DispCtrl, 0x04);
+    check(s.at(20, 12) == grey(7) && s.at(19, 12) == grey(10), "sprites: drawn at their place");
+    check(s.at(24, 12) == grey(7) && s.at(28, 12) == grey(15), "sprites: the lower one in front where they meet");
+    check(s.at(20, 9) == grey(10) && s.at(20, 18) == grey(10), "sprites: 8 lines high");
+    s.at(20, 12);
+    check(s.frame->spriteInfo[static_cast<size_t>(12) * plum::VideoFrame::kMaxWidth + 20].layer == plum::Layer::Sprite &&
+              s.frame->spriteInfo[static_cast<size_t>(12) * plum::VideoFrame::kMaxWidth + 20].source == 0,
+          "sprites: their own layer, with their number");
+    // SCR2 (palette 9, all white) over the ones without the priority bit.
+    for (int c = 0; c < 32; ++c) s.map(0x800, c, 1, 0x1201);
+    s.display.write(Display::MapBase, 0x10);
+    s.display.write(Display::DispCtrl, 0x06);
+    check(s.at(100, 12) == grey(0) && s.at(28, 12) == grey(15), "sprites: behind SCR2, or in front with their bit 13");
+    // A table changed after the latch shows next frame.
+    s.ram[0x400 + 3] = 60;
+    check(s.at(20, 12) == grey(0), "sprites: the copy made at the latch");
+    s.display.latchSprites();
+    s.display.write(Display::DispCtrl, 0x04);
+    check(s.at(60, 12) == grey(7), "sprites: the new table after the next latch");
+}
+
+void testColorModes() {
+    Screen s(true);
+    auto color = [&](int pal, int idx, uint16_t rgb) {
+        const int at = 0xFE00 + pal * 32 + idx * 2;
+        s.ram[static_cast<size_t>(at)] = static_cast<uint8_t>(rgb);
+        s.ram[static_cast<size_t>(at + 1)] = static_cast<uint8_t>(rgb >> 8);
+    };
+    color(2, 5, 0x0F80);
+    color(0, 0, 0x000F);  // the backdrop: palette 0, colour 0
+    // A 4-bit packed tile 3, all colour 5 (0x4000 + 3 * 32).
+    for (int i = 0; i < 32; ++i) s.ram[0x4000 + 3 * 32 + i] = 0x55;
+    s.map(0, 0, 0, 0x0403);  // tile 3, palette 2
+    s.display.write(Display::DispMode, 0xE0);
+    s.display.write(Display::DispCtrl, 0x01);
+    check(s.display.packed() && s.at(0, 0) == 0xFFFF8800u, "colour: 4-bit packed tiles, 12-bit colours");
+    check(s.at(8, 0) == 0xFF0000FFu, "colour: colour 0 is always see-through in 4 bits (the backdrop)");
+    // Planar: planes 0 and 2 set make colour 5 too.
+    for (int row = 0; row < 8; ++row) {
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4)] = 0xFF;
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4 + 1)] = 0x00;
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4 + 2)] = 0xFF;
+        s.ram[static_cast<size_t>(0x4000 + 3 * 32 + row * 4 + 3)] = 0x00;
+    }
+    s.display.write(Display::DispMode, 0xC0);
+    check(!s.display.packed() && s.at(0, 0) == 0xFFFF8800u, "colour: 4-bit planar tiles");
+    // The second bank of tiles (bit 13): tile 512 + 3.
+    for (int i = 0; i < 32; ++i) s.ram[static_cast<size_t>(0x4000 + 515 * 32 + i)] = 0;
+    s.map(0, 0, 0, 0x2403);
+    check(s.at(0, 0) == 0xFF0000FFu, "colour: bit 13 picks the second bank of tiles");
+    // 2 bits in colour: the palettes from RAM.
+    s.tile2(1, 1);
+    color(1, 1, 0x00F0);
+    s.map(0, 0, 0, 0x0201);
+    s.display.write(Display::DispMode, 0x80);
+    check(s.at(0, 0) == 0xFF00FF00u, "colour: 2-bit tiles with RAM palettes");
+}
+
+int risingEdges(const std::vector<int16_t>& stereo) {
+    int n = 0;
+    for (size_t i = 2; i < stereo.size(); i += 2)
+        if (stereo[i - 2] < 0 && stereo[i] >= 0) ++n;
+    return n;
+}
+
+void testSound() {
+    std::vector<uint8_t> ram(0x10000, 0);
+    Sound s(ram.data());
+    // Channel 1's waveform at 0x0400 (port 0x8F = 0x10): 16 samples of 15, 16 of 0.
+    for (int i = 0; i < 8; ++i) ram[0x400 + i] = 0xFF;
+    s.write(0x8F, 0x10);
+    s.write(0x80, 0x00);
+    s.write(0x81, 0x07);  // 2048 - 0x700 = 256 cycles a step: 375 Hz
+    s.write(0x88, 0xF8);
+    s.write(0x90, 0x01);
+    s.setSampleRate(48000);
+    s.run(3072000);
+    const int edges = risingEdges(s.samples());
+    check(edges >= 370 && edges <= 380, "sound: a 32-step waveform at 3072000 / 32 / (2048 - f) Hz (" + std::to_string(edges) + ")");
+    check(s.samples().size() >= 2 * 47990 && s.samples().size() <= 2 * 48010, "sound: 48000 stereo samples a second");
+    int maxL = 0, maxR = 0;
+    for (size_t i = 0; i < s.samples().size(); i += 2) {
+        maxL = std::max(maxL, static_cast<int>(s.samples()[i]));
+        maxR = std::max(maxR, static_cast<int>(s.samples()[i + 1]));
+    }
+    check(maxL > maxR && maxR > 0, "sound: louder on the left with volume F8");
+    check(s.channelSample(2) == 0 && s.frequency(0) == 0x700, "sound: an off channel plays nothing");
+    // Channel 4's noise: the shift register moves.
+    s.write(0x86, 0x00);
+    s.write(0x87, 0x07);
+    s.write(0x8E, 0x18);
+    s.write(0x90, 0x88);
+    s.run(10000);
+    check((s.read(0x92) | s.read(0x93)) != 0, "sound: channel 4's noise runs its shift register");
+    // Channel 3's sweep: its frequency goes up by its amount.
+    s.write(0x84, 0x00);
+    s.write(0x85, 0x01);
+    s.write(0x8C, 0x10);
+    s.write(0x8D, 0x00);
+    s.write(0x8D, 0x01);
+    s.write(0x90, 0x44);
+    s.run(8192 * 2 * 3);
+    check(s.frequency(2) == 0x130, "sound: channel 3's sweep (" + std::to_string(s.frequency(2)) + ")");
+    // Channel 2's voice: the byte written as its volume is the sample.
+    s.write(0x89, 0xC0);
+    s.write(0x90, 0x22);
+    check(s.channelSample(1) == 0xC0, "sound: channel 2 plays its voice byte");
+}
+
+void testEeprom() {
+    Eeprom e(128);
+    auto command = [&](int cmd, uint8_t control) {
+        e.write(2, static_cast<uint8_t>(cmd));
+        e.write(3, static_cast<uint8_t>(cmd >> 8));
+        e.write(4, control);
+    };
+    e.write(0, 0x34);
+    e.write(1, 0x12);
+    command(0x100 | (1 << 6) | 5, 0x20);  // WRITE 5, not yet enabled
+    command(0x100 | (2 << 6) | 5, 0x10);
+    check(e.read(0) == 0xFF && e.read(1) == 0xFF, "EEPROM: writes need EWEN first");
+    command(0x100 | 0x30, 0x40);  // EWEN
+    e.write(0, 0x34);
+    e.write(1, 0x12);
+    command(0x100 | (1 << 6) | 5, 0x20);
+    e.write(0, 0);
+    e.write(1, 0);
+    command(0x100 | (2 << 6) | 5, 0x10);
+    check(e.read(0) == 0x34 && e.read(1) == 0x12 && e.data()[10] == 0x34, "EEPROM: a word written and read back");
+    check((e.read(4) & 0x03) == 0x03, "EEPROM: ready");
+    command(0x100 | (3 << 6) | 5, 0x40);  // ERASE 5
+    check(e.data()[10] == 0xFF, "EEPROM: ERASE");
+    Eeprom big(2048);
+    big.write(2, 0x00);
+    big.write(3, 0x13);  // 1 00 11xxxxxxxx (10 bits of address): EWEN
+    big.write(4, 0x40);
+    big.write(0, 0xAA);
+    big.write(1, 0x55);
+    big.write(2, 0xFF);
+    big.write(3, 0x17);  // 1 01 1111111111: WRITE 1023
+    big.write(4, 0x20);
+    check(big.data()[2046] == 0xAA && big.data()[2047] == 0x55, "EEPROM: 2 KB, 10 bits of address");
+}
+
+// A cartridge of 64 KB that sets the interrupt base and the vertical blank interrupt, whose
+// handler counts frames at 0000:1000 and makes the count the backdrop's shade, and plays a
+// square wave on channel 1.
+std::vector<uint8_t> countingCartridge() {
+    std::vector<uint8_t> rom(0x10000, 0xFF);
+    const std::vector<uint8_t> code = {
+        0xFA, 0x31, 0xC0, 0x8E, 0xD8, 0x8E, 0xC0,
+        0xC7, 0x06, 0x38, 0x00, 0x00, 0x01, 0xC7, 0x06, 0x3A, 0x00, 0x00, 0xF0,
+        0xB0, 0x08, 0xE6, 0xB0, 0xB0, 0x40, 0xE6, 0xB2,
+        0xBF, 0x00, 0x04, 0xB9, 0x08, 0x00, 0xB0, 0xFF, 0xF3, 0xAA, 0xB9, 0x08, 0x00, 0xB0, 0x00, 0xF3, 0xAA,
+        0xB0, 0x10, 0xE6, 0x8F, 0xB8, 0x00, 0x07, 0xE7, 0x80, 0xB0, 0xFF, 0xE6, 0x88, 0xB0, 0x01, 0xE6, 0x90,
+        0xFB, 0xF4, 0xEB, 0xFD};
+    std::copy(code.begin(), code.end(), rom.begin());
+    const std::vector<uint8_t> handler = {0x50, 0xFE, 0x06, 0x00, 0x10, 0xA0, 0x00, 0x10, 0x24, 0x07, 0xE6, 0x01,
+                                          0xB0, 0x40, 0xE6, 0xB6, 0x58, 0xCF};
+    std::copy(handler.begin(), handler.end(), rom.begin() + 0x100);
+    // The reset jump to F000:0000 and the header: a Color game, 1 Kbit of EEPROM.
+    const uint8_t footer[16] = {0xEA, 0x00, 0x00, 0x00, 0xF0, 0x00, 0x01, 0x01, 0x23, 0x00, 0x01, 0x10, 0x04, 0x00, 0x00, 0x00};
+    std::copy(footer, footer + 16, rom.end() - 16);
+    return rom;
+}
+
+void testMachine() {
+    WonderSwan ws;
+    std::string error;
+    check(!ws.loadRom(std::vector<uint8_t>(16, 0), &error) && !error.empty(), "machine: too small to be a cartridge");
+    check(ws.loadRom(countingCartridge(), &error), "machine: a cartridge loads");
+    check(ws.info().color && ws.info().eepromBytes == 128 && ws.hasSave() && ws.info().vertical == false,
+          "machine: its header (a Color game, 1 Kbit of EEPROM)");
+    ws.setSampleRate(48000);
+    for (int i = 0; i < 10; ++i) ws.runFrame();
+    check(ws.ram()[0x1000] >= 9 && ws.ram()[0x1000] <= 10,
+          "machine: the vertical blank interrupt once a frame (" + std::to_string(ws.ram()[0x1000]) + ")");
+    // The frame was drawn before the last count: it shows the one before.
+    const int shade = (ws.ram()[0x1000] - 1) & 7;
+    const uint32_t expect = [&] {
+        const int pools[8] = {0, 2, 4, 6, 8, 10, 12, 15};
+        const uint32_t v = static_cast<uint32_t>(255 - pools[shade] * 17);
+        return 0xFF000000u | (v << 16) | (v << 8) | v;
+    }();
+    check(ws.frame().pixel(100, 50) == expect && ws.frame().width == 224, "machine: the count as the backdrop's shade");
+    const double rate = ws.refreshRate();
+    check(rate > 75.4 && rate < 75.5, "machine: 75.47 frames a second (" + std::to_string(rate) + ")");
+    check(risingEdges(ws.audioSamples()) > 40, "machine: and its square wave (" + std::to_string(risingEdges(ws.audioSamples())) + " rises)");
+
+    // The keys: A in the button group, the cross in the X group; a press interrupts.
+    plum::PadState pad;
+    pad.a = true;
+    pad.left = true;
+    ws.portWrite(0xB2, 0x42);
+    ws.setPads(pad, plum::PadState{});
+    check((ws.portRead(0xB4) & 0x02) != 0, "machine: a key pressed raises the key interrupt");
+    ws.portWrite(0xB5, 0x40);
+    check((ws.portRead(0xB5) & 0x0F) == 0x04, "machine: A in the button group");
+    ws.portWrite(0xB5, 0x20);
+    check((ws.portRead(0xB5) & 0x0F) == 0x08, "machine: Left is X4");
+    ws.portWrite(0xB6, 0x02);
+    check((ws.portRead(0xB4) & 0x02) == 0, "machine: and the interrupt acknowledged");
+
+    // The banks: ROM bank 0 at 0x20000, the linear one above 0x40000.
+    std::vector<uint8_t> big(0x80000, 0);
+    for (size_t b = 0; b < big.size() / 0x10000; ++b) big[b * 0x10000] = static_cast<uint8_t>(0x40 + b);
+    const std::vector<uint8_t> card = countingCartridge();
+    std::copy(card.end() - 16, card.end(), big.end() - 16);
+    WonderSwan banks;
+    banks.loadRom(big);
+    banks.portWrite(0xC2, 3);
+    banks.portWrite(0xC0, 0);
+    check(banks.busRead(0x20000) == 0x43 && banks.busRead(0x50000) == 0x45 && banks.busRead(0xF0000) == 0x47,
+          "machine: ROM bank 0, and the linear banks mirrored to the cartridge's size");
+    check(banks.busRead(0xFFFF0) == 0xEA, "machine: the reset jump at the top");
+
+    // A WonderSwan (not Color) has 16 KB of RAM and no colour modes.
+    WonderSwan mono;
+    mono.setColor(false);
+    mono.loadRom(countingCartridge());
+    mono.ram()[0x5000] = 0x12;
+    check(mono.busRead(0x5000) == 0x90 && (mono.portRead(0xA0) & 0x02) == 0, "machine: a WonderSwan's 16 KB of RAM, and it says it is not a Color");
+
+    // A savestate: the same frames after it as before.
+    std::vector<uint8_t> state;
+    check(ws.saveState(state), "machine: a savestate saves");
+    for (int i = 0; i < 5; ++i) ws.runFrame();
+    const uint8_t count = ws.ram()[0x1000];
+    const uint32_t crc = ws.checksum();
+    check(ws.loadState(state, &error), "machine: and loads (" + error + ")");
+    for (int i = 0; i < 5; ++i) ws.runFrame();
+    check(ws.ram()[0x1000] == count && ws.checksum() == crc, "machine: the same frames after it");
+    check(!mono.loadState(state, &error), "machine: a Color's state is refused on a WonderSwan");
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--write-cartridge") {
+        const std::vector<uint8_t> rom = countingCartridge();
+        FILE* f = std::fopen(argv[2], "wb");
+        const bool ok = f && std::fwrite(rom.data(), 1, rom.size(), f) == rom.size();
+        if (f) std::fclose(f);
+        return ok ? 0 : 1;
+    }
     testReset();
     testMoves();
     testAddressing();
@@ -399,6 +745,12 @@ int main() {
     testInterrupts();
     testMisc();
     testSavestate();
+    testMonoScreens();
+    testSprites();
+    testColorModes();
+    testSound();
+    testEeprom();
+    testMachine();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

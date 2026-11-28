@@ -210,7 +210,7 @@ if(PLUM_BUILD_TESTS)
   # Every text in plumemu's tr() has its translation in every .po it reads.
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)
-    add_test(NAME plumemu_i18n COMMAND Python3::Interpreter ${PLUM_ROOT}/tools/i18n.py --check common sega nintendo pcengine app)
+    add_test(NAME plumemu_i18n COMMAND Python3::Interpreter ${PLUM_ROOT}/tools/i18n.py --check common sega nintendo pcengine wonderswan app)
   endif()
   # plumemu-headless end to end, with the checks plumsg-headless and plumnin-headless had
   # (and the PC Engine's):
