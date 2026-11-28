@@ -5,7 +5,29 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Next (0.0.1-alpha)
+## 0.0.2-alpha
+
+Every feature for the nine consoles:
+
+- **Nintendo's light guns.** The NES Zapper and the Super Nintendo's Super Scope, in the
+  second port (Console menu or the game's own options), aimed with the mouse like Sega's
+  guns. They work in netplay too (the guest holds them) and in `plumemu-headless`
+  (`--zapper`, `--super-scope` and `aim X Y` in the script).
+- **Light guns in netplay.** The aim travels with each player's pad, so the Menacer and the
+  Justifier work over the network as well. The netplay protocol changes: both sides need
+  this version.
+- **The Partitura with Nintendo's music.** It writes the notes of Game Boy, NES and Super
+  Nintendo games, and of the songs their instrument editor plays, with each console's
+  channels.
+- **Sacar la música de todos los juegos** goes through the Nintendo games of the library
+  too.
+- The **equalizer** also shapes the Nintendo synthesizer, in the games and in its instrument
+  editor, which gets the Equalizer button.
+- A Nintendo `.vgm`, `.vgz` or `.spc` opens in Nintendo's instrument editor, also from Sega's
+  or with `--instruments --track`.
+- The Windows installer builds again.
+
+## 0.0.1-alpha
 
 - **One emulator for Sega and Nintendo.** plumemu opens the games of the Mega Drive, 32X,
   Mega CD, Master System, Game Gear, Game Boy, Game Boy Color, NES and Super Nintendo in

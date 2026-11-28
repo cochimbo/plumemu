@@ -55,7 +55,7 @@ la Super Nintendo.
 Las versiones están en [releases](https://github.com/cochimbo/plumemu/releases): el
 instalador de Windows (`plumemu-<versión>-setup.exe`) y la AppImage de Linux
 (`plumemu-<versión>-x86_64.AppImage`, que en la Steam Deck se añade como juego externo, sin
-Proton). La primera será la `0.0.1-alpha`.
+Proton).
 
 **Si usabas plumsg o plumnin**, los emuladores de los que sale plumemu: la primera vez que
 se abre copia sus ajustes, controles, perfiles por juego, estados guardados, trucos,
