@@ -1,5 +1,6 @@
 // The PC Engine core's tests. No game is needed: the processor runs short programs
-// written here, on a bus that is 2 MB of plain memory.
+// written here, on a bus that is 2 MB of plain memory, and the video chips draw what the
+// tests put in their VRAM and palette.
 #include <cstdint>
 #include <cstdio>
 #include <memory>
@@ -7,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "huc6260.h"
+#include "huc6270.h"
 #include "huc6280.h"
 
 using namespace plumpce;
@@ -353,6 +356,231 @@ void testCycleTable() {
     }
 }
 
+
+// The video chips, written to as the processor would (through their ports).
+struct Video {
+    HuC6260 vce;
+    HuC6270 vdc{vce};
+    std::unique_ptr<plum::VideoFrame> frame = std::make_unique<plum::VideoFrame>();
+    Video() {
+        vce.reset();
+        vdc.reset();
+    }
+    void reg(uint8_t r, uint16_t v) {
+        vdc.write(0, r);
+        vdc.write(2, static_cast<uint8_t>(v));
+        vdc.write(3, static_cast<uint8_t>(v >> 8));
+    }
+    void vram(uint16_t at, const std::vector<uint16_t>& words) {
+        reg(0x00, at);
+        vdc.write(0, 0x02);
+        for (uint16_t w : words) {
+            vdc.write(2, static_cast<uint8_t>(w));
+            vdc.write(3, static_cast<uint8_t>(w >> 8));
+        }
+    }
+    void color(uint16_t index, uint16_t grb) {
+        vce.write(2, static_cast<uint8_t>(index));
+        vce.write(3, static_cast<uint8_t>(index >> 8));
+        vce.write(4, static_cast<uint8_t>(grb));
+        vce.write(5, static_cast<uint8_t>(grb >> 8));
+    }
+    // A whole frame, as the machine will run it (without a processor).
+    void runFrame() {
+        vdc.startFrame();
+        for (int line = 0; line < vce.linesPerFrame(); ++line) {
+            vdc.startLine();
+            vdc.renderLine(line, frame.get());
+        }
+    }
+    uint32_t pixel(int x, int y) const { return frame->pixel(x, y); }
+};
+
+constexpr uint16_t kRed = 0x038, kGreen = 0x1C0, kBlue = 0x007, kWhite = 0x1FF;
+constexpr uint32_t kRgbRed = 0xFFFF0000, kRgbGreen = 0xFF00FF00, kRgbBlue = 0xFF0000FF, kRgbWhite = 0xFFFFFFFF;
+
+void testVce() {
+    HuC6260 vce;
+    vce.reset();
+    vce.write(0x402, 0x10);
+    vce.write(0x403, 0x01);  // colour 0x110
+    vce.write(0x404, 0xFF);
+    vce.write(0x405, 0x01);
+    vce.write(0x404, 0x38);
+    vce.write(0x405, 0x00);
+    check(vce.state().colors[0x110] == 0x1FF && vce.state().colors[0x111] == 0x038, "VCE: the colour table address moves on with each high byte");
+    check(vce.rgb(0x110) == kRgbWhite && vce.rgb(0x111) == kRgbRed, "VCE: 9-bit colours, GGGRRRBBB");
+    vce.write(0x402, 0x10);
+    vce.write(0x403, 0x01);
+    check(vce.read(0x404) == 0xFF && vce.read(0x405) == 0xFF && vce.read(0x404) == 0x38, "VCE: colours read back");
+    vce.write(0x400, 0x01);
+    check(vce.clocksPerDot() == 3, "VCE: the 7.16 MHz dot clock");
+    vce.write(0x400, 0x04);
+    check(vce.linesPerFrame() == 263, "VCE: 263 lines with control bit 2");
+}
+
+void testVram() {
+    Video v;
+    v.vram(0x1000, {0x1234, 0x5678});
+    check(v.vdc.state().vram[0x1000] == 0x1234 && v.vdc.state().vram[0x1001] == 0x5678, "VDC: VRAM written through VWR, MAWR moving on by 1");
+    v.reg(0x05, 0x0800);  // increment 32
+    v.vram(0x2000, {0xAAAA, 0xBBBB});
+    check(v.vdc.state().vram[0x2020] == 0xBBBB, "VDC: CR's increment of 32");
+    v.reg(0x05, 0);
+    v.reg(0x01, 0x1000);  // MARR
+    v.vdc.write(0, 0x02);
+    const uint8_t lo = v.vdc.read(2), hi = v.vdc.read(3);
+    const uint8_t lo2 = v.vdc.read(2), hi2 = v.vdc.read(3);
+    check(lo == 0x34 && hi == 0x12 && lo2 == 0x78 && hi2 == 0x56, "VDC: VRAM read through VRR, fetched ahead");
+
+    // VRAM to VRAM DMA: 3 words from 0x1000 to 0x3000, its interrupt on.
+    v.vram(0x1002, {0x9ABC});
+    v.reg(0x0F, 0x0002);
+    v.reg(0x10, 0x1000);
+    v.reg(0x11, 0x3000);
+    v.reg(0x12, 2);
+    check(v.vdc.state().vram[0x3000] == 0x1234 && v.vdc.state().vram[0x3002] == 0x9ABC, "VDC: the VRAM DMA copies LENR + 1 words");
+    check(v.vdc.irq(), "VDC: and interrupts when it is done");
+    check((v.vdc.read(0) & HuC6270::DmaDone) && !v.vdc.irq(), "VDC: reading the status clears it");
+}
+
+// A background of tiles 0x100 (palette 1) whose left four columns are colour 1.
+void setUpBackground(Video& v) {
+    v.color(0, kBlue);         // the background's colour 0: the backdrop
+    v.color(0x11, kRed);       // palette 1, colour 1
+    v.color(0x100, kWhite);    // the overscan
+    v.color(0x101, kGreen);    // sprite palette 0, colour 1
+    v.vram(0, std::vector<uint16_t>(32 * 32, 0x1100));
+    v.vram(0x1000, {0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0, 0, 0, 0, 0, 0, 0, 0});
+    v.reg(0x05, 0x0080);  // the background on
+}
+
+void testBackground() {
+    Video v;
+    setUpBackground(v);
+    v.runFrame();
+    check(v.frame->width == 256 && v.frame->height == 240, "VDC: a 256 by 240 frame with the usual registers");
+    check(v.pixel(0, 0) == kRgbRed && v.pixel(3, 0) == kRgbRed, "background: a tile's colour 1 through its palette");
+    check(v.pixel(4, 0) == kRgbBlue && v.pixel(7, 239) == kRgbBlue, "background: colour 0 shows the backdrop");
+    check(v.pixel(8, 100) == kRgbRed && v.pixel(255, 239) == kRgbBlue, "background: the map's tiles across the screen");
+    check(v.frame->info[0].layer == plum::Layer::Back && v.frame->info[0].source == 0x100, "background: each pixel says its layer and tile");
+
+    v.reg(0x07, 4);  // BXR
+    v.runFrame();
+    check(v.pixel(0, 0) == kRgbBlue && v.pixel(4, 0) == kRgbRed, "background: BXR scrolls it");
+
+    // A shorter display: 224 lines from 8 lines further down, the rest the overscan.
+    v.reg(0x0C, 0x1702);
+    v.reg(0x0D, 223);
+    v.runFrame();
+    check(v.pixel(4, 7) == kRgbWhite && v.pixel(4, 8) == kRgbRed && v.pixel(4, 231) == kRgbRed && v.pixel(4, 232) == kRgbWhite,
+          "VDC: lines outside the display show the overscan colour");
+}
+
+void testRasterInterrupts() {
+    Video v;
+    setUpBackground(v);
+    v.reg(0x05, 0x0080 | 0x04 | 0x08);  // raster and vertical blank interrupts
+    v.reg(0x06, 64 + 10);
+    v.vdc.startFrame();
+    int rasterLine = -1, vblankLine = -1;
+    for (int line = 0; line < 262; ++line) {
+        v.vdc.startLine();
+        if (v.vdc.irq()) {
+            const uint8_t status = v.vdc.read(0);
+            if (status & HuC6270::Raster) rasterLine = line;
+            if (status & HuC6270::VBlank) vblankLine = line;
+            // A split: the lines from the interrupt on scrolled by 4.
+            if (status & HuC6270::Raster) v.reg(0x07, 4);
+        }
+        v.vdc.renderLine(line, v.frame.get());
+    }
+    check(rasterLine == HuC6270::kFirstLine + 10, "RCR 74: the interrupt on the display's 11th line (" + std::to_string(rasterLine) + ")");
+    check(vblankLine == HuC6270::kFirstLine + 240, "the vertical blank interrupt after the display's last line (" + std::to_string(vblankLine) + ")");
+    check(v.pixel(4, 9) == kRgbBlue && v.pixel(4, 10) == kRgbRed, "a raster split changes the scroll from its line");
+
+    // BYR written mid-frame: the next line shows the map's line BYR + 1.
+    Video y;
+    setUpBackground(y);
+    y.vram(0x40, std::vector<uint16_t>(32, 0x1000 | 0x101));  // map row 2: tile 0x101, palette 1
+    y.vram(0x1010, {0, 0, 0, 0, 0, 0, 0, 0x00FF, 0, 0, 0, 0, 0, 0, 0, 0});  // its last line solid
+    y.vdc.startFrame();
+    for (int line = 0; line < 262; ++line) {
+        y.vdc.startLine();
+        if (line == HuC6270::kFirstLine + 50) y.reg(0x08, 22);
+        y.vdc.renderLine(line, y.frame.get());
+    }
+    check(y.pixel(4, 49) == kRgbBlue && y.pixel(4, 50) == kRgbRed && y.pixel(4, 51) == kRgbBlue,
+          "BYR 22 written mid-frame: the next line shows the map's line 23, its only solid one");
+}
+
+void testSprites() {
+    Video v;
+    setUpBackground(v);
+    v.reg(0x05, 0x00C0 | 0x01 | 0x02);  // background, sprites, collision and overflow interrupts
+    std::vector<uint16_t> pattern(64, 0);
+    for (int i = 0; i < 16; ++i) pattern[static_cast<size_t>(i)] = 0xFFFF;  // plane 0: colour 1
+    v.vram(0x4000, pattern);
+    // Sprite 0 at the display's top left corner, 16 by 16, in front.
+    v.vram(0x7F00, {64, 32, 0x4000 >> 5, 0x0080});
+    v.reg(0x13, 0x7F00);  // SATB: copied at the next vertical blank
+    v.runFrame();
+    check(v.vdc.state().sat[1] == 32, "the SATB DMA copies the table at the vertical blank");
+    v.runFrame();
+    check(v.pixel(0, 0) == kRgbGreen && v.pixel(15, 15) == kRgbGreen, "a 16 by 16 sprite in front of the background");
+    check(v.pixel(16, 0) == kRgbRed && v.pixel(0, 16) == kRgbRed, "and only there");
+    check(v.frame->info[0].layer == plum::Layer::Sprite && v.frame->sprites[0] == kRgbGreen, "its pixels say they are a sprite's");
+
+    // Behind the background: only through its colour 0.
+    v.vram(0x7F03, {0x0000});
+    v.reg(0x13, 0x7F00);
+    v.runFrame();
+    v.runFrame();
+    check(v.pixel(0, 0) == kRgbRed && v.pixel(4, 0) == kRgbGreen, "a sprite behind the background shows through colour 0");
+
+    // Sprite 1 over sprite 0: a collision; sprite 0 in front.
+    v.vram(0x7F00, {64, 32, 0x4000 >> 5, 0x0080, 64 + 8, 32 + 8, 0x4000 >> 5, 0x0081});
+    v.color(0x111, kRed);
+    v.reg(0x13, 0x7F00);
+    v.runFrame();
+    v.vdc.read(0);
+    v.runFrame();
+    check((v.vdc.state().status & HuC6270::Collision) != 0, "sprite 0 touching another sets the collision flag");
+    check(v.pixel(10, 10) == kRgbGreen && v.pixel(20, 20) == kRgbRed, "a lower numbered sprite is in front");
+
+    // 17 sprites on one line: the overflow flag, and the 17th not drawn.
+    std::vector<uint16_t> sat;
+    for (int n = 0; n < 17; ++n) {
+        const uint16_t x = static_cast<uint16_t>(32 + n * 15);
+        sat.insert(sat.end(), {static_cast<uint16_t>(64 + 100), x, 0x4000 >> 5, 0x0080});
+    }
+    v.vram(0x7F00, sat);
+    v.reg(0x13, 0x7F00);
+    v.runFrame();
+    v.vdc.read(0);
+    v.runFrame();
+    check((v.vdc.state().status & HuC6270::Overflow) != 0, "more than 16 sprites on a line: overflow");
+    check(v.pixel(15 * 15 + 2, 100) == kRgbGreen && v.pixel(16 * 15 + 15, 100) != kRgbGreen, "the first 16 are drawn, the 17th not");
+
+    // A 32 by 32 sprite, flipped: its cells swap.
+    Video w;
+    setUpBackground(w);
+    w.reg(0x05, 0x00C0);
+    std::vector<uint16_t> cells(64 * 4, 0);
+    for (int i = 0; i < 16; ++i) cells[static_cast<size_t>(64 + i)] = 0xFFFF;  // only the top right cell: colour 1
+    w.vram(0x4000, cells);
+    w.vram(0x7F00, {64, 32, 0x4000 >> 5, 0x0080 | 0x0100 | 0x1000});
+    w.reg(0x13, 0x7F00);
+    w.runFrame();
+    w.runFrame();
+    check(w.pixel(16, 0) == kRgbGreen && w.pixel(0, 0) == kRgbRed && w.pixel(16, 16) != kRgbGreen, "a 32 by 32 sprite's cells");
+    w.vram(0x7F03, {0x0080 | 0x0100 | 0x1000 | 0x0800});
+    w.reg(0x13, 0x7F00);
+    w.runFrame();
+    w.runFrame();
+    check(w.pixel(0, 0) == kRgbGreen && w.pixel(16, 0) == kRgbRed, "flipped across, its cells swap sides");
+}
+
 }  // namespace
 
 int main() {
@@ -371,6 +599,11 @@ int main() {
     testSpeed();
     testProgram();
     testCycleTable();
+    testVce();
+    testVram();
+    testBackground();
+    testRasterInterrupts();
+    testSprites();
     std::printf("%s: %d failure(s)\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;
 }
