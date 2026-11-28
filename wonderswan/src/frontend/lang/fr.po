@@ -5,6 +5,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: fr\n"
 
+msgid "el .zip está dañado"
+msgstr "le .zip est endommagé"
+
+msgid "el .zip no tiene ningún cartucho de WonderSwan (.ws, .wsc)"
+msgstr "le .zip ne contient aucune cartouche WonderSwan (.ws, .wsc)"
+
 msgid "el archivo no es un estado de WonderSwan"
 msgstr "le fichier n'est pas un état de WonderSwan"
 
@@ -23,5 +29,14 @@ msgstr "l'état provient d'une version plus récente de plumemu"
 msgid "el estado está dañado"
 msgstr "l'état est endommagé"
 
+msgid "la dirección no es de la RAM (0000-FFFF)"
+msgstr "l'adresse n'est pas dans la RAM (0000-FFFF)"
+
 msgid "no es un cartucho de WonderSwan"
 msgstr "ce n'est pas une cartouche de WonderSwan"
+
+msgid "no se pudo leer el archivo"
+msgstr "le fichier n'a pas pu être lu"
+
+msgid "un código de WonderSwan es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "un code WonderSwan est une adresse de la RAM et son octet : XXXX:YY"

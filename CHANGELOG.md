@@ -16,6 +16,16 @@ releases.
   the HuCards and their jewel cases (a tall box for a TurboGrafx-16 cover). Its pseudo-3D
   view works like the others': the background in front of the backdrop, the sprites in
   front of it.
+- **The WonderSwan and the WonderSwan Color.** Cartridges (`.ws`, `.wsc`, or inside a
+  `.zip`) open with their own library tabs, battery saves (SRAM or EEPROM), savestates,
+  rewind, netplay, RAM cheat codes (`1A2B:09`), RetroAchievements and `plumemu-headless`
+  (`--mono`, `--color`). A game made for the Color runs on one; the others run on it too.
+  Vertical games show turned upright, with the keys turned with them. The console is new code
+  in `wonderswan/`: the NEC V30MZ processor, the display chip in its grey and colour modes,
+  the four-channel sound with its voice and sweep, the EEPROMs and the cartridge's banks.
+- **The WonderSwans on the 3D shelf**: the white WonderSwan and the pearl blue Color, held
+  horizontally, their cartridge going into the back from above, and the games' boxes.
+- **Rounded parts of the built-in 3D consoles** no longer show small spikes at their corners.
 
 ## 0.0.2-alpha
 

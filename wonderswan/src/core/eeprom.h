@@ -16,6 +16,9 @@ public:
     void setSize(size_t bytes);
     size_t size() const { return data_.size(); }
     bool present() const { return !data_.empty(); }
+    // Written since clearChanged(): the battery save is due.
+    bool changed() const { return changed_; }
+    void clearChanged() { changed_ = false; }
 
     // The five ports, from the first (the data's low byte): 0-1 data, 2-3 command, 4 control.
     uint8_t read(int port) const;
@@ -36,6 +39,7 @@ private:
     void setWord(int a, uint16_t v) {
         data_[a * 2] = static_cast<uint8_t>(v);
         data_[a * 2 + 1] = static_cast<uint8_t>(v >> 8);
+        changed_ = true;
     }
 
     std::vector<uint8_t> data_;
@@ -43,6 +47,7 @@ private:
     uint16_t command_ = 0;
     uint8_t status_ = 0x03;  // bit 0 read done, bit 1 ready
     uint8_t writable_ = 0;   // after EWEN, until EWDS
+    bool changed_ = false;
 };
 
 }  // namespace plumws

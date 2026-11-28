@@ -721,6 +721,54 @@ void testMachine() {
     check(!mono.loadState(state, &error), "machine: a Color's state is refused on a WonderSwan");
 }
 
+// A vertical game: its picture turned a quarter to the left, and its keys with it.
+void testVertical() {
+    std::vector<uint8_t> rom = countingCartridge();
+    rom[rom.size() - 4] |= 1;  // the header's vertical flag
+    WonderSwan flat, turned;
+    flat.loadRom(countingCartridge());
+    turned.loadRom(rom);
+    check(turned.info().vertical && turned.vertical() && !flat.vertical(), "vertical: the header's flag");
+    // Random tiles on SCR1, the same on both.
+    uint32_t seed = 12345;
+    auto next = [&] { return static_cast<uint8_t>((seed = seed * 1103515245 + 12345) >> 16); };
+    for (int a = 0; a < 0x800; a += 2) {
+        const uint8_t lo = next(), hi = static_cast<uint8_t>(next() & 0x01);
+        flat.ram()[a] = turned.ram()[a] = lo;
+        flat.ram()[a + 1] = turned.ram()[a + 1] = hi;
+    }
+    for (int a = 0x2000; a < 0x4000; ++a) flat.ram()[a] = turned.ram()[a] = next();
+    for (WonderSwan* ws : {&flat, &turned}) {
+        ws->portWrite(0x00, 0x01);
+        ws->portWrite(0x20, 0x40);  // palette 0: shades 0, 4, 2 and 7
+        ws->portWrite(0x21, 0x72);
+    }
+    flat.runFrame();
+    turned.runFrame();
+    const plum::VideoFrame& f = flat.frame();
+    const plum::VideoFrame& t = turned.frame();
+    check(t.width == 144 && t.height == 224 && t.screenAspect < 1, "vertical: a picture 144 wide and 224 tall");
+    bool same = true, varied = false;
+    for (int y = 0; y < 144; ++y)
+        for (int x = 0; x < 224; ++x) {
+            same = same && f.pixel(x, y) == t.pixel(y, 223 - x) &&
+                   f.planeB[y * plum::VideoFrame::kMaxWidth + x] == t.planeB[(223 - x) * plum::VideoFrame::kMaxWidth + y];
+            varied = varied || f.pixel(x, y) != f.pixel(0, 0);
+        }
+    check(same && varied, std::string("vertical: the LCD's top right corner at the top left") + (same ? "" : " (moved)") +
+                              (varied ? "" : " (a plain picture)"));
+
+    // Up on the pad is the Y cross's right (Y2), A on the pad the X cross's right (X3).
+    plum::PadState pad;
+    pad.up = true;
+    pad.a = true;
+    turned.setPads(pad, plum::PadState{});
+    turned.portWrite(0xB5, 0x10);
+    check((turned.portRead(0xB5) & 0x0F) == 0x02, "vertical: up is Y2");
+    turned.portWrite(0xB5, 0x20);
+    check((turned.portRead(0xB5) & 0x0F) == 0x04, "vertical: A is X3");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -751,6 +799,7 @@ int main(int argc, char** argv) {
     testSound();
     testEeprom();
     testMachine();
+    testVertical();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

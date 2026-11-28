@@ -5,12 +5,14 @@ namespace plumemu {
 plum::ConsoleBase& GameConsole::base() const {
     if (md_) return *md_;
     if (nin_) return *nin_;
-    return *pce_;
+    if (pce_) return *pce_;
+    return *ws_;
 }
 
 ConsoleSystem GameConsole::system() const {
     if (nin_) return fromNintendo(nin_->system());
     if (pce_) return ConsoleSystem::PcEngine;
+    if (ws_) return ws_->color() ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
     const plumsg::MegaDrive& md = *md_;
     if (md.isGameGear()) return ConsoleSystem::GameGear;
     if (md.isMasterSystem()) return ConsoleSystem::MasterSystem;
@@ -22,7 +24,8 @@ ConsoleSystem GameConsole::system() const {
 void GameConsole::setCheats(const std::vector<plum::CheatPatch>& cheats) {
     if (md_) md_->setCheats(cheats);
     else if (nin_) nin_->setCheats(cheats);
-    else pce_->setCheats(cheats);
+    else if (pce_) pce_->setCheats(cheats);
+    else ws_->setCheats(cheats);
 }
 
 void GameConsole::setRegion(Region r) {
@@ -30,25 +33,29 @@ void GameConsole::setRegion(Region r) {
     else if (nin_) nin_->setRegion(nintendoRegion(r));
     // The PC Engine's: Japan's or the TurboGrafx-16 (America's, and Europe's, which had no
     // console of its own), on Auto as the card is.
-    else pce_->setJapanese(r == Region::Auto ? !pce_->turboGrafxCard() : r == Region::JapanNtsc);
+    else if (pce_) pce_->setJapanese(r == Region::Auto ? !pce_->turboGrafxCard() : r == Region::JapanNtsc);
+    // The WonderSwan was sold in Japan only: it has no region.
 }
 
 const std::vector<int16_t>& GameConsole::samples() const {
     if (md_) return md_->audio().samples();
     if (nin_) return nin_->audio().samples();
-    return pce_->audioSamples();
+    if (pce_) return pce_->audioSamples();
+    return ws_->audioSamples();
 }
 
 void GameConsole::clearSamples() {
     if (md_) md_->audio().clearSamples();
     else if (nin_) nin_->audio().clearSamples();
-    else pce_->clearAudio();
+    else if (pce_) pce_->clearAudio();
+    else ws_->clearAudio();
 }
 
 bool GameConsole::stateThumbnail(const std::vector<uint8_t>& state, std::vector<uint32_t>& pixels, int* width, int* height) {
     return plumsg::MegaDrive::stateThumbnail(state, pixels, width, height) ||
            plumnin::Console::stateThumbnail(state, pixels, width, height) ||
-           plumpce::PcEngine::stateThumbnail(state, pixels, width, height);
+           plumpce::PcEngine::stateThumbnail(state, pixels, width, height) ||
+           plumws::WonderSwan::stateThumbnail(state, pixels, width, height);
 }
 
 }  // namespace plumemu

@@ -7,6 +7,7 @@
 
 #include "../../../nintendo/src/core/test_console.h"
 #include "../../../pcengine/src/core/game_file.h"
+#include "../../../wonderswan/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
@@ -43,7 +44,8 @@ const char* const kHelp = N_(
     "  juego                  cartucho de Mega Drive, 32X, Master System o Game Gear (.md .gen .bin .smd\n"
     "                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
     "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
-    "                         PC Engine (.pce), o un .zip\n"
+    "                         PC Engine (.pce), cartucho de WonderSwan o WonderSwan Color (.ws .wsc),\n"
+    "                         o un .zip\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
     "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -107,6 +109,18 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         setFamily(Family::PcEngine);
         return true;
     }
+    if (test < 0 && familyOf(path) == Family::WonderSwan) {
+        std::vector<uint8_t> rom;
+        auto next = std::make_unique<plumws::WonderSwan>();
+        if (!plumws::readGameFile(path, rom, error)) return false;
+        // A .ws on a WonderSwan, a .wsc on the Color; a game whose header asks for the Color
+        // goes on one whatever its name.
+        next->setColor(plumws::isColorGame(path) || plumws::readCartridgeInfo(rom).color);
+        if (!next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::WonderSwan);
+        return true;
+    }
     if (test >= 0 || familyOf(path) == Family::Nintendo) {
         std::unique_ptr<plumnin::Console> next;
         if (test >= 0) {
@@ -128,7 +142,7 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
 }
 
 void closeConsole(std::unique_ptr<GameConsole>& console) {
-    // A Nintendo console or a PC Engine goes with its game; the Mega Drive stays, without
+    // A Nintendo console, a PC Engine or a WonderSwan goes with its game; the Mega Drive stays, without
     // its cheats.
     if (console && !console->sega()) {
         console = std::make_unique<GameConsole>(std::make_unique<MegaDrive>());
@@ -141,7 +155,7 @@ void closeConsole(std::unique_ptr<GameConsole>& console) {
 std::string consoleTitle(GameConsole& console) {
     if (MegaDrive* md = console.sega()) return md->cartridge().header().title;
     if (plumnin::Console* n = console.nintendo()) return n->title();
-    return {};  // a HuCard has no name in it
+    return {};  // a HuCard or a WonderSwan cartridge has no name in it
 }
 
 // The cheat codes of a console's games, as its core reads them.
@@ -163,6 +177,11 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 
 void saveBattery(GameConsole& console, const std::string& path) {
     if (console.pcEngine()) return;  // HuCards keep nothing
+    if (plumws::WonderSwan* ws = console.wonderSwan()) {
+        if (!ws->hasSave() || !ws->saveChanged()) return;
+        if (writeFile(path, ws->saveData())) ws->clearSaveChanged();
+        return;
+    }
     if (plumnin::Console* n = console.nintendo()) {
         if (!n->hasSaveData() || !n->saveDataChanged()) return;
         if (writeFile(path, n->saveData())) n->clearSaveDataChanged();
@@ -179,6 +198,12 @@ void saveBattery(GameConsole& console, const std::string& path) {
 
 void loadBattery(GameConsole& console, const std::string& path) {
     if (console.pcEngine()) return;
+    if (plumws::WonderSwan* ws = console.wonderSwan()) {
+        std::vector<uint8_t> data;
+        if (ws->hasSave() && readFile(path, data)) ws->setSaveData(data);
+        ws->clearSaveChanged();
+        return;
+    }
     if (plumnin::Console* n = console.nintendo()) {
         std::vector<uint8_t> data;
         if (n->hasSaveData() && readFile(path, data)) n->loadSaveData(data);
@@ -269,6 +294,8 @@ void AppMain::applyConsole() {
     } else if (plumpce::PcEngine* pce = console.pcEngine()) {
         // The multitap, so that the second pad is there for the games that take two.
         pce->setMultitap(true);
+    } else if (console.wonderSwan()) {
+        // One console, one player: nothing to set.
     } else {
         // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
         // the other consoles the port has a pad.
@@ -404,9 +431,9 @@ void AppMain::loadFailed(const std::string& path) {
         m_->ui.showError(bios || notYet
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
-                                   "Game Gear, Game Boy, Game Boy Color, NES y Super Nintendo, HuCards de PC Engine y "
-                                   "discos de Mega CD. Si el archivo es uno de ellos, puede estar incompleto o dañado: "
-                                   "prueba a copiarlo otra vez.",
+                                   "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan y WonderSwan "
+                                   "Color, HuCards de PC Engine y discos de Mega CD. Si el archivo es uno de ellos, puede "
+                                   "estar incompleto o dañado: prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));
     if (bios) m_->ui.openBios();  // the game is fine: it waits for its BIOS
     else if (!notYet) m_->settings.removeRecent(path);
@@ -466,7 +493,7 @@ void AppMain::netStarted(bool host) {
         if (!plumnin::isLightGun(n->padType(1))) n->setPadType(1, plumnin::PadType::Pad);
         return;
     }
-    if (!sega()) return;  // the PC Engine: its pads as they are
+    if (!sega()) return;  // the PC Engine and the WonderSwan: their pads as they are
     MegaDrive& console = *sega();
     const PadType two = console.padType(1);
     if (two == PadType::None || isMasterSystemController(two) || (isLightGun(two) && console.isMasterSystem()))

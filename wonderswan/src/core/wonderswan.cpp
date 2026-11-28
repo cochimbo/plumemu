@@ -75,8 +75,49 @@ bool WonderSwan::loadRom(std::vector<uint8_t> data, std::string* error) {
     info_ = readCartridgeInfo(rom_);
     sram_.assign(info_.sramBytes, 0);
     cartEeprom_.setSize(info_.eepromBytes);
+    setVertical(info_.vertical);
     powerCycle();
     return true;
+}
+
+void WonderSwan::setVertical(bool vertical) {
+    vertical_ = vertical;
+    if (vertical_ && !turned_) turned_ = std::make_unique<plum::VideoFrame>();
+    if (vertical_) turnFrame();
+}
+
+void WonderSwan::turnFrame() {
+    // A quarter to the left: the LCD's top right corner goes to the top left, its column
+    // x to the row 223 - x, its line y to the column y.
+    const plum::VideoFrame& f = *frame_;
+    plum::VideoFrame& t = *turned_;
+    const int w = Display::kWidth, h = Display::kHeight;
+    t.width = h;
+    t.height = w;
+    t.wideLeft = t.wideRight = 0;
+    t.interlaced = false;
+    t.aspectLines = w;
+    t.screenAspect = static_cast<float>(h) / w;
+    t.oneBackground = f.oneBackground;
+    t.frameNumber = f.frameNumber;
+    constexpr int s = plum::VideoFrame::kMaxWidth;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const int from = y * s + x, to = (w - 1 - x) * s + y;
+            t.rgba[to] = f.rgba[from];
+            t.info[to] = f.info[from];
+            t.planeB[to] = f.planeB[from];
+            t.planeA[to] = f.planeA[from];
+            t.sprites[to] = f.sprites[from];
+            t.planeBInfo[to] = f.planeBInfo[from];
+            t.planeAInfo[to] = f.planeAInfo[from];
+            t.spriteInfo[to] = f.spriteInfo[from];
+        }
+    // A line of the LCD is a column now: each row keeps the backdrop of the top line.
+    for (int y = 0; y < w; ++y) {
+        t.backdrop[y] = f.backdrop[0];
+        t.lines[y] = plum::VideoFrame::Line{0, 0, f.lines[0].displayEnabled};
+    }
 }
 
 std::vector<uint8_t> WonderSwan::saveData() const { return !sram_.empty() ? sram_ : cartEeprom_.data(); }
@@ -84,6 +125,7 @@ std::vector<uint8_t> WonderSwan::saveData() const { return !sram_.empty() ? sram
 void WonderSwan::setSaveData(const std::vector<uint8_t>& data) {
     std::vector<uint8_t>& to = !sram_.empty() ? sram_ : cartEeprom_.data();
     for (size_t i = 0; i < to.size() && i < data.size(); ++i) to[i] = data[i];
+    clearSaveChanged();
 }
 
 void WonderSwan::startUp() {
@@ -147,6 +189,7 @@ void WonderSwan::write(uint32_t address, uint8_t value) {
         ram_[address] = value;
     } else if (address < 0x20000 && !sram_.empty()) {
         sram_[((static_cast<uint32_t>(port_[kSramBank]) << 16) | (address & 0xFFFF)) % sram_.size()] = value;
+        sramChanged_ = true;
     }
 }
 
@@ -155,9 +198,16 @@ uint8_t WonderSwan::keys() const {
     uint8_t v = 0;
     const plum::PadState& p = pad_;
     auto bits = [](bool a, bool b, bool c, bool d) { return static_cast<uint8_t>(a | b << 1 | c << 2 | d << 3); };
-    if (select & 0x10) v |= bits(p.x, p.r, p.y, p.l);                   // Y1-Y4
-    if (select & 0x20) v |= bits(p.up, p.right, p.down, p.left);        // X1-X4
-    if (select & 0x40) v |= bits(false, p.start, p.a, p.b);             // Start, A, B
+    if (vertical_) {
+        // The console turned a quarter to the left: its right side is up.
+        if (select & 0x10) v |= bits(p.left, p.up, p.right, p.down);    // Y1-Y4
+        if (select & 0x20) v |= bits(p.y, p.x, p.a, p.b);               // X1-X4
+        if (select & 0x40) v |= bits(false, p.start, p.l, p.r);         // Start, A, B
+    } else {
+        if (select & 0x10) v |= bits(p.x, p.r, p.y, p.l);               // Y1-Y4
+        if (select & 0x20) v |= bits(p.up, p.right, p.down, p.left);    // X1-X4
+        if (select & 0x40) v |= bits(false, p.start, p.a, p.b);         // Start, A, B
+    }
     return static_cast<uint8_t>(select | v);
 }
 
@@ -329,6 +379,7 @@ void WonderSwan::runFrame() {
     for (const plum::CheatPatch& c : cheats_)
         if (c.address < kRamSize && (c.compare < 0 || ram_[c.address] == c.compare)) ram_[c.address] = static_cast<uint8_t>(c.value);
     frame_->frameNumber = frames_;
+    if (vertical_ && drawing_) turnFrame();
     ++frames_;
 }
 
@@ -390,6 +441,36 @@ bool WonderSwan::loadBlock(uint32_t id, plum::StateReader& r) {
         updateIrq();
     }
     return r.ok();
+}
+
+bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* error) {
+    const size_t colon = code.find(':');
+    auto hex = [](const std::string& s, uint32_t* v) {
+        if (s.empty() || s.size() > 5) return false;
+        uint32_t n = 0;
+        for (char c : s) {
+            const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+            if (d < 0) return false;
+            n = n << 4 | static_cast<uint32_t>(d);
+        }
+        *v = n;
+        return true;
+    };
+    uint32_t address = 0, value = 0;
+    if (colon == std::string::npos || !hex(code.substr(0, colon), &address) || !hex(code.substr(colon + 1), &value) ||
+        value > 0xFF) {
+        if (error) *error = plum::tr("un código de WonderSwan es una dirección de la RAM y su byte: XXXX:YY");
+        return false;
+    }
+    if (address >= WonderSwan::kRamSize) {
+        if (error) *error = plum::tr("la dirección no es de la RAM (0000-FFFF)");
+        return false;
+    }
+    out->address = address;
+    out->value = static_cast<uint16_t>(value);
+    out->byte = true;
+    out->ram = true;
+    return true;
 }
 
 }  // namespace plumws

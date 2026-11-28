@@ -2,12 +2,12 @@
 
 # plumemu
 
-**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, y de la PC Engine** para Windows
+**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine y de la WonderSwan** para Windows
 y Linux (también la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
 distintas profundidades, una biblioteca con carátulas y una estantería 3D donde las consolas
 y las cajas de los juegos están en la misma sala.
 
-Un solo programa, un solo instalador y una sola carpeta de ajustes para las diez consolas:
+Un solo programa, un solo instalador y una sola carpeta de ajustes para las doce consolas:
 
 | Familia | Consola | Ficheros |
 |---|---|---|
@@ -21,6 +21,8 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las diez
 | Nintendo | NES / Famicom | `.nes` |
 | Nintendo | Super Nintendo / Super Famicom | `.sfc` `.smc` |
 | NEC | PC Engine / TurboGrafx-16 | `.pce` |
+| Bandai | WonderSwan | `.ws` |
+| Bandai | WonderSwan Color | `.wsc` |
 
 Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
 
@@ -29,7 +31,7 @@ Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
 - **Vista pseudo-3D** por planos o en vóxeles, con perfiles 3D por juego, luz lateral,
   cámara viva, pantalla ancha (16:9, 16:10 o a medida) y sprites sin límite.
 - **Biblioteca** con varias carpetas, una pestaña por consola, carátulas y vídeos de
-  ScreenScraper, manuales en PDF y una **estantería 3D** con las diez consolas, sus cajas y
+  ScreenScraper, manuales en PDF y una **estantería 3D** con las doce consolas, sus cajas y
   sus cartuchos.
 - **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
   cámara lenta, *run-ahead* y overclock.
@@ -46,8 +48,9 @@ Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
   letra grande (Steam Deck, ROG Ally...).
 
-La PC Engine es la última en llegar: todavía no tiene las funciones de música (el sonido
-Roland, el sintetizador y la Partitura).
+La PC Engine y la WonderSwan son las últimas en llegar: todavía no tienen las funciones de
+música (el sonido Roland, el sintetizador y la Partitura). Los juegos de la WonderSwan que se juegan con la consola girada salen en
+vertical.
 
 ## Descargar
 
@@ -69,7 +72,7 @@ al juego o en la carpeta `firmware` junto a `plumemu.ini`.
 ## Desde la línea de órdenes
 
 ```sh
-plumemu juego.md                 # abre un juego (de cualquiera de las diez consolas)
+plumemu juego.md                 # abre un juego (de cualquiera de las doce consolas)
 plumemu --library ~/roms --boxes # la biblioteca como estantería 3D
 plumemu --help                   # todas las opciones
 ```

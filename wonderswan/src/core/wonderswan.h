@@ -65,20 +65,33 @@ public:
     bool hasSave() const { return !sram_.empty() || cartEeprom_.present(); }
     std::vector<uint8_t> saveData() const;
     void setSaveData(const std::vector<uint8_t>& data);
+    // Written since clearSaveChanged(): the battery save is due.
+    bool saveChanged() const { return sramChanged_ || cartEeprom_.changed(); }
+    void clearSaveChanged() {
+        sramChanged_ = false;
+        cartEeprom_.clearChanged();
+    }
     // The console's own EEPROM (the owner's name and settings).
     std::vector<uint8_t>& consoleEeprom() { return internalEeprom_.data(); }
 
     void reset() override;
     void powerCycle() override;
     void runFrame() override;
-    const plum::VideoFrame& frame() const override { return *frame_; }
+    // The picture: on a vertical game (CartridgeInfo::vertical, or setVertical), turned a
+    // quarter to the left, 144 x 224, as it is seen with the console turned.
+    const plum::VideoFrame& frame() const override { return vertical_ ? *turned_ : *frame_; }
+    bool vertical() const { return vertical_; }
+    void setVertical(bool vertical);
     double refreshRate() const override { return kClockHz / (kLineCycles * display_.linesPerFrame()); }
     void setSampleRate(double hz) override { sound_.setSampleRate(static_cast<int>(hz)); }
     void clearAudio() override { sound_.clearSamples(); }
     const std::vector<int16_t>& audioSamples() const { return sound_.samples(); }
 
     // The keys: the X cross (the pad's cross), the Y cross (the pad's X up, R right, Y down
-    // and L left), A, B and Start. Only the first pad: the console has one.
+    // and L left), A, B and Start. Only the first pad: the console has one. A vertical
+    // game is played on the Y cross, turned with the picture (the pad's cross), and the X
+    // cross (the pad's X, A, B and Y as they sit, top, right, bottom and left); its A and B
+    // are the pad's L and R.
     void setPads(const plum::PadState& one, const plum::PadState& two) override;
 
     void setCheats(const std::vector<plum::CheatPatch>& cheats) { cheats_ = cheats; }
@@ -120,6 +133,7 @@ private:
     void generalDma();
     void soundDma(int cycles);
     void startUp();
+    void turnFrame();
 
     V30MZ cpu_{*this};
     uint8_t ram_[kRamSize] = {};
@@ -133,6 +147,7 @@ private:
     uint32_t romCrc_ = 0;
     CartridgeInfo info_;
     bool color_ = true;
+    bool sramChanged_ = false;
     // The ports the machine keeps itself (0x40-0x5F, 0x62, 0xA0-0xFF).
     uint8_t port_[0x100] = {};
     uint8_t irqStatus_ = 0;
@@ -142,7 +157,13 @@ private:
     uint8_t lastKeys_ = 0;
     int64_t lineCycles_ = 0;  // cycles the processor is ahead of (or behind) the line
     std::unique_ptr<plum::VideoFrame> frame_;
+    std::unique_ptr<plum::VideoFrame> turned_;  // frame_ turned, for a vertical game
+    bool vertical_ = false;
     std::vector<plum::CheatPatch> cheats_;
 };
+
+// A WonderSwan cheat code: a RAM address and its byte, "XXXX:YY" (0000-FFFF; a WonderSwan
+// has 0000-3FFF). False, with why, if it is not one.
+bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* error);
 
 }  // namespace plumws
