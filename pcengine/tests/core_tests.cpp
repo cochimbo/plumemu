@@ -1,6 +1,7 @@
 // The PC Engine core's tests. No game is needed: the processor runs short programs
 // written here, on a bus that is 2 MB of plain memory, and the video chips draw what the
-// tests put in their VRAM and palette.
+// tests put in their VRAM and palette, and the PSG plays what they write to it.
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <memory>
@@ -11,6 +12,9 @@
 #include "huc6260.h"
 #include "huc6270.h"
 #include "huc6280.h"
+#include "pads.h"
+#include "pc_engine.h"
+#include "psg.h"
 
 using namespace plumpce;
 
@@ -581,6 +585,211 @@ void testSprites() {
     check(w.pixel(0, 0) == kRgbGreen && w.pixel(16, 0) == kRgbRed, "flipped across, its cells swap sides");
 }
 
+// Channel `ch` on, with a waveform of 16 high samples and 16 low ones.
+void squareWave(Psg& psg, int ch, uint16_t frequency, uint8_t volume = 31) {
+    psg.write(0, static_cast<uint8_t>(ch));
+    psg.write(1, 0xFF);
+    psg.write(4, 0x40);  // DDA with the channel off: rewind the waveform's position
+    psg.write(4, 0x00);
+    for (int i = 0; i < 32; ++i) psg.write(6, i < 16 ? 31 : 0);
+    psg.write(2, static_cast<uint8_t>(frequency));
+    psg.write(3, static_cast<uint8_t>(frequency >> 8));
+    psg.write(5, 0xFF);
+    psg.write(4, static_cast<uint8_t>(0x80 | volume));
+}
+
+// Times a channel's left samples go from below zero to zero or above.
+int risingEdges(const std::vector<int16_t>& samples, int side = 0) {
+    int edges = 0;
+    for (size_t i = static_cast<size_t>(side) + 2; i < samples.size(); i += 2)
+        if (samples[i - 2] < 0 && samples[i] >= 0) ++edges;
+    return edges;
+}
+
+void testPsg() {
+    Psg psg;
+    psg.reset();
+    psg.setSampleRate(48000);
+    squareWave(psg, 0, 0x100);
+    psg.run(21477272);  // a second
+    const size_t count = psg.samples().size();
+    check(count >= 2 * 47990 && count <= 2 * 48010, "PSG: a second of stereo samples at 48 kHz (" + std::to_string(count / 2) + ")");
+    const int edges = risingEdges(psg.samples());
+    // 3.58 MHz / (32 steps * 256) = 437 Hz.
+    check(edges >= 435 && edges <= 439, "PSG: a waveform at period 0x100 plays at 437 Hz (" + std::to_string(edges) + ")");
+    int16_t peak = 0;
+    for (int16_t v : psg.samples()) peak = std::max<int16_t>(peak, v);
+    check(peak > 4000, "PSG: full volume is loud (" + std::to_string(peak) + ")");
+
+    psg.clearSamples();
+    psg.write(5, 0xF0);  // the right side off
+    psg.run(21477272 / 60);
+    int16_t right = 0, left = 0;
+    for (size_t i = 0; i < psg.samples().size(); i += 2) {
+        left = std::max<int16_t>(left, psg.samples()[i]);
+        right = std::max<int16_t>(right, psg.samples()[i + 1]);
+    }
+    check(left > 4000 && right == 0, "PSG: a channel's balance per side");
+
+    psg.clearSamples();
+    psg.write(5, 0xFF);
+    psg.write(4, 0x80 | 16);
+    psg.run(21477272 / 60);
+    // The first sample still holds the end of the last run.
+    int16_t half = 0;
+    for (size_t i = 2; i < psg.samples().size(); ++i) half = std::max<int16_t>(half, psg.samples()[i]);
+    check(half < peak / 8 && half > 0, "PSG: volume 16 of 31 is 22.5 dB down (" + std::to_string(half) + ")");
+
+    // DDA: the channel plays the sample written last.
+    psg.clearSamples();
+    psg.write(4, 0x80 | 0x40 | 31);
+    psg.write(6, 31);
+    psg.run(21477272 / 60);
+    bool steady = true;
+    for (size_t i = 2; i < psg.samples().size(); ++i) steady = steady && psg.samples()[i] > 1000;
+    check(steady, "PSG: DDA holds its sample");
+    check(psg.channelSample(0) == 15, "PSG: DDA sample 31 is the top of the range");
+
+    // Noise on channel 5.
+    Psg noise;
+    noise.reset();
+    noise.write(0, 4);
+    noise.write(1, 0xFF);
+    noise.write(5, 0xFF);
+    noise.write(7, 0x80 | 0x1C);
+    noise.write(4, 0x80 | 31);
+    noise.run(21477272 / 30);
+    int ups = risingEdges(noise.samples());
+    check(ups > 50, "PSG: channel 5's noise (" + std::to_string(ups) + " rises)");
+
+    // Off: silence.
+    Psg off;
+    off.reset();
+    squareWave(off, 2, 0x80, 31);
+    off.write(4, 0x1F);
+    off.run(21477272 / 60);
+    bool silent = true;
+    for (int16_t v : off.samples()) silent = silent && v == 0;
+    check(silent, "PSG: a channel off is silent");
+}
+
+void testPads() {
+    Pads pads;
+    pads.reset();
+    plum::PadState p;
+    p.up = true;
+    p.start = true;
+    pads.setPad(0, p);
+    pads.write(1);  // SEL: the cross
+    check((pads.read() & 0x0F) == 0x0E, "pad: Up held reads bit 0 low");
+    pads.write(0);  // the buttons
+    check((pads.read() & 0x0F) == 0x07, "pad: Run held reads bit 3 low");
+    check((pads.read() & 0xF0) == 0xF0, "pad: a Japanese PC Engine without a CD");
+    pads.setJapanese(false);
+    check((pads.read() & 0x40) == 0, "pad: a TurboGrafx-16 reads bit 6 low");
+
+    // The multitap: CLR back to pad 1, then each rise of SEL to the next.
+    pads.setMultitap(true);
+    plum::PadState second;
+    second.left = true;
+    pads.setPad(1, second);
+    pads.write(3);
+    pads.write(1);
+    check((pads.read() & 0x0F) == 0x0E, "multitap: pad 1 first");
+    pads.write(0);
+    pads.write(1);
+    check((pads.read() & 0x0F) == 0x07, "multitap: then pad 2 (Left held)");
+    for (int i = 0; i < 4; ++i) {
+        pads.write(0);
+        pads.write(1);
+    }
+    check((pads.read() & 0x0F) == 0x0F, "multitap: past pad 5, nothing");
+}
+
+// A HuCard of 8 KB that sets the pages, a red backdrop and the VDC's vertical blank
+// interrupt, whose handler counts frames at 0x2000.
+std::vector<uint8_t> countingCard() {
+    std::vector<uint8_t> rom(0x2000, 0xEA);
+    const std::vector<uint8_t> code = {
+        0x78, 0xD4, 0xA9, 0xFF, 0x53, 0x01, 0xA9, 0xF8, 0x53, 0x02, 0xA2, 0xFF, 0x9A, 0x64, 0x00,
+        0x9C, 0x02, 0x04, 0x9C, 0x03, 0x04, 0xA9, 0x38, 0x8D, 0x04, 0x04, 0x9C, 0x05, 0x04,
+        0x03, 0x05, 0x13, 0x88, 0x23, 0x00,
+        0xA9, 0x05, 0x8D, 0x02, 0x14, 0x58, 0x80, 0xFE};
+    std::copy(code.begin(), code.end(), rom.begin());
+    const std::vector<uint8_t> handler = {0xAD, 0x00, 0x00, 0xE6, 0x00, 0x40};
+    std::copy(handler.begin(), handler.end(), rom.begin() + 0x30);
+    rom[0x1FF8] = 0x30;
+    rom[0x1FF9] = 0xE0;
+    rom[0x1FFE] = 0x00;
+    rom[0x1FFF] = 0xE0;
+    return rom;
+}
+
+uint32_t frameHash(const plum::VideoFrame& f) {
+    uint32_t h = 2166136261u;
+    for (int y = 0; y < f.height; ++y)
+        for (int x = 0; x < f.width; ++x) {
+            h ^= f.pixel(x, y);
+            h *= 16777619u;
+        }
+    return h;
+}
+
+void testMachine() {
+    PcEngine pce;
+    std::string error;
+    check(!pce.loadRom(std::vector<uint8_t>(100, 0), &error) && !error.empty(), "machine: too small to be a HuCard");
+    check(pce.loadRom(countingCard(), &error), "machine: a HuCard loads");
+    pce.setSampleRate(48000);
+    for (int i = 0; i < 10; ++i) pce.runFrame();
+    check(pce.ram()[0] >= 9 && pce.ram()[0] <= 10, "machine: the vertical blank interrupt once a frame (" + std::to_string(pce.ram()[0]) + ")");
+    check(pce.frame().pixel(100, 100) == kRgbRed && pce.frame().width == 256, "machine: the card's red backdrop on screen");
+    const double rate = pce.refreshRate();
+    check(rate > 59.9 && rate < 60.2, "machine: 60 frames a second (" + std::to_string(rate) + ")");
+    const size_t samples = pce.audioSamples().size() / 2;
+    check(samples >= 7900 && samples <= 8100, "machine: 48000 samples a second of sound (" + std::to_string(samples) + " in 10 frames)");
+
+    // With its 512-byte header and with its lines reversed (a TurboGrafx-16 card).
+    std::vector<uint8_t> headed(512, 0);
+    const std::vector<uint8_t> card = countingCard();
+    headed.insert(headed.end(), card.begin(), card.end());
+    PcEngine other;
+    check(other.loadRom(headed) && other.rom() == card, "machine: a copier's 512-byte header goes");
+    std::vector<uint8_t> reversed = card;
+    for (uint8_t& b : reversed) {
+        uint8_t r = 0;
+        for (int i = 0; i < 8; ++i) r = static_cast<uint8_t>(r | (((b >> i) & 1) << (7 - i)));
+        b = r;
+    }
+    check(other.loadRom(reversed) && other.rom() == card, "machine: a TurboGrafx-16 card's reversed lines put right");
+
+    // A savestate: the same frames after it as before.
+    std::vector<uint8_t> state;
+    check(pce.saveState(state), "machine: a savestate saves");
+    for (int i = 0; i < 5; ++i) pce.runFrame();
+    const uint8_t count = pce.ram()[0];
+    const uint32_t hash = frameHash(pce.frame());
+    const uint32_t crc = pce.checksum();
+    check(pce.loadState(state, &error), "machine: and loads (" + error + ")");
+    for (int i = 0; i < 5; ++i) pce.runFrame();
+    check(pce.ram()[0] == count && frameHash(pce.frame()) == hash && pce.checksum() == crc, "machine: the same frames after it");
+    std::vector<uint8_t> otherGame = card;
+    otherGame[0x100] = 1;
+    PcEngine wrong;
+    wrong.loadRom(otherGame);
+    check(!wrong.loadState(state, &error) && error.find("otra HuCard") != std::string::npos, "machine: a state of another card is refused");
+
+    // The 384 KB layout and the bank mirrors.
+    std::vector<uint8_t> big(0x60000, 0);
+    for (size_t b = 0; b < big.size() / 0x2000; ++b) big[b * 0x2000] = static_cast<uint8_t>(b);
+    big[0x1FFF] = 0xE0;
+    PcEngine three;
+    three.loadRom(big);
+    check(three.busRead(0x20u << 13) == 0x00 && three.busRead(0x1Fu << 13) == 0x1F && three.busRead(0x40u << 13) == 0x20 &&
+              three.busRead(0x50u << 13) == 0x20,
+          "machine: a 384 KB card's banks as the console maps them");
+}
+
 }  // namespace
 
 int main() {
@@ -604,6 +813,9 @@ int main() {
     testBackground();
     testRasterInterrupts();
     testSprites();
+    testPsg();
+    testPads();
+    testMachine();
     std::printf("%s: %d failure(s)\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;
 }

@@ -18,6 +18,10 @@ public:
         uint8_t control = 0;            // bits 0-1 the dot clock, bit 2 263 lines, bit 7 monochrome
     };
 
+    template <class Ar>
+    void serialize(Ar& ar) {
+        ar(st_.colors, st_.address, st_.control);
+    }
     void reset() { st_ = State{}; }
     uint8_t read(uint32_t address);
     void write(uint32_t address, uint8_t value);

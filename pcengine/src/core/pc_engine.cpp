@@ -1,0 +1,184 @@
+#include "pc_engine.h"
+
+#include <cstring>
+
+#include "miniz.h"
+
+namespace plumpce {
+
+namespace {
+
+uint8_t reverseBits(uint8_t v) {
+    v = static_cast<uint8_t>((v & 0xF0) >> 4 | (v & 0x0F) << 4);
+    v = static_cast<uint8_t>((v & 0xCC) >> 2 | (v & 0x33) << 2);
+    return static_cast<uint8_t>((v & 0xAA) >> 1 | (v & 0x55) << 1);
+}
+
+constexpr uint32_t kRomSize384 = 0x60000;
+constexpr uint32_t kStreetFighterSize = 0x280000;
+
+}  // namespace
+
+const PcEngine::StateFormat PcEngine::kStateFormat{0x45504C50 /* "PLPE" */, 1, 1u << 20, 0};
+
+PcEngine::PcEngine() : frame_(std::make_unique<plum::VideoFrame>()) {
+    vce_.reset();
+    vdc_.reset();
+    psg_.reset();
+}
+
+bool PcEngine::loadRom(std::vector<uint8_t> data, std::string* error) {
+    if (data.size() % 0x2000 == 512) data.erase(data.begin(), data.begin() + 512);  // a copier's header
+    if (data.size() < 0x2000 || data.size() > kStreetFighterSize) {
+        if (error) *error = "no es una HuCard de PC Engine";
+        return false;
+    }
+    // The reset vector is in bank 0's last bytes, and points into 0xE000-0xFFFF (MPR7's
+    // page). Reversed, it is a TurboGrafx-16 card's.
+    const uint8_t high = data[0x1FFF];
+    if (high < 0xE0 && reverseBits(high) >= 0xE0)
+        for (uint8_t& b : data) b = reverseBits(b);
+    rom_ = std::move(data);
+    romCrc_ = static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, rom_.data(), rom_.size()));
+    streetFighter_ = rom_.size() > 0x100000;
+    uint32_t banks = 1;
+    while (banks * 0x2000 < rom_.size()) banks <<= 1;
+    romBanks_ = banks;
+    powerCycle();
+    return true;
+}
+
+uint8_t PcEngine::romRead(uint32_t address) const {
+    const uint32_t bank = address >> 13, offset = address & 0x1FFF;
+    uint32_t at = 0;
+    if (streetFighter_) {
+        // The first 512 KB fixed, the rest in 512 KB banks at 0x40-0x7F.
+        at = bank < 0x40 ? address : 0x80000u + sf2Bank_ * 0x80000u + (address - 0x80000u);
+    } else if (rom_.size() == kRomSize384) {
+        // 384 KB: the first 256 KB at banks 0x00-0x3F (twice), the last 128 KB at 0x40-0x7F.
+        at = bank < 0x40 ? (bank & 0x1F) * 0x2000u + offset : 0x40000u + (bank & 0x0F) * 0x2000u + offset;
+    } else {
+        at = (bank % romBanks_) * 0x2000u + offset;
+    }
+    return at < rom_.size() ? rom_[at] : 0xFF;
+}
+
+uint8_t PcEngine::read(uint32_t address) {
+    const uint32_t bank = address >> 13;
+    if (bank < 0x80) return romRead(address);
+    if (bank >= 0xF8 && bank <= 0xFB) return ram_[address & 0x1FFF];
+    if (bank == 0xFF) {
+        const uint32_t offset = address & 0x1FFF;
+        if (offset < 0x0400) return vdc_.read(offset);
+        if (offset < 0x0800) return vce_.read(offset);
+        if (offset >= 0x1000 && offset < 0x1400) return pads_.read();
+        return 0xFF;  // the CD's registers (0x1800), with no CD
+    }
+    return 0xFF;
+}
+
+void PcEngine::write(uint32_t address, uint8_t value) {
+    const uint32_t bank = address >> 13;
+    if (bank < 0x80) {
+        if (streetFighter_ && (address & 0x1FFC) == 0x1FF0) sf2Bank_ = address & 3;
+        return;
+    }
+    if (bank >= 0xF8 && bank <= 0xFB) {
+        ram_[address & 0x1FFF] = value;
+        return;
+    }
+    if (bank == 0xFF) {
+        const uint32_t offset = address & 0x1FFF;
+        if (offset < 0x0400) vdc_.write(offset, value);
+        else if (offset < 0x0800) vce_.write(offset, value);
+        else if (offset < 0x0C00) {
+            flushPsg();
+            psg_.write(offset, value);
+        } else if (offset >= 0x1000 && offset < 0x1400) pads_.write(value);
+    }
+}
+
+void PcEngine::reset() {
+    cpu_.reset();
+    psg_.reset();
+    pads_.reset();
+    sf2Bank_ = 0;
+    forgetLoadedThumbnail();
+}
+
+void PcEngine::powerCycle() {
+    std::memset(ram_, 0, sizeof ram_);
+    vce_.reset();
+    vdc_.reset();
+    lineClocks_ = 0;
+    psgClocks_ = 0;
+    reset();
+}
+
+void PcEngine::runFrame() {
+    if (!loaded()) return;
+    plum::VideoFrame* frame = drawing_ ? frame_.get() : nullptr;
+    vdc_.startFrame();
+    const int lines = vce_.linesPerFrame();
+    for (int line = 0; line < lines; ++line) {
+        vdc_.startLine();
+        cpu_.setIrq(HuC6280::Irq1, vdc_.irq());
+        lineClocks_ += kLineClocks;
+        while (lineClocks_ > 0) {
+            const int clocks = cpu_.step();
+            lineClocks_ -= clocks;
+            psgClocks_ += clocks;
+            cpu_.setIrq(HuC6280::Irq1, vdc_.irq());
+        }
+        vdc_.renderLine(line, frame);
+        cpu_.setIrq(HuC6280::Irq1, vdc_.irq());
+    }
+    flushPsg();
+    if (frame) frame->frameNumber = frames_;
+    ++frames_;
+}
+
+uint32_t PcEngine::checksum() { return static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, ram_, sizeof ram_)); }
+
+uint32_t PcEngine::readAchievementsMemory(uint32_t address, uint8_t* buffer, uint32_t count) {
+    uint32_t n = 0;
+    while (n < count && address + n < kRamSize) {
+        buffer[n] = ram_[address + n];
+        ++n;
+    }
+    return n;
+}
+
+std::string PcEngine::stateError(StateError e) const {
+    switch (e) {
+        case StateError::NotAState: return "el archivo no es un estado de PC Engine";
+        case StateError::Newer: return "el estado es de una versión más nueva de plumemu";
+        case StateError::OtherGame: return "el estado es de otra HuCard";
+        default: return "el estado está dañado";
+    }
+}
+
+void PcEngine::saveBlocks(StateBlocks& blocks) {
+    blocks.add("PECP", [&](plum::StateWriter& w) { cpu_.serialize(w); });
+    blocks.add("PEVC", [&](plum::StateWriter& w) { vce_.serialize(w); });
+    blocks.add("PEVD", [&](plum::StateWriter& w) { vdc_.serialize(w); });
+    blocks.add("PEPS", [&](plum::StateWriter& w) { psg_.serialize(w); });
+    blocks.add("PEMM", [&](plum::StateWriter& w) {
+        w(ram_, sf2Bank_, lineClocks_, psgClocks_);
+        pads_.serialize(w);
+    });
+}
+
+bool PcEngine::loadBlock(uint32_t id, plum::StateReader& r) {
+    if (id == fourcc("PECP")) cpu_.serialize(r);
+    else if (id == fourcc("PEVC")) vce_.serialize(r);
+    else if (id == fourcc("PEVD")) vdc_.serialize(r);
+    else if (id == fourcc("PEPS")) psg_.serialize(r);
+    else if (id == fourcc("PEMM")) {
+        r(ram_, sf2Bank_, lineClocks_, psgClocks_);
+        pads_.serialize(r);
+    }
+    return r.ok();
+}
+
+}  // namespace plumpce

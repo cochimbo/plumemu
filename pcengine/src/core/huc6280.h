@@ -48,6 +48,14 @@ public:
         uint64_t clock = 0;                 // master clocks since power on
     };
 
+    // Savestates: every field, one by one (StateWriter or StateReader).
+    template <class Ar>
+    void serialize(Ar& ar) {
+        State& s = st_;
+        ar(s.pc, s.a, s.x, s.y, s.s, s.p, s.mpr, s.fast, s.irqMask, s.irqLines, s.timerPending, s.timerReload,
+           s.timerCounter, s.timerOn, s.ioBuffer, s.nmi, s.timerClock, s.clock);
+    }
+
     explicit HuC6280(HuC6280Bus& bus) : bus_(bus) {}
 
     // As the RESET pin: MPR7 to bank 0, slow speed, interrupts off, the timer stopped,
