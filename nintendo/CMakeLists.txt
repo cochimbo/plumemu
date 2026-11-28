@@ -74,7 +74,6 @@ set_source_files_properties(src/app_info.cpp PROPERTIES COMPILE_DEFINITIONS "PLU
 
 # Emulator core: no SDL, no OS dependencies.
 add_library(plumnin_core STATIC
-  src/app_info.cpp
   src/core/console.cpp
   src/core/consoles.cpp
   src/core/test_console.cpp
@@ -107,22 +106,19 @@ add_library(plumnin_core STATIC
   src/core/songs.cpp
   src/core/songs_snes.cpp
   src/core/song_export.cpp
-  ${PLUM_COMMON_DIR}/src/core/cheat_list.cpp
-  ${PLUM_COMMON_DIR}/src/core/netplay.cpp
-  ${PLUM_COMMON_DIR}/src/render/profile3d.cpp
 )
 # stb_image_write (public domain / MIT, vendored) encodes the JPEG frames of the AVI recordings.
 target_include_directories(plumnin_core PUBLIC src src/core PRIVATE ${PLUM_ROOT}/third_party/stb ${PLUM_ROOT}/third_party/tsf)
 target_link_libraries(plumnin_core PUBLIC plum_common plum_miniz Threads::Threads)
-# While plumnin's own code is in namespace plumnin, it sees the common code's names (common/src/plum.h).
-target_compile_definitions(plumnin_core PUBLIC PLUM_APP_NAMESPACE=plumnin)
 
-# UDP sockets for netplay (the session itself is in the core).
-add_library(plumnin_net STATIC ${PLUM_COMMON_DIR}/src/net/udp.cpp)
-target_link_libraries(plumnin_net PUBLIC plumnin_core)
-if(WIN32)
-  target_link_libraries(plumnin_net PUBLIC ws2_32)
-endif()
+# What plumnin tells the common code about itself (its name, its consoles, its pad's buttons:
+# src/app_info.cpp), built into each of plumnin's programs and tests rather than into the core,
+# so that plumemu can build both cores into one program with its own. And while plumnin's
+# frontend is in namespace plumnin, it sees the common code's names (common/src/plum.h).
+add_library(plumnin_app INTERFACE)
+target_sources(plumnin_app INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src/app_info.cpp)
+target_link_libraries(plumnin_app INTERFACE plumnin_core)
+target_compile_definitions(plumnin_app INTERFACE PLUM_APP_NAMESPACE=plumnin)
 
 # RetroAchievements: the game's hash, its memory as the achievements see it, and the
 # rcheevos client with its requests made on worker threads.
@@ -131,10 +127,10 @@ target_link_libraries(plumnin_achievements PUBLIC plumnin_core plumnin_rcheevos)
 target_include_directories(plumnin_achievements PRIVATE ${rcheevos_SOURCE_DIR}/src/rhash)
 
 # The emulator without a window, for tests, CI and reproducing bugs (see --help).
-add_executable(plumnin-headless src/headless/main.cpp ${PLUM_COMMON_DIR}/src/headless/headless_tools.cpp
+add_executable(plumnin-headless src/headless/main.cpp src/headless/headless.cpp ${PLUM_COMMON_DIR}/src/headless/headless_tools.cpp
                ${PLUM_COMMON_DIR}/src/headless/headless_run.cpp)
 target_include_directories(plumnin-headless PRIVATE tests)
-target_link_libraries(plumnin-headless PRIVATE plumnin_core plumnin_net)
+target_link_libraries(plumnin-headless PRIVATE plumnin_app plum_net)
 
 # Everything below up to endif() is the windowed emulator.
 if(PLUMNIN_BUILD_FRONTEND)
@@ -268,7 +264,7 @@ file(WRITE ${out}.tmp "${lang_header}")
 configure_file(${out}.tmp ${out} COPYONLY)
 target_include_directories(plumnin PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 find_package(Threads REQUIRED)
-target_link_libraries(plumnin PRIVATE plumnin_core plumnin_net plumnin_achievements plumnin_imgui Threads::Threads)
+target_link_libraries(plumnin PRIVATE plumnin_app plum_net plumnin_achievements plumnin_imgui Threads::Threads)
 if(TARGET SDL2::SDL2main)
   target_link_libraries(plumnin PRIVATE SDL2::SDL2main)
 endif()
@@ -304,14 +300,14 @@ if(PLUMNIN_BUILD_TESTS)
   target_include_directories(plumnin_core_tests PRIVATE tests)
   target_compile_definitions(plumnin_core_tests PRIVATE PLUMNIN_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
   set_target_properties(plumnin_core_tests PROPERTIES OUTPUT_NAME core_tests)
-  target_link_libraries(plumnin_core_tests PRIVATE plumnin_core plumnin_achievements)
+  target_link_libraries(plumnin_core_tests PRIVATE plumnin_app plumnin_achievements)
   add_test(NAME nintendo_core_tests COMMAND plumnin_core_tests)
 
   # The Game Boy's test ROMs, when their folder is given: -DGB_TEST_ROMS=path/to/game-boy-test-roms
   # (a release of https://github.com/c-sp/game-boy-test-roms, unpacked).
   add_executable(gb-test-roms tests/gb_test_roms.cpp)
   target_include_directories(gb-test-roms PRIVATE ${PLUM_ROOT}/third_party/stb)
-  target_link_libraries(gb-test-roms PRIVATE plumnin_core)
+  target_link_libraries(gb-test-roms PRIVATE plumnin_app)
   set(GB_TEST_ROMS "" CACHE PATH "Folder of the game-boy-test-roms release, for the gb_test_roms test")
   if(GB_TEST_ROMS)
     add_test(NAME nintendo_gb_test_roms COMMAND gb-test-roms ${GB_TEST_ROMS})
@@ -321,7 +317,7 @@ if(PLUMNIN_BUILD_TESTS)
   # (a clone of https://github.com/christopherpow/nes-test-roms).
   add_executable(nes-test-roms tests/nes_test_roms.cpp)
   target_include_directories(nes-test-roms PRIVATE ${PLUM_ROOT}/third_party/stb)
-  target_link_libraries(nes-test-roms PRIVATE plumnin_core)
+  target_link_libraries(nes-test-roms PRIVATE plumnin_app)
   set(NES_TEST_ROMS "" CACHE PATH "Folder of the nes-test-roms repository, for the nes_test_roms test")
   if(NES_TEST_ROMS)
     add_test(NAME nintendo_nes_test_roms COMMAND nes-test-roms ${NES_TEST_ROMS})
@@ -331,7 +327,7 @@ if(PLUMNIN_BUILD_TESTS)
   # (a clone of https://github.com/PeterLemon/SNES).
   add_executable(snes-test-roms tests/snes_test_roms.cpp)
   target_include_directories(snes-test-roms PRIVATE ${PLUM_ROOT}/third_party/stb)
-  target_link_libraries(snes-test-roms PRIVATE plumnin_core)
+  target_link_libraries(snes-test-roms PRIVATE plumnin_app)
   set(SNES_TEST_ROMS "" CACHE PATH "Folder of PeterLemon's SNES repository, for the snes_test_roms test")
   if(SNES_TEST_ROMS)
     add_test(NAME nintendo_snes_test_roms COMMAND snes-test-roms ${SNES_TEST_ROMS})
@@ -341,7 +337,7 @@ if(PLUMNIN_BUILD_TESTS)
   # -DSNES_CPU_TESTS=path/to/65816/v1 and -DSNES_SPC_TESTS=path/to/spc700/v1
   # (https://github.com/SingleStepTests/65816 and .../spc700; files cut short are fine).
   add_executable(snes-single-step tests/snes_single_step.cpp)
-  target_link_libraries(snes-single-step PRIVATE plumnin_core)
+  target_link_libraries(snes-single-step PRIVATE plumnin_app)
   set(SNES_CPU_TESTS "" CACHE PATH "Folder of SingleStepTests' 65816 JSON files")
   set(SNES_SPC_TESTS "" CACHE PATH "Folder of SingleStepTests' SPC700 JSON files")
   if(SNES_CPU_TESTS)
@@ -368,7 +364,7 @@ if(PLUMNIN_BUILD_TESTS)
     add_executable(plumnin_frontend_tests tests/frontend_tests.cpp ${PLUM_COMMON_DIR}/src/frontend/game_options.cpp ${PLUM_COMMON_DIR}/src/frontend/input.cpp src/frontend/buttons.cpp
                    src/frontend/settings.cpp ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp ${PLUM_COMMON_DIR}/src/frontend/crash.cpp ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp)
     set_target_properties(plumnin_frontend_tests PROPERTIES OUTPUT_NAME frontend_tests)
-    target_link_libraries(plumnin_frontend_tests PRIVATE plumnin_core ${PLUMNIN_SDL2_TARGET})
+    target_link_libraries(plumnin_frontend_tests PRIVATE plumnin_app ${PLUMNIN_SDL2_TARGET})
     add_test(NAME nintendo_frontend_tests COMMAND plumnin_frontend_tests)
   endif()
 endif()

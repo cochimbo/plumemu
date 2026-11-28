@@ -78,7 +78,10 @@ add_library(plum_common STATIC
   src/core/i18n.cpp
   src/core/recording.cpp
   src/core/rewind.cpp
+  src/core/cheat_list.cpp
+  src/core/netplay.cpp
   src/render/planes.cpp
+  src/render/profile3d.cpp
 )
 # Its headers are included as "core/i18n.h", "frontend/audio.h", "render/gl.h"...
 target_include_directories(plum_common PUBLIC src)
@@ -86,3 +89,10 @@ target_include_directories(plum_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../thi
 # stb_image_write (public domain / MIT, vendored) encodes the JPEG frames of the AVI recordings.
 target_include_directories(plum_common PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb)
 target_link_libraries(plum_common PUBLIC plum_miniz Threads::Threads PRIVATE plum_shine)
+
+# UDP sockets for netplay (the session itself, core/netplay.cpp, is in plum_common).
+add_library(plum_net STATIC src/net/udp.cpp)
+target_link_libraries(plum_net PUBLIC plum_common)
+if(WIN32)
+  target_link_libraries(plum_net PUBLIC ws2_32)
+endif()

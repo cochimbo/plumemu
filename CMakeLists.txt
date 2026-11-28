@@ -7,6 +7,7 @@ cmake_minimum_required(VERSION 3.16)
 #   build/sega/plumsg, build/sega/plumsg-headless, build/sega/core_tests...
 #   build/nintendo/plumnin, build/nintendo/plumnin-headless, build/nintendo/core_tests...
 #   build/tests/common/common_tests (the shared code's)
+#   build/app/plumemu-headless (plumemu, both cores in one program: app/)
 project(plumemu LANGUAGES C CXX)
 
 option(PLUM_BUILD_SEGA "Build plumsg (Mega Drive, 32X, Mega CD, Master System, Game Gear)" ON)
@@ -35,6 +36,12 @@ if(PLUM_BUILD_SEGA)
 endif()
 if(PLUM_BUILD_NINTENDO)
   add_subdirectory(nintendo)
+endif()
+# plumemu, the one program with both cores (app/), when both are built.
+if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO)
+  set(PLUM_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
+  set(PLUM_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
+  add_subdirectory(app)
 endif()
 # The tests of the shared code (each program's own are in sega/tests and nintendo/tests).
 if(PLUM_BUILD_TESTS)

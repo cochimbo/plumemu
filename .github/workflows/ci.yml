@@ -88,7 +88,7 @@ jobs:
         if: steps.changes.outputs.build == 'true'
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLUM_BUILD_FRONTEND=OFF
-          cmake --build build --parallel --target plumsg-headless plumsg_core_tests plumnin-headless plumnin_core_tests
+          cmake --build build --parallel --target plumsg-headless plumsg_core_tests plumnin-headless plumnin_core_tests plumemu-headless
       - name: Headless tests
         if: steps.changes.outputs.build == 'true'
         run: ctest --test-dir build --output-on-failure -R "headless|core_tests|240p"
@@ -103,6 +103,9 @@ jobs:
         run: |
           tools/reference/fetch.sh reference-roms
           tools/reference/run.sh build/sega/plumsg-headless build/nintendo/plumnin-headless reference-roms reference-now.txt > /dev/null
+          # plumemu-headless runs every one of them as the program it comes from does.
+          tools/reference/run.sh build/app/plumemu-headless build/app/plumemu-headless reference-roms reference-plumemu.txt > /dev/null
+          tools/reference/compare.sh reference-plumemu.txt reference-now.txt
           if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]] || ! git worktree add --detach ../base "$BASE_SHA" ||
              [ ! -f ../base/tools/reference/run.sh ]; then
             echo "::notice::No base with tools/reference to compare with."

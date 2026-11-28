@@ -136,7 +136,6 @@ set_source_files_properties(src/app_info.cpp PROPERTIES COMPILE_DEFINITIONS "PLU
 
 # Emulator core: no SDL, no OS dependencies.
 add_library(plumsg_core STATIC
-  src/app_info.cpp
   src/core/m68k.cpp
   src/core/z80.cpp
   src/core/vdp_md.cpp
@@ -154,7 +153,6 @@ add_library(plumsg_core STATIC
   src/core/song_export.cpp
   src/core/megadrive.cpp
   src/core/cheats.cpp
-  ${PLUM_COMMON_DIR}/src/core/cheat_list.cpp
   src/core/sms.cpp
   src/core/vdp_sms.cpp
   src/core/system.cpp
@@ -165,21 +163,19 @@ add_library(plumsg_core STATIC
   src/core/music_track.cpp
   src/core/cd_image.cpp
   src/core/megacd.cpp
-  ${PLUM_COMMON_DIR}/src/core/netplay.cpp
-  ${PLUM_COMMON_DIR}/src/render/profile3d.cpp
 )
 # stb_image_write (public domain / MIT, vendored) encodes the JPEG frames of the AVI recordings.
 target_include_directories(plumsg_core PUBLIC src src/core PRIVATE ${PLUM_ROOT}/third_party/tsf ${PLUM_ROOT}/third_party/stb)
 target_link_libraries(plumsg_core PUBLIC plum_common plum_miniz Threads::Threads PRIVATE plumsg_ymfm chdr-static plumsg_decoders)
-# While plumsg's own code is in namespace plumsg, it sees the common code's names (common/src/plum.h).
-target_compile_definitions(plumsg_core PUBLIC PLUM_APP_NAMESPACE=plumsg)
 
-# UDP sockets for netplay (the session itself is in the core).
-add_library(plumsg_net STATIC ${PLUM_COMMON_DIR}/src/net/udp.cpp)
-target_link_libraries(plumsg_net PUBLIC plumsg_core)
-if(WIN32)
-  target_link_libraries(plumsg_net PUBLIC ws2_32)
-endif()
+# What plumsg tells the common code about itself (its name, its consoles, its pad's buttons:
+# src/app_info.cpp), built into each of plumsg's programs and tests rather than into the core,
+# so that plumemu can build both cores into one program with its own. And while plumsg's
+# frontend is in namespace plumsg, it sees the common code's names (common/src/plum.h).
+add_library(plumsg_app INTERFACE)
+target_sources(plumsg_app INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src/app_info.cpp)
+target_link_libraries(plumsg_app INTERFACE plumsg_core)
+target_compile_definitions(plumsg_app INTERFACE PLUM_APP_NAMESPACE=plumsg)
 
 # RetroAchievements: the game's hash, its memory as the achievements see it, and the
 # rcheevos client with its requests made on worker threads.
@@ -188,10 +184,10 @@ target_link_libraries(plumsg_achievements PUBLIC plumsg_core plumsg_rcheevos)
 target_include_directories(plumsg_achievements PRIVATE ${rcheevos_SOURCE_DIR}/src/rhash)
 
 # The emulator without a window, for tests, CI and reproducing bugs (see --help).
-add_executable(plumsg-headless src/headless/main.cpp ${PLUM_COMMON_DIR}/src/headless/headless_tools.cpp
+add_executable(plumsg-headless src/headless/main.cpp src/headless/headless.cpp ${PLUM_COMMON_DIR}/src/headless/headless_tools.cpp
                ${PLUM_COMMON_DIR}/src/headless/headless_run.cpp)
 target_include_directories(plumsg-headless PRIVATE tests)
-target_link_libraries(plumsg-headless PRIVATE plumsg_core plumsg_net)
+target_link_libraries(plumsg-headless PRIVATE plumsg_app plum_net)
 
 # Everything below up to endif() is the windowed emulator.
 if(PLUMSG_BUILD_FRONTEND)
@@ -326,7 +322,7 @@ file(WRITE ${out}.tmp "${lang_header}")
 configure_file(${out}.tmp ${out} COPYONLY)
 target_include_directories(plumsg PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 find_package(Threads REQUIRED)
-target_link_libraries(plumsg PRIVATE plumsg_core plumsg_net plumsg_achievements plumsg_imgui Threads::Threads)
+target_link_libraries(plumsg PRIVATE plumsg_app plum_net plumsg_achievements plumsg_imgui Threads::Threads)
 if(TARGET SDL2::SDL2main)
   target_link_libraries(plumsg PRIVATE SDL2::SDL2main)
 endif()
@@ -368,7 +364,7 @@ if(PLUMSG_BUILD_TESTS)
     target_compile_options(plumsg_core_tests PRIVATE -ffp-contract=off)
   endif()
   set_target_properties(plumsg_core_tests PROPERTIES OUTPUT_NAME core_tests)
-  target_link_libraries(plumsg_core_tests PRIVATE plumsg_core plumsg_achievements)
+  target_link_libraries(plumsg_core_tests PRIVATE plumsg_app plumsg_achievements)
   add_test(NAME sega_core_tests COMMAND plumsg_core_tests)
 
   # Every text in tr() has its translation in every .po, the common ones and this program's
@@ -381,7 +377,7 @@ if(PLUMSG_BUILD_TESTS)
   # Runs a ROM (or the built-in test ROM) without a window and writes a PNG.
   add_executable(rom_runner tests/rom_runner.cpp)
   target_include_directories(rom_runner PRIVATE tests)
-  target_link_libraries(rom_runner PRIVATE plumsg_core)
+  target_link_libraries(rom_runner PRIVATE plumsg_app)
   add_test(NAME sega_rom_runner_test_rom COMMAND rom_runner --test-rom --frames 60)
 
   # plumsg-headless end to end: hashes, savestates, input scripts and checks.
@@ -395,18 +391,18 @@ if(PLUMSG_BUILD_TESTS)
 
   # Tom Harte's 68000 single-step tests: m68k_json_runner path/to/v1/*.json.gz
   add_executable(m68k_json_runner tests/m68k_json_runner.cpp)
-  target_link_libraries(m68k_json_runner PRIVATE plumsg_core)
+  target_link_libraries(m68k_json_runner PRIVATE plumsg_app)
 
   # Runs the ZEXDOC/ZEXALL Z80 exercisers: zex_runner path/to/zexdoc.com
   add_executable(zex_runner tests/zex_runner.cpp)
-  target_link_libraries(zex_runner PRIVATE plumsg_core)
+  target_link_libraries(zex_runner PRIVATE plumsg_app)
 
   # The frontend's files (a game's own options and controls); needs SDL2 for the key names.
   if(PLUMSG_BUILD_FRONTEND)
     add_executable(plumsg_frontend_tests tests/frontend_tests.cpp ${PLUM_COMMON_DIR}/src/frontend/game_options.cpp ${PLUM_COMMON_DIR}/src/frontend/input.cpp src/frontend/buttons.cpp
                    src/frontend/settings.cpp ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp ${PLUM_COMMON_DIR}/src/frontend/crash.cpp ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp)
     set_target_properties(plumsg_frontend_tests PROPERTIES OUTPUT_NAME frontend_tests)
-    target_link_libraries(plumsg_frontend_tests PRIVATE plumsg_core ${PLUMSG_SDL2_TARGET})
+    target_link_libraries(plumsg_frontend_tests PRIVATE plumsg_app ${PLUMSG_SDL2_TARGET})
     add_test(NAME sega_frontend_tests COMMAND plumsg_frontend_tests)
   endif()
 endif()
