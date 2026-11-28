@@ -59,6 +59,8 @@ public:
     // For tests: memory as the processor sees it (without side effects), the
     // processor's registers, where the beam is, and the VRAM.
     uint8_t peek(uint32_t address);
+    // Writes a byte of WRAM (0-1FFFF), for tests.
+    void pokeWram(uint32_t address, uint8_t value) { wram_[address & 0x1FFFF] = value; }
     const snes::Cpu::Regs& cpuRegs() const { return cpu_.r; }
     int scanline() const { return line_; }
     uint64_t masterClock() const { return master_; }
@@ -127,6 +129,8 @@ private:
     void updateIrq();
     uint16_t padBits(int port) const;
     void autoJoypad();
+    void latchScope();
+    int scopeLatchAt() const;
     void applyRamCheats();
 
     std::unique_ptr<VideoFrame> frame_;
@@ -158,6 +162,11 @@ private:
     std::array<uint16_t, 4> joy_{};
     bool joyStrobe_ = false;
     std::array<uint16_t, 2> joyShift_{};
+    // The Super Scope: its 16 bits as last latched, the trigger and Pause held since
+    // they were last reported (without Turbo each press is reported once), and whether
+    // it already latched the PPU's counters on this line.
+    uint16_t scopeBits_ = 0;
+    bool fireLock_ = false, pauseLock_ = false, scopeDoneLine_ = false;
     std::array<Channel, 8> dma_{};
     uint8_t dmaActive_ = 0;  // the channels of the DMA under way
 

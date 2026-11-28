@@ -173,6 +173,8 @@ void Snes::reset() {
     joy_.fill(0);
     joyStrobe_ = false;
     joyShift_.fill(0);
+    scopeBits_ = 0;
+    fireLock_ = pauseLock_ = scopeDoneLine_ = false;
     for (Channel& c : dma_) c = Channel{};
     ppu_.reset();
     apu_.reset();
@@ -203,6 +205,10 @@ int Snes::nextEvent() const {
     int next = kLineClocks;
     if (!refreshed_ && hc_ <= kRefreshAt) next = std::min(next, kRefreshAt);
     if (!hdmaDoneLine_ && hdmaen_ && line_ < ppu_.visibleLines() && hc_ <= kHdmaAt) next = std::min(next, kHdmaAt);
+    if (!scopeDoneLine_) {
+        const int at = scopeLatchAt();
+        if (at >= hc_) next = std::min(next, at);
+    }
     if (!irqDoneLine_) {
         const int mode = (nmitimen_ >> 4) & 3;
         int at = -1;
@@ -233,7 +239,7 @@ void Snes::advance(int clocks) {
             ++line_;
             // An interlaced frame has a line more every other field.
             if (line_ >= (pal_ ? 312 : 262) + (ppu_.interlace() && !ppu_.field() ? 1 : 0)) line_ = 0;
-            refreshed_ = hdmaDoneLine_ = irqDoneLine_ = false;
+            refreshed_ = hdmaDoneLine_ = irqDoneLine_ = scopeDoneLine_ = false;
             startLine();
             continue;
         }
@@ -241,6 +247,13 @@ void Snes::advance(int clocks) {
         if (at == kRefreshAt && !refreshed_) {
             refreshed_ = true;
             stall = kRefreshClocks;
+        } else if (!scopeDoneLine_ && at == scopeLatchAt()) {
+            // The Super Scope sees the beam go by where it points: through the I/O
+            // port's bit 7 it latches the PPU's counters, which the game reads to aim.
+            scopeDoneLine_ = true;
+            ppu_.setBeam(line_, hc_ >> 2);
+            ppu_.latchCounters();
+            continue;
         } else if (at == kHdmaAt && !hdmaDoneLine_ && hdmaen_ && line_ < ppu_.visibleLines()) {
             hdmaDoneLine_ = true;
             const uint64_t before = master_;
@@ -286,14 +299,44 @@ void Snes::updateIrq() {
     cpu_.setIrq(timeup_ || coproIrq_);
 }
 
+// When on this line the beam goes by where the Super Scope in the second port points, in
+// master clocks, or -1: picture row y is line y + 1, and pixel x is drawn at dot x + 22.
+// It only latches with the I/O port's bit 7 high, as games set it to read the scope.
+int Snes::scopeLatchAt() const {
+    if (padTypes_[1] != PadType::SuperScope || !(wrio_ & 0x80)) return -1;
+    const GunState& g = guns_[1];
+    if (!g.onScreen(256, ppu_.visibleLines()) || line_ != g.y + 1) return -1;
+    return (g.x + 22) * 4;
+}
+
+// What the Super Scope sends, latched with the pads: Fire, Cursor, Turbo, Pause, two
+// zeros, Offscreen, Noise, then eight ones. Without Turbo, Fire and Pause are sent once
+// per press.
+void Snes::latchScope() {
+    const size_t port = padTypes_[1] == PadType::SuperScope ? 1 : 0;
+    if (padTypes_[port] != PadType::SuperScope) return;
+    const GunState& g = guns_[port];
+    bool fire = g.trigger;
+    if (!g.turbo) {
+        fire = g.trigger && !fireLock_;
+        fireLock_ = g.trigger;
+    }
+    const bool pause = g.pause && !pauseLock_;
+    pauseLock_ = g.pause;
+    const bool offscreen = !g.onScreen(256, ppu_.visibleLines());
+    scopeBits_ = static_cast<uint16_t>(fire << 15 | g.cursor << 14 | g.turbo << 13 | pause << 12 | offscreen << 9 | 0xFF);
+}
+
 uint16_t Snes::padBits(int port) const {
-    if (padTypes_[static_cast<size_t>(port)] == PadType::None) return 0;
+    if (padTypes_[static_cast<size_t>(port)] == PadType::SuperScope) return scopeBits_;
+    if (padTypes_[static_cast<size_t>(port)] != PadType::Pad) return 0;
     const PadState& s = pads_[static_cast<size_t>(port)];
     return static_cast<uint16_t>(s.b << 15 | s.y << 14 | s.select << 13 | s.start << 12 | s.up << 11 | s.down << 10 |
                                  s.left << 9 | s.right << 8 | s.a << 7 | s.x << 6 | s.l << 5 | s.r << 4);
 }
 
 void Snes::autoJoypad() {
+    latchScope();
     joy_[0] = padBits(0);
     joy_[1] = padBits(1);
     joy_[2] = joy_[3] = 0;
@@ -458,7 +501,10 @@ void Snes::ioWrite(uint16_t a, uint8_t v) {
     switch (a) {
         case 0x4016:
             joyStrobe_ = v & 1;
-            if (joyStrobe_) joyShift_ = {padBits(0), padBits(1)};
+            if (joyStrobe_) {
+                latchScope();
+                joyShift_ = {padBits(0), padBits(1)};
+            }
             break;
         case 0x4200: {
             const uint8_t before = nmitimen_;
@@ -834,6 +880,7 @@ void Snes::saveBlocks(StateBlocks& blocks) {
     blocks.add("SNAP", [&](StateWriter& w) { apu_.state(w); });
     blocks.add("SNCT", [&](StateWriter& w) { w(cart_.ram()); });
     if (copro_) blocks.add("SNCO", [&](StateWriter& w) { copro_->save(w); });
+    blocks.add("SNSS", [&](StateWriter& w) { w(scopeBits_, fireLock_, pauseLock_, scopeDoneLine_); });
 }
 
 bool Snes::loadBlock(uint32_t id, StateReader& r) {
@@ -857,6 +904,8 @@ bool Snes::loadBlock(uint32_t id, StateReader& r) {
         if (ram.size() == cart_.ram().size()) cart_.ram() = ram;
     } else if (id == fourcc("SNCO")) {
         if (copro_) copro_->load(r);
+    } else if (id == fourcc("SNSS")) {
+        r(scopeBits_, fireLock_, pauseLock_, scopeDoneLine_);
     }
     return r.ok();
 }

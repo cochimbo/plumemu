@@ -159,9 +159,9 @@ struct Asm6502 {
 // tested without any game: vertical stripes of a solid tile that scroll one pixel a
 // frame, a red sprite of the same tile at (0x50, 0x50) that the cross moves, and a
 // beep on the first pulse channel while A is held. Its work is done in the NMI.
-std::vector<uint8_t> nesProgram(bool battery = false) {
+std::vector<uint8_t> nesProgram(bool battery = false, bool zapper = false) {
     Asm6502 a;
-    size_t vb1, vb2, fill, clear, loop, nmi, noA, noL, noR;
+    size_t vb1, vb2, fill, clear, loop, nmi, noA, noL, noR, noTrigger = 0;
     a.emit({0x78, 0xD8, 0xA2, 0xFF, 0x9A, 0xA9, 0x00});  // sei cld ldx #$FF txs lda #0
     a.abs(0x8D, 0x2000);
     a.abs(0x8D, 0x2001);
@@ -218,9 +218,23 @@ std::vector<uint8_t> nesProgram(bool battery = false) {
     a.emit({0xA9, 0x1E});
     a.abs(0x8D, 0x2001);  // background and sprites, the left column too
     loop = a.code.size();
+    if (zapper) {
+        // The Zapper in the second port: $12 set to 1 by a read with the trigger pulled,
+        // $11 by one that sees light.
+        a.abs(0xAD, 0x4017);
+        a.emit({0x29, 0x10});
+        a.branch(0xF0, &noTrigger);
+        a.emit({0xA9, 0x01, 0x85, 0x12});
+        noTrigger = a.code.size();
+        a.abs(0xAD, 0x4017);
+        a.emit({0x29, 0x08});
+        a.branch(0xD0, &loop);
+        a.emit({0xA9, 0x01, 0x85, 0x11});
+    }
     a.abs(0x4C, static_cast<uint16_t>(0x8000 + loop));
 
     nmi = a.code.size();
+    if (zapper) a.emit({0x48});  // pha: the main loop's A survives the NMI
     a.emit({0xA9, 0x02});
     a.abs(0x8D, 0x4014);  // sprite DMA from 0200
     a.emit({0xA9, 0x01});
@@ -252,6 +266,7 @@ std::vector<uint8_t> nesProgram(bool battery = false) {
     a.abs(0x8D, 0x2005);
     a.emit({0xA9, 0x00});
     a.abs(0x8D, 0x2005);
+    if (zapper) a.emit({0x68});  // pla
     a.emit({0x40});  // rti
     a.resolve();
 
@@ -1385,6 +1400,123 @@ void testNes() {
     check(nes->effectiveRegion() == Region::EuropePal && nes->refreshRate() < 51, "nes: the region can be chosen");
     for (int i = 0; i < 5; ++i) nes->runFrame();
     check(nes->peek(0x0200) == 0x50, "nes: and the game runs again on it");
+}
+
+// The Zapper sees the light of the bright pixels it points at, for some lines after the
+// beam goes by; off the screen it sees none. Its trigger is D4.
+void testZapper() {
+    auto nes = std::make_unique<Nes>();
+    std::string error;
+    check(nes->loadRomData(nesProgram(false, true), &error), "zapper: the program");
+    nes->setPadType(1, PadType::Zapper);
+    auto lightReads = [&](int x, int y, bool trigger) {
+        GunState g;
+        g.x = x;
+        g.y = y;
+        g.trigger = trigger;
+        nes->setGun(1, g);
+        nes->runFrame();  // aimed from the next frame on
+        nes->poke(0x11, 0);
+        nes->poke(0x12, 0);
+        for (int i = 0; i < 10; ++i) nes->runFrame();
+        return std::make_pair(static_cast<int>(nes->peek(0x11)), static_cast<int>(nes->peek(0x12)));
+    };
+    for (int i = 0; i < 5; ++i) nes->runFrame();
+    // Aimed at the middle of a run of white pixels (they scroll a pixel a frame).
+    int whiteX = -1, run = 0;
+    for (int x = 0; x < 256 && whiteX < 0; ++x) {
+        run = (nes->frame().pixel(x, 100) & 0xFFFFFF) == 0xFFFEFF ? run + 1 : 0;
+        if (run == 6) whiteX = x - 3;
+    }
+    check(whiteX >= 0, "zapper: the program draws white");
+    const auto on = lightReads(whiteX, 100, false);
+    const auto off = lightReads(-1, -1, true);
+    check(on.first == 1 && on.second == 0, "zapper: sees the white stripes it points at");
+    check(off.first == 0 && off.second == 1, "zapper: no light off the screen, and the trigger");
+    nes->setPadType(1, PadType::Pad);
+    const auto pad = lightReads(100, 100, true);
+    check(pad.second == 0, "zapper: a pad in the port has no trigger");
+}
+
+// A program that reads the Super Scope in the second port: the I/O port's bit 7 high so
+// that it latches the counters, and in the NMI the second pad's bits ($20-$21), 213F
+// ($26), the latched H ($22-$23) and V ($24-$25), and how many reads had Fire ($27).
+std::vector<uint8_t> superScopeProgram() {
+    std::vector<uint8_t> rom = snesProgram();
+    std::vector<uint8_t> c;
+    auto emit = [&](std::initializer_list<int> bytes) {
+        for (int b : bytes) c.push_back(static_cast<uint8_t>(b));
+    };
+    auto abs = [&](int op, uint16_t a) { emit({op, a & 0xFF, a >> 8}); };
+    emit({0x78, 0x18, 0xFB, 0xE2, 0x30});  // sei clc xce sep #$30
+    emit({0xA9, 0x0F});
+    abs(0x8D, 0x2100);
+    emit({0xA9, 0x80});
+    abs(0x8D, 0x4201);
+    emit({0xA9, 0x81});
+    abs(0x8D, 0x4200);
+    const size_t loop = c.size();
+    emit({0x80, static_cast<int>(loop) - static_cast<int>(c.size() + 2)});
+    const size_t nmi = c.size();
+    const size_t wait = c.size();
+    abs(0xAD, 0x4212);
+    emit({0x29, 0x01});
+    emit({0xD0, static_cast<int>(wait) - static_cast<int>(c.size() + 2)});
+    abs(0xAD, 0x421A);
+    emit({0x85, 0x20});
+    abs(0xAD, 0x421B);
+    emit({0x85, 0x21});
+    emit({0x29, 0x80, 0xF0, 0x02, 0xE6, 0x27});  // and #$80 beq +2 inc $27
+    abs(0xAD, 0x213F);
+    emit({0x85, 0x26});
+    abs(0xAD, 0x213C);
+    emit({0x85, 0x22});
+    abs(0xAD, 0x213C);
+    emit({0x85, 0x23});
+    abs(0xAD, 0x213D);
+    emit({0x85, 0x24});
+    abs(0xAD, 0x213D);
+    emit({0x85, 0x25});
+    abs(0xAD, 0x4210);
+    emit({0x40});
+    std::fill(rom.begin(), rom.begin() + 0x7000, 0);
+    std::copy(c.begin(), c.end(), rom.begin());
+    rom[0x7FEA] = static_cast<uint8_t>(0x8000 + nmi);
+    rom[0x7FEB] = static_cast<uint8_t>((0x8000 + nmi) >> 8);
+    return rom;
+}
+
+// The Super Scope latches the PPU's counters where it points, and sends its buttons and
+// its ID through the pad read: Fire once per press without Turbo, at each read with it.
+void testSuperScope() {
+    auto snes = std::make_unique<Snes>();
+    std::string error;
+    check(snes->loadRomData(superScopeProgram(), &error), "super scope: the program");
+    snes->setPadType(1, PadType::SuperScope);
+    GunState g;
+    g.x = 100;
+    g.y = 50;
+    snes->setGun(1, g);
+    for (int i = 0; i < 5; ++i) snes->runFrame();
+    const int h = snes->peek(0x22) | (snes->peek(0x23) & 1) << 8, v = snes->peek(0x24) | (snes->peek(0x25) & 1) << 8;
+    check(h == 100 + 22 && v == 51 && (snes->peek(0x26) & 0x40), "super scope: latches the counters where it points");
+    check(snes->peek(0x20) == 0xFF && (snes->peek(0x21) & 0xF2) == 0, "super scope: its ID, no button, on the screen");
+    snes->pokeWram(0x27, 0);
+    g.trigger = true;
+    snes->setGun(1, g);
+    for (int i = 0; i < 5; ++i) snes->runFrame();
+    check(snes->peek(0x27) == 1, "super scope: Fire once per press");
+    g.turbo = true;
+    snes->setGun(1, g);
+    snes->pokeWram(0x27, 0);
+    for (int i = 0; i < 5; ++i) snes->runFrame();
+    check(snes->peek(0x27) == 5 && (snes->peek(0x21) & 0x20), "super scope: with Turbo, Fire at every read");
+    g.x = g.y = -1;
+    g.trigger = g.turbo = false;
+    snes->setGun(1, g);
+    snes->pokeWram(0x26, 0);
+    for (int i = 0; i < 3; ++i) snes->runFrame();
+    check((snes->peek(0x21) & 0x02) && !(snes->peek(0x26) & 0x40), "super scope: off the screen, no latch");
 }
 
 void testSnes() {
@@ -2660,6 +2792,8 @@ int main() {
     testGameBoy();
     testNes();
     testSnes();
+    testZapper();
+    testSuperScope();
     testNecDsp();
     testSuperFx();
     testSa1();
