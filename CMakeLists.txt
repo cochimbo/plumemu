@@ -7,6 +7,15 @@ cmake_minimum_required(VERSION 3.16)
 # PLUM_BUILD_SEGA or PLUM_BUILD_NINTENDO off builds one core with its tests (no plumemu).
 project(plumemu LANGUAGES C CXX)
 
+# For everything, app/ too (GCC and Clang default to C++17 already; MSVC does not, and
+# reads the sources as UTF-8 only when told).
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(MSVC)
+  add_compile_options(/utf-8)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+endif()
+
 option(PLUM_BUILD_SEGA "Build the Sega core (Mega Drive, 32X, Mega CD, Master System, Game Gear)" ON)
 option(PLUM_BUILD_NINTENDO "Build the Nintendo core (Game Boy, Game Boy Color, NES, Super Nintendo)" ON)
 option(PLUM_FETCH_SDL2 "Download and build SDL2 if it is not installed" ON)
