@@ -1,6 +1,6 @@
 # Runs Artemio Urbina's 240p Test Suite (tests/240p) and checks each screen it draws;
 # run by ctest as
-#   cmake -DHEADLESS=path/to/plumsg-headless -DWORK=scratch/dir -P 240p_tests.cmake
+#   cmake -DHEADLESS=path/to/plumemu-headless -DWORK=scratch/dir -P 240p_tests.cmake
 # Each tests/240p/guiones/NAME.txt walks the suite's menus from power on to one screen
 # and quits there; the last frame's hash must be the one in referencias.txt. When one
 # differs, WORK/NAME.png is what plumsg drew and tests/240p/capturas/NAME.png what it
@@ -36,7 +36,7 @@ foreach(script ${scripts})
                           --json "${WORK}/${name}.json"
                   RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT code EQUAL 0)
-    message(FATAL_ERROR "${name}: plumsg-headless exited with ${code}\n${out}${err}")
+    message(FATAL_ERROR "${name}: plumemu-headless exited with ${code}\n${out}${err}")
   endif()
   file(READ "${WORK}/${name}.json" json)
   string(REGEX MATCH "\"hash\": \"([0-9a-f]+)\"" ok "${json}")

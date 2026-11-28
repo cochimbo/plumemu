@@ -39,6 +39,9 @@ add_executable(plumemu-headless src/headless/main.cpp
                ${PLUM_COMMON_DIR}/src/headless/headless_run.cpp)
 target_link_libraries(plumemu-headless PRIVATE plumemu_app plum_net)
 
+set(SEGA ${PLUM_ROOT}/sega)
+set(NINTENDO ${PLUM_ROOT}/nintendo)
+
 if(PLUM_BUILD_FRONTEND)
 include(FetchContent)
 # The window: the common main loop and interface with plumemu's frontend (src/frontend,
@@ -46,8 +49,6 @@ include(FetchContent)
 # nintendo/ core; each core's own windows (Sega's instrument editor, Partitura and music
 # batch, Nintendo's instrument editor) and 3D models come with it. SDL2 and ImGui are
 # sega/'s.
-set(SEGA ${PLUM_ROOT}/sega)
-set(NINTENDO ${PLUM_ROOT}/nintendo)
 add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/main.cpp
   src/frontend/app_main.cpp
@@ -207,9 +208,15 @@ if(PLUM_BUILD_TESTS)
   if(Python3_Interpreter_FOUND)
     add_test(NAME plumemu_i18n COMMAND Python3::Interpreter ${PLUM_ROOT}/tools/i18n.py --check common sega nintendo app)
   endif()
-  # plumemu-headless gives what plumsg-headless and plumnin-headless gave, frame by frame
-  # and in the sound, for each console's built-in test program.
-  add_test(NAME plumemu_headless COMMAND ${CMAKE_COMMAND} -DPLUMEMU=$<TARGET_FILE:plumemu-headless>
-           -DSEGA=$<TARGET_FILE:plumsg-headless> -DNINTENDO=$<TARGET_FILE:plumnin-headless>
-           -DWORK=${CMAKE_CURRENT_BINARY_DIR}/headless_test -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_same.cmake)
+  # plumemu-headless end to end, with the checks plumsg-headless and plumnin-headless had:
+  # hashes, savestates of earlier versions, input scripts, netplay, recordings...
+  add_test(NAME sega_headless COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumemu-headless>
+           -DWORK=${CMAKE_CURRENT_BINARY_DIR}/sega_headless_test -DSTATES=${SEGA}/tests/states
+           -P ${SEGA}/tests/headless_tests.cmake)
+  add_test(NAME nintendo_headless COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumemu-headless>
+           -DWORK=${CMAKE_CURRENT_BINARY_DIR}/nintendo_headless_test -DSTATES=${NINTENDO}/tests/states
+           -P ${NINTENDO}/tests/headless_tests.cmake)
+  # The 240p Test Suite's screens (sega/tests/240p): each must draw as it did.
+  add_test(NAME sega_240p COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumemu-headless>
+           -DWORK=${CMAKE_CURRENT_BINARY_DIR}/240p_test -P ${SEGA}/tests/240p_tests.cmake)
 endif()

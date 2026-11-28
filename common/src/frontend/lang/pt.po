@@ -1,4 +1,4 @@
-# plumemu (what plumsg and plumnin share) in Portuguese. The msgid is the Spanish text in the code; msgstr its translation.
+# plumemu (the common texts) in Portuguese. The msgid is the Spanish text in the code; msgstr its translation.
 # Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
 msgid ""
 msgstr ""

@@ -1,4 +1,4 @@
-<p align="center"><img src="src/frontend/assets/icon.png" alt="The plumsg plum" width="128"><br><img src="docs/marquesina.png" alt="PLUMSG" width="640"></p>
+> **plumsg is no longer released on its own.** Its consoles (Mega Drive, 32X, Mega CD, Master System and Game Gear) are in [plumemu](../README.md), one emulator for Sega and Nintendo. This folder keeps its core and its tests; what follows describes what plumsg did, and holds for plumemu with the name changed (`plumemu`, `plumemu-headless`).
 
 # plumsg
 

@@ -5,13 +5,12 @@ The texts are written in Spanish in the code, inside tr("..."), trf("...", ...) 
 N_("..."). Each .po has one entry per text, sorted, with its translation in msgstr.
 There are four sets of them:
 
-  common    common/src/frontend/lang: the texts of common/src, which every program shows
-  sega      sega/src/frontend/lang: plumsg's own (the texts of sega/src not in common)
-  nintendo  nintendo/src/frontend/lang: plumnin's own
+  common    common/src/frontend/lang: the texts of common/src
+  sega      sega/src/frontend/lang: the Sega windows' own (the texts of sega/src not in common)
+  nintendo  nintendo/src/frontend/lang: the Nintendo windows' own
   app       app/src/frontend/lang: plumemu's own (the texts of app/src in none of the others)
 
-plumsg and plumnin are built with the common .po and their own, one after the other;
-plumemu with the four.
+plumemu is built with the four, one after the other, in one file per language.
 
   tools/i18n.py --update [SET...]   adds the new texts (with an empty msgstr) and drops the gone ones
   tools/i18n.py --check [SET...]    fails if a text is missing, untranslated, or its %-specifiers
@@ -29,9 +28,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Each set: its code, where its .po files are and the name their header gives.
 SETS = {
-    "common": ("common/src", "common/src/frontend/lang", "plumemu (what plumsg and plumnin share)"),
-    "sega": ("sega/src", "sega/src/frontend/lang", "plumsg"),
-    "nintendo": ("nintendo/src", "nintendo/src/frontend/lang", "plumnin"),
+    "common": ("common/src", "common/src/frontend/lang", "plumemu (the common texts)"),
+    "sega": ("sega/src", "sega/src/frontend/lang", "plumemu (Sega's texts)"),
+    "nintendo": ("nintendo/src", "nintendo/src/frontend/lang", "plumemu (Nintendo's texts)"),
     "app": ("app/src", "app/src/frontend/lang", "plumemu"),
 }
 LANGUAGES = {"en": "English", "fr": "French", "pt": "Portuguese"}

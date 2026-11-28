@@ -1,5 +1,5 @@
-# Checks plumnin-headless end to end; run by ctest as
-#   cmake -DHEADLESS=path/to/plumnin-headless -DWORK=scratch/dir -P headless_tests.cmake
+# Checks plumemu-headless end to end with the Nintendo consoles; run by ctest as
+#   cmake -DHEADLESS=path/to/plumemu-headless -DWORK=scratch/dir -P headless_tests.cmake
 # Each check runs the program like a user would and looks at what it wrote. Until the
 # consoles are emulated they run the test pattern (--test-rom); each console adds its
 # own checks here as it arrives.
@@ -10,10 +10,18 @@ endif()
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
 
+# The test program without --system is the NES's, as it was in plumnin-headless (in
+# plumemu-headless it is the Mega Drive's).
 function(run expect_code)
-  execute_process(COMMAND "${HEADLESS}" ${ARGN} RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+  set(args ${ARGN})
+  list(FIND args --test-rom rom)
+  list(FIND args --system system)
+  if(NOT rom EQUAL -1 AND system EQUAL -1)
+    list(APPEND args --system nes)
+  endif()
+  execute_process(COMMAND "${HEADLESS}" ${args} RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT code EQUAL expect_code)
-    message(FATAL_ERROR "plumnin-headless ${ARGN}\nexit code ${code}, expected ${expect_code}\n${out}${err}")
+    message(FATAL_ERROR "plumemu-headless ${args}\nexit code ${code}, expected ${expect_code}\n${out}${err}")
   endif()
   set(output "${out}${err}" PARENT_SCOPE)
 endfunction()
@@ -94,16 +102,16 @@ run(2 --test-rom --do "10 jump")
 run(2 --test-rom --do "ten start")
 run(2 --test-rom --frames)
 run(2 --test-rom --no-such-option)
-run(2 --test-rom --system megadrive)
+run(2 --test-rom --system dreamcast)
 
 # Netplay over UDP on this machine: a host and a guest, each with its own player's
 # script, see the same frames as one console fed both scripts.
 file(WRITE "${WORK}/p1.txt" "10-40 right\n30+20 a\n100-150 up b\n")
 file(WRITE "${WORK}/p2.txt" "5-25 p2.left\n60-90 p2.x p2.down\n120-200 p2.down\n")
 execute_process(
-  COMMAND "${HEADLESS}" --test-rom --frames 200 --netplay-host 47845 --input "${WORK}/p1.txt"
+  COMMAND "${HEADLESS}" --test-rom --system nes --frames 200 --netplay-host 47845 --input "${WORK}/p1.txt"
           --hash-log "${WORK}/net_host.txt" --quiet
-  COMMAND "${HEADLESS}" --test-rom --frames 200 --netplay-join 127.0.0.1:47845 --input "${WORK}/p2.txt"
+  COMMAND "${HEADLESS}" --test-rom --system nes --frames 200 --netplay-join 127.0.0.1:47845 --input "${WORK}/p2.txt"
           --hash-log "${WORK}/net_guest.txt" --quiet
   RESULTS_VARIABLE codes OUTPUT_VARIABLE out ERROR_VARIABLE err)
 if(NOT codes STREQUAL "0;0")

@@ -1,4 +1,4 @@
-<p align="center"><img src="src/frontend/assets/icon.png" alt="The plumnin plum" width="128"></p>
+> **plumnin is no longer released on its own.** Its consoles (Game Boy, Game Boy Color, NES and Super Nintendo) are in [plumemu](../README.md), one emulator for Sega and Nintendo. This folder keeps its core and its tests; what follows describes what plumnin did, and holds for plumemu with the name changed (`plumemu`, `plumemu-headless`).
 
 # plumnin
 

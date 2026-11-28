@@ -6,8 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(PLUMNIN_FETCH_SDL2 "Download and build SDL2 if it is not installed" ON)
 option(PLUMNIN_BUILD_TESTS "Build the test programs" ON)
-# Off builds only the core, plumnin-headless and the tests: no SDL2, ImGui or OpenGL.
-option(PLUMNIN_BUILD_FRONTEND "Build the emulator with its window (needs SDL2 and OpenGL)" ON)
+# What plumemu's window needs from here (SDL2) and the frontend's tests. Off: only the
+# core and its tests, with no SDL2, ImGui or OpenGL.
+option(PLUMNIN_BUILD_FRONTEND "Build what the window needs (SDL2 and OpenGL)" ON)
 
 if(MSVC)
   add_compile_options(/W4 /utf-8)
@@ -126,13 +127,7 @@ add_library(plumnin_achievements STATIC ${PLUM_COMMON_DIR}/src/frontend/achievem
 target_link_libraries(plumnin_achievements PUBLIC plumnin_core plumnin_rcheevos)
 target_include_directories(plumnin_achievements PRIVATE ${rcheevos_SOURCE_DIR}/src/rhash)
 
-# The emulator without a window, for tests, CI and reproducing bugs (see --help).
-add_executable(plumnin-headless src/headless/main.cpp src/headless/headless.cpp ${PLUM_COMMON_DIR}/src/headless/headless_tools.cpp
-               ${PLUM_COMMON_DIR}/src/headless/headless_run.cpp)
-target_include_directories(plumnin-headless PRIVATE tests)
-target_link_libraries(plumnin-headless PRIVATE plumnin_app plum_net)
-
-# Everything below up to endif() is the windowed emulator.
+# Everything below up to endif() is for plumemu's window (app/) and nintendo's frontend tests.
 if(PLUMNIN_BUILD_FRONTEND)
 # SDL2: use an installed copy (vcpkg, system package, SDL2_DIR) or fetch it.
 find_package(SDL2 CONFIG QUIET)
@@ -152,144 +147,6 @@ if(TARGET SDL2::SDL2)
 else()
   set(PLUMNIN_SDL2_TARGET SDL2::SDL2-static)
 endif()
-
-# Dear ImGui for the menus and option windows, drawn with OpenGL 3.
-FetchContent_Declare(imgui
-  GIT_REPOSITORY https://github.com/ocornut/imgui.git
-  GIT_TAG v1.91.9b
-  GIT_SHALLOW TRUE)
-FetchContent_MakeAvailable(imgui)
-add_library(plumnin_imgui STATIC
-  ${imgui_SOURCE_DIR}/imgui.cpp
-  ${imgui_SOURCE_DIR}/imgui_draw.cpp
-  ${imgui_SOURCE_DIR}/imgui_tables.cpp
-  ${imgui_SOURCE_DIR}/imgui_widgets.cpp
-  ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl2.cpp
-  ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
-)
-target_include_directories(plumnin_imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
-target_link_libraries(plumnin_imgui PUBLIC ${PLUMNIN_SDL2_TARGET})
-
-add_executable(plumnin WIN32
-  ${PLUM_COMMON_DIR}/src/frontend/main.cpp
-  src/frontend/app_main.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/crash.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/input.cpp
-  src/frontend/buttons.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/audio.cpp
-  src/frontend/settings.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/game_options.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/file_dialog.cpp
-  src/frontend/ui.cpp
-  src/frontend/instrument_editor.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/osk.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/theme.cpp
-  src/frontend/library.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/manual.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/texture_cache.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/library_names.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/game_info.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/game_info_data.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/http.cpp
-  src/frontend/screenscraper.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/screenscraper_data.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/ui_media.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/ui_base.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/ui_states.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/ui_controls.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/ui_library_list.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/cheat_database.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/languages.cpp
-  ${PLUM_COMMON_DIR}/src/frontend/achievements_ui.cpp
-  ${PLUM_COMMON_DIR}/src/render/gl.cpp
-  ${PLUM_COMMON_DIR}/src/render/gl_renderers.cpp
-  ${PLUM_COMMON_DIR}/src/render/upscale.cpp
-  ${PLUM_COMMON_DIR}/src/render/box_shelf.cpp
-  src/render/shelf_consoles.cpp
-  ${PLUM_COMMON_DIR}/src/render/room.cpp
-  src/render/console_models.cpp
-  ${PLUM_COMMON_DIR}/src/render/gltf_model.cpp
-)
-# The plum icon of plumnin.exe (Explorer, taskbar, shortcuts).
-if(WIN32)
-  target_sources(plumnin PRIVATE src/frontend/plumnin.rc)
-endif()
-# stb_image (public domain / MIT, vendored) decodes the library's PNG and JPEG covers, and
-# cgltf (MIT, vendored) reads the 3D view's console models.
-target_include_directories(plumnin PRIVATE ${PLUM_ROOT}/third_party/stb ${PLUM_ROOT}/third_party/cgltf)
-
-# The PLUMNIN logo, the plum icon and the interface's fonts, built into the executable as
-# byte arrays (logo_png.h, chakra_petch_regular_ttf.h...).
-function(plumnin_embed file var)
-  set(path ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/assets/${file})
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${path})
-  file(READ ${path} hex HEX)
-  string(REPEAT "[0-9a-f][0-9a-f]" 32 line)
-  string(REGEX REPLACE "(${line})" "\\1\n" hex "${hex}")
-  string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hex "${hex}")
-  get_filename_component(name ${file} NAME)
-  string(MAKE_C_IDENTIFIER ${name} header)
-  set(out ${CMAKE_CURRENT_BINARY_DIR}/generated/${header}.h)
-  file(WRITE ${out}.tmp
-    "// Generated by CMakeLists.txt from src/frontend/assets/${file}.\n#pragma once\n"
-    "static const unsigned char ${var}[] = {\n${hex}\n};\n")
-  configure_file(${out}.tmp ${out} COPYONLY)
-endfunction()
-plumnin_embed(logo.png kLogoPng)
-plumnin_embed(icon.png kIconPng)
-plumnin_embed(fonts/chakra_petch_regular.ttf kChakraPetchRegular)
-plumnin_embed(fonts/chakra_petch_bold_italic.ttf kChakraPetchBoldItalic)
-
-# The translations, built in the same way (lang_po.h), so a new language needs no file
-# next to the executable or the installer: the common texts' .po (common/src/frontend/lang)
-# and then this program's own (src/frontend/lang), one after the other.
-set(PLUMNIN_LANGUAGES en fr pt)
-set(lang_header "// Generated by CMakeLists.txt from common/src/frontend/lang/*.po and src/frontend/lang/*.po.\n#pragma once\n")
-foreach(lang ${PLUMNIN_LANGUAGES})
-  get_filename_component(common_po ${PLUM_COMMON_DIR}/src/frontend/lang/${lang}.po ABSOLUTE)
-  set(po ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/lang/${lang}.po)
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${common_po} ${po})
-  file(READ ${common_po} common_hex HEX)
-  file(READ ${po} hex HEX)
-  set(hex "${common_hex}0a${hex}")
-  string(REPEAT "[0-9a-f][0-9a-f]" 32 line)
-  string(REGEX REPLACE "(${line})" "\\1\n" hex "${hex}")
-  string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hex "${hex}")
-  string(APPEND lang_header "static const unsigned char kLangPo_${lang}[] = {\n${hex}\n};\n")
-endforeach()
-set(out ${CMAKE_CURRENT_BINARY_DIR}/generated/lang_po.h)
-file(WRITE ${out}.tmp "${lang_header}")
-configure_file(${out}.tmp ${out} COPYONLY)
-target_include_directories(plumnin PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
-find_package(Threads REQUIRED)
-target_link_libraries(plumnin PRIVATE plumnin_app plum_net plumnin_achievements plumnin_imgui Threads::Threads)
-if(TARGET SDL2::SDL2main)
-  target_link_libraries(plumnin PRIVATE SDL2::SDL2main)
-endif()
-target_link_libraries(plumnin PRIVATE ${PLUMNIN_SDL2_TARGET})
-if(WIN32)
-  target_link_libraries(plumnin PRIVATE comdlg32 wininet dbghelp advapi32)
-endif()
-# ScreenScraper's developer account for plumnin (it gives one to each program that asks):
-# the installer's build passes it from the repository's secrets. Without one the user
-# can type one in the library's media window.
-set(PLUMNIN_SCREENSCRAPER_DEVID "" CACHE STRING "ScreenScraper developer id built into plumnin")
-set(PLUMNIN_SCREENSCRAPER_DEVPASSWORD "" CACHE STRING "ScreenScraper developer password built into plumnin")
-if(PLUMNIN_SCREENSCRAPER_DEVID)
-  set_source_files_properties(src/frontend/screenscraper.cpp PROPERTIES COMPILE_DEFINITIONS
-    "PLUMNIN_SS_DEVID=\"${PLUMNIN_SCREENSCRAPER_DEVID}\";PLUMNIN_SS_DEVPASSWORD=\"${PLUMNIN_SCREENSCRAPER_DEVPASSWORD}\"")
-endif()
-
-# Copy SDL2.dll next to plumnin.exe so it runs straight from the build folder.
-if(WIN32 AND TARGET SDL2::SDL2)
-  add_custom_command(TARGET plumnin POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL2::SDL2> $<TARGET_FILE_DIR:plumnin>)
-endif()
-# And the 3D view's console models, which it looks for in models/ beside the executable.
-add_custom_command(TARGET plumnin POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets/models $<TARGET_FILE_DIR:plumnin>/models)
 endif()  # PLUMNIN_BUILD_FRONTEND
 
 if(PLUMNIN_BUILD_TESTS)
@@ -354,10 +211,6 @@ if(PLUMNIN_BUILD_TESTS)
     add_test(NAME nintendo_i18n COMMAND Python3::Interpreter ${PLUM_ROOT}/tools/i18n.py --check common nintendo)
   endif()
 
-  # plumnin-headless end to end: hashes, savestates, input scripts and checks.
-  add_test(NAME nintendo_headless COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumnin-headless>
-           -DWORK=${CMAKE_CURRENT_BINARY_DIR}/headless_test -DSTATES=${CMAKE_CURRENT_SOURCE_DIR}/tests/states
-           -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/headless_tests.cmake)
 
   # The frontend's files (a game's own options and controls); needs SDL2 for the key names.
   if(PLUMNIN_BUILD_FRONTEND)

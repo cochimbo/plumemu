@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every test ROM of roms.txt with plumsg-headless and keeps what each one showed.
+# Runs every test ROM of roms.txt with plumemu-headless (or an older plumsg-headless) and keeps what each one showed.
 #
 #   run.sh HEADLESS ROMS_DIR OUT_DIR
 #

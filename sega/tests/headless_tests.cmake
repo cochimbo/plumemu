@@ -1,5 +1,5 @@
-# Checks plumsg-headless end to end; run by ctest as
-#   cmake -DHEADLESS=path/to/plumsg-headless -DWORK=scratch/dir -P headless_tests.cmake
+# Checks plumemu-headless end to end with the Sega consoles; run by ctest as
+#   cmake -DHEADLESS=path/to/plumemu-headless -DWORK=scratch/dir -P headless_tests.cmake
 # Each check runs the program like a user would and looks at what it wrote.
 
 if(NOT HEADLESS OR NOT WORK)
@@ -11,7 +11,7 @@ file(MAKE_DIRECTORY "${WORK}")
 function(run expect_code)
   execute_process(COMMAND "${HEADLESS}" ${ARGN} RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT code EQUAL expect_code)
-    message(FATAL_ERROR "plumsg-headless ${ARGN}\nexit code ${code}, expected ${expect_code}\n${out}${err}")
+    message(FATAL_ERROR "plumemu-headless ${ARGN}\nexit code ${code}, expected ${expect_code}\n${out}${err}")
   endif()
   set(output "${out}${err}" PARENT_SCOPE)
 endfunction()
