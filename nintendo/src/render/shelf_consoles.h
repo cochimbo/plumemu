@@ -20,10 +20,12 @@ using plumnin::kConsoleVertexFloats;
 using plumnin::kSystemCount;
 
 namespace shelf {
-constexpr float kOpenTime = 1.5f, kCloseTime = 1.1f;  // seconds, the box opening and closing
+// Seconds, a box of that console opening and closing.
+inline float openTime(ConsoleSystem) { return 1.5f; }
+inline float closeTime(ConsoleSystem) { return 1.1f; }
 // The manual, from how it stands in the box (turned this much) to its place in front.
-constexpr float kManualTurn = -180.0f;
-constexpr float kBoxShine = 0.25f;  // a closed box on the shelf: card
+inline float manualTurn(ConsoleSystem) { return -180.0f; }
+inline float boxShine(ConsoleSystem) { return 0.25f; }  // a closed box on the shelf: card
 }  // namespace shelf
 
 }  // namespace plum

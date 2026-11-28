@@ -132,7 +132,14 @@ void AppMain::setup(MainContext& m) {
     m.ui.musicBatch().setFolder(m.paths.sound);
 }
 
-void AppMain::applyConsole() { m_->app.console->setMasterSystemFm(m_->settings.smsFm); }
+void AppMain::applyConsole() {
+    MegaDrive& console = *m_->app.console;
+    const Settings& settings = m_->settings;
+    console.setRegion(settings.region);
+    console.setPadType(0, settings.padType[0]);
+    console.setPadType(1, settings.padType[1]);
+    console.setMasterSystemFm(settings.smsFm);
+}
 
 bool AppMain::loadSoundfont() {
     const Settings& settings = m_->settings;

@@ -26,7 +26,8 @@ public:
     void setup(MainContext& m);
     void started() {}
 
-    void applyConsole() {}
+    // The region and the second port, as the settings say.
+    void applyConsole();
     void gameOptionsUsed(const std::string&) {}
     // A game being opened: before, once it is in (loaded), what to tell about it
     // (loadNotices), and when it could not be opened.

@@ -3,8 +3,10 @@
 // plumemu's consoles: Sega's (the sega/ core, namespace plumsg) and Nintendo's (the
 // nintendo/ core, namespace plumnin), in one list. A console's number is its plumsg
 // ConsoleSystem (0-4), or its plumnin ConsoleSystem plus kNintendoFirst (5-8).
+#include <cstdint>
 #include <string>
 
+#include "core/cheat_list.h"
 #include "../../../sega/src/core/system.h"
 #include "../../../nintendo/src/core/system.h"
 
@@ -16,9 +18,34 @@ enum class Family { Sega, Nintendo };
 constexpr int kNintendoFirst = plumsg::kSystemCount;
 constexpr int kSystemCount = plumsg::kSystemCount + plumnin::kSystemCount;
 
-inline int systemNumber(plumsg::ConsoleSystem s) { return static_cast<int>(s); }
-inline int systemNumber(plumnin::ConsoleSystem s) { return kNintendoFirst + static_cast<int>(s); }
-inline Family familyOfSystem(int system) { return system >= kNintendoFirst ? Family::Nintendo : Family::Sega; }
+// plumemu's consoles, by those numbers.
+enum class ConsoleSystem : uint8_t {
+    MegaDrive = 0, Mega32X = 1, MegaCD = 2, MasterSystem = 3, GameGear = 4,
+    GameBoy = 5, GameBoyColor = 6, Nes = 7, Snes = 8
+};
+static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kSystemCount - 1);
+
+// Which television the console is made for, as both cores number it.
+enum class Region : uint8_t { Auto = 0, JapanNtsc = 1, UsaNtsc = 2, EuropePal = 3 };
+inline plumsg::Region segaRegion(Region r) { return static_cast<plumsg::Region>(r); }
+inline plumnin::Region nintendoRegion(Region r) { return static_cast<plumnin::Region>(r); }
+
+inline ConsoleSystem fromSega(plumsg::ConsoleSystem s) { return static_cast<ConsoleSystem>(s); }
+inline ConsoleSystem fromNintendo(plumnin::ConsoleSystem s) { return static_cast<ConsoleSystem>(kNintendoFirst + static_cast<int>(s)); }
+inline Family familyOf(ConsoleSystem s) { return static_cast<int>(s) >= kNintendoFirst ? Family::Nintendo : Family::Sega; }
+// The core's own number of a console of its family.
+inline plumsg::ConsoleSystem toSega(ConsoleSystem s) { return static_cast<plumsg::ConsoleSystem>(s); }
+inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
+    return static_cast<plumnin::ConsoleSystem>(static_cast<int>(s) - kNintendoFirst);
+}
+
+// "Mega Drive", "32X", "Mega CD", "Master System", "Game Gear", "Game Boy", "Game Boy Color",
+// "NES", "Super Nintendo".
+const char* systemName(ConsoleSystem s);
+// The same without spaces, for file and folder names: "MegaDrive"... "SNES".
+const char* systemKey(ConsoleSystem s);
+// Which console a game file is for (each core's detectSystem).
+ConsoleSystem detectSystem(const std::string& path);
 
 // The core that opens `path`, by its name: a Game Boy, NES or Super Nintendo cartridge
 // (.gb .gbc .cgb .nes .sfc .smc, or a .zip with one inside) is Nintendo's, anything else
@@ -26,6 +53,11 @@ inline Family familyOfSystem(int system) { return system >= kNintendoFirst ? Fam
 Family familyOf(const std::string& path);
 // A file either core opens.
 bool isGameFile(const std::string& path);
+
+// How that console's cheat codes are read, for the Trucos window even when no game of it
+// is running, and their kinds, to show ("Game Genie (...) o Action Replay (...)").
+plum::CheatDecoder cheatDecoderFor(ConsoleSystem s);
+const char* cheatFormatsFor(ConsoleSystem s);
 
 // The family of the game being run, for what the common code asks of "the program's"
 // pad (padButtons): its 12 buttons are Sega's or Nintendo's. Sega's until set.

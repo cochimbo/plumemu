@@ -18,7 +18,7 @@ using GameConsole = Console;
 // The widest console's picture at 224 lines is this wide at 4:3 (before the widescreen
 // columns), and a recording of the console's own picture is as wide as the widest.
 constexpr int kConsoleWidth = 256;
-constexpr int kRecordWidth = VideoFrame::kMaxWidth;
+inline int recordWidth(const Console&) { return VideoFrame::kMaxWidth; }
 // --filter takes lcd (the Game Boy's screen); no options in Spanish from older versions.
 constexpr bool kLcdFilter = true;
 constexpr bool kSpanishOptions = false;

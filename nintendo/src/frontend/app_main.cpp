@@ -147,6 +147,13 @@ void AppMain::applySynth() {
     app.console->setSynth(on ? synth_.get() : nullptr, settings.chipMix);
 }
 
+void AppMain::applyConsole() {
+    Console& console = *m_->app.console;
+    console.setRegion(m_->settings.region);
+    console.setPadType(0, m_->settings.padType[0]);
+    console.setPadType(1, m_->settings.padType[1]);
+}
+
 void AppMain::loadNotices() {
     Console& console = *m_->app.console;
     if (!console.loadNotice().empty()) m_->ui.notify(console.loadNotice());

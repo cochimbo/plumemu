@@ -20,7 +20,7 @@ using GameConsole = MegaDrive;
 // and a recording of its own picture this wide (H40: an H32 picture is stretched to it,
 // as on a TV).
 constexpr int kConsoleWidth = 320;
-constexpr int kRecordWidth = kMdMaxWidth;
+inline int recordWidth(const MegaDrive&) { return kMdMaxWidth; }
 // --filter takes lcd; the options and their values in Spanish of the versions up to 0.0.31
 // (--pantalla-completa, --region japon...) still work.
 constexpr bool kLcdFilter = false;
