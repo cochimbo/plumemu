@@ -1,15 +1,17 @@
 #pragma once
 
 // The console plumemu runs a game on: Sega's (the sega/ core's MegaDrive, which is also
-// the 32X, the Mega CD, the Master System and the Game Gear) or one of Nintendo's (the
-// nintendo/ core's Console: Game Boy, Game Boy Color, NES or Super Nintendo). The common
-// main loop (common/src/frontend/main.cpp) sees it as one console; what only one family
-// has is reached through sega() and nintendo().
+// the 32X, the Mega CD, the Master System and the Game Gear), one of Nintendo's (the
+// nintendo/ core's Console: Game Boy, Game Boy Color, NES or Super Nintendo) or the PC
+// Engine (the pcengine/ core's PcEngine). The common main loop (common/src/frontend/main.cpp)
+// sees it as one console; what only one family has is reached through sega(), nintendo()
+// and pcEngine().
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "../../../nintendo/src/core/console.h"
+#include "../../../pcengine/src/core/pc_engine.h"
 #include "../../../sega/src/core/megadrive.h"
 #include "core/cheat_list.h"
 #include "system.h"
@@ -20,11 +22,13 @@ class GameConsole {
 public:
     explicit GameConsole(std::unique_ptr<plumsg::MegaDrive> md) : md_(std::move(md)) {}
     explicit GameConsole(std::unique_ptr<plumnin::Console> console) : nin_(std::move(console)) {}
+    explicit GameConsole(std::unique_ptr<plumpce::PcEngine> pce) : pce_(std::move(pce)) {}
 
-    Family family() const { return md_ ? Family::Sega : Family::Nintendo; }
-    // The console of each family; null when it is the other one.
+    Family family() const { return md_ ? Family::Sega : nin_ ? Family::Nintendo : Family::PcEngine; }
+    // The console of each family; null when it is another one.
     plumsg::MegaDrive* sega() const { return md_.get(); }
     plumnin::Console* nintendo() const { return nin_.get(); }
+    plumpce::PcEngine* pcEngine() const { return pce_.get(); }
     plum::ConsoleBase& base() const;
     operator plum::ConsoleBase&() const { return base(); }
     // The console the game is for (a Mega Drive's while it has none).
@@ -47,12 +51,13 @@ public:
     GameConsole& audio() { return *this; }
     const std::vector<int16_t>& samples() const;
     void clearSamples();
-    // The picture in a savestate file of either core.
+    // The picture in a savestate file of any core.
     static bool stateThumbnail(const std::vector<uint8_t>& state, std::vector<uint32_t>& pixels, int* width, int* height);
 
 private:
     std::unique_ptr<plumsg::MegaDrive> md_;
     std::unique_ptr<plumnin::Console> nin_;
+    std::unique_ptr<plumpce::PcEngine> pce_;
 };
 
 }  // namespace plumemu

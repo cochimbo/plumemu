@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "core/cheat_list.h"
 #include "core/console_base.h"
 #include "huc6260.h"
 #include "huc6270.h"
@@ -33,6 +34,12 @@ public:
     // The card as it runs (without its header, the lines put right) and its CRC-32.
     const std::vector<uint8_t>& rom() const { return rom_; }
     uint32_t romCrc() const { return romCrc_; }
+    // The card came with its lines reversed: a TurboGrafx-16 one.
+    bool turboGrafxCard() const { return reversed_; }
+    // The picture saved inside a state file, 0xFFRRGGBB.
+    static bool stateThumbnail(const std::vector<uint8_t>& state, std::vector<uint32_t>& pixels, int* width, int* height) {
+        return plum::ConsoleBase::stateThumbnail(kStateFormat, state, pixels, width, height);
+    }
 
     void reset() override;
     void powerCycle() override;
@@ -53,6 +60,10 @@ public:
     void setMultitap(bool on) { pads_.setMultitap(on); }
     // A PC Engine (Japan) or a TurboGrafx-16, as the games read it from the pad port.
     void setJapanese(bool on) { pads_.setJapanese(on); }
+
+    // RAM cheats, written again after every frame: CheatPatch addresses are RAM offsets
+    // (0x0000-0x1FFF), as decodeCheat() gives them.
+    void setCheats(const std::vector<plum::CheatPatch>& cheats) { cheats_ = cheats; }
 
     uint32_t checksum() override;
     uint32_t achievementsConsole() const override { return 8; }  // RC_CONSOLE_PC_ENGINE
@@ -96,11 +107,18 @@ private:
     std::vector<uint8_t> rom_;
     uint32_t romCrc_ = 0;
     uint32_t romBanks_ = 0;  // 8 KB banks, rounded up to a power of two
+    bool reversed_ = false;
     bool streetFighter_ = false;  // the 2.5 MB card's mapper (Street Fighter II')
     uint8_t sf2Bank_ = 0;
     int64_t lineClocks_ = 0;  // master clocks the processor is ahead of (or behind) the line
     int64_t psgClocks_ = 0;   // master clocks the PSG has not run yet
     std::unique_ptr<plum::VideoFrame> frame_;
+    std::vector<plum::CheatPatch> cheats_;
 };
+
+// A PC Engine cheat code: a RAM address and its byte, "F8XXXX:YY" (the physical address,
+// banks F8-FB) or "2XXX:YY"/"3XXX:YY" (the logical one, where games see their RAM). False,
+// with why, if it is not one.
+bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* error);
 
 }  // namespace plumpce

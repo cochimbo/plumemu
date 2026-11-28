@@ -706,20 +706,30 @@ void testPads() {
     check((pads.read() & 0x0F) == 0x0F, "multitap: past pad 5, nothing");
 }
 
-// A HuCard of 8 KB that sets the pages, a red backdrop and the VDC's vertical blank
-// interrupt, whose handler counts frames at 0x2000.
+// A HuCard of 8 KB that sets the pages, plays a square wave on the PSG's first channel,
+// sets a red backdrop and the VDC's vertical blank interrupt, whose handler counts frames
+// at 0x2000 and makes the count the backdrop's colour. (plumemu-headless's tests run it too: core_tests --write-card.)
 std::vector<uint8_t> countingCard() {
     std::vector<uint8_t> rom(0x2000, 0xEA);
     const std::vector<uint8_t> code = {
         0x78, 0xD4, 0xA9, 0xFF, 0x53, 0x01, 0xA9, 0xF8, 0x53, 0x02, 0xA2, 0xFF, 0x9A, 0x64, 0x00,
+        // The PSG: channel 0, both balances full, period 0x80, its waveform 16 high and 16 low.
+        0x9C, 0x00, 0x08, 0xA9, 0xFF, 0x8D, 0x01, 0x08, 0x8D, 0x05, 0x08, 0xA9, 0x80, 0x8D, 0x02, 0x08,
+        0x9C, 0x03, 0x08, 0x9C, 0x04, 0x08, 0xA2, 0x20,
+        0xA9, 0x1F, 0xE0, 0x11, 0xB0, 0x02, 0xA9, 0x00, 0x8D, 0x06, 0x08, 0xCA, 0xD0, 0xF2,
+        0xA9, 0x9F, 0x8D, 0x04, 0x08,
+        // The backdrop red, the background and the vertical blank interrupt on.
         0x9C, 0x02, 0x04, 0x9C, 0x03, 0x04, 0xA9, 0x38, 0x8D, 0x04, 0x04, 0x9C, 0x05, 0x04,
         0x03, 0x05, 0x13, 0x88, 0x23, 0x00,
         0xA9, 0x05, 0x8D, 0x02, 0x14, 0x58, 0x80, 0xFE};
     std::copy(code.begin(), code.end(), rom.begin());
-    const std::vector<uint8_t> handler = {0xAD, 0x00, 0x00, 0xE6, 0x00, 0x40};
-    std::copy(handler.begin(), handler.end(), rom.begin() + 0x30);
-    rom[0x1FF8] = 0x30;
-    rom[0x1FF9] = 0xE0;
+    // The handler: the VDC's status read (which lets go of the interrupt), the count one
+    // more, and the count as the backdrop's colour.
+    const std::vector<uint8_t> handler = {0xAD, 0x00, 0x00, 0xE6, 0x00, 0x9C, 0x02, 0x04, 0x9C, 0x03, 0x04,
+                                          0xA5, 0x00, 0x8D, 0x04, 0x04, 0x9C, 0x05, 0x04, 0x40};
+    std::copy(handler.begin(), handler.end(), rom.begin() + 0x100);
+    rom[0x1FF8] = 0x00;
+    rom[0x1FF9] = 0xE1;
     rom[0x1FFE] = 0x00;
     rom[0x1FFF] = 0xE0;
     return rom;
@@ -743,7 +753,15 @@ void testMachine() {
     pce.setSampleRate(48000);
     for (int i = 0; i < 10; ++i) pce.runFrame();
     check(pce.ram()[0] >= 9 && pce.ram()[0] <= 10, "machine: the vertical blank interrupt once a frame (" + std::to_string(pce.ram()[0]) + ")");
-    check(pce.frame().pixel(100, 100) == kRgbRed && pce.frame().width == 256, "machine: the card's red backdrop on screen");
+    {
+        PcEngine first;
+        first.loadRom(countingCard());
+        first.runFrame();
+        check(first.frame().pixel(100, 100) == kRgbRed && first.frame().width == 256, "machine: the card's red backdrop on screen");
+        first.runFrame();
+        check(first.frame().pixel(100, 100) == 0xFF000024, "machine: then the colour its interrupt sets (count 1: blue 1 of 7)");
+    }
+    check(risingEdges(pce.audioSamples()) > 100, "machine: and its square wave (" + std::to_string(risingEdges(pce.audioSamples())) + " rises)");
     const double rate = pce.refreshRate();
     check(rate > 59.9 && rate < 60.2, "machine: 60 frames a second (" + std::to_string(rate) + ")");
     const size_t samples = pce.audioSamples().size() / 2;
@@ -792,7 +810,14 @@ void testMachine() {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--write-card") {
+        const std::vector<uint8_t> card = countingCard();
+        FILE* f = std::fopen(argv[2], "wb");
+        const bool ok = f && std::fwrite(card.data(), 1, card.size(), f) == card.size();
+        if (f) std::fclose(f);
+        return ok ? 0 : 1;
+    }
     testReset();
     testMpr();
     testLoadsStores();
