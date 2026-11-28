@@ -9,7 +9,9 @@
 // the 32X's, the Mega CD's, the Master System's and the Game Gear's) and Nintendo's card boxes
 // (the Game Boy's, the Game Boy Color's, the NES's and the Super Nintendo's), their cartridges,
 // discs and consoles. Each part is the one of sega/src/render/shelf_consoles.cpp or of
-// nintendo/src/render/shelf_consoles.cpp, by the console's family.
+// nintendo/src/render/shelf_consoles.cpp, by the console's family. The PC Engine's HuCards
+// come in plastic cases like Sega's games, so they take Sega's parts, with their own
+// console and the way a HuCard goes into it.
 
 namespace plum {
 
@@ -203,6 +205,7 @@ float tipped(ConsoleSystem s, float open) { return s == ConsoleSystem::Nes ? smo
 
 namespace {
 bool nintendo(ConsoleSystem s) { return familyOf(s) == Family::Nintendo; }
+bool pcEngine(ConsoleSystem s) { return familyOf(s) == Family::PcEngine; }
 }  // namespace
 
 void BoxShelf::loadConsoleModels(const std::vector<std::string>& folders) {
@@ -292,6 +295,20 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     }
     using namespace sega_parts;
     Size s;
+    // A HuCard's case is a jewel case 1.4 cm thick (14.2 x 12.5 cm), unless its cover is
+    // a tall one (a TurboGrafx-16 one's), which gets the tall box.
+    const bool hucard = pcEngine(item.system);
+    if (hucard) {
+        const float aspect = item.texture && item.width > 0 && item.height > 0
+                                 ? (static_cast<float>(item.width) * (1 - coverFront(item.width, item.height, item.system))) /
+                                       static_cast<float>(item.height)
+                                 : 14.2f / 12.5f;
+        if (aspect < 0.85f) return s;
+        s.h = 12.5f / 13.5f;
+        s.w = std::clamp(aspect * s.h, 0.8f, 1.25f);
+        s.d = 1.4f / 13.5f;
+        return s;
+    }
     if (item.system != ConsoleSystem::MegaCD || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
@@ -374,6 +391,8 @@ BoxShelf::Mat4 BoxShelf::cartridgeInBox(const Mat4& box, ConsoleSystem s, const 
     // lies in the lower half, its label to the front and its contacts down, as in the console.
     if (s == ConsoleSystem::MegaCD) return box * translate(0, size.h > 1.2f ? 0.16f : 0.0f, -size.d / 2 + kWall + 0.02f);
     const CartridgeShape c = cartridgeShape(s);
+    // A HuCard in the middle of its holder (in the upper half of a tall box).
+    if (pcEngine(s)) return box * translate(0, size.h > 1.2f ? 0.16f : 0.0f, -size.d / 2 + kWall + 0.006f + c.d / 2);
     return box * translate(0, -size.h / 2 + kWall + 0.1f + c.h / 2, -size.d / 2 + kWall + 0.006f + c.d / 2);
 }
 
@@ -394,7 +413,7 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
     using namespace sega_parts;
     if (width <= 0 || height <= 0) return 0;
     const float w = static_cast<float>(width), h = static_cast<float>(height);
-    if (system == ConsoleSystem::MegaCD) {
+    if (system == ConsoleSystem::MegaCD || pcEngine(system)) {
         // A jewel case's front is about as wide as tall, so a sleeve is told by being well
         // wider; its front is half of it but for the spine (about an eighth of its height).
         if (w < h * 1.35f) return 0;
@@ -550,6 +569,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::MasterSystem: lidColour = {0.85f, 0.85f, 0.85f}; break;
         case ConsoleSystem::GameGear: lidColour = {0.25f, 0.12f, 0.35f}; break;
         case ConsoleSystem::MegaCD: lidColour = {0.1f, 0.2f, 0.4f}; break;
+        case ConsoleSystem::PcEngine: lidColour = {0.82f, 0.82f, 0.8f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -680,6 +700,14 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
     };
     const CartridgeShape c = cartridgeShape(s);
     switch (s) {
+        case ConsoleSystem::PcEngine: {
+            // The HuCard lying on its back in the slot at the front, its contacts in, its
+            // label up and the end that stays out to the viewer.
+            using P = plumpce::ConsoleLayout;
+            mesh(ConsoleModel::PcEngine, identity());
+            return translate(P::kSlot[0], kFloorY + P::kSlot[1], kConsoleZ + P::kSlot[2] + P::kOut - c.h / 2) * rotateY(180) *
+                   rotateX(-90);
+        }
         case ConsoleSystem::GameGear: {
             mesh(ConsoleModel::GameGear, identity());
             // Its own model's screen and slot, or the built-in's.
@@ -787,6 +815,29 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
         addCartridge(item, translate(p.x, p.y, p.z) * rotateY(spin) * rotation(cartTurn_) * rotateX(lay));
         return;
     }
+    if (pcEngine(item.system)) {
+        // The HuCard's way: up from where it was held, over in an arc to in front of the
+        // slot, turning to lie on its back, then in.
+        const Mat4 inConsole = translate(stageX_, 0, 0) * addConsole(item, light, rise, 0);
+        const Mat4 start = heldCartridge();
+        const Vec3 p0{start[12], start[13], start[14]}, p1{p0.x, p0.y + 0.15f, p0.z};
+        const Vec3 p3{inConsole[12], inConsole[13], inConsole[14]};
+        const Vec3 p2{p3.x, p3.y, p3.z + cartridgeShape(system_).insert + 0.1f};
+        Vec3 p;
+        if (t < 0.25f) {
+            const float s = smooth(t / 0.25f);
+            p = {lerp(p0.x, p1.x, s), lerp(p0.y, p1.y, s), lerp(p0.z, p1.z, s)};
+        } else if (t < 0.7f) {
+            const float s = smooth((t - 0.25f) / 0.45f);
+            p = {lerp(p1.x, p2.x, s), lerp(p1.y, p2.y, s) + std::sin(s * kPi) * 0.2f, lerp(p1.z, p2.z, s)};
+        } else {
+            const float s = smooth((t - 0.7f) / 0.3f);
+            p = {p3.x, p3.y, lerp(p2.z, p3.z, s)};
+        }
+        const float turn = smooth((t - 0.25f) / 0.45f);
+        addCartridge(item, translate(p.x, p.y, p.z) * rotateY(180 * turn) * rotation(cartTurn_) * rotateX(-90 * turn));
+        return;
+    }
     using namespace sega_parts;
     // The Mega-CD's tray opens for the disc and closes with it.
     const float tray = smooth((t - 0.1f) / 0.2f) * (1 - smooth((t - 0.84f) / 0.14f));
@@ -834,6 +885,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::MegaCD: *eye = {0.5f, 1.2f, 5.9f}, *target = {0.0f, -0.25f, 1.9f}; break;
         case ConsoleSystem::MasterSystem: *eye = {0.4f, 1.0f, 5.5f}, *target = {0.2f, -0.35f, 1.4f}; break;
         case ConsoleSystem::GameGear: *eye = {0.15f, 0.5f, 4.3f}, *target = {0.0f, -0.12f, 1.6f}; break;
+        case ConsoleSystem::PcEngine: *eye = {0.4f, 0.7f, 4.2f}, *target = {0.0f, -0.6f, 1.6f}; break;
         default: break;
     }
 }
