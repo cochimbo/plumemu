@@ -90,6 +90,7 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
     } else if (section == "bios") {
         for (int i = 0; i < 3; ++i)
             if (key == kBiosKeys[i]) s.cdBios[static_cast<size_t>(i)] = value;
+        if (key == "pcengine_system_card") s.pceSystemCard = value;
     }
 }
 
@@ -137,8 +138,9 @@ void Settings::writeConsole(std::ostream& out) const {
 
 void Settings::writeAfterLibrary(std::ostream& out) const {
     out << "\n[bios]\n"
-        << "# The Mega CD BIOS for each region (they do not come with plumemu).\n";
+        << "# The Mega CD BIOS for each region, and the PC Engine CD's System Card (they do not come with plumemu).\n";
     for (int i = 0; i < 3; ++i) out << kBiosKeys[i] << " = " << cdBios[static_cast<size_t>(i)] << "\n";
+    out << "pcengine_system_card = " << pceSystemCard << "\n";
 }
 
 std::vector<GameOption> soundGameOptions() {

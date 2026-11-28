@@ -28,6 +28,7 @@
 #include "core/app_info.h"
 #include "core/i18n.h"
 #include "../core/system.h"
+#include "../../../pcengine/src/core/game_file.h"
 #include "net/udp.h"
 #include "render/box_shelf.h"
 #include "render/gl.h"
@@ -286,7 +287,7 @@ UiActions Ui::frame(const UiState& state) {
                 break;
             case BrowseFor::CoverImage: useCoverImage(picked); break;
             case BrowseFor::CdBios: {
-                settings_.cdBios[static_cast<size_t>(biosSlot_)] = picked;
+                (biosSlot_ == kSystemCardSlot ? settings_.pceSystemCard : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
             }
@@ -522,7 +523,7 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         }
         ImGui::EndDisabled();
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("BIOS del Mega CD..."), nullptr, showBios_)) showBios_ = true;
+        if (ImGui::MenuItem(tr("BIOS..."), nullptr, showBios_)) showBios_ = true;
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("Scraping"))) {
@@ -1699,7 +1700,7 @@ void Ui::drawLibrary(UiActions& out) {
                                    "etiqueta del cartucho, capturas, logo... Las carátulas que ya hay se quedan, salvo\n"
                                    "que ScreenScraper tenga la portada completa. Uno a uno, así que tarda un poco."));
     ImGui::SameLine();
-    if (ImGui::Button(tr("BIOS del Mega CD..."))) showBios_ = true;
+    if (ImGui::Button(tr("BIOS..."))) showBios_ = true;
     ImGui::SameLine();
     if (ImGui::Checkbox(tr("Abrir la biblioteca al empezar"), &settings_.libraryAtStart)) out.settingsChanged = true;
 
@@ -2414,14 +2415,18 @@ void Ui::useCoverImage(const std::string& file) {
     coverImageFor_.clear();
 }
 
-// The Mega CD BIOS of each region. plumemu cannot include them: they are Sega's.
+// The Mega CD BIOS of each region, and the PC Engine CD's System Card. plumemu cannot
+// include them: they are Sega's and NEC's.
 void Ui::drawBios(UiActions& out) {
     ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(680), ImGui::GetMainViewport()->Size.x - 20), 0), ImGuiCond_Appearing);
-    if (!ImGui::Begin(tr("BIOS del Mega CD"), &showBios_)) {
+    if (!ImGui::Begin(tr("BIOS"), &showBios_)) {
         ImGui::End();
         return;
     }
-    if (ImGui::IsWindowAppearing()) biosChecked_.clear();  // the files may have changed meanwhile
+    if (ImGui::IsWindowAppearing()) {  // the files may have changed meanwhile
+        biosChecked_.clear();
+        systemCardChecked_.clear();
+    }
     ImGui::TextWrapped("%s", tr("El Mega CD necesita la BIOS de la consola para arrancar los discos, y plumemu no la "
                        "incluye. Indica dónde tienes la de cada región (un archivo de 128 KB, como "
                        "bios_CD_U.bin); cada disco usa la de su región."));
@@ -2509,7 +2514,64 @@ void Ui::drawBios(UiActions& out) {
         ImGui::SameLine();
         ImGui::TextUnformatted(biosStatus_.c_str());
     }
+    drawSystemCard(out);
     ImGui::End();
+}
+
+// The PC Engine CD's: a System Card, a HuCard image the discs boot from.
+void Ui::drawSystemCard(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("PC Engine CD"));
+    ImGui::TextWrapped("%s", tr("Los discos de PC Engine CD arrancan con la System Card, que plumemu tampoco incluye. Usa "
+                       "la 3.0 (o la Super System Card): sirve para todos los discos, también los de Super CD-ROM², "
+                       "y es la que hace falta para los de la Arcade Card."));
+    std::string& path = settings_.pceSystemCard;
+    ImGui::PushID("systemcard");
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(tr("System Card"));
+    ImGui::SameLine();
+    if (path.empty()) {
+        ImGui::TextDisabled("%s", tr("Sin elegir"));
+    } else {
+        ImGui::TextUnformatted(fileName(path).c_str());
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
+        auto checked = systemCardChecked_.find(path);
+        if (checked == systemCardChecked_.end()) {
+            std::vector<uint8_t> card;
+            std::string why;
+            if (plumpce::readGameFile(path, card, &why) && card.size() < 0x20000) why = tr("es demasiado pequeña");
+            checked = systemCardChecked_.emplace(path, why).first;
+        }
+        ImGui::SameLine();
+        if (!checked->second.empty())
+            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), tr("No parece una System Card: %s"), checked->second.c_str());
+        else
+            ImGui::TextColored(ImVec4(0.5f, 0.9f, 0.5f, 1.0f), "%s", tr("Correcta"));
+    }
+    if (ImGui::Button(tr("Elegir..."))) {
+        biosSlot_ = kSystemCardSlot;
+        browseFor_ = BrowseFor::CdBios;
+        std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
+                                         : path.substr(0, path.find_last_of("/\\"));
+        std::string chosen;
+        const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+        switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
+            case DialogResult::Chosen:
+                path = chosen;
+                out.settingsChanged = true;
+                break;
+            case DialogResult::Cancelled: break;
+            case DialogResult::Unavailable: browser_.open(start, Pick::AnyFile); break;
+        }
+    }
+    if (!path.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Quitar"))) {
+            path.clear();
+            out.settingsChanged = true;
+        }
+    }
+    ImGui::PopID();
 }
 
 void Ui::drawCheats(const UiState& state, UiActions& out) {

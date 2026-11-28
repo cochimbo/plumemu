@@ -35,12 +35,12 @@ struct Settings : SettingsBase {
     // [library] system: the tabs of the consoles, by ConsoleSystem.
     static constexpr const char* kSystemKeys[kSystemCount] = {"megadrive", "32x",          "megacd", "mastersystem", "gamegear",
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
-                                                              "wonderswan", "wonderswancolor"};
+                                                              "pcenginecd", "wonderswan",  "wonderswancolor"};
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
         " opens without a game. system: the chosen tab (all, history, favorites, megadrive, 32x,\n"
-        "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, wonderswan or\n"
-        "# wonderswancolor). view: grid, list or boxes.\n"
+        "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
+        "# wonderswan or wonderswancolor). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's
@@ -61,6 +61,8 @@ struct Settings : SettingsBase {
     bool smsFm = false;  // the Master System's FM sound unit on every console, not only Japanese ones
     // The Mega CD's BIOS for each region (Japan, USA, Europe); plumemu does not include them.
     std::array<std::string, 3> cdBios;
+    // The PC Engine CD's: a System Card (a HuCard image), which its discs boot from.
+    std::string pceSystemCard;
 
     // Reads the sections it knows from `path`, ignoring the rest.
     static Settings load(const std::string& path);

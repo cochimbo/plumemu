@@ -44,8 +44,8 @@ const char* const kHelp = N_(
     "  juego                  cartucho de Mega Drive, 32X, Master System o Game Gear (.md .gen .bin .smd\n"
     "                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
     "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
-    "                         PC Engine (.pce), cartucho de WonderSwan o WonderSwan Color (.ws .wsc),\n"
-    "                         o un .zip\n"
+    "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
+    "                         WonderSwan o WonderSwan Color (.ws .wsc), o un .zip\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
     "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -59,7 +59,7 @@ const char* const kHelp = N_(
     "  --host                 alojar una partida en red con el juego (puerto del menú Red)\n"
     "  --join direccion       unirse a la partida en red de ese anfitrión (IP:puerto)\n"
     "  --library carpeta      abrir la biblioteca de esa carpeta (se puede repetir)\n"
-    "  --bios                 abrir la ventana de las BIOS del Mega CD\n"
+    "  --bios                 abrir la ventana de las BIOS (Mega CD y PC Engine CD)\n"
     "  --list                 con --library: verla como lista en vez de cuadrícula\n"
     "  --boxes                con --library: verla como cajas 3D\n"
     "  --cheats               abrir los trucos del juego, con sus listas de internet\n"
@@ -100,7 +100,17 @@ void newConsole(std::unique_ptr<GameConsole>& console) {
     setFamily(Family::Sega);
 }
 
+// The PC Engine CD's System Card, from the settings (beforeLoad gives it before each game).
+static std::string pceSystemCard;
+
 bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
+    if (test < 0 && familyOf(path) == Family::PcEngine && plumpce::isCdGame(path)) {
+        auto next = std::make_unique<plumpce::PcEngine>();
+        if (!plumpce::openCdGame(*next, path, pceSystemCard, error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::PcEngine);
+        return true;
+    }
     if (test < 0 && familyOf(path) == Family::PcEngine) {
         std::vector<uint8_t> rom;
         auto next = std::make_unique<plumpce::PcEngine>();
@@ -176,7 +186,10 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 }
 
 void saveBattery(GameConsole& console, const std::string& path) {
-    if (console.pcEngine()) return;  // HuCards keep nothing
+    if (plumpce::PcEngine* pce = console.pcEngine()) {  // HuCards keep nothing; CD games, the BRAM
+        if (pce->hasSave() && pce->saveChanged() && writeFile(path, pce->saveData())) pce->clearSaveChanged();
+        return;
+    }
     if (plumws::WonderSwan* ws = console.wonderSwan()) {
         if (!ws->hasSave() || !ws->saveChanged()) return;
         if (writeFile(path, ws->saveData())) ws->clearSaveChanged();
@@ -197,7 +210,12 @@ void saveBattery(GameConsole& console, const std::string& path) {
 }
 
 void loadBattery(GameConsole& console, const std::string& path) {
-    if (console.pcEngine()) return;
+    if (plumpce::PcEngine* pce = console.pcEngine()) {
+        std::vector<uint8_t> data;
+        if (pce->hasSave() && readFile(path, data)) pce->setSaveData(data);
+        pce->clearSaveChanged();
+        return;
+    }
     if (plumws::WonderSwan* ws = console.wonderSwan()) {
         std::vector<uint8_t> data;
         if (ws->hasSave() && readFile(path, data)) ws->setSaveData(data);
@@ -379,6 +397,7 @@ void AppMain::stopRecording() {
 void AppMain::beforeLoad(const std::string& path) {
     stopRecording();
     allNotesOff();
+    pceSystemCard = m_->settings.pceSystemCard;
     if (familyOf(path) != Family::Sega) return;
     const plumsg::ConsoleSystem system = plumsg::detectSystem(path);
     if (system == plumsg::ConsoleSystem::MegaCD || !plumsg::msuMdCue(path).empty()) {
@@ -432,7 +451,7 @@ void AppMain::loadFailed(const std::string& path) {
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
                                    "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan y WonderSwan "
-                                   "Color, HuCards de PC Engine y discos de Mega CD. Si el archivo es uno de ellos, puede "
+                                   "Color, HuCards de PC Engine y discos de Mega CD y de PC Engine CD. Si el archivo es uno de ellos, puede "
                                    "estar incompleto o dañado: prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));
     if (bios) m_->ui.openBios();  // the game is fine: it waits for its BIOS

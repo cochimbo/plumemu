@@ -34,7 +34,7 @@ plumemu::Family familyOf(int argc, char** argv) {
         const std::string a = argv[i];
         for (const char* o : kNintendoOnly)
             if (a == o) return plumemu::Family::Nintendo;
-        if (a == "--turbografx" || a == "--multitap") return plumemu::Family::PcEngine;
+        if (a == "--turbografx" || a == "--multitap" || a == "--system-card") return plumemu::Family::PcEngine;
         if (a == "--mono" || a == "--color") return plumemu::Family::WonderSwan;
         if (a.compare(0, 2, "--") == 0) continue;
         // (A file that is an option's value: --play-vgm's, --vgm's output...)

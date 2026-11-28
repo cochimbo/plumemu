@@ -79,6 +79,8 @@ constexpr float kOwnDisc[3] = {-44.0f * kOwnCd, 38.0f * kOwnCd, 26.5f * kOwnCd};
 constexpr float kOwnReady[4] = {56.2f * kOwnCd, 38.85f * kOwnCd, 23.0f * kOwnCd, 6.3f * kOwnCd};
 constexpr float kOwnAccess[4] = {103.95f * kOwnCd, 38.85f * kOwnCd, 23.9f * kOwnCd, 6.3f * kOwnCd};
 constexpr float kOwnLightsZ = 114.9f * kOwnCd;
+// Where a PC Engine CD's disc lies on the TurboGrafx-16: on its lid, left of the HuCard bay.
+constexpr float kPceDisc[3] = {-0.3f, 0.375f, 0.3f};
 
 // The cartridges' models: how to turn them to stand with the label to the front, where
 // their texture has the label (which a scan replaces) and the picture in it (which a
@@ -210,6 +212,8 @@ namespace {
 bool nintendo(ConsoleSystem s) { return familyOf(s) == Family::Nintendo; }
 bool pcEngine(ConsoleSystem s) { return familyOf(s) == Family::PcEngine; }
 bool wonderSwan(ConsoleSystem s) { return familyOf(s) == Family::WonderSwan; }
+// A game on a disc: the Mega CD's and the PC Engine CD's.
+bool cdDisc(ConsoleSystem s) { return s == ConsoleSystem::MegaCD || s == ConsoleSystem::PcEngineCd; }
 // A WonderSwan game's box: a cardboard one standing up, 10.2 x 13.3 x 2.3 cm.
 constexpr float kWsBoxW = 10.2f / 13.5f, kWsBoxH = 13.3f / 13.5f, kWsBoxD = 2.3f / 13.5f;
 }  // namespace
@@ -303,7 +307,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     Size s;
     // A HuCard's case is a jewel case 1.4 cm thick (14.2 x 12.5 cm), unless its cover is
     // a tall one (a TurboGrafx-16 one's), which gets the tall box.
-    const bool hucard = pcEngine(item.system);
+    const bool hucard = pcEngine(item.system) && item.system != ConsoleSystem::PcEngineCd;
     if (hucard) {
         const float aspect = item.texture && item.width > 0 && item.height > 0
                                  ? (static_cast<float>(item.width) * (1 - coverFront(item.width, item.height, item.system))) /
@@ -316,7 +320,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         return s;
     }
     if (wonderSwan(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
-    if (item.system != ConsoleSystem::MegaCD || !item.texture || item.width <= 0 || item.height <= 0) return s;
+    if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
     const float f = coverFront(item.width, item.height, item.system);
@@ -396,7 +400,7 @@ BoxShelf::Mat4 BoxShelf::cartridgeInBox(const Mat4& box, ConsoleSystem s, const 
     using namespace sega_parts;
     // The disc on its hub in the upper half (in the middle of a jewel case); a cartridge
     // lies in the lower half, its label to the front and its contacts down, as in the console.
-    if (s == ConsoleSystem::MegaCD) return box * translate(0, size.h > 1.2f ? 0.16f : 0.0f, -size.d / 2 + kWall + 0.02f);
+    if (cdDisc(s)) return box * translate(0, size.h > 1.2f ? 0.16f : 0.0f, -size.d / 2 + kWall + 0.02f);
     const CartridgeShape c = cartridgeShape(s);
     // A HuCard in the middle of its holder (in the upper half of a tall box).
     if (pcEngine(s)) return box * translate(0, size.h > 1.2f ? 0.16f : 0.0f, -size.d / 2 + kWall + 0.006f + c.d / 2);
@@ -578,6 +582,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::GameGear: lidColour = {0.25f, 0.12f, 0.35f}; break;
         case ConsoleSystem::MegaCD: lidColour = {0.1f, 0.2f, 0.4f}; break;
         case ConsoleSystem::PcEngine: lidColour = {0.82f, 0.82f, 0.8f}; break;
+        case ConsoleSystem::PcEngineCd: lidColour = {0.12f, 0.12f, 0.13f}; break;
         case ConsoleSystem::WonderSwan: lidColour = {0.85f, 0.85f, 0.83f}; break;
         case ConsoleSystem::WonderSwanColor: lidColour = {0.3f, 0.42f, 0.62f}; break;
         default: break;
@@ -718,6 +723,10 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             const Vec3 slot = slotOf(ConsoleModel::PcEngine, P::kSlot[0], P::kSlot[1], P::kSlot[2]);
             return translate(slot.x, kFloorY + slot.y, kConsoleZ + slot.z + P::kOut - c.h / 2) * rotateY(180) * rotateX(-90);
         }
+        case ConsoleSystem::PcEngineCd:
+            // The disc goes on the TurboGrafx-16, lying on its lid.
+            mesh(ConsoleModel::PcEngine, identity());
+            return translate(kPceDisc[0], kFloorY + kPceDisc[1], kConsoleZ + kPceDisc[2]) * rotateX(-90);
         case ConsoleSystem::WonderSwan:
         case ConsoleSystem::WonderSwanColor: {
             // Standing on its bottom edge, held horizontally; the cartridge goes into the
@@ -849,7 +858,7 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
         addCartridge(item, translate(p.x, p.y, p.z) * rotateY(spin) * rotation(cartTurn_) * rotateX(lay));
         return;
     }
-    if (pcEngine(item.system)) {
+    if (pcEngine(item.system) && item.system != ConsoleSystem::PcEngineCd) {
         // The HuCard's way: up from where it was held, over in an arc to in front of the
         // slot, turning to lie on its back, then in.
         const Mat4 inConsole = translate(stageX_, 0, 0) * addConsole(item, light, rise, 0);
@@ -880,7 +889,7 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
     // then down into it. A disc turns to lie flat on the way.
     const Mat4 start = heldCartridge();
     const Vec3 p0{start[12], start[13], start[14]}, p1{p0.x, p0.y + 0.15f, p0.z};
-    const float above = system_ == ConsoleSystem::MegaCD ? 0.3f : cartridgeShape(system_).insert + 0.12f;
+    const float above = cdDisc(system_) ? 0.3f : cartridgeShape(system_).insert + 0.12f;
     const Vec3 p3{inConsole[12], inConsole[13], inConsole[14]}, p2{p3.x, p3.y + above, p3.z};
     Vec3 p;
     if (t < 0.25f) {
@@ -891,10 +900,10 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
         p = {lerp(p1.x, p2.x, s), lerp(p1.y, p2.y, s) + std::sin(s * kPi) * 0.2f, lerp(p1.z, p2.z, s)};
     } else {
         // Into the slot; the disc drops onto the tray and rides in on it.
-        const float s = smooth((t - 0.75f) / (system_ == ConsoleSystem::MegaCD ? 0.08f : 0.25f));
+        const float s = smooth((t - 0.75f) / (cdDisc(system_) ? 0.08f : 0.25f));
         p = {p3.x, lerp(p2.y, p3.y, s), p3.z};
     }
-    const float turn = system_ == ConsoleSystem::MegaCD ? -90.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
+    const float turn = cdDisc(system_) ? -90.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
     // A Game Gear's cartridge goes in with its label to the back, the top of it showing, and
     // a WonderSwan's into the back, its label outwards.
     const bool back = system_ == ConsoleSystem::GameGear || wonderSwan(system_);
@@ -921,7 +930,8 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::MegaCD: *eye = {0.5f, 1.2f, 5.9f}, *target = {0.0f, -0.25f, 1.9f}; break;
         case ConsoleSystem::MasterSystem: *eye = {0.4f, 1.0f, 5.5f}, *target = {0.2f, -0.35f, 1.4f}; break;
         case ConsoleSystem::GameGear: *eye = {0.15f, 0.5f, 4.3f}, *target = {0.0f, -0.12f, 1.6f}; break;
-        case ConsoleSystem::PcEngine: *eye = {0.4f, 1.0f, 5.2f}, *target = {0.1f, -0.45f, 1.6f}; break;  // the TurboGrafx-16
+        case ConsoleSystem::PcEngine:  // the TurboGrafx-16
+        case ConsoleSystem::PcEngineCd: *eye = {0.4f, 1.0f, 5.2f}, *target = {0.1f, -0.45f, 1.6f}; break;
         case ConsoleSystem::WonderSwan:
         case ConsoleSystem::WonderSwanColor: *eye = {0.4f, 0.4f, 3.9f}, *target = {0.0f, -0.4f, 1.6f}; break;
         default: break;
@@ -929,7 +939,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
 }
 
 bool BoxShelf::addDisc(const Item& item, Part p, const Mat4& place) {
-    if (item.system != ConsoleSystem::MegaCD) return false;
+    if (!cdDisc(item.system)) return false;
     const unsigned int art = item.label ? item.label : item.texture;
     // A 12 cm disc, 1.2 mm thick, its label printed with the cover; the hole in the middle.
     // A jewel case's square front shows a whole disc's worth of it.

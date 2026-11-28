@@ -4,8 +4,8 @@
 // nintendo/ core, namespace plumnin), the PC Engine (the pcengine/ core, namespace
 // plumpce) and the WonderSwan (the wonderswan/ core, namespace plumws), in one list. A
 // console's number is its plumsg ConsoleSystem (0-4), its plumnin ConsoleSystem plus
-// kNintendoFirst (5-8), 9 for the PC Engine, and 10 and 11 for the WonderSwan and the
-// WonderSwan Color.
+// kNintendoFirst (5-8), 9 and 10 for the PC Engine and the PC Engine CD, and 11 and 12 for
+// the WonderSwan and the WonderSwan Color.
 #include <cstdint>
 #include <string>
 
@@ -20,18 +20,19 @@ enum class Family { Sega, Nintendo, PcEngine, WonderSwan };
 
 constexpr int kNintendoFirst = plumsg::kSystemCount;
 constexpr int kPcEngineFirst = kNintendoFirst + plumnin::kSystemCount;
-constexpr int kWonderSwanFirst = kPcEngineFirst + 1;
+constexpr int kWonderSwanFirst = kPcEngineFirst + 2;
 constexpr int kSystemCount = kWonderSwanFirst + 2;
 
 // plumemu's consoles, by those numbers.
 enum class ConsoleSystem : uint8_t {
     MegaDrive = 0, Mega32X = 1, MegaCD = 2, MasterSystem = 3, GameGear = 4,
     GameBoy = 5, GameBoyColor = 6, Nes = 7, Snes = 8,
-    PcEngine = 9,
-    WonderSwan = 10, WonderSwanColor = 11
+    PcEngine = 9, PcEngineCd = 10,
+    WonderSwan = 11, WonderSwanColor = 12
 };
 static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kPcEngineFirst - 1 &&
-              static_cast<int>(ConsoleSystem::PcEngine) == kWonderSwanFirst - 1 &&
+              static_cast<int>(ConsoleSystem::PcEngine) == kPcEngineFirst &&
+              static_cast<int>(ConsoleSystem::PcEngineCd) == kWonderSwanFirst - 1 &&
               static_cast<int>(ConsoleSystem::WonderSwanColor) == kSystemCount - 1);
 
 // Which television the console is made for, as both cores number it.
@@ -55,7 +56,7 @@ inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
 }
 
 // "Mega Drive", "32X", "Mega CD", "Master System", "Game Gear", "Game Boy", "Game Boy Color",
-// "NES", "Super Nintendo", "PC Engine", "WonderSwan", "WonderSwan Color".
+// "NES", "Super Nintendo", "PC Engine", "PC Engine CD", "WonderSwan", "WonderSwan Color".
 const char* systemName(ConsoleSystem s);
 // The same without spaces, for file and folder names: "MegaDrive"... "SNES".
 const char* systemKey(ConsoleSystem s);
@@ -64,8 +65,9 @@ ConsoleSystem detectSystem(const std::string& path);
 
 // The core that opens `path`, by its name: a Game Boy, NES or Super Nintendo cartridge
 // (.gb .gbc .cgb .nes .sfc .smc, or a .zip with one inside) is Nintendo's, a HuCard
-// (.pce, or a .zip with one) the PC Engine's, a .ws or .wsc (or a .zip with one) the
-// WonderSwan's, anything else Sega's (which says so if it cannot open it either).
+// (.pce, or a .zip with one) or a PC Engine CD (a .cue or .chd that says so) the PC
+// Engine's, a .ws or .wsc (or a .zip with one) the WonderSwan's, anything else Sega's
+// (which says so if it cannot open it either).
 Family familyOf(const std::string& path);
 // A file either core opens.
 bool isGameFile(const std::string& path);
