@@ -159,7 +159,7 @@ std::string describe(const SynthMusic::Assignment& a) {
 }
 
 // The console's channels, as the synthesizer counts them.
-std::vector<std::string> voiceNames(ConsoleSystem system) {
+std::vector<std::string> systemVoiceNames(ConsoleSystem system) {
     switch (system) {
         case ConsoleSystem::Nes: return {tr("Pulso 1"), tr("Pulso 2"), tr("Triángulo"), tr("Ruido")};
         case ConsoleSystem::Snes: {
@@ -176,6 +176,8 @@ constexpr ImGuiTableFlags kListFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_B
 const ImVec4 kPlaying(0.45f, 0.95f, 0.55f, 1.0f);
 
 }  // namespace
+
+std::vector<std::string> InstrumentEditor::voiceNames(ConsoleSystem system) { return systemVoiceNames(system); }
 
 InstrumentEditor::InstrumentEditor() = default;
 
@@ -837,7 +839,7 @@ void InstrumentEditor::drawInstruments(const EditorView& view, const std::vector
     ImGui::TableSetupColumn(tr("Notas"), ImGuiTableColumnFlags_WidthStretch, 0.5f);
     ImGui::TableSetupColumn(tr("Oír"), ImGuiTableColumnFlags_WidthFixed);
     ImGui::TableHeadersRow();
-    const std::vector<std::string> names = voiceNames(trackSystem());
+    const std::vector<std::string> names = systemVoiceNames(trackSystem());
     const bool sounding = playing_ || live_;
     const float row = ImGui::GetFrameHeight();
     for (const Instrument& i : list) {
@@ -905,7 +907,7 @@ void InstrumentEditor::drawChannels(const EditorView& view, const std::vector<In
     const uint32_t active = synth.activeVoices();
     const bool sounding = playing_ || live_;
     bool changed = false;
-    const std::vector<std::string> names = voiceNames(trackSystem());
+    const std::vector<std::string> names = systemVoiceNames(trackSystem());
     // Room left below the table for Oír todos.
     const float height =
         std::max(ImGui::GetFrameHeight() * 3, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing());

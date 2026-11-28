@@ -2500,6 +2500,51 @@ void testVgm() {
     check(nesScaleHeard && logHas(nesLog, "2 on 48"), "vgm: the NES's scale played back, pulse and triangle");
 }
 
+// The Partitura's notes, with only the chip heard: the synthesizer follows the music and
+// writes each pitched note down, sends nothing, and leaves the noise out.
+void testSynthScore() {
+    SynthMusic synth;
+    std::vector<std::string> log;
+    synth.setLog(&log);
+    synth.setClock(1000);
+    synth.setFollowOnly(true);
+    const uint32_t lead = SynthMusic::fingerprint(SynthMusic::Kind::Pulse, 1);
+    const uint32_t noise = SynthMusic::fingerprint(SynthMusic::Kind::Noise, 2);
+    uint32_t triggers = 0;
+    auto frame = [&](uint64_t clock, double note, bool keyed, bool sounding = true) {
+        synth.beginFrame(clock);
+        SynthMusic::VoiceState s;
+        s.sounding = sounding;
+        s.amplitude = 0.8;
+        s.note = note;
+        s.fingerprint = lead;
+        if (keyed) s.triggers = ++triggers, s.keyed = true;
+        else s.triggers = triggers;
+        synth.update(0, s, clock);
+        SynthMusic::VoiceState n;
+        n.sounding = true;
+        n.amplitude = 0.5;
+        n.fingerprint = noise;
+        n.triggers = triggers;
+        synth.update(3, n, clock);
+        std::vector<int16_t> out;
+        synth.endFrame(clock + 10, out, 0, 8000);
+    };
+    frame(0, 60, true);
+    frame(100, 60.3, false);  // a vibrato: the same note
+    frame(200, 64, true);
+    frame(300, 64, false, false);
+    const plum::Score& score = synth.score();
+    check(score.size() == 2 && score[0].note == 60 && score[1].note == 64 && score[0].voice == 0,
+          "synth score: the pulse's two notes, and nothing for the noise");
+    check(score[0].start == 0 && score[0].end == 200 && score[1].start == 200 && score[1].end == 300,
+          "synth score: each note from its start to the next or to its end");
+    check(log.empty(), "synth score: following only, nothing goes to the synthesizer");
+    check(synth.chipVoices() == SynthMusic::kAllVoices, "synth score: following only, the chip plays every voice");
+    frame(50, 62, true);  // back in time (a savestate)
+    check(synth.score().size() == 1 && synth.score()[0].note == 62, "synth score: going back starts it again");
+}
+
 void testSynth() {
     using Kind = SynthMusic::Kind;
     {
@@ -2851,6 +2896,7 @@ int main() {
     testNes();
     testSnes();
     testZapper();
+    testSynthScore();
     testNetplayZapper();
     testSuperScope();
     testNecDsp();

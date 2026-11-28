@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/gm_sound.h"
+#include "core/score_notes.h"
 #include "loudness.h"
 
 namespace plumsg {
@@ -156,14 +157,8 @@ public:
     // The notes played lately, for the score (Sonido > Partitura): each voice's notes at
     // the chip's pitch, rounded, whatever they sound as (also those left original or
     // muted). Drums are left out: they have no pitch to write.
-    struct ScoreNote {
-        int voice = 0;
-        int note = 60;           // MIDI note
-        uint64_t start = 0;      // master clock
-        uint64_t end = 0;        // 0 while it still sounds
-        uint32_t fingerprint = 0;
-    };
-    using Score = std::deque<ScoreNote>;
+    using ScoreNote = plum::ScoreNote;
+    using Score = plum::Score;
     static constexpr size_t kScoreNotes = 4096;  // the oldest go beyond this
     const Score& score() const { return score_; }
     // How many notes it keeps (kScoreNotes unless changed): a whole track's, to write it all.

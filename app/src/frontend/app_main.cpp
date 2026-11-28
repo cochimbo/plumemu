@@ -19,6 +19,17 @@ using plumsg::PadType;
 using plumsg::isLightGun;
 using plumsg::isMasterSystemController;
 
+namespace {
+
+// What a Mega Drive instrument sounds as, for the Partitura.
+std::string rolandSoundName(const plumsg::RolandSound& sound, uint32_t fp) {
+    const plumsg::RolandSound::Assignment a = sound.assignmentFor(fp);
+    if (sound.followOnly() || a.original || a.program < 0) return tr("Sonido original");
+    return plumsg::RolandSound::programName(a.program);
+}
+
+}  // namespace
+
 const char* const kHelp = N_(
     "plumemu [juego] [opciones]\n\n"
     "  juego                  cartucho de Mega Drive, 32X, Master System o Game Gear (.md .gen .bin .smd\n"
@@ -278,7 +289,10 @@ void AppMain::applyInstruments(const std::string& path) {
 
 void AppMain::applySound() {
     MegaDrive* md = sega();
-    if (!md) return;
+    if (!md) {
+        applySynth();
+        return;
+    }
     const Settings& settings = m_->settings;
     // A Mega CD disc's music is CD audio, already better than a SoundFont: there the
     // FM and PSG only play sound effects, which stay as they are. So for an MSU-MD
@@ -297,6 +311,7 @@ void AppMain::applySound() {
 void AppMain::gameOptionsUsed(const std::string& path) {
     gameSilenced_.clear();
     roland_->setListening(0, {});
+    synth_->setListening(0, {});
     applySound();
     applyInstruments(path);
 }
@@ -499,7 +514,11 @@ void AppMain::applySynth() {
     }
     if (synth_->soundEffectsOriginal() != settings.effectsOriginal)
         synth_->setSoundEffects(plumnin::InstrumentEditor::effectsFor(m_->paths.sound, app.romPath), settings.effectsOriginal);
-    n->setSynth(on ? synth_.get() : nullptr, settings.chipMix);
+    // With the chip's own sound, the notes are still followed for the Partitura and to
+    // switch instruments off.
+    const bool follow = !on && n->synthSupported() && (m_->ui.scoreOpen() || !gameSilenced_.empty());
+    synth_->setFollowOnly(follow);
+    n->setSynth(on || follow ? synth_.get() : nullptr, settings.chipMix);
 }
 
 // ---- The light guns (Sega's).
@@ -543,14 +562,31 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
         scoreMusic_.length = editor_->trackLength();
         scoreMusic_.playing = editor_->playing();
         scoreMusic_.track = true;
-        scoreMusic_.sound = &editor_->synth();
+        const plumsg::RolandSound* sound = &editor_->synth();
+        scoreMusic_.soundName = [sound](uint32_t fp) { return rolandSoundName(*sound, fp); };
         scoreMusic_.silenced = &editor_->silencedInstruments();
     } else if (app.romLoaded && md && md->rolandSound()) {
         scoreMusic_.notes = &roland_->score();
         scoreMusic_.now = static_cast<double>(roland_->scoreClock()) / plumsg::RolandSound::kScoreClock;
         scoreMusic_.playing = !paused;
         scoreMusic_.canSpeed = !m_->hardcore() && !netSession;
-        scoreMusic_.sound = roland_.get();
+        const plumsg::RolandSound* sound = roland_.get();
+        scoreMusic_.soundName = [sound](uint32_t fp) { return rolandSoundName(*sound, fp); };
+        scoreMusic_.silenced = &gameSilenced_;
+    } else if (app.romLoaded && n && n->synth()) {
+        // A Nintendo game's: its synthesizer's notes, on the console's sound clock.
+        const plumnin::SynthMusic* synth = n->synth();
+        scoreMusic_.notes = &synth->score();
+        scoreMusic_.clockRate = synth->clockHz();
+        scoreMusic_.now = static_cast<double>(synth->scoreClock()) / synth->clockHz();
+        scoreMusic_.playing = !paused;
+        scoreMusic_.canSpeed = !m_->hardcore() && !netSession;
+        scoreMusic_.voiceNames = plumnin::InstrumentEditor::voiceNames(n->system());
+        scoreMusic_.soundName = [synth](uint32_t fp) {
+            const plumnin::SynthMusic::Assignment a = synth->assignmentFor(fp);
+            if (synth->followOnly() || a.original || a.program < 0) return std::string(tr("Sonido original"));
+            return std::string(plumnin::SynthMusic::programName(a.program));
+        };
         scoreMusic_.silenced = &gameSilenced_;
     }
     uiState.score = scoreMusic_.notes ? &scoreMusic_ : nullptr;
@@ -625,7 +661,8 @@ void AppMain::actions(const UiActions& act, bool& paused, bool padMenuOpen) {
         if (act.score.toggleSound) editor_->toggleInstrument(act.score.toggleSound);
     } else if (act.score.toggleSound) {
         if (!gameSilenced_.erase(act.score.toggleSound)) gameSilenced_.insert(act.score.toggleSound);
-        roland_->setListening(0, gameSilenced_);
+        if (nintendo()) synth_->setListening(0, gameSilenced_);
+        else roland_->setListening(0, gameSilenced_);
         applySound();
     }
     // Sacar la música de todos los juegos waits while a game is being played.

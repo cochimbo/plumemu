@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/gm_sound.h"
+#include "core/score_notes.h"
 
 namespace plumnin {
 
@@ -220,6 +221,19 @@ public:
     // What it sent, for the tests: one line per event.
     void setLog(std::vector<std::string>* log) { log_ = log; }
 
+    // The notes played lately, for the score (Sonido > Partitura), on the console's
+    // clock (clockHz() a second): each voice's at the chip's pitch, rounded, whatever
+    // they sound as. The noise and the drums are left out: they have no pitch to write.
+    const plum::Score& score() const { return score_.notes(); }
+    void setScoreLimit(size_t notes) { score_.setLimit(notes); }
+    uint64_t scoreClock() const { return score_.clock(); }
+    double clockHz() const { return clockHz_; }
+    void clearScore() { score_.clear(); }
+    // Only follows the music, for the score while the console's own sound is heard: no
+    // synth, every voice left to the chip (but those muted or silenced).
+    void setFollowOnly(bool on);
+    bool followOnly() const { return followOnly_; }
+
 private:
     enum class Ev : uint8_t { NoteOn, NoteOff, Program, Bend, Pan, Expression };
     struct Event {
@@ -299,6 +313,8 @@ private:
     int volume_ = 100;
     double clockHz_ = 1e6;
     std::vector<std::string>* log_ = nullptr;
+    plum::ScoreRecorder score_;
+    bool followOnly_ = false;
     // The songs, and the instruments heard lately (each with its last note), to tell them.
     std::vector<Song> songs_;
     int song_ = -1;
