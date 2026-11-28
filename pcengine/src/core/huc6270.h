@@ -46,6 +46,13 @@ public:
         int16_t width = 256;       // of the frame being drawn
     };
 
+    template <class Ar>
+    void serialize(Ar& ar) {
+        State& s = st_;
+        ar(s.vram, s.sat, s.reg, s.ar, s.status, s.readBuffer, s.writeLatch, s.satbPending, s.line, s.displayStart,
+           s.displayEnd, s.raster, s.yOffset, s.firstDisplayLine, s.inDisplay, s.width);
+    }
+
     explicit HuC6270(HuC6260& vce) : vce_(vce) {}
 
     void reset();

@@ -30,6 +30,11 @@ public:
     }
     void reset() { st_ = State{}; }
 
+    template <class Ar>
+    void serialize(Ar& ar) {
+        ar(st_.output, st_.port);
+    }
+
     void write(uint8_t value);
     uint8_t read() const;
 

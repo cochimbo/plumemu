@@ -40,6 +40,15 @@ public:
         int32_t clockRemainder = 0;
     };
 
+    template <class Ar>
+    void serialize(Ar& ar) {
+        for (Channel& c : st_.channel)
+            ar(c.frequency, c.control, c.balance, c.wave, c.waveIndex, c.playIndex, c.dda, c.noise, c.counter,
+               c.noiseCounter, c.lfsr, c.noiseOut);
+        ar(st_.select, st_.balance, st_.lfoFrequency, st_.lfoControl, st_.clockRemainder);
+        gainDirty_ = true;
+    }
+
     void reset();
     void write(uint32_t address, uint8_t value);
     void setSampleRate(int hz);

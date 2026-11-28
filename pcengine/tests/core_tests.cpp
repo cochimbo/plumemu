@@ -13,6 +13,7 @@
 #include "huc6270.h"
 #include "huc6280.h"
 #include "pads.h"
+#include "pc_engine.h"
 #include "psg.h"
 
 using namespace plumpce;
@@ -705,6 +706,90 @@ void testPads() {
     check((pads.read() & 0x0F) == 0x0F, "multitap: past pad 5, nothing");
 }
 
+// A HuCard of 8 KB that sets the pages, a red backdrop and the VDC's vertical blank
+// interrupt, whose handler counts frames at 0x2000.
+std::vector<uint8_t> countingCard() {
+    std::vector<uint8_t> rom(0x2000, 0xEA);
+    const std::vector<uint8_t> code = {
+        0x78, 0xD4, 0xA9, 0xFF, 0x53, 0x01, 0xA9, 0xF8, 0x53, 0x02, 0xA2, 0xFF, 0x9A, 0x64, 0x00,
+        0x9C, 0x02, 0x04, 0x9C, 0x03, 0x04, 0xA9, 0x38, 0x8D, 0x04, 0x04, 0x9C, 0x05, 0x04,
+        0x03, 0x05, 0x13, 0x88, 0x23, 0x00,
+        0xA9, 0x05, 0x8D, 0x02, 0x14, 0x58, 0x80, 0xFE};
+    std::copy(code.begin(), code.end(), rom.begin());
+    const std::vector<uint8_t> handler = {0xAD, 0x00, 0x00, 0xE6, 0x00, 0x40};
+    std::copy(handler.begin(), handler.end(), rom.begin() + 0x30);
+    rom[0x1FF8] = 0x30;
+    rom[0x1FF9] = 0xE0;
+    rom[0x1FFE] = 0x00;
+    rom[0x1FFF] = 0xE0;
+    return rom;
+}
+
+uint32_t frameHash(const plum::VideoFrame& f) {
+    uint32_t h = 2166136261u;
+    for (int y = 0; y < f.height; ++y)
+        for (int x = 0; x < f.width; ++x) {
+            h ^= f.pixel(x, y);
+            h *= 16777619u;
+        }
+    return h;
+}
+
+void testMachine() {
+    PcEngine pce;
+    std::string error;
+    check(!pce.loadRom(std::vector<uint8_t>(100, 0), &error) && !error.empty(), "machine: too small to be a HuCard");
+    check(pce.loadRom(countingCard(), &error), "machine: a HuCard loads");
+    pce.setSampleRate(48000);
+    for (int i = 0; i < 10; ++i) pce.runFrame();
+    check(pce.ram()[0] >= 9 && pce.ram()[0] <= 10, "machine: the vertical blank interrupt once a frame (" + std::to_string(pce.ram()[0]) + ")");
+    check(pce.frame().pixel(100, 100) == kRgbRed && pce.frame().width == 256, "machine: the card's red backdrop on screen");
+    const double rate = pce.refreshRate();
+    check(rate > 59.9 && rate < 60.2, "machine: 60 frames a second (" + std::to_string(rate) + ")");
+    const size_t samples = pce.audioSamples().size() / 2;
+    check(samples >= 7900 && samples <= 8100, "machine: 48000 samples a second of sound (" + std::to_string(samples) + " in 10 frames)");
+
+    // With its 512-byte header and with its lines reversed (a TurboGrafx-16 card).
+    std::vector<uint8_t> headed(512, 0);
+    const std::vector<uint8_t> card = countingCard();
+    headed.insert(headed.end(), card.begin(), card.end());
+    PcEngine other;
+    check(other.loadRom(headed) && other.rom() == card, "machine: a copier's 512-byte header goes");
+    std::vector<uint8_t> reversed = card;
+    for (uint8_t& b : reversed) {
+        uint8_t r = 0;
+        for (int i = 0; i < 8; ++i) r = static_cast<uint8_t>(r | (((b >> i) & 1) << (7 - i)));
+        b = r;
+    }
+    check(other.loadRom(reversed) && other.rom() == card, "machine: a TurboGrafx-16 card's reversed lines put right");
+
+    // A savestate: the same frames after it as before.
+    std::vector<uint8_t> state;
+    check(pce.saveState(state), "machine: a savestate saves");
+    for (int i = 0; i < 5; ++i) pce.runFrame();
+    const uint8_t count = pce.ram()[0];
+    const uint32_t hash = frameHash(pce.frame());
+    const uint32_t crc = pce.checksum();
+    check(pce.loadState(state, &error), "machine: and loads (" + error + ")");
+    for (int i = 0; i < 5; ++i) pce.runFrame();
+    check(pce.ram()[0] == count && frameHash(pce.frame()) == hash && pce.checksum() == crc, "machine: the same frames after it");
+    std::vector<uint8_t> otherGame = card;
+    otherGame[0x100] = 1;
+    PcEngine wrong;
+    wrong.loadRom(otherGame);
+    check(!wrong.loadState(state, &error) && error.find("otra HuCard") != std::string::npos, "machine: a state of another card is refused");
+
+    // The 384 KB layout and the bank mirrors.
+    std::vector<uint8_t> big(0x60000, 0);
+    for (size_t b = 0; b < big.size() / 0x2000; ++b) big[b * 0x2000] = static_cast<uint8_t>(b);
+    big[0x1FFF] = 0xE0;
+    PcEngine three;
+    three.loadRom(big);
+    check(three.busRead(0x20u << 13) == 0x00 && three.busRead(0x1Fu << 13) == 0x1F && three.busRead(0x40u << 13) == 0x20 &&
+              three.busRead(0x50u << 13) == 0x20,
+          "machine: a 384 KB card's banks as the console maps them");
+}
+
 }  // namespace
 
 int main() {
@@ -730,6 +815,7 @@ int main() {
     testSprites();
     testPsg();
     testPads();
+    testMachine();
     std::printf("%s: %d failure(s)\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;
 }
