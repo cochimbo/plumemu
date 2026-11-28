@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "core/i18n.h"
 #include "miniz.h"
 
 namespace plumpce {
@@ -30,13 +31,14 @@ PcEngine::PcEngine() : frame_(std::make_unique<plum::VideoFrame>()) {
 bool PcEngine::loadRom(std::vector<uint8_t> data, std::string* error) {
     if (data.size() % 0x2000 == 512) data.erase(data.begin(), data.begin() + 512);  // a copier's header
     if (data.size() < 0x2000 || data.size() > kStreetFighterSize) {
-        if (error) *error = "no es una HuCard de PC Engine";
+        if (error) *error = plum::tr("no es una HuCard de PC Engine");
         return false;
     }
     // The reset vector is in bank 0's last bytes, and points into 0xE000-0xFFFF (MPR7's
     // page). Reversed, it is a TurboGrafx-16 card's.
     const uint8_t high = data[0x1FFF];
-    if (high < 0xE0 && reverseBits(high) >= 0xE0)
+    reversed_ = high < 0xE0 && reverseBits(high) >= 0xE0;
+    if (reversed_)
         for (uint8_t& b : data) b = reverseBits(b);
     rom_ = std::move(data);
     romCrc_ = static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, rom_.data(), rom_.size()));
@@ -134,6 +136,8 @@ void PcEngine::runFrame() {
         cpu_.setIrq(HuC6280::Irq1, vdc_.irq());
     }
     flushPsg();
+    for (const plum::CheatPatch& c : cheats_)
+        if (c.address < kRamSize && (c.compare < 0 || ram_[c.address] == c.compare)) ram_[c.address] = static_cast<uint8_t>(c.value);
     if (frame) frame->frameNumber = frames_;
     ++frames_;
 }
@@ -151,10 +155,10 @@ uint32_t PcEngine::readAchievementsMemory(uint32_t address, uint8_t* buffer, uin
 
 std::string PcEngine::stateError(StateError e) const {
     switch (e) {
-        case StateError::NotAState: return "el archivo no es un estado de PC Engine";
-        case StateError::Newer: return "el estado es de una versión más nueva de plumemu";
-        case StateError::OtherGame: return "el estado es de otra HuCard";
-        default: return "el estado está dañado";
+        case StateError::NotAState: return plum::tr("el archivo no es un estado de PC Engine");
+        case StateError::Newer: return plum::tr("el estado es de una versión más nueva de plumemu");
+        case StateError::OtherGame: return plum::tr("el estado es de otra HuCard");
+        default: return plum::tr("el estado está dañado");
     }
 }
 
@@ -179,6 +183,39 @@ bool PcEngine::loadBlock(uint32_t id, plum::StateReader& r) {
         pads_.serialize(r);
     }
     return r.ok();
+}
+
+bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* error) {
+    const size_t colon = code.find(':');
+    auto hex = [](const std::string& s, uint32_t* v) {
+        if (s.empty() || s.size() > 6) return false;
+        uint32_t n = 0;
+        for (char c : s) {
+            const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+            if (d < 0) return false;
+            n = n << 4 | static_cast<uint32_t>(d);
+        }
+        *v = n;
+        return true;
+    };
+    uint32_t address = 0, value = 0;
+    if (colon == std::string::npos || !hex(code.substr(0, colon), &address) || !hex(code.substr(colon + 1), &value) ||
+        value > 0xFF) {
+        if (error) *error = plum::tr("un código de PC Engine es una dirección de la RAM y su byte: F8XXXX:YY");
+        return false;
+    }
+    uint32_t offset = 0;
+    if (colon == 6 && address >= 0xF80000 && address < 0xFC0000) offset = address & 0x1FFF;
+    else if (colon == 4 && address >= 0x2000 && address < 0x4000) offset = address & 0x1FFF;
+    else {
+        if (error) *error = plum::tr("la dirección no es de la RAM (F80000-F81FFF, o 2000-3FFF)");
+        return false;
+    }
+    out->address = offset;
+    out->value = static_cast<uint16_t>(value);
+    out->byte = true;
+    out->ram = true;
+    return true;
 }
 
 }  // namespace plumpce

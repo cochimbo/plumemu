@@ -1,0 +1,36 @@
+# plumemu (the PC Engine's texts) in Portuguese. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+
+msgid "el .zip está dañado"
+msgstr "o .zip está danificado"
+
+msgid "el .zip no tiene ninguna HuCard (.pce)"
+msgstr "o .zip não tem nenhum HuCard (.pce)"
+
+msgid "el archivo no es un estado de PC Engine"
+msgstr "o arquivo não é um estado de PC Engine"
+
+msgid "el estado es de otra HuCard"
+msgstr "o estado é de outro HuCard"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "o estado é de uma versão mais nova do plumemu"
+
+msgid "el estado está dañado"
+msgstr "o estado está danificado"
+
+msgid "la dirección no es de la RAM (F80000-F81FFF, o 2000-3FFF)"
+msgstr "o endereço não é da RAM (F80000-F81FFF, ou 2000-3FFF)"
+
+msgid "no es una HuCard de PC Engine"
+msgstr "não é um HuCard de PC Engine"
+
+msgid "no se pudo leer el archivo"
+msgstr "não foi possível ler o arquivo"
+
+msgid "un código de PC Engine es una dirección de la RAM y su byte: F8XXXX:YY"
+msgstr "um código de PC Engine é um endereço da RAM e seu byte: F8XXXX:YY"

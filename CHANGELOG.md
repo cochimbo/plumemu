@@ -5,6 +5,14 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Next
+
+- **The PC Engine / TurboGrafx-16.** HuCards (`.pce`, or inside a `.zip`) open like any other
+  game: in the library with their own tab, with savestates, rewind, netplay, RAM cheat codes
+  (`F80123:09`) and `plumemu-headless`. The console is new code in `pcengine/`: the HuC6280
+  processor, the VDC and VCE video chips, the six-channel PSG and the pads with the
+  multitap. Its 3D shelf, pseudo-3D view and the rest come next.
+
 ## 0.0.2-alpha
 
 Every feature for the nine consoles:

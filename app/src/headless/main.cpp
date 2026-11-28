@@ -1,12 +1,14 @@
 // plumemu-headless: the emulator without a window, for tests, CI and reproducing bugs,
-// for a game of any of plumemu's consoles. A Sega game runs as plumsg-headless ran it and
-// a Nintendo one as plumnin-headless did, with the same options (--help lists both).
+// for a game of any of plumemu's consoles. A Sega game runs as plumsg-headless ran it, a
+// Nintendo one as plumnin-headless did, with the same options, and a PC Engine HuCard with
+// the options they share (--help lists them all).
 #include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <string>
 
 #include "../../../nintendo/src/headless/headless.h"
+#include "../../../pcengine/src/headless/headless.h"
 #include "../../../sega/src/headless/headless.h"
 #include "../core/system.h"
 
@@ -22,7 +24,7 @@ bool endsWith(const std::string& s, const char* end) {
 
 // Nintendo's runner for its options (--system for its test pattern, --synth...), a
 // Nintendo cartridge, or a .vgm, .vgz or .spc to play (Sega's plays one with --play-vgm);
-// else Sega's.
+// the PC Engine's for a HuCard or its options; else Sega's.
 plumemu::Family familyOf(int argc, char** argv) {
     static const char* const kNintendoOnly[] = {"--system",    "--firmware", "--synth",  "--synth-chip",
                                                  "--rip-songs", "--spc",      "--zapper", "--super-scope"};
@@ -30,6 +32,7 @@ plumemu::Family familyOf(int argc, char** argv) {
         const std::string a = argv[i];
         for (const char* o : kNintendoOnly)
             if (a == o) return plumemu::Family::Nintendo;
+        if (a == "--turbografx" || a == "--multitap") return plumemu::Family::PcEngine;
         if (a.compare(0, 2, "--") == 0) continue;
         // (A file that is an option's value: --play-vgm's, --vgm's output...)
         const std::string before = i > 1 ? argv[i - 1] : "";
@@ -37,7 +40,8 @@ plumemu::Family familyOf(int argc, char** argv) {
             before != "--no-sprite-limit" && before != "--pal" && before != "--zapper" && before != "--super-scope")
             continue;
         if (endsWith(a, ".vgm") || endsWith(a, ".vgz") || endsWith(a, ".spc")) return plumemu::Family::Nintendo;
-        if (plumemu::familyOf(a) == plumemu::Family::Nintendo) return plumemu::Family::Nintendo;
+        const plumemu::Family f = plumemu::familyOf(a);
+        if (f != plumemu::Family::Sega) return f;
     }
     return plumemu::Family::Sega;
 }
@@ -49,15 +53,23 @@ int main(int argc, char** argv) {
         std::puts("usage: plumemu-headless <game> [options]\n\n"
                   "A Sega game (Mega Drive, 32X, Mega CD, Master System, Game Gear) takes the first\n"
                   "list of options, a Nintendo one (Game Boy, Game Boy Color, NES, Super Nintendo) the\n"
-                  "second. --test-rom alone is Sega's test program; with --system, Nintendo's.\n\n"
+                  "second, a PC Engine one the third. --test-rom alone is Sega's test program; with\n"
+                  "--system, Nintendo's.\n\n"
                   "== Sega ==\n");
         std::fflush(stdout);
         plumsg::headlessMain(argc, argv);
         std::puts("\n== Nintendo ==\n");
         std::fflush(stdout);
-        return plumnin::headlessMain(argc, argv);
+        plumnin::headlessMain(argc, argv);
+        std::puts("\n== PC Engine ==\n");
+        std::fflush(stdout);
+        return plumpce::headlessMain(argc, argv);
     }
     const plumemu::Family f = familyOf(argc, argv);
     plumemu::setFamily(f);
-    return f == plumemu::Family::Nintendo ? plumnin::headlessMain(argc, argv) : plumsg::headlessMain(argc, argv);
+    switch (f) {
+        case plumemu::Family::Nintendo: return plumnin::headlessMain(argc, argv);
+        case plumemu::Family::PcEngine: return plumpce::headlessMain(argc, argv);
+        default: return plumsg::headlessMain(argc, argv);
+    }
 }

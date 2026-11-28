@@ -682,8 +682,9 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
         if (state.family == Family::Nintendo) {
             nintendoEditor_.open();
         } else {
+            // (Sega's, with the game when it is one: the PC Engine's music is not recorded yet.)
             out.openEditor = true;
-            out.editorFor = state.romLoaded ? state.romPath : std::string();
+            out.editorFor = state.romLoaded && state.family == Family::Sega ? state.romPath : std::string();
         }
     }
     if (ImGui::IsItemHovered())
@@ -1443,7 +1444,7 @@ void Ui::startMusicBatch() {
     for (const Library::Game& g : library_.games()) {
         if (familyOf(g.system) == Family::Nintendo) {
             if (plumnin::SongRipper::supported(toNintendo(g.system))) games.push_back({g.path, g.stem, g.title, true});
-        } else if (g.system != ConsoleSystem::MegaCD) {
+        } else if (familyOf(g.system) == Family::Sega && g.system != ConsoleSystem::MegaCD) {
             games.push_back({g.path, g.stem, g.title});
         }
     }
@@ -1948,7 +1949,7 @@ void Ui::drawLibrary(UiActions& out) {
                         editorGame_ = g.path;
                         nintendoEditor_.open();
                     } else {
-                        out.editorFor = g.path;
+                        out.editorFor = familyOf(g.system) == Family::Sega ? g.path : std::string();
                         out.openEditor = true;
                     }
                     showLibrary_ = false;

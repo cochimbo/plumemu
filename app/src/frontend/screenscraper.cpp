@@ -10,6 +10,7 @@
 #include <system_error>
 
 #include "../../../nintendo/src/core/console.h"
+#include "../../../pcengine/src/core/game_file.h"
 #include "../../../sega/src/core/cartridge.h"
 #include "../core/system.h"
 #include "miniz.h"
@@ -528,7 +529,14 @@ bool ScreenScraper::fetchGame(const Task& task, std::string* error, bool batch) 
         unsigned crc = 0;
         unsigned long long size = 0;
         std::error_code ec;
-        if (familyOf(rom.path) == Family::Nintendo) {
+        if (familyOf(rom.path) == Family::PcEngine) {
+            std::vector<uint8_t> data;
+            if (plumpce::readGameFile(rom.path, data, nullptr)) {
+                if (data.size() % 0x2000 == 512) data.erase(data.begin(), data.begin() + 512);  // a copier's header
+                crc = static_cast<unsigned>(mz_crc32(MZ_CRC32_INIT, data.data(), data.size()));
+                size = data.size();
+            }
+        } else if (familyOf(rom.path) == Family::Nintendo) {
             std::vector<uint8_t> data;
             if (plumnin::readRomFile(rom.path, data, nullptr, nullptr)) {
                 crc = static_cast<unsigned>(mz_crc32(MZ_CRC32_INIT, data.data(), data.size()));

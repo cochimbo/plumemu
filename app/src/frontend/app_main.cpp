@@ -6,6 +6,7 @@
 #include <filesystem>
 
 #include "../../../nintendo/src/core/test_console.h"
+#include "../../../pcengine/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
@@ -41,7 +42,8 @@ const char* const kHelp = N_(
     "plumemu [juego] [opciones]\n\n"
     "  juego                  cartucho de Mega Drive, 32X, Master System o Game Gear (.md .gen .bin .smd\n"
     "                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
-    "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), o un .zip\n"
+    "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
+    "                         PC Engine (.pce), o un .zip\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
     "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -97,6 +99,14 @@ void newConsole(std::unique_ptr<GameConsole>& console) {
 }
 
 bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
+    if (test < 0 && familyOf(path) == Family::PcEngine) {
+        std::vector<uint8_t> rom;
+        auto next = std::make_unique<plumpce::PcEngine>();
+        if (!plumpce::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::PcEngine);
+        return true;
+    }
     if (test >= 0 || familyOf(path) == Family::Nintendo) {
         std::unique_ptr<plumnin::Console> next;
         if (test >= 0) {
@@ -118,8 +128,9 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
 }
 
 void closeConsole(std::unique_ptr<GameConsole>& console) {
-    // A Nintendo console goes with its game; the Mega Drive stays, without its cheats.
-    if (console && console->nintendo()) {
+    // A Nintendo console or a PC Engine goes with its game; the Mega Drive stays, without
+    // its cheats.
+    if (console && !console->sega()) {
         console = std::make_unique<GameConsole>(std::make_unique<MegaDrive>());
         setFamily(Family::Sega);
     } else if (console) {
@@ -129,7 +140,8 @@ void closeConsole(std::unique_ptr<GameConsole>& console) {
 
 std::string consoleTitle(GameConsole& console) {
     if (MegaDrive* md = console.sega()) return md->cartridge().header().title;
-    return console.nintendo()->title();
+    if (plumnin::Console* n = console.nintendo()) return n->title();
+    return {};  // a HuCard has no name in it
 }
 
 // The cheat codes of a console's games, as its core reads them.
@@ -150,6 +162,7 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 }
 
 void saveBattery(GameConsole& console, const std::string& path) {
+    if (console.pcEngine()) return;  // HuCards keep nothing
     if (plumnin::Console* n = console.nintendo()) {
         if (!n->hasSaveData() || !n->saveDataChanged()) return;
         if (writeFile(path, n->saveData())) n->clearSaveDataChanged();
@@ -165,6 +178,7 @@ void saveBattery(GameConsole& console, const std::string& path) {
 }
 
 void loadBattery(GameConsole& console, const std::string& path) {
+    if (console.pcEngine()) return;
     if (plumnin::Console* n = console.nintendo()) {
         std::vector<uint8_t> data;
         if (n->hasSaveData() && readFile(path, data)) n->loadSaveData(data);
@@ -252,6 +266,9 @@ void AppMain::applyConsole() {
         md->setPadType(0, settings.padType[0]);
         md->setPadType(1, settings.padType[1]);
         md->setMasterSystemFm(settings.smsFm);
+    } else if (plumpce::PcEngine* pce = console.pcEngine()) {
+        // The multitap, so that the second pad is there for the games that take two.
+        pce->setMultitap(true);
     } else {
         // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
         // the other consoles the port has a pad.
@@ -335,7 +352,7 @@ void AppMain::stopRecording() {
 void AppMain::beforeLoad(const std::string& path) {
     stopRecording();
     allNotesOff();
-    if (familyOf(path) == Family::Nintendo) return;
+    if (familyOf(path) != Family::Sega) return;
     const plumsg::ConsoleSystem system = plumsg::detectSystem(path);
     if (system == plumsg::ConsoleSystem::MegaCD || !plumsg::msuMdCue(path).empty()) {
         // Discs boot with the BIOS of their region, from the files the user chose, and
@@ -366,6 +383,7 @@ void AppMain::loadNotices() {
         if (!n->loadNotice().empty()) ui.notify(n->loadNotice());
         return;
     }
+    if (!sega()) return;
     MegaDrive& console = *sega();
     if (isLightGun(console.padType(1)) && !isLightGun(console.chosenPadType(1)))
         ui.notify(console.padType(1) == PadType::Menacer
@@ -386,8 +404,9 @@ void AppMain::loadFailed(const std::string& path) {
         m_->ui.showError(bios || notYet
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
-                                   "Game Gear, Game Boy, Game Boy Color, NES y Super Nintendo, y discos de Mega CD. Si el "
-                                   "archivo es uno de ellos, puede estar incompleto o dañado: prueba a copiarlo otra vez.",
+                                   "Game Gear, Game Boy, Game Boy Color, NES y Super Nintendo, HuCards de PC Engine y "
+                                   "discos de Mega CD. Si el archivo es uno de ellos, puede estar incompleto o dañado: "
+                                   "prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));
     if (bios) m_->ui.openBios();  // the game is fine: it waits for its BIOS
     else if (!notYet) m_->settings.removeRecent(path);
@@ -447,6 +466,7 @@ void AppMain::netStarted(bool host) {
         if (!plumnin::isLightGun(n->padType(1))) n->setPadType(1, plumnin::PadType::Pad);
         return;
     }
+    if (!sega()) return;  // the PC Engine: its pads as they are
     MegaDrive& console = *sega();
     const PadType two = console.padType(1);
     if (two == PadType::None || isMasterSystemController(two) || (isLightGun(two) && console.isMasterSystem()))

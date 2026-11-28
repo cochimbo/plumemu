@@ -1,8 +1,9 @@
 #pragma once
 
-// plumemu's consoles: Sega's (the sega/ core, namespace plumsg) and Nintendo's (the
-// nintendo/ core, namespace plumnin), in one list. A console's number is its plumsg
-// ConsoleSystem (0-4), or its plumnin ConsoleSystem plus kNintendoFirst (5-8).
+// plumemu's consoles: Sega's (the sega/ core, namespace plumsg), Nintendo's (the
+// nintendo/ core, namespace plumnin) and the PC Engine (the pcengine/ core, namespace
+// plumpce), in one list. A console's number is its plumsg ConsoleSystem (0-4), its
+// plumnin ConsoleSystem plus kNintendoFirst (5-8), or 9 for the PC Engine.
 #include <cstdint>
 #include <string>
 
@@ -13,17 +14,20 @@
 namespace plumemu {
 
 // Which core runs a game.
-enum class Family { Sega, Nintendo };
+enum class Family { Sega, Nintendo, PcEngine };
 
 constexpr int kNintendoFirst = plumsg::kSystemCount;
-constexpr int kSystemCount = plumsg::kSystemCount + plumnin::kSystemCount;
+constexpr int kPcEngineFirst = kNintendoFirst + plumnin::kSystemCount;
+constexpr int kSystemCount = kPcEngineFirst + 1;
 
 // plumemu's consoles, by those numbers.
 enum class ConsoleSystem : uint8_t {
     MegaDrive = 0, Mega32X = 1, MegaCD = 2, MasterSystem = 3, GameGear = 4,
-    GameBoy = 5, GameBoyColor = 6, Nes = 7, Snes = 8
+    GameBoy = 5, GameBoyColor = 6, Nes = 7, Snes = 8,
+    PcEngine = 9
 };
-static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kSystemCount - 1);
+static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kPcEngineFirst - 1 &&
+              static_cast<int>(ConsoleSystem::PcEngine) == kSystemCount - 1);
 
 // Which television the console is made for, as both cores number it.
 enum class Region : uint8_t { Auto = 0, JapanNtsc = 1, UsaNtsc = 2, EuropePal = 3 };
@@ -32,7 +36,10 @@ inline plumnin::Region nintendoRegion(Region r) { return static_cast<plumnin::Re
 
 inline ConsoleSystem fromSega(plumsg::ConsoleSystem s) { return static_cast<ConsoleSystem>(s); }
 inline ConsoleSystem fromNintendo(plumnin::ConsoleSystem s) { return static_cast<ConsoleSystem>(kNintendoFirst + static_cast<int>(s)); }
-inline Family familyOf(ConsoleSystem s) { return static_cast<int>(s) >= kNintendoFirst ? Family::Nintendo : Family::Sega; }
+inline Family familyOf(ConsoleSystem s) {
+    const int n = static_cast<int>(s);
+    return n >= kPcEngineFirst ? Family::PcEngine : n >= kNintendoFirst ? Family::Nintendo : Family::Sega;
+}
 // The core's own number of a console of its family.
 inline plumsg::ConsoleSystem toSega(ConsoleSystem s) { return static_cast<plumsg::ConsoleSystem>(s); }
 inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
@@ -40,7 +47,7 @@ inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
 }
 
 // "Mega Drive", "32X", "Mega CD", "Master System", "Game Gear", "Game Boy", "Game Boy Color",
-// "NES", "Super Nintendo".
+// "NES", "Super Nintendo", "PC Engine".
 const char* systemName(ConsoleSystem s);
 // The same without spaces, for file and folder names: "MegaDrive"... "SNES".
 const char* systemKey(ConsoleSystem s);
@@ -48,8 +55,9 @@ const char* systemKey(ConsoleSystem s);
 ConsoleSystem detectSystem(const std::string& path);
 
 // The core that opens `path`, by its name: a Game Boy, NES or Super Nintendo cartridge
-// (.gb .gbc .cgb .nes .sfc .smc, or a .zip with one inside) is Nintendo's, anything else
-// Sega's (which says so if it cannot open it either).
+// (.gb .gbc .cgb .nes .sfc .smc, or a .zip with one inside) is Nintendo's, a HuCard
+// (.pce, or a .zip with one) the PC Engine's, anything else Sega's (which says so if it
+// cannot open it either).
 Family familyOf(const std::string& path);
 // A file either core opens.
 bool isGameFile(const std::string& path);
@@ -60,7 +68,8 @@ plum::CheatDecoder cheatDecoderFor(ConsoleSystem s);
 const char* cheatFormatsFor(ConsoleSystem s);
 
 // The family of the game being run, for what the common code asks of "the program's"
-// pad (padButtons): its 12 buttons are Sega's or Nintendo's. Sega's until set.
+// pad (padButtons): its 12 buttons are Sega's or Nintendo's (the PC Engine's too). Sega's
+// until set.
 void setFamily(Family family);
 Family family();
 

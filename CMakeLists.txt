@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 # plumemu: one emulator for Sega's consoles (the core in sega/), Nintendo's (nintendo/)
-# and, as it is written, NEC's PC Engine (pcengine/),
+# and NEC's PC Engine (pcengine/),
 # with the code they share in common/ and the program itself in app/. One build folder:
 #   build/app/plumemu, build/app/plumemu-headless
 #   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests (each core's tests)
 #   build/tests/common/common_tests (the shared code's)
-# PLUM_BUILD_SEGA or PLUM_BUILD_NINTENDO off builds one core with its tests (no plumemu).
+# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO or PLUM_BUILD_PCENGINE off builds the others with
+# their tests (no plumemu).
 project(plumemu LANGUAGES C CXX)
 
 # For everything, app/ too (GCC and Clang default to C++17 already; MSVC does not, and
@@ -48,8 +49,8 @@ endif()
 if(PLUM_BUILD_PCENGINE)
   add_subdirectory(pcengine)
 endif()
-# plumemu, the one program with both cores (app/), when both are built.
-if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO)
+# plumemu, the one program with every core (app/), when they are all built.
+if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE)
   set(PLUM_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
   set(PLUM_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
   add_subdirectory(app)
