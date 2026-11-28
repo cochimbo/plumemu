@@ -1111,11 +1111,11 @@ msgid "Run-ahead"
 msgstr "Run-ahead"
 
 msgid ""
-"Sacar canciones con cada juego de Sega de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
+"Sacar canciones con cada juego de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
 "por detrás: se para mientras juegas y sigue al volver. Las canciones quedan en el Editor de\n"
 "instrumentos de cada juego, y los juegos con música llevan una nota en la biblioteca."
 msgstr ""
-"Get songs for every Sega game in the library (except Mega CD discs), little by little and\n"
+"Get songs for every game in the library (except Mega CD discs), little by little and\n"
 "in the background: it stops while you play and goes on when you come back. The songs go to\n"
 "each game's Instrument editor, and games with music get a note in the library."
 

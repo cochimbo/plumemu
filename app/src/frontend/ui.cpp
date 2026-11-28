@@ -4,6 +4,8 @@
 #include "frontend/ui_helpers.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cctype>
 #include <cstdio>
 #include <cmath>
@@ -11,6 +13,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <thread>
 
 #include "imgui.h"
 #include "imgui_internal.h"  // ImGui::TableSetColumnSortDirection
@@ -689,7 +692,7 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
         startMusicBatch();
     }
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Sacar canciones con cada juego de Sega de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
+        ImGui::SetTooltip("%s", tr("Sacar canciones con cada juego de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
                           "por detrás: se para mientras juegas y sigue al volver. Las canciones quedan en el Editor de\n"
                           "instrumentos de cada juego, y los juegos con música llevan una nota en la biblioteca."));
     if (ImGui::MenuItem(tr("Partitura"), nullptr, score_.isOpen())) {
@@ -800,8 +803,9 @@ void Ui::chooseSoundfont(UiActions& out) {
 // The games with songs taken out, by file name without extension: Sega's (Sacar la música
 // de todos los juegos) and Nintendo's (their instrument editor's).
 const std::map<std::string, int>& Ui::gamesWithMusic() {
+    // (The same folders, which each counts in its own way.)
     withMusic_ = musicBatch_.gamesWithMusic();
-    for (const auto& [stem, songs] : nintendoEditor_.gamesWithMusic()) withMusic_[stem] += songs;
+    for (const auto& [stem, songs] : nintendoEditor_.gamesWithMusic()) withMusic_[stem] = std::max(withMusic_[stem], songs);
     return withMusic_;
 }
 
@@ -1422,8 +1426,32 @@ void Ui::drawOverlays(const UiState& state) {
 void Ui::startMusicBatch() {
     if (!library_.scanned() || library_.folders() != settings_.libraryFolders) rescanLibrary();
     std::vector<MusicBatch::Game> games;
-    for (const Library::Game& g : library_.games())
-        if (g.system != ConsoleSystem::MegaCD && familyOf(g.system) == Family::Sega) games.push_back({g.path, g.stem, g.title});
+    for (const Library::Game& g : library_.games()) {
+        if (familyOf(g.system) == Family::Nintendo) {
+            if (plumnin::SongRipper::supported(toNintendo(g.system))) games.push_back({g.path, g.stem, g.title, true});
+        } else if (g.system != ConsoleSystem::MegaCD) {
+            games.push_back({g.path, g.stem, g.title});
+        }
+    }
+    // Nintendo's games, by their instrument editor's Sacar canciones, on a thread of its
+    // own so that the round sees how far it has got and can stop it.
+    musicBatch_.setOtherRipper([folder = soundFolder_](const MusicBatch::Game& g, const std::function<bool(float)>& fraction) {
+        plumnin::SongRipper::Progress progress;
+        std::atomic<bool> done{false};
+        int saved = 0;
+        std::string error;
+        std::thread rip([&] {
+            plumnin::InstrumentEditor::ripGame(folder, g.path, &progress, &saved, &error);
+            done = true;
+        });
+        while (!done) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            const float f = static_cast<float>(progress.step.load()) / static_cast<float>(std::max(1, progress.steps.load()));
+            if (!fraction(f)) progress.cancel = true;
+        }
+        rip.join();
+        return progress.cancel ? -1 : saved;
+    });
     if (games.empty()) {
         notify(tr("No hay juegos en la biblioteca de los que sacar la música."));
         return;

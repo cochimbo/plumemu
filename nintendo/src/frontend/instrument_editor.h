@@ -87,6 +87,11 @@ public:
     bool openTrack(const std::string& path);
     // The folder of a game's songs.
     static std::string tracksFor(const std::string& folder, const std::string& game);
+    // Sacar canciones for `game` without the window (Sacar la música de todos los
+    // juegos), saved as the editor saves them; on a thread of its own. False, with why
+    // (or cancelled), when it found none.
+    static bool ripGame(const std::string& folder, const std::string& game, SongRipper::Progress* progress, int* saved,
+                        std::string* error);
 
 private:
     struct Instrument {
@@ -127,6 +132,8 @@ private:
     // A song's file: its choices, its instruments and how the game asks for it.
     static void writeSong(const std::string& path, const SynthMusic::Song& song);
     static SynthMusic::Song readSong(const std::string& path);
+    static int saveRipped(const std::string& folder, const std::string& game, const std::vector<SongRipper::Song>& songs,
+                          const std::vector<std::set<uint32_t>>& instruments, const std::set<uint32_t>& effects);
     bool songOpen() const { return !live_ && player_.loaded() && !track_.path.empty(); }
     bool editingSong() const { return songOpen() && forSong_; }  // changes go to the song alone
     SynthMusic::Assignments chosen() const;  // the game's choices, and over them the song's

@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <set>
@@ -13,7 +14,8 @@ namespace plumsg {
 
 // Sacar la música de todos los juegos: Sacar canciones (SongExtractor) for every game of
 // the library, one after another on a thread of its own, into each game's track folder
-// (sound/tracks/<game>/, as the instrument editor does). Mega CD discs are left out:
+// (sound/tracks/<game>/, as the instrument editor does); the other consoles' with the
+// ripper given for them. Mega CD discs are left out:
 // their music is the disc's audio tracks. Games that already have songs there, or where
 // an earlier round found none (sound/tracks/sin-musica.txt), are skipped, so a round
 // stopped (or the program closed) goes on where it was the next time.
@@ -22,7 +24,14 @@ class MusicBatch {
 public:
     struct Game {
         std::string path, stem, title;
+        bool other = false;  // not Sega's: taken out by setOtherRipper()'s
     };
+    // How the other consoles' songs are taken out (Nintendo's, which this core does not
+    // know): saves them into sound/tracks/<game>/ as its instrument editor does and
+    // says how many, -1 if it was stopped. It calls `fraction` (0..1) as it goes, which
+    // says whether to go on, and runs on the round's thread.
+    using Ripper = std::function<int(const Game& game, const std::function<bool(float fraction)>& fraction)>;
+    void setOtherRipper(Ripper ripper) { other_ = std::move(ripper); }
     struct Status {
         bool running = false;
         bool paused = false;
@@ -68,6 +77,7 @@ private:
     std::atomic<int> version_{1};
     int seenVersion_ = 0;
     std::map<std::string, int> withMusic_;
+    Ripper other_;
 };
 
 }  // namespace plumsg

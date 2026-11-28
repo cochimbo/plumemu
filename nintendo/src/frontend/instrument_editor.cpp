@@ -1185,17 +1185,10 @@ void InstrumentEditor::drawRip() {
     if (ImGui::Button(tr("Parar"))) ripProgress_->cancel = true;
 }
 
-void InstrumentEditor::finishRip() {
-    ripThread_.join();
-    ripDone_ = false;
-    const bool cancelled = ripProgress_ && ripProgress_->cancel;
-    ripProgress_.reset();
-    if (!ripOk_) {
-        if (!cancelled) message_ = ripError_;
-        ripSongs_.clear();
-        return;
-    }
-    const std::string dir = tracksFor(folder_, ripGame_);
+int InstrumentEditor::saveRipped(const std::string& folder, const std::string& game,
+                                 const std::vector<SongRipper::Song>& songs,
+                                 const std::vector<std::set<uint32_t>>& instruments, const std::set<uint32_t>& effects) {
+    const std::string dir = tracksFor(folder, game);
     // The songs of an earlier Sacar canciones go: those it finds now replace them (a
     // song more or less, or found otherwise, and the old ones would linger in the list).
     {
@@ -1210,10 +1203,10 @@ void InstrumentEditor::finishRip() {
         for (const fs::path& p : old) fs::remove(p, ec);
     }
     int saved = 0;
-    for (size_t i = 0; i < ripSongs_.size(); ++i) {
+    for (size_t i = 0; i < songs.size(); ++i) {
         const std::string path =
-            dir + trf("Canción %02d", static_cast<int>(i + 1)) + (ripSongs_[i].spc ? ".spc" : ".vgz");
-        const auto& v = ripSongs_[i].vgz;
+            dir + trf("Canción %02d", static_cast<int>(i + 1)) + (songs[i].spc ? ".spc" : ".vgz");
+        const auto& v = songs[i].vgz;
         if (writeBytes(path, v.data(), v.size())) ++saved;
         // What was chosen for it stays (the same game gives the same songs); its
         // instruments are the ones now.
@@ -1221,29 +1214,63 @@ void InstrumentEditor::finishRip() {
             const std::string ini = songFile(Track{path, {}, {}});
             SynthMusic::Song song;
             song.assigned = readSong(ini).assigned;
-            if (i < ripInstruments_.size()) song.instruments = ripInstruments_[i];
-            song.request = ripSongs_[i].request;
-            song.number = ripSongs_[i].number;
+            if (i < instruments.size()) song.instruments = instruments[i];
+            song.request = songs[i].request;
+            song.number = songs[i].number;
             writeSong(ini, song);
         }
     }
-    ripSongs_.clear();
-    ripInstruments_.clear();
     // The sound effects' instruments: they keep the chip's sound. (None found: the old
     // list goes, it was of other instruments.)
-    if (ripEffects_.empty()) {
+    if (effects.empty()) {
         std::error_code ec;
-        fs::remove(fs::u8path(folder_ + stem(ripGame_) + ".effects"), ec);
+        fs::remove(fs::u8path(folder + stem(game) + ".effects"), ec);
     } else {
         std::string text = "; " + trf("Los efectos de sonido de %s (huellas de instrumentos), de Sacar canciones.",
-                                      stem(ripGame_).c_str()) + "\n";
+                                      stem(game).c_str()) + "\n";
         char line[16];
-        for (uint32_t fp : ripEffects_) {
+        for (uint32_t fp : effects) {
             std::snprintf(line, sizeof line, "%08x\n", fp);
             text += line;
         }
-        writeBytes(folder_ + stem(ripGame_) + ".effects", text.data(), text.size());
+        writeBytes(folder + stem(game) + ".effects", text.data(), text.size());
     }
+    return saved;
+}
+
+bool InstrumentEditor::ripGame(const std::string& folder, const std::string& game, SongRipper::Progress* progress,
+                               int* saved, std::string* error) {
+    *saved = 0;
+    std::vector<uint8_t> rom;
+    std::string name;
+    if (!readRomFile(game, rom, &name, error)) return false;
+    std::vector<SongRipper::Song> songs;
+    std::set<uint32_t> effects;
+    if (!SongRipper::run(rom, {}, progress, &songs, error, nullptr, &effects)) return false;
+    if (progress && progress->cancel) return false;
+    std::vector<std::set<uint32_t>> instruments(songs.size());
+    for (size_t i = 0; i < songs.size(); ++i) {
+        VgmFile file;
+        if (!file.parse(songs[i].vgz, nullptr)) continue;
+        for (const auto& [fp, seen] : VgmPlayer::instruments(file)) instruments[i].insert(fp);
+    }
+    *saved = saveRipped(folder, game, songs, instruments, effects);
+    return true;
+}
+
+void InstrumentEditor::finishRip() {
+    ripThread_.join();
+    ripDone_ = false;
+    const bool cancelled = ripProgress_ && ripProgress_->cancel;
+    ripProgress_.reset();
+    if (!ripOk_) {
+        if (!cancelled) message_ = ripError_;
+        ripSongs_.clear();
+        return;
+    }
+    const int saved = saveRipped(folder_, ripGame_, ripSongs_, ripInstruments_, ripEffects_);
+    ripSongs_.clear();
+    ripInstruments_.clear();
     message_ = saved == 1 ? std::string(tr("He sacado 1 canción de la ROM: está en la lista de pistas."))
                           : trf("He sacado %d canciones de la ROM: están en la lista de pistas.", saved);
     if (ripGame_ == game_) {

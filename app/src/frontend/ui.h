@@ -226,6 +226,7 @@ public:
     // games' choices.
     void setSynth(plumnin::SynthMusic* synth, std::string soundFolder) {
         synth_ = synth;
+        soundFolder_ = soundFolder;
         nintendoEditor_.setFolder(std::move(soundFolder));
     }
     void openInstrumentEditor() { nintendoEditor_.open(); }
@@ -288,6 +289,7 @@ private:
     void chooseTrack(bool forNintendo);  // for that instrument editor
     bool trackForNintendo_ = false;
     const std::map<std::string, int>& gamesWithMusic();
+    std::string soundFolder_;  // sound/, for Sacar la música de todos los juegos
     std::map<std::string, int> withMusic_;
     void drawControls(UiActions& out);
     // The table of bindings of `c`: the console buttons, and the hotkeys too when not `game`.

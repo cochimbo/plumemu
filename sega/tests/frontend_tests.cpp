@@ -1,6 +1,11 @@
 // Frontend tests that need SDL's key names but no window: a game's own options and
 // controls, read from and written to its file in the profiles folder.
 #define SDL_MAIN_HANDLED
+#include <chrono>
+#include <filesystem>
+#include <functional>
+#include <thread>
+#include <vector>
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
@@ -11,6 +16,7 @@
 #include "frontend/game_options.h"
 #include "frontend/handheld.h"
 #include "frontend/light_gun.h"
+#include "frontend/music_batch.h"
 
 #ifndef _WIN32
 #include <csignal>
@@ -344,6 +350,42 @@ void testHistoryAndFavorites() {
 
 }  // namespace
 
+// Sacar la música de todos los juegos with another console's games: their ripper takes
+// their songs out; a game with none is noted and skipped the next round.
+void testMusicBatchOther() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "plum_music_batch_test";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir / "tracks" / "hecho", ec);
+    { std::ofstream(dir / "tracks" / "hecho" / "Canción 01.spc") << "x"; }
+    plumsg::MusicBatch batch;
+    batch.setFolder(dir.u8string() + "/");
+    std::vector<std::string> asked;
+    batch.setOtherRipper([&](const plumsg::MusicBatch::Game& g, const std::function<bool(float)>& fraction) {
+        asked.push_back(g.stem);
+        fraction(0.5f);
+        if (g.stem != "con") return 0;
+        { std::ofstream(dir / "tracks" / "con" / "Canción 01.vgz") << "x"; }
+        return 1;
+    });
+    fs::create_directories(dir / "tracks" / "con", ec);
+    const std::vector<plumsg::MusicBatch::Game> games = {
+        {"hecho.sfc", "hecho", "Hecho", true}, {"con.nes", "con", "Con", true}, {"sin.gb", "sin", "Sin", true}};
+    batch.start(games);
+    for (int i = 0; i < 500 && batch.status().running; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    const plumsg::MusicBatch::Status st = batch.status();
+    check(!st.running && st.done == 3 && st.withMusic == 2, "música de todos: los juegos de la otra consola, con su extractor");
+    check(asked == std::vector<std::string>{"con", "sin"}, "música de todos: no repite el que ya tiene canciones (.spc)");
+    batch.changed();
+    check(batch.gamesWithMusic().count("hecho") && batch.gamesWithMusic().count("con"), "música de todos: los dos con música");
+    asked.clear();
+    batch.start(games);
+    for (int i = 0; i < 500 && batch.status().running; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    check(asked.empty(), "música de todos: el que no tenía música no se vuelve a probar");
+    fs::remove_all(dir, ec);
+}
+
 int main() {
     testGameControls();
     testRunAheadOption();
@@ -355,6 +397,7 @@ int main() {
     testSpanishIni();
     testConsoleMode();
     testHistoryAndFavorites();
+    testMusicBatchOther();
 #ifndef _WIN32
     testCrashReport();
 #endif

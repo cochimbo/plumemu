@@ -1,5 +1,6 @@
 #include "music_batch.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <filesystem>
@@ -16,7 +17,7 @@ namespace {
 bool isSong(const fs::path& p) {
     std::string ext = p.extension().u8string();
     for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return ext == ".vgm" || ext == ".vgz" || ext == ".zip";
+    return ext == ".vgm" || ext == ".vgz" || ext == ".zip" || ext == ".spc";
 }
 
 bool writeFile(const std::string& path, const void* data, size_t size) {
@@ -117,7 +118,24 @@ void MusicBatch::work(std::vector<Game> games) {
         const bool skip = failed.count(g.stem) || songsIn(folder) > 0;
         int saved = 0;
         bool stopped = false;
-        if (!skip) {
+        if (!skip && g.other) {
+            const int n = other_ ? other_(g, [this, &stopped](float fraction) {
+                std::lock_guard<std::mutex> lock(mutex_);
+                status_.gameFraction = fraction;
+                stopped = stop_.load();
+                return !stopped;
+            }) : 0;
+            stopped = stopped || n < 0;
+            saved = std::max(n, 0);
+            if (stopped && saved == 0) break;
+            if (!stopped && saved == 0) {
+                failed.insert(g.stem);
+                std::string text;
+                for (const std::string& s : failed) text += s + "\n";
+                writeFile(none, text.data(), text.size());
+            }
+            if (saved > 0) ++version_;
+        } else if (!skip) {
             SongExtractor extractor;
             extractor.setWait(wait);
             std::string error;
