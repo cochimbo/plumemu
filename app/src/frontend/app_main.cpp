@@ -1,0 +1,649 @@
+#include "frontend/app_main.h"
+
+#include <algorithm>
+#include <array>
+#include <filesystem>
+
+#include "../../../nintendo/src/core/test_console.h"
+#include "../../../sega/src/core/cheats.h"
+#include "../../../sega/src/core/system.h"
+#include "../core/system.h"
+#include "render/profile3d.h"
+
+namespace plumemu {
+
+using plumsg::MegaDrive;
+using plumsg::PadType;
+using plumsg::isLightGun;
+using plumsg::isMasterSystemController;
+
+const char* const kHelp = N_(
+    "plumemu [juego] [opciones]\n\n"
+    "  juego                  cartucho de Mega Drive, 32X, Master System o Game Gear (.md .gen .bin .smd\n"
+    "                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
+    "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), o un .zip\n"
+    "  --fullscreen           abrir a pantalla completa\n"
+    "  --windowed             abrir en ventana\n"
+    "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
+    "                         biblioteca y letra grande (--desktop-mode para no usarlo)\n"
+    "  --3d / --2d            con o sin la vista pseudo-3D\n"
+    "  --filter f             none, scanlines, crt o lcd\n"
+    "  --upscaling u          none, xbr o anime4k (experimental)\n"
+    "  --fps                  mostrar el contador de FPS con su gráfica\n"
+    "  --region r             auto, jp, us o eu\n"
+    "  --load-state N         cargar el estado guardado N (0-9) del juego\n"
+    "  --host                 alojar una partida en red con el juego (puerto del menú Red)\n"
+    "  --join direccion       unirse a la partida en red de ese anfitrión (IP:puerto)\n"
+    "  --library carpeta      abrir la biblioteca de esa carpeta (se puede repetir)\n"
+    "  --bios                 abrir la ventana de las BIOS del Mega CD\n"
+    "  --list                 con --library: verla como lista en vez de cuadrícula\n"
+    "  --boxes                con --library: verla como cajas 3D\n"
+    "  --cheats               abrir los trucos del juego, con sus listas de internet\n"
+    "  --achievements         abrir la ventana de RetroAchievements\n"
+    "  --game-options         abrir las opciones propias del juego\n"
+    "  --game-options controls   ...en la pestaña de sus controles\n"
+    "  --instruments          abrir el editor de instrumentos (del juego, si se da)\n"
+    "  --track f.vgm          con --instruments: abrir esa música (.vgm o .vgz)\n"
+    "  --seek s               con --track: tocarla desde ese segundo\n"
+    "  --score                abrir la Partitura\n"
+    "  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
+    "  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
+    "  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n\n"
+    "La pantalla completa y la región dadas aquí valen solo para esta vez. Las opciones\n"
+    "en español de las versiones anteriores de plumsg (--pantalla-completa, --biblioteca...)\n"
+    "siguen valiendo.");
+
+bool AppCommandLine::parse(const std::string& a, int& i, int argc, char** argv) {
+    auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+    if (a == "--bios") bios = true;
+    else if (a == "--instruments") editor = true;
+    else if (a == "--track") track = next();
+    else if (a == "--seek") seek = std::atof(next().c_str());
+    else if (a == "--score") score = true;
+    else if (a == "--test-pattern") {
+        test = static_cast<int>(plumnin::ConsoleSystem::Nes);
+        const std::string s = i + 1 < argc ? argv[i + 1] : "";
+        if (s == "gb") test = static_cast<int>(plumnin::ConsoleSystem::GameBoy), ++i;
+        else if (s == "gbc") test = static_cast<int>(plumnin::ConsoleSystem::GameBoyColor), ++i;
+        else if (s == "nes") ++i;
+        else if (s == "snes") test = static_cast<int>(plumnin::ConsoleSystem::Snes), ++i;
+    } else return false;
+    return true;
+}
+
+void newConsole(std::unique_ptr<GameConsole>& console) {
+    console = std::make_unique<GameConsole>(std::make_unique<MegaDrive>());
+    setFamily(Family::Sega);
+}
+
+bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
+    if (test >= 0 || familyOf(path) == Family::Nintendo) {
+        std::unique_ptr<plumnin::Console> next;
+        if (test >= 0) {
+            next = std::make_unique<plumnin::TestConsole>(static_cast<plumnin::ConsoleSystem>(test));
+            next->loadRomData(std::vector<uint8_t>(1, 0));
+        } else {
+            next = plumnin::openGame(path, error);
+        }
+        if (!next) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::Nintendo);
+        return true;
+    }
+    // A Sega game goes into the Mega Drive, made again after a Nintendo game. One that does
+    // not open leaves a Mega Drive without a game, as plumsg did.
+    if (!console || !console->sega()) console = std::make_unique<GameConsole>(std::make_unique<MegaDrive>());
+    setFamily(Family::Sega);
+    return console->sega()->loadRom(path, error);
+}
+
+void closeConsole(std::unique_ptr<GameConsole>& console) {
+    // A Nintendo console goes with its game; the Mega Drive stays, without its cheats.
+    if (console && console->nintendo()) {
+        console = std::make_unique<GameConsole>(std::make_unique<MegaDrive>());
+        setFamily(Family::Sega);
+    } else if (console) {
+        console->setCheats({});
+    }
+}
+
+std::string consoleTitle(GameConsole& console) {
+    if (MegaDrive* md = console.sega()) return md->cartridge().header().title;
+    return console.nintendo()->title();
+}
+
+// The cheat codes of a console's games, as its core reads them.
+static bool decodeCode(ConsoleSystem system, const std::string& code, std::vector<CheatPatch>* out, std::string* error) {
+    return decodeCheatCodes(code, cheatDecoderFor(system), out, error);
+}
+
+std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Cheat>& cheats) {
+    std::vector<CheatPatch> patches;
+    for (const Cheat& c : cheats) {
+        std::vector<CheatPatch> p;
+        if (!c.enabled) continue;
+        const bool ok = console.nintendo() ? decodeCheatCodes(c.code, console.nintendo()->cheatDecoder(), &p, nullptr)
+                                           : decodeCode(console.system(), c.code, &p, nullptr);
+        if (ok) patches.insert(patches.end(), p.begin(), p.end());
+    }
+    return patches;
+}
+
+void saveBattery(GameConsole& console, const std::string& path) {
+    if (plumnin::Console* n = console.nintendo()) {
+        if (!n->hasSaveData() || !n->saveDataChanged()) return;
+        if (writeFile(path, n->saveData())) n->clearSaveDataChanged();
+        return;
+    }
+    MegaDrive& md = *console.sega();
+    if (plumsg::MegaCd* cd = md.megaCd(); cd && !md.hasMsuMd()) {
+        if (cd->backupRamChanged() && writeFile(path, std::vector<uint8_t>(cd->backupRam().begin(), cd->backupRam().end())))
+            cd->clearBackupRamChanged();
+        return;
+    }
+    if (md.cartridge().hasSaveData()) md.cartridge().writeSave(path);
+}
+
+void loadBattery(GameConsole& console, const std::string& path) {
+    if (plumnin::Console* n = console.nintendo()) {
+        std::vector<uint8_t> data;
+        if (n->hasSaveData() && readFile(path, data)) n->loadSaveData(data);
+        n->clearSaveDataChanged();
+        return;
+    }
+    MegaDrive& md = *console.sega();
+    plumsg::MegaCd* cd = md.megaCd();
+    if (!cd || md.hasMsuMd()) {  // an MSU-MD game saves on its cartridge
+        md.cartridge().loadSave(path);
+        return;
+    }
+    std::vector<uint8_t> data;
+    if (readFile(path, data) && data.size() == cd->backupRam().size())
+        std::copy(data.begin(), data.end(), cd->backupRam().begin());
+    else
+        cd->formatBackupRam();
+    cd->clearBackupRamChanged();
+}
+
+// The folders of plumemu's own data have English names; what plumsg and plumnin kept is
+// brought over by the migration (frontend/migration.cpp), not here.
+void AppMain::prepareFolders(const Paths&, const std::string&) {}
+
+void AppMain::settingsLoaded(const Paths& paths) {
+    // The Nintendo cartridges' firmware folder, made empty at the first run so that it is
+    // there to put the files in.
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(paths.firmware), ec);
+    plumnin::Console::setFirmwareFolders({paths.firmware});
+}
+
+void AppMain::setup(MainContext& m) {
+    m_ = &m;
+    editor_ = std::make_unique<plumsg::InstrumentEditor>(m.paths.sound);
+    m.ui.setEditor(editor_.get());
+    m.ui.setSoundfonts(m.paths.soundfont, m.paths.sound + "soundfonts/");
+    m.ui.musicBatch().setFolder(m.paths.sound);
+    m.ui.setSynth(synth_.get(), m.paths.sound);
+}
+
+MegaDrive* AppMain::sega() const { return m_->app.console ? m_->app.console->sega() : nullptr; }
+plumnin::Console* AppMain::nintendo() const { return m_->app.console ? m_->app.console->nintendo() : nullptr; }
+
+void AppMain::allNotesOff() {
+    roland_->allNotesOff();
+    if (plumnin::Console* n = nintendo(); n && n->synth()) n->synth()->allNotesOff();
+}
+
+void AppMain::applyConsole() {
+    const Settings& settings = m_->settings;
+    GameConsole& console = *m_->app.console;
+    console.setRegion(settings.region);
+    if (MegaDrive* md = console.sega()) {
+        md->setPadType(0, settings.padType[0]);
+        md->setPadType(1, settings.padType[1]);
+        md->setMasterSystemFm(settings.smsFm);
+    } else {
+        console.nintendo()->setPadType(0, plumnin::PadType::Pad);
+        console.nintendo()->setPadType(1, settings.nintendoPad2);
+    }
+}
+
+// ---- Sega: the Roland sound, its instrument editor and the Partitura.
+
+bool AppMain::loadSoundfont() {
+    const Settings& settings = m_->settings;
+    const std::string path = settings.soundfont.empty() ? m_->paths.soundfont : settings.soundfont;
+    if (path == rolandFont_) return rolandFontOk_;
+    rolandFont_ = path;
+    std::vector<uint8_t> data;
+    rolandFontOk_ = readFile(path, data) && roland_->loadSoundfont(data);
+    if (!rolandFontOk_ && !m_->capturing)
+        m_->ui.showError(trf("No se pudo abrir el SoundFont %s.\nSe oye el sonido original.", path.c_str()));
+    return rolandFontOk_;
+}
+
+// The game's instruments: those chosen by hand, and its sound effects.
+void AppMain::applyInstruments(const std::string& path) {
+    MegaDrive* md = sega();
+    if (!md) return;
+    const std::string& sound = m_->paths.sound;
+    App& app = m_->app;
+    roland_->setAssignments(plumsg::InstrumentEditor::assignmentsFor(sound, path));
+    roland_->setSoundEffects(plumsg::InstrumentEditor::effectsFor(sound, path), m_->settings.effectsOriginal);
+    // Its songs: what was chosen for each alone, and how the game asks for them, for the
+    // console to tell which one it plays.
+    std::vector<plumsg::SongRequest> ways;
+    roland_->setSongs(plumsg::InstrumentEditor::songsFor(sound, path, &ways));
+    md->setSongRequests(app.romLoaded && path == app.romPath ? std::move(ways) : std::vector<plumsg::SongRequest>{});
+}
+
+void AppMain::applySound() {
+    MegaDrive* md = sega();
+    if (!md) return;
+    const Settings& settings = m_->settings;
+    // A Mega CD disc's music is CD audio, already better than a SoundFont: there the
+    // FM and PSG only play sound effects, which stay as they are. So for an MSU-MD
+    // cartridge, which plays its music from CD tracks too.
+    const bool on = settings.synth && !md->megaCd() && loadSoundfont();
+    // With the chips' own sound, the notes are still followed for the Partitura and
+    // to switch instruments off.
+    const bool follow = !on && !md->megaCd() && (m_->ui.scoreOpen() || !gameSilenced_.empty());
+    roland_->setFollowOnly(follow);
+    roland_->setEffects(settings.reverb, settings.chorus);
+    roland_->setEqualizer(settings.equalizer);
+    roland_->setTimbreMatching(settings.compareSound && on);
+    md->setRoland(on || follow ? roland_.get() : nullptr, follow ? 0 : settings.chipMix);
+}
+
+void AppMain::gameOptionsUsed(const std::string& path) {
+    gameSilenced_.clear();
+    roland_->setListening(0, {});
+    applySound();
+    applyInstruments(path);
+}
+
+void AppMain::stopRecording() {
+    if (!recording_) return;
+    recording_ = false;
+    MegaDrive* md = sega();
+    if (!md) return;
+    md->setVgmWriter(nullptr);
+    editor_->saveRecording(recorder_.finish(md->masterClocks(), withoutExtension(fileName(m_->app.romPath))), m_->app.romPath);
+}
+
+void AppMain::beforeLoad(const std::string& path) {
+    stopRecording();
+    allNotesOff();
+    if (familyOf(path) == Family::Nintendo) return;
+    const plumsg::ConsoleSystem system = plumsg::detectSystem(path);
+    if (system == plumsg::ConsoleSystem::MegaCD || !plumsg::msuMdCue(path).empty()) {
+        // Discs boot with the BIOS of their region, from the files the user chose, and
+        // MSU-MD cartridges with any of them. (The Mega Drive is the one the game goes in:
+        // made here if a Nintendo game was running.)
+        std::unique_ptr<GameConsole>& console = m_->app.console;
+        if (!console || !console->sega()) console = std::make_unique<GameConsole>(std::make_unique<MegaDrive>());
+        static const plumsg::Region regions[3] = {plumsg::Region::JapanNtsc, plumsg::Region::UsaNtsc, plumsg::Region::EuropePal};
+        for (size_t i = 0; i < 3; ++i) {
+            std::vector<uint8_t> bios;
+            if (m_->settings.cdBios[i].empty() || !readFile(m_->settings.cdBios[i], bios) || bios.size() != 0x20000)
+                bios.clear();
+            console->sega()->setCdBios(regions[i], std::move(bios));
+        }
+    }
+}
+
+void AppMain::loaded(const std::string& path) {
+    m_->applyConsole();
+    applySound();            // now it is known whether it is a disc
+    applyInstruments(path);  // the console's song requests, now that it has the game
+    applySynth();
+}
+
+void AppMain::loadNotices() {
+    Ui& ui = m_->ui;
+    if (plumnin::Console* n = nintendo()) {
+        if (!n->loadNotice().empty()) ui.notify(n->loadNotice());
+        return;
+    }
+    MegaDrive& console = *sega();
+    if (isLightGun(console.padType(1)) && !isLightGun(console.chosenPadType(1)))
+        ui.notify(console.padType(1) == PadType::Menacer
+                      ? tr("Este juego usa la pistola Menacer: ya está en el puerto 2 (apunta con el ratón)")
+                      : tr("Este juego usa la pistola Justifier: ya está en el puerto 2 (apunta con el ratón)"));
+    if (!console.loadNotice().empty()) ui.notify(console.loadNotice());
+    else if (console.hasMsuMd()) ui.notify(tr("Música en CD (MSU-MD)"));
+}
+
+void AppMain::loadFailed(const std::string& path) {
+    const std::string& lastError = m_->app.lastError;
+    // A missing BIOS already says what to do, and so does a console not emulated yet;
+    // anything else is the file's fault.
+    const bool bios = lastError.find("BIOS") != std::string::npos;
+    const bool notYet = familyOf(path) == Family::Nintendo && plumnin::isGameFile(path) &&
+                        !plumnin::emulated(plumnin::detectSystem(path));
+    if (!m_->capturing)
+        m_->ui.showError(bios || notYet
+                             ? lastError
+                             : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
+                                   "Game Gear, Game Boy, Game Boy Color, NES y Super Nintendo, y discos de Mega CD. Si el "
+                                   "archivo es uno de ellos, puede estar incompleto o dañado: prueba a copiarlo otra vez.",
+                                   fileName(path).c_str(), lastError.c_str()));
+    if (bios) m_->ui.openBios();  // the game is fine: it waits for its BIOS
+    else if (!notYet) m_->settings.removeRecent(path);
+}
+
+void AppMain::openWindows(const AppCommandLine& cmd, int stage) {
+    Ui& ui = m_->ui;
+    if (stage == 0 && cmd.bios) ui.openBios();
+    if (stage != 1) return;
+    if (cmd.editor) {
+        if (nintendo()) {
+            ui.openInstrumentEditor();
+        } else {
+            const Settings& settings = m_->settings;
+            loadSoundfont();
+            editor_->useSoundfont(*roland_, settings.reverb, settings.chorus, settings.equalizer);
+            editor_->open(m_->app.romLoaded ? m_->app.romPath : std::string());
+            if (!cmd.track.empty()) editor_->openTrack(cmd.track);
+            if (cmd.seek >= 0 && editor_->trackLoaded()) {
+                editor_->seekTrack(cmd.seek);
+                editor_->togglePlay();
+            }
+        }
+    }
+    if (cmd.score) {
+        ui.openScore();
+        applySound();
+    }
+    lastAim_ = SDL_GetPerformanceCounter();
+}
+
+void AppMain::stateLoaded(bool loaded) {
+    allNotesOff();  // what was playing is not what the state plays
+    plumnin::Console* n = nintendo();
+    if (!loaded || !n || !n->synth()) return;
+    // The synthesizer's choices and the sound effects as they are on disk now: Sacar
+    // canciones may have found others since the game was opened.
+    const std::string& sound = m_->paths.sound;
+    const std::string& game = m_->app.romPath;
+    synth_->setAssignments(plumnin::InstrumentEditor::load(sound, game));
+    watchSongs(plumnin::InstrumentEditor::songsFor(sound, game), false);
+    synth_->setSoundEffects(plumnin::InstrumentEditor::effectsFor(sound, game), m_->settings.effectsOriginal);
+}
+
+void AppMain::cheatsFor(const std::string& path) {
+    const App& app = m_->app;
+    cheatsSystem_ = app.romLoaded && path == app.romPath ? app.console->system() : detectSystem(path);
+}
+
+void AppMain::netStarted() {
+    if (plumnin::Console* n = nintendo()) {
+        n->setPadType(0, plumnin::PadType::Pad);
+        n->setPadType(1, plumnin::PadType::Pad);
+        return;
+    }
+    MegaDrive& console = *sega();
+    // A light gun's aim does not travel over the network either.
+    if (console.padType(1) == PadType::None || isLightGun(console.padType(1)) || isMasterSystemController(console.padType(1)))
+        console.setPadType(1, PadType::SixButton);
+    if (isMasterSystemController(console.padType(0))) console.setPadType(0, PadType::SixButton);
+    console.setAutoControllers(false);
+}
+
+void AppMain::netStopped() {
+    if (MegaDrive* md = sega()) md->setAutoControllers(true);
+    m_->applyConsole();
+}
+
+void AppMain::everyTurn(bool canOverclock, int overclock) {
+    const Settings& settings = m_->settings;
+    if (MegaDrive* md = sega()) {
+        md->vdp().setUnlimitedSprites(settings.unlimitedSprites);
+        if (plumsg::MasterSystem* sms = md->masterSystem()) sms->vdp().setUnlimitedSprites(settings.unlimitedSprites);
+        md->vdp().setWidescreen(settings.wideLeft, settings.wideRight);
+        if (canOverclock) md->setOverclock(overclock);
+    } else if (plumnin::Console* n = nintendo()) {
+        n->setUnlimitedSprites(settings.unlimitedSprites);
+        n->setWidescreen(nintendoColumns(settings.wideLeft), nintendoColumns(settings.wideRight));
+        if (canOverclock) n->setOverclock(overclock);
+    }
+    applySynth();
+}
+
+// ---- Nintendo: the synthesizer and the songs the game asks for.
+
+void AppMain::watchSongs(std::vector<plumnin::SynthMusic::Song> songs, bool keepAsked) {
+    std::vector<plumnin::SongWatcher::Request> requests;
+    for (const plumnin::SynthMusic::Song& s : songs)
+        if (!s.request.empty()) requests.push_back({s.request, s.number});
+    synth_->setSongs(std::move(songs), keepAsked);
+    if (plumnin::Console* n = nintendo()) songWatcher_.attach(n, synth_.get(), requests);
+}
+
+void AppMain::applySynth() {
+    const Settings& settings = m_->settings;
+    App& app = m_->app;
+    plumnin::Console* n = nintendo();
+    // The SoundFont is loaded when the synthesizer is on for a Nintendo game, or its
+    // instrument editor is open (it plays the songs with it, game or no game).
+    if ((settings.synth && n) || m_->ui.editorOpen()) {
+        const std::string path = settings.soundfont.empty() ? m_->paths.soundfont : settings.soundfont;
+        if (path != synthFont_) {
+            synthFont_ = path;
+            std::vector<uint8_t> data;
+            synthFontOk_ = readFile(path, data) && synth_->loadSoundfont(data);
+            if (!synthFontOk_)
+                m_->ui.notify(trf("No se pudo abrir el SoundFont %s: la música suena original.", path.c_str()));
+        }
+    }
+    synth_->setEffects(settings.reverb, settings.chorus);
+    if (!n) {
+        // (The console watched before is gone: nothing to take the watcher off.)
+        if (synthConsole_) songWatcher_.release();
+        synthConsole_ = nullptr;
+        return;
+    }
+    const bool on = settings.synth && n->synthSupported() && synthFontOk_;
+    // Another game: what was learnt of the last one's instruments does not apply.
+    if (n != synthConsole_ || app.romPath != synthGame_) {
+        if (n != synthConsole_) songWatcher_.release();
+        synthConsole_ = n;
+        synthGame_ = app.romPath;
+        const std::string& sound = m_->paths.sound;
+        synth_->forget();
+        synth_->setAssignments(plumnin::InstrumentEditor::load(sound, app.romPath));
+        watchSongs(plumnin::InstrumentEditor::songsFor(sound, app.romPath), false);
+        synth_->setSoundEffects(plumnin::InstrumentEditor::effectsFor(sound, app.romPath), settings.effectsOriginal);
+    }
+    if (synth_->soundEffectsOriginal() != settings.effectsOriginal)
+        synth_->setSoundEffects(plumnin::InstrumentEditor::effectsFor(m_->paths.sound, app.romPath), settings.effectsOriginal);
+    n->setSynth(on ? synth_.get() : nullptr, settings.chipMix);
+}
+
+// ---- The light guns (Sega's).
+
+bool AppMain::smsAimed(int port) const {
+    const App& app = m_->app;
+    const MegaDrive* md = sega();
+    return app.romLoaded && md && md->isMasterSystem() && isMasterSystemController(md->controller(port));
+}
+
+bool AppMain::mouseAims() const {
+    const App& app = m_->app;
+    const MegaDrive* md = sega();
+    if (!app.romLoaded || !md) return false;
+    if (md->isMasterSystem()) return smsAimed(0) || smsAimed(1);
+    return isLightGun(md->padType(1));
+}
+
+void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
+    App& app = m_->app;
+    Ui& ui = m_->ui;
+    uiState.cheatsSystem = cheatsSystem_;
+    uiState.family = app.console ? app.console->family() : Family::Sega;
+    plumnin::Console* n = nintendo();
+    uiState.synthOn = n && n->synth();
+    uiState.nintendo = n;
+    MegaDrive* md = sega();
+    uiState.editor.loadedGame = app.romLoaded && md ? app.romPath : std::string();
+    uiState.editor.recording = recording_;
+    uiState.editor.recordedSeconds = md ? recorder_.secondsAt(md->masterClocks()) : 0;
+    uiState.editor.soundfontReady = rolandFontOk_;
+    // The Partitura: the editor's track while it has one open, else the game's notes.
+    scoreMusic_ = plumsg::ScoreMusic{};
+    trackScore_ = editor_->isOpen() && editor_->trackLoaded();
+    if (trackScore_) {
+        scoreMusic_.notes = &editor_->trackScore();
+        scoreMusic_.clockRate = editor_->trackClock();
+        scoreMusic_.now = editor_->trackPosition();
+        scoreMusic_.length = editor_->trackLength();
+        scoreMusic_.playing = editor_->playing();
+        scoreMusic_.track = true;
+        scoreMusic_.sound = &editor_->synth();
+        scoreMusic_.silenced = &editor_->silencedInstruments();
+    } else if (app.romLoaded && md && md->rolandSound()) {
+        scoreMusic_.notes = &roland_->score();
+        scoreMusic_.now = static_cast<double>(roland_->scoreClock()) / plumsg::RolandSound::kScoreClock;
+        scoreMusic_.playing = !paused;
+        scoreMusic_.canSpeed = !m_->hardcore() && !netSession;
+        scoreMusic_.sound = roland_.get();
+        scoreMusic_.silenced = &gameSilenced_;
+    }
+    uiState.score = scoreMusic_.notes ? &scoreMusic_ : nullptr;
+    uiState.disc = app.romLoaded && md && md->megaCd();
+    // The light guns: the picture as the last loop drew it, the mouse where it went
+    // (not over the menus), and each player's stick or d-pad.
+    uiState.crosshairs.clear();
+    uiState.hideMouse = false;
+    if (mouseAims() && !m_->netPlaying()) {
+        MegaDrive& console = *md;
+        if (app.romPath != gunRom_) {
+            gunRom_ = app.romPath;
+            gunAim_.forget();
+        }
+        SDL_Window* window = m_->window;
+        int ww, wh, dw, dh;
+        SDL_GetWindowSize(window, &ww, &wh);
+        SDL_GL_GetDrawableSize(window, &dw, &dh);
+        const float scale = dw > 0 ? static_cast<float>(ww) / static_cast<float>(dw) : 1.0f;
+        const VideoFrame& f = console.frame();
+        const Viewport pic = pictureArea(f, Viewport{0, 0, dw, std::max(1, dh - ui.menuHeight())}, m_->settings.render);
+        const float colW = static_cast<float>(pic.width) / static_cast<float>(f.width);
+        gunAim_.setPicture((static_cast<float>(pic.x) + colW * static_cast<float>(f.wideLeft)) * scale,
+                           static_cast<float>(dh - pic.y - pic.height) * scale,
+                           colW * static_cast<float>(f.consoleWidth()) * scale, static_cast<float>(pic.height) * scale);
+        int mx, my;
+        const Uint32 mouse = SDL_GetMouseState(&mx, &my);
+        const bool mouseFree = !ui.mouseBusy() && (SDL_GetWindowFlags(window) & SDL_WINDOW_MOUSE_FOCUS);
+        if (mouseFree && (mx != lastMouseX_ || my != lastMouseY_)) gunAim_.mouseMoved(static_cast<float>(mx), static_cast<float>(my));
+        lastMouseX_ = mx;
+        lastMouseY_ = my;
+        gunAim_.mouseButtons(mouseFree && (mouse & SDL_BUTTON_LMASK), mouseFree && (mouse & SDL_BUTTON_RMASK),
+                             mouseFree && (mouse & SDL_BUTTON_MMASK));
+        const bool keyboard = !ui.keyboardBusy();
+        const bool sms = console.isMasterSystem();
+        const Uint64 nowAim = SDL_GetPerformanceCounter();
+        const double freq = static_cast<double>(SDL_GetPerformanceFrequency());
+        const float seconds = std::min(0.1f, static_cast<float>(static_cast<double>(nowAim - lastAim_) / freq));
+        lastAim_ = nowAim;
+        bool anyGun = false;
+        for (int g = 0; g < 2; ++g) {
+            // A Master System game: each port's own (the paddle draws no crosshair).
+            if (sms ? !smsAimed(g) : g == 1 && console.padType(1) != PadType::Justifier) continue;
+            float sx, sy;
+            m_->input.leftStick(g, &sx, &sy);
+            if (!paused) gunAim_.move(g, m_->input.poll(g, keyboard), sx, sy, seconds);
+            if (sms && console.controller(g) == PadType::Paddle) continue;
+            // The Justifier's pink gun waits until the second player takes it.
+            if (!sms && !gunAim_.used(g)) continue;
+            anyGun = true;
+            UiState::Crosshair c;
+            c.onPicture = gunAim_.crosshair(g, &c.x, &c.y);
+            c.gun = g;
+            uiState.crosshairs.push_back(c);
+        }
+        uiState.hideMouse = anyGun && mouseFree && gunAim_.over(static_cast<float>(mx), static_cast<float>(my));
+    }
+}
+
+void AppMain::actions(const UiActions& act, bool& paused, bool padMenuOpen) {
+    App& app = m_->app;
+    const Settings& settings = m_->settings;
+    MegaDrive* md = sega();
+    musicSpeed_ = act.musicSpeed;
+    if (trackScore_) {
+        if (act.score.togglePlay) editor_->togglePlay();
+        if (act.score.stop) editor_->stopTrack();
+        if (act.score.seek >= 0) editor_->seekTrack(act.score.seek);
+        if (act.score.toggleSound) editor_->toggleInstrument(act.score.toggleSound);
+    } else if (act.score.toggleSound) {
+        if (!gameSilenced_.erase(act.score.toggleSound)) gameSilenced_.insert(act.score.toggleSound);
+        roland_->setListening(0, gameSilenced_);
+        applySound();
+    }
+    // Sacar la música de todos los juegos waits while a game is being played.
+    m_->ui.musicBatch().setPaused(app.romLoaded && !paused && !padMenuOpen);
+    if (act.equalizerChanged) {
+        roland_->setEqualizer(settings.equalizer);
+        editor_->useEqualizer(settings.equalizer);
+    }
+    if (act.soundChanged) applySound();
+    if (act.soundChanged && app.romLoaded) applyInstruments(app.romPath);
+    if (act.soundChanged && editor_->isOpen() && loadSoundfont())
+        editor_->useSoundfont(*roland_, settings.reverb, settings.chorus, settings.equalizer);
+    if (act.openEditor) {
+        loadSoundfont();
+        editor_->useSoundfont(*roland_, settings.reverb, settings.chorus, settings.equalizer);
+        editor_->open(act.editorFor);
+    }
+    if (act.startRecording && app.romLoaded && md && !recording_) {
+        recording_ = true;
+        md->setVgmWriter(&recorder_);
+        paused = false;
+    }
+    if (act.stopRecording || (recording_ && !editor_->isOpen())) stopRecording();
+    if (act.assignmentsChanged && app.romLoaded) applyInstruments(app.romPath);
+}
+
+// An instrument editor is playing: the game waits, and its track is heard.
+bool AppMain::playMusic(double frameSeconds, Audio& audio, FramePacer& pacer, double& turnTarget) {
+    const Settings& settings = m_->settings;
+    if (editor_->playing()) {
+        std::vector<int16_t> samples;
+        // At another speed the track plays more or less of itself in the same time:
+        // the synthesizer's notes keep their pitch, the chips' sound goes higher or lower.
+        editor_->play(frameSeconds * musicSpeed_, audio.rate() / musicSpeed_, samples);
+        audio.push(samples, settings.volume, settings.mute || m_->capturing);
+        pacer.reset();
+        return true;
+    }
+    Ui& ui = m_->ui;
+    if (!ui.songPlaying()) return false;
+    turnTarget = 60;
+    for (int n = pacer.framesForTick(1.0); n > 0; --n) {
+        std::vector<int16_t> out;
+        ui.playSong(1.0 / 60.0, audio.rate(), out);
+        audio.push(out, settings.volume, settings.mute || m_->capturing);
+    }
+    return true;
+}
+
+void AppMain::aim(bool keyboard) {
+    if (!mouseAims()) return;
+    MegaDrive& console = *sega();
+    const VideoFrame& f = console.frame();
+    const int lines = f.interlaced ? f.height / 2 : f.height;
+    for (int g = 0; g < 2; ++g) {
+        const PadState pad = m_->input.poll(g, keyboard);
+        const plumsg::GunState gun = gunAim_.state(g, pad, f.consoleWidth(), lines);
+        console.setGun(g, gun);
+        if (smsAimed(g) && console.controller(g) == PadType::Paddle) {
+            plumsg::PaddleState paddle;
+            paddle.position = gunAim_.knob(g);
+            paddle.button = gun.trigger || pad.b;
+            console.setPaddle(g, paddle);
+        }
+    }
+}
+
+}  // namespace plumemu

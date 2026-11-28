@@ -7,7 +7,8 @@ on:
 
 jobs:
   # Each program with its window, its tests and its own extra checks. Built from the root
-  # CMakeLists.txt with only that program on, as plumsg's and plumnin's CI built them.
+  # CMakeLists.txt with only that program on, as plumsg's and plumnin's CI built them, and
+  # with both on, which builds plumemu.
   linux:
     name: linux (${{ matrix.app }})
     runs-on: ubuntu-latest
@@ -19,6 +20,9 @@ jobs:
             only: -DPLUM_BUILD_NINTENDO=OFF
           - app: nintendo
             only: -DPLUM_BUILD_SEGA=OFF
+          # Both cores, so plumemu (the window and plumemu-headless) too.
+          - app: plumemu
+            only: ""
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +63,8 @@ jobs:
         run: |
           if [ "${{ matrix.app }}" = sega ]; then
             ./build/sega/rom_runner --test-rom --frames 120 --png test-rom.png
+          elif [ "${{ matrix.app }}" = plumemu ]; then
+            ./build/app/plumemu-headless --test-rom --frames 120 --png test-rom.png
           else
             ./build/nintendo/plumnin-headless --test-rom --frames 120 --png test-rom.png --quiet
           fi

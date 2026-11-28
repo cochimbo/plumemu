@@ -6,6 +6,9 @@
 #include <vector>
 
 #include "miniz.h"
+#include "core/i18n.h"
+#include "../../../nintendo/src/core/console.h"
+#include "../../../sega/src/core/cheats.h"
 
 namespace plumemu {
 
@@ -38,7 +41,35 @@ Family familyOf(const std::string& path) {
     return Family::Sega;
 }
 
+const char* systemName(ConsoleSystem s) {
+    return familyOf(s) == Family::Nintendo ? plumnin::systemName(toNintendo(s)) : plumsg::systemName(toSega(s));
+}
+
+const char* systemKey(ConsoleSystem s) {
+    static const char* const kKeys[] = {"MegaDrive", "32X", "MegaCD", "MasterSystem", "GameGear"};
+    return familyOf(s) == Family::Nintendo ? plumnin::systemKey(toNintendo(s)) : kKeys[static_cast<int>(s)];
+}
+
+ConsoleSystem detectSystem(const std::string& path) {
+    return familyOf(path) == Family::Nintendo ? fromNintendo(plumnin::detectSystem(path)) : fromSega(plumsg::detectSystem(path));
+}
+
 bool isGameFile(const std::string& path) { return plumsg::isGameFile(path) || plumnin::isGameFile(path); }
+
+plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
+    if (familyOf(s) == Family::Nintendo) return plumnin::cheatDecoderFor(toNintendo(s));
+    const bool sms = s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear;
+    return [sms](const std::string& code, plum::CheatPatch* out, std::string* error) {
+        return plumsg::decodeCheat(code, out, error, sms);
+    };
+}
+
+const char* cheatFormatsFor(ConsoleSystem s) {
+    if (familyOf(s) == Family::Nintendo) return plumnin::cheatFormatsFor(toNintendo(s));
+    if (s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear)
+        return N_("Game Genie (3A8-6CF-E66) o Action Replay (00C0-1205)");
+    return N_("Game Genie (ABCD-EFGH) o Action Replay (FF0A12:0009)");
+}
 
 void setFamily(Family family) { current = family; }
 Family family() { return current; }

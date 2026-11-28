@@ -30,7 +30,7 @@ public:
     void setup(MainContext& m);
     void started() { applySound(); }
 
-    // What the program sets in the console besides its region and pads (applyConsole).
+    // The region, the ports and the Master System's FM unit, as the settings say.
     void applyConsole();
     // A game's own options taken (or the general ones, for `path` empty).
     void gameOptionsUsed(const std::string& path);

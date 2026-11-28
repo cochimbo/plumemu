@@ -43,15 +43,16 @@ static_assert(std::size(kSystems) == plumemu::kSystemCount);
 
 int systemCount() { return plumemu::kSystemCount; }
 
-// The pad of the game being run: Sega's (with C, Z and Mode) or Nintendo's (with L, R and
-// Select), in the order each of plumsg and plumnin sent it over the network.
+// The pad of the game being run, by the places of its buttons (frontend/buttons.h): a
+// Sega one's or a Nintendo one's (whose Y, B, A, L, X, R and Select are where a Mega Drive
+// pad has A, B, C, X, Y, Z and Mode).
 const PadButtons& padButtons() {
     static const PadButtons kSega = {&PadState::up, &PadState::down, &PadState::left, &PadState::right,
                                      &PadState::a,  &PadState::b,    &PadState::c,    &PadState::start,
                                      &PadState::x,  &PadState::y,    &PadState::z,    &PadState::mode};
-    static const PadButtons kNintendo = {&PadState::up, &PadState::down, &PadState::left,   &PadState::right,
-                                         &PadState::a,  &PadState::b,    &PadState::x,      &PadState::y,
-                                         &PadState::l,  &PadState::r,    &PadState::select, &PadState::start};
+    static const PadButtons kNintendo = {&PadState::up, &PadState::down, &PadState::left, &PadState::right,
+                                         &PadState::y,  &PadState::b,    &PadState::a,    &PadState::start,
+                                         &PadState::l,  &PadState::x,    &PadState::r,    &PadState::select};
     return plumemu::family() == plumemu::Family::Nintendo ? kNintendo : kSega;
 }
 

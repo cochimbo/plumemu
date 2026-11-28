@@ -742,7 +742,7 @@ void BoxShelf::addShelfBox(const Item& item, int index, const Mat4& place) {
     const float bw = S.w, bd = S.d;
     p.model = place * scale(S.w, S.h, S.d);
     p.colour = boxColour(item.system);
-    p.shine = kBoxShine;
+    p.shine = boxShine(item.system);
     p.box = index;
     if (item.texture) {
         const Sleeve cover = sleeve(item.width, item.height, item.system);
@@ -856,7 +856,7 @@ void BoxShelf::addManual(const Item& item, const Mat4& boxManual) {
         const Vec3 to{b.x + pw / 2, b.y, b.z};
         const Vec3 p{lerp(boxManual[12], to.x, r), lerp(boxManual[13], to.y, r) + std::sin(r * kPi) * 0.15f,
                      lerp(boxManual[14], to.z, r)};
-        const Mat4 m = translate(p.x, p.y, p.z) * rotateY(lerp(kManualTurn, -180.0f, r)) *
+        const Mat4 m = translate(p.x, p.y, p.z) * rotateY(lerp(manualTurn(system_), -180.0f, r)) *
                        scale(lerp(lw, pw, r), lerp(lh, ph, r), 0.006f);
         if (page(0).texture) sheet(m, 0, 5);
         else {
@@ -950,11 +950,11 @@ unsigned int BoxShelf::render(const std::vector<Item>& items, int selected, int 
             if (take_ <= 0) state_ = State::Browse;
             break;
         case State::Opening:
-            open_ = std::min(1.0f, open_ + dt / kOpenTime);
+            open_ = std::min(1.0f, open_ + dt / openTime(system_));
             if (open_ >= 1) state_ = State::Open;
             break;
         case State::Closing:
-            open_ = std::max(0.0f, open_ - dt / kCloseTime);
+            open_ = std::max(0.0f, open_ - dt / closeTime(system_));
             if (open_ <= 0) state_ = State::Held;
             break;
         case State::Ejecting:

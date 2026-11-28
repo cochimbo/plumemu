@@ -362,10 +362,7 @@ int main(int argc, char** argv) {
 
     auto applyConsole = [&] {
         if (!app->console) return;
-        app->console->setRegion(settings.region);
-        app->console->setPadType(0, settings.padType[0]);
-        app->console->setPadType(1, settings.padType[1]);
-        extras.applyConsole();
+        extras.applyConsole();  // its region, its ports...
     };
     // Netplay. The session talks through the socket, so it goes first on the way out.
     std::unique_ptr<UdpTransport> netSocket;
@@ -434,7 +431,7 @@ int main(int argc, char** argv) {
             // As wide as the program's recordings are; a video three times that.
             const VideoFrame& f = app->console->frame();
             const int scale = gif ? 1 : 3;
-            width = kRecordWidth * scale;
+            width = recordWidth(*app->console) * scale;
             height = (f.interlaced ? f.height / 2 : f.height) * scale;
         } else {
             // The screen, made smaller by a whole number: a GIF to about 480x360, a video
