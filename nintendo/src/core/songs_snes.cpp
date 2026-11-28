@@ -50,7 +50,8 @@ constexpr uint32_t kCommandFrames = 20;  // frames back such a value may have be
 constexpr size_t kMaxEffectWays = 4;  // bytes taken for the ways of asking for them, at most
 constexpr int kEffectNumbers = 96;    // numbers tried on each
 constexpr int kDeadEffects = 12;      // in a row with nothing added, once some did
-constexpr int kFewSongs = 2;          // an instrument of effects that only so many songs play is theirs
+constexpr int kFewSongs = 2;
+constexpr int kUploadNumbers = 64;     // numbers asked for at the ports of each song set in the ROM          // an instrument of effects that only so many songs play is theirs
 
 // The console a thread of the ripper runs the game on (see SnesRipper::each).
 thread_local Snes* tConsole = nullptr;
@@ -169,6 +170,8 @@ struct Asked {
     // Copied into the sound processor as the state is loaded, just after the game loaded
     // other music there: what it plays then is that music.
     std::shared_ptr<const Upload> upload;
+    // The port it was sent to (-1 if it was not sent to one).
+    int port = -1;
 };
 
 // More of how a song measured went: its notes, the length of its loop (0 if none) and how
@@ -299,7 +302,7 @@ void SnesRipper::trace() {
             if (it->value != v || !seen.insert(it->index).second) continue;
             const uint32_t written = lastWrite[it->index];
             if (written == UINT32_MAX || now - written >= ring.size()) continue;
-            pending.push_back({it->index, v, written, now, ring[ring.size() - 1 - (now - written)]});
+            pending.push_back({it->index, v, written, now, ring[ring.size() - 1 - (now - written)], false, nullptr, p});
         }
     };
     std::array<uint32_t, 8> keyed{};
@@ -1001,6 +1004,55 @@ bool SnesRipper::run(std::vector<SongRipper::Song>* songs, std::string* error, s
             if (c) keep(*c);
     }
     stamp("ROM songs heard");
+    // A game that asks for its songs by number keeps only some of them in the sound
+    // processor at a time, and loads others as it needs them (Yoshi's Island, a set for each
+    // kind of level): of each set of songs in the ROM, every number asked for at the port
+    // the game asks at, on the sound processor alone just after the set is copied there.
+    if (!ways.empty() && !more.empty()) {
+        std::set<int> ports;
+        for (const Asked& a : asked_)
+            if (ways.count(a.index) && a.port >= 0) ports.insert(a.port);
+        std::vector<Command> sets;
+        for (const Asked& u : more) {
+            Snes& s = *snes_;
+            s.loadState(*u.state, nullptr);
+            for (const Block& b : *u.upload) std::memcpy(s.apu().ram().data() + b.to, romData() + b.from, b.length);
+            const std::vector<uint8_t> spc = s.musicSnapshot({}, 0);
+            for (int port : ports) sets.push_back({spc, port, 0});
+        }
+        // (Every set and number at once, on as many threads.)
+        std::vector<Heard> values(sets.size() * kUploadNumbers);
+        each(values.size(), [&](size_t i) {
+            std::vector<KeyOn> k;
+            listenSpc(sets[i / kUploadNumbers], static_cast<uint8_t>(i % kUploadNumbers + 1), &k, nullptr);
+            values[i] = judge(k, 0, kWindow);
+        });
+        if (cancelled()) return false;
+        std::vector<size_t> playing;
+        std::set<uint64_t> sigs;
+        for (size_t i = 0; i < values.size(); ++i)
+            if (values[i].music() && sigs.insert(values[i].signature).second) playing.push_back(i);
+        if (debug) std::fprintf(stderr, "%zu song sets, %zu numbers that play music\n", sets.size(), playing.size());
+        std::vector<std::unique_ptr<Candidate>> heardEach(playing.size());
+        each(playing.size(), [&](size_t j) {
+            const size_t i = playing[j];
+            const Command& c = sets[i / kUploadNumbers];
+            const int n = static_cast<int>(i % kUploadNumbers + 1);
+            std::vector<uint8_t> spc;
+            std::vector<KeyOn> k;
+            listenSpc(c, static_cast<uint8_t>(n), &k, &spc);
+            auto cand = std::make_unique<Candidate>();
+            if (!spc.empty() &&
+                hear(std::move(spc), n, trf("número %d en el puerto %d, con la de %06X en la ROM", n, c.port,
+                                            more[i / kUploadNumbers / ports.size()].index),
+                     cand.get()))
+                heardEach[j] = std::move(cand);
+        });
+        if (cancelled()) return false;
+        for (const auto& c : heardEach)
+            if (c) keep(*c);
+    }
+    stamp("song sets tried");
     // No way of asking for them in the game's memory: the values it sent to a port just
     // before music, others in their place on the sound processor alone (Castlevania IV and
     // F-Zero send their numbers as they are in their program).
