@@ -6,7 +6,7 @@
 #   run.sh SEGA_HEADLESS NINTENDO_HEADLESS ROMS_DIR OUT [NAME_FILTER]
 #
 # SEGA_HEADLESS is plumsg-headless, NINTENDO_HEADLESS plumnin-headless (either can be
-# "-" to skip that app's runs). ROMS_DIR is what fetch.sh filled. NAME_FILTER, a grep
+# "-" to skip that app's runs; plumemu-headless can be given as both). ROMS_DIR is what fetch.sh filled. NAME_FILTER, a grep
 # -E pattern, runs only the matching names. Compare two OUT files with compare.sh.
 set -u
 sega=$1; nintendo=$2; roms=$(realpath "$3"); out=$4; filter=${5:-.}
