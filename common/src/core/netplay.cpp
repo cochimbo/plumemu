@@ -78,17 +78,28 @@ constexpr uint32_t kCheckEvery = 60;  // frames between checksums
 
 }  // namespace
 
-uint16_t packPad(const PadState& p) {
+uint32_t packPad(const PadState& p) {
     const PadButtons& buttons = padButtons();
-    uint16_t v = 0;
-    for (size_t i = 0; i < buttons.size(); ++i) v = static_cast<uint16_t>(v | (p.*buttons[i] ? 1 : 0) << i);
+    uint32_t v = 0;
+    for (size_t i = 0; i < buttons.size(); ++i) v |= static_cast<uint32_t>(p.*buttons[i] ? 1 : 0) << i;
+    v |= (p.mouseLeft ? 1u : 0u) << 12 | (p.mouseRight ? 1u : 0u) << 13 | (p.mouseMiddle ? 1u : 0u) << 14;
+    if (p.aimX >= 0 && p.aimY >= 0 && p.aimX < 511 && p.aimY < 255)
+        v |= static_cast<uint32_t>(p.aimX + 1) << 15 | static_cast<uint32_t>(p.aimY + 1) << 24;
     return v;
 }
 
-PadState unpackPad(uint16_t v) {
+PadState unpackPad(uint32_t v) {
     PadState p;
     const PadButtons& buttons = padButtons();
     for (size_t i = 0; i < buttons.size(); ++i) p.*buttons[i] = (v >> i & 1) != 0;
+    p.mouseLeft = (v >> 12 & 1) != 0;
+    p.mouseRight = (v >> 13 & 1) != 0;
+    p.mouseMiddle = (v >> 14 & 1) != 0;
+    const int x = static_cast<int>(v >> 15 & 0x1FF), y = static_cast<int>(v >> 24 & 0xFF);
+    if (x != 0 && y != 0) {
+        p.aimX = static_cast<int16_t>(x - 1);
+        p.aimY = static_cast<int16_t>(y - 1);
+    }
     return p;
 }
 
@@ -307,8 +318,8 @@ void NetplaySession::handle(const std::vector<uint8_t>& p, ConsoleBase& md, uint
             const uint32_t first = r.u32();
             const uint16_t count = r.u16();
             if (!r.ok()) return;
-            std::vector<uint16_t> pads(count);
-            for (uint16_t& v : pads) v = r.u16();
+            std::vector<uint32_t> pads(count);
+            for (uint32_t& v : pads) v = r.u32();
             if (!r.ok()) return;
             remoteAck_ = std::max(remoteAck_, std::min<uint32_t>(ack, static_cast<uint32_t>(local_.size())));
             if (sentAt - theirTime_ < 0x80000000u || theirTimeAt_ == 0) {
@@ -394,7 +405,7 @@ void NetplaySession::sendInputs(uint32_t nowMs) {
     const uint32_t count = std::min<uint32_t>(static_cast<uint32_t>(local_.size()) - first, kMaxInputsPerPacket);
     w.u32(first);
     w.u16(static_cast<uint16_t>(count));
-    for (uint32_t i = 0; i < count; ++i) w.u16(local_[first + i]);
+    for (uint32_t i = 0; i < count; ++i) w.u32(local_[first + i]);
     sendPacket(Input, body);
     lastSent_ = nowMs;
 }
@@ -405,7 +416,7 @@ PadState NetplaySession::remoteFor(uint32_t f) const {
     return remote_.empty() ? PadState{} : unpackPad(remote_.back());
 }
 
-void NetplaySession::addRemote(uint32_t f, uint16_t bits) {
+void NetplaySession::addRemote(uint32_t f, uint32_t bits) {
     if (f != remote_.size()) return;  // a repeat, or a gap (the next packet fills it)
     remote_.push_back(bits);
     const size_t i = ring(f);
@@ -423,6 +434,10 @@ void NetplaySession::runFrame(ConsoleBase& md, uint32_t f, bool saveFirst) {
     ranFrame_[i] = f;
     if (role_ == Role::Host) md.setPads(local, remote);
     else md.setPads(remote, local);
+    if (onPads) {
+        if (role_ == Role::Host) onPads(md, local, remote);
+        else onPads(md, remote, local);
+    }
     md.runFrame();
     if (f % kCheckEvery == 0) checks_[i] = checksum(md);
     if (onFrame) onFrame(f, md);

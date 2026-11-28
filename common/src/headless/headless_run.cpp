@@ -97,8 +97,8 @@ int RunOptions::loadInput() {
 
     if (netplay())
         for (const Command& c : commands)
-            if (c.kind != Command::Buttons) {
-                std::fprintf(stderr, "script line %d: only buttons can be scripted in netplay\n", c.line);
+            if (c.kind != Command::Buttons && c.kind != Command::Aim) {
+                std::fprintf(stderr, "script line %d: only buttons and aim can be scripted in netplay\n", c.line);
                 return 2;
             }
 
@@ -223,6 +223,7 @@ int run(RunGame& game, const RunOptions& o) {
             frameSamples[f] = game.samples();
             framePictures[f] = frameHash(md.frame());
         };
+        session.onPads = [&](ConsoleBase&, const PadState& one, const PadState& two) { game.aim(one, two); };
         const int port = o.netHost ? 0 : 1;
         const auto clockStart = std::chrono::steady_clock::now();
         auto nowMs = [&] {
@@ -246,8 +247,11 @@ int run(RunGame& game, const RunOptions& o) {
             if (session.frame() < static_cast<uint32_t>(frames)) {
                 const long n = static_cast<long>(session.frame()) + o.inputDelay;  // the frame this press lands on
                 PadState pads[2];
-                for (const Command& c : commands)
-                    if (n >= c.first && n <= c.last) orPad(pads[0], c.pad[0]), orPad(pads[1], c.pad[1]);
+                for (const Command& c : commands) {
+                    if (n < c.first || n > c.last) continue;
+                    if (c.kind == Command::Aim) pads[1].aimX = static_cast<int16_t>(c.x), pads[1].aimY = static_cast<int16_t>(c.y);
+                    else orPad(pads[0], c.pad[0]), orPad(pads[1], c.pad[1]);
+                }
                 advanced = session.advance(md, pads[port]);
                 rollbacks += session.lastRollback();
                 md.clearAudio();
@@ -277,12 +281,11 @@ int run(RunGame& game, const RunOptions& o) {
     for (long frame = 0; frame < frames && !netplay; ++frame) {
         bool quit = false;
         PadState pads[2];
-        int aimX = -1, aimY = -1;
         for (const Command& c : commands) {
             if (frame < c.first || frame > c.last) continue;
             switch (c.kind) {
                 case Command::Buttons: orPad(pads[0], c.pad[0]), orPad(pads[1], c.pad[1]); break;
-                case Command::Aim: aimX = c.x, aimY = c.y; break;
+                case Command::Aim: pads[1].aimX = static_cast<int16_t>(c.x), pads[1].aimY = static_cast<int16_t>(c.y); break;
                 case Command::LoadState:
                     if (!loadStateFile(md, c.file)) ioError = true;
                     game.stateLoaded();
@@ -293,7 +296,7 @@ int run(RunGame& game, const RunOptions& o) {
             }
         }
         md.setPads(pads[0], pads[1]);
-        game.aim(aimX, aimY, pads[1]);
+        game.aim(pads[0], pads[1]);
         game.beforeFrame();
         md.runFrame();
         ++ran;

@@ -73,14 +73,15 @@ Input
   --input FILE          input script (see below)
   --do "LINE"           one script line given on the command line (can repeat)
 
-Netplay (two plumnin over UDP, as the window's Red menu does)
+Netplay (two plumemu over UDP, as the window's Red menu does)
   --netplay-host PORT   wait for the other player on this UDP port; this side is pad 1
   --netplay-join ADDR   join the host at ADDR (name or IP, :PORT, default 7845); pad 2
   --input-delay N       frames between a press and its effect (host's choice, default 2)
   --net-lag MS          hold each packet this side sends for MS milliseconds, and
   --net-loss PERCENT    drop this many of them, to try a slow or bad connection
   With either, the script's buttons for this side's pad drive it (p1.* on the host,
-  p2.* on the guest) and only button lines are allowed. A button on frame N takes
+  p2.* on the guest) and only button and aim lines are allowed (the light gun is
+  the guest's, in the second port: give --zapper or --super-scope to the host). A button on frame N takes
   effect on frame N as long as N is not below the input delay (those frames have no
   input), so both sides' scripts together, run without netplay, give the same
   frames: compare them with --hash-log and --expect-log. The game starts from the
@@ -199,11 +200,11 @@ public:
     }
     // The light gun in the second port: where the script aims it, and the second pad's
     // buttons as its own (A the trigger, B Cursor, Start Pause, X Turbo).
-    void aim(int x, int y, const PadState& pad2) override {
+    void aim(const PadState&, const PadState& pad2) override {
         if (!isLightGun(console_->padType(1))) return;
         GunState g;
-        g.x = x;
-        g.y = y;
+        g.x = pad2.aimX;
+        g.y = pad2.aimY;
         g.trigger = pad2.a;
         g.cursor = pad2.b;
         g.pause = pad2.start;
@@ -410,9 +411,9 @@ int headlessMain(int argc, char** argv) {
     if (o.noPad2 && !netplay) md.setPadType(1, PadType::None);  // the guest plays on pad 2
     if (gun != PadType::Pad) {
         const ConsoleSystem s = md.system();
-        if (netplay || (gun == PadType::Zapper ? s != ConsoleSystem::Nes : s != ConsoleSystem::Snes)) {
-            std::fprintf(stderr, "%s\n", gun == PadType::Zapper ? "--zapper: only with an NES game, and not in netplay"
-                                                                 : "--super-scope: only with a Super Nintendo game, and not in netplay");
+        if (gun == PadType::Zapper ? s != ConsoleSystem::Nes : s != ConsoleSystem::Snes) {
+            std::fprintf(stderr, "%s\n", gun == PadType::Zapper ? "--zapper: only with an NES game"
+                                                                 : "--super-scope: only with a Super Nintendo game");
             return 2;
         }
         md.setPadType(1, gun);

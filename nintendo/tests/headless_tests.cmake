@@ -131,8 +131,27 @@ run(0 --test-rom --frames 200 --input "${WORK}/both.txt" --expect-log "${WORK}/n
 run(0 --test-rom --frames 200 --input "${WORK}/both.txt" --expect-log "${WORK}/net_guest.txt" --quiet)
 # And the log really depends on pad 2: without its script it goes different.
 run(3 --test-rom --frames 200 --input "${WORK}/p1.txt" --expect-log "${WORK}/net_guest.txt" --quiet)
-# Only buttons can be scripted in netplay.
+# Only buttons and aim lines can be scripted in netplay.
 run(2 --test-rom --netplay-host 47846 --do "10 reset")
+
+# The Zapper in netplay: the guest holds it (the second port), and its aim travels with
+# its buttons, so both sides and one console fed both scripts see the same frames.
+file(WRITE "${WORK}/g1.txt" "10-40 right\n")
+file(WRITE "${WORK}/g2.txt" "0-59 aim 120 100\n20+5 p2.a\n60-99 aim 30 200\n70+3 p2.a\n")
+execute_process(
+  COMMAND "${HEADLESS}" --test-rom --system nes --zapper --frames 100 --netplay-host 47847 --input "${WORK}/g1.txt"
+          --hash-log "${WORK}/gun_host.txt" --quiet
+  COMMAND "${HEADLESS}" --test-rom --system nes --frames 100 --netplay-join 127.0.0.1:47847 --input "${WORK}/g2.txt"
+          --hash-log "${WORK}/gun_guest.txt" --quiet
+  RESULTS_VARIABLE codes OUTPUT_VARIABLE out ERROR_VARIABLE err)
+if(NOT codes STREQUAL "0;0")
+  message(FATAL_ERROR "netplay with the Zapper: host and guest ended with ${codes}\n${out}${err}")
+endif()
+file(READ "${WORK}/g1.txt" g1)
+file(READ "${WORK}/g2.txt" g2)
+file(WRITE "${WORK}/gun_both.txt" "${g1}${g2}")
+run(0 --test-rom --zapper --frames 100 --input "${WORK}/gun_both.txt" --expect-log "${WORK}/gun_host.txt" --quiet)
+run(0 --test-rom --zapper --frames 100 --input "${WORK}/gun_both.txt" --expect-log "${WORK}/gun_guest.txt" --quiet)
 
 # Savestates saved by earlier versions (tests/states/VERSION-SYSTEM.state, each the test
 # pattern after frame 89) still load, and carry on with the picture and sound that

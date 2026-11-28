@@ -83,9 +83,10 @@ public:
     virtual const std::vector<int16_t>& samples() = 0;
     // Before each frame (the same sound on every run), and after a script's loadstate.
     virtual void beforeFrame() {}
-    // Where the script's aim lines point the light gun on this frame (-1, -1: off the
-    // screen, as without one), with the second pad's buttons; before beforeFrame().
-    virtual void aim(int /*x*/, int /*y*/, const PadState& /*pad2*/) {}
+    // The two pads of this frame, after they are set: the script's aim lines put where
+    // the light gun points on the second (aimX, aimY; -1, -1 off the screen, as without
+    // one). Before beforeFrame(), and in netplay too.
+    virtual void aim(const PadState& /*one*/, const PadState& /*two*/) {}
     virtual void stateLoaded() {}
     // The console's work RAM as --dump-ram writes it.
     virtual bool writeRam(const std::string& path) = 0;
