@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -28,6 +29,8 @@ struct EditorView {
     int chipPercent = 0, reverb = 40, chorus = 20;
     bool effectsOriginal = true;  // the game's sound effects keep the chip's sound
     std::function<void()> drawSoundfont;  // the SoundFont drop-down, next to Sintetizador
+    std::array<int, SynthMusic::kEqBands> equalizer{};  // the synthesizer's, dB a band
+    std::function<void()> drawEqualizer;  // its sliders, in a popup by the SoundFont
 };
 
 // What the editor asks of the emulator.
@@ -81,12 +84,23 @@ public:
 
     // A song is playing: the game waits, and its sound is play()'s.
     bool playing() const { return open_ && playing_; }
+    // The song playing, for the Partitura: the editor's synthesizer hears it (also when
+    // it sounds original), and the channels of its console.
+    const SynthMusic& synth() const { return synth_; }
+    std::vector<std::string> songVoiceNames() const { return voiceNames(trackSystem()); }
     void play(double seconds, double rate, std::vector<int16_t>& out);
     // Opens a .vgm, .vgz or .spc, or a .zip of them (a vgmrips pack). A file from elsewhere is
     // copied into the game's track folder, so it is there next time.
     bool openTrack(const std::string& path);
+    // Plays the open track from `seconds` (the command line's --seek), at the next draw.
+    void playFrom(double seconds) { playFrom_ = seconds; }
     // The folder of a game's songs.
     static std::string tracksFor(const std::string& folder, const std::string& game);
+    // Sacar canciones for `game` without the window (Sacar la música de todos los
+    // juegos), saved as the editor saves them; on a thread of its own. False, with why
+    // (or cancelled), when it found none.
+    static bool ripGame(const std::string& folder, const std::string& game, SongRipper::Progress* progress, int* saved,
+                        std::string* error);
 
 private:
     struct Instrument {
@@ -127,6 +141,8 @@ private:
     // A song's file: its choices, its instruments and how the game asks for it.
     static void writeSong(const std::string& path, const SynthMusic::Song& song);
     static SynthMusic::Song readSong(const std::string& path);
+    static int saveRipped(const std::string& folder, const std::string& game, const std::vector<SongRipper::Song>& songs,
+                          const std::vector<std::set<uint32_t>>& instruments, const std::set<uint32_t>& effects);
     bool songOpen() const { return !live_ && player_.loaded() && !track_.path.empty(); }
     bool editingSong() const { return songOpen() && forSong_; }  // changes go to the song alone
     SynthMusic::Assignments chosen() const;  // the game's choices, and over them the song's
@@ -168,6 +184,7 @@ private:
     bool synthOutput_ = true;
     bool loop_ = true;
     float seekTo_ = -1;
+    double playFrom_ = -1;
     int chipPercent_ = 0;
     SynthMusic::Assignments own_;      // for the whole game
     SynthMusic::Assignments songOwn_;  // for the song open alone
@@ -194,6 +211,7 @@ private:
     std::vector<SongRipper::Song> ripSongs_;
     std::vector<std::set<uint32_t>> ripInstruments_;  // each song's
     std::set<uint32_t> ripEffects_;
+    std::array<int, SynthMusic::kEqBands> equalizer_{};  // what the editor's synthesizer has
     std::string ripError_, ripGame_;
 
     std::unique_ptr<ExportJob> export_;

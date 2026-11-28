@@ -94,6 +94,9 @@ msgstr "Dó"
 msgid "Do#"
 msgstr "Dó#"
 
+msgid "Ecualizador..."
+msgstr "Equalizador..."
+
 msgid "Editor de instrumentos"
 msgstr "Editor de instrumentos"
 
@@ -165,6 +168,9 @@ msgstr "Gravando %s"
 
 msgid "Grabar del juego"
 msgstr "Gravar do jogo"
+
+msgid "Graves, medios y agudos del sintetizador, aquí y en los juegos."
+msgstr "Graves, médios e agudos do sintetizador, aqui e nos jogos."
 
 msgid ""
 "Guarda la canción que suena en el juego como un .spc (Grabación 01...) y la abre\n"
