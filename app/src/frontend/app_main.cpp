@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <filesystem>
 
 #include "../../../nintendo/src/core/test_console.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
+#include "frontend/migrate.h"
 #include "render/profile3d.h"
 
 namespace plumemu {
@@ -167,7 +169,37 @@ void loadBattery(GameConsole& console, const std::string& path) {
 
 // The folders of plumemu's own data have English names; what plumsg and plumnin kept is
 // brought over by the migration (frontend/migration.cpp), not here.
-void AppMain::prepareFolders(const Paths&, const std::string&) {}
+void AppMain::prepareFolders(const Paths& paths, const std::string& dir) {
+    // The first time: what plumsg and plumnin kept (frontend/migrate.h).
+    const Migration m = migrateOldData(dir, paths.ini, oldPrograms(dir));
+    for (const std::string& from : m.from) std::fprintf(stderr, "plumemu: datos de %s\n", from.c_str());
+    if (!m.from.empty()) std::fprintf(stderr, "plumemu: %d archivos copiados\n", m.files);
+    // plumsg's folders and files from before they had English names, if they came with it.
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path base = fs::u8path(dir);
+    static const std::pair<const char*, const char*> kFolders[] = {
+        {"perfiles", "profiles"}, {"trucos", "cheats"}, {"caratulas", "covers"}, {"fichas", "game-info"},
+        {"sonido", "sound"}, {"grabaciones", "recordings"}, {"fallos", "crash-reports"}, {"sound/pistas", "sound/tracks"}};
+    for (const auto& [es, en] : kFolders) {
+        const fs::path from = base / fs::u8path(es), to = base / fs::u8path(en);
+        if (fs::is_directory(from, ec) && !fs::exists(to, ec)) fs::rename(from, to, ec);
+    }
+    static const std::array<std::array<const char*, 3>, 3> kFiles = {{{"states", ".logros", ".achievements"},
+                                                                       {"sound", ".efectos", ".effects"},
+                                                                       {"crash-reports", "ultimo-fallo.txt", "last-crash.txt"}}};
+    for (const auto& [folder, es, en] : kFiles) {
+        for (fs::directory_iterator it(base / folder, ec), end; !ec && it != end; it.increment(ec)) {
+            const std::string name = it->path().filename().u8string();
+            const std::string old = es;
+            if (name.size() < old.size() || name.compare(name.size() - old.size(), old.size(), old) != 0) continue;
+            const fs::path to = it->path().parent_path() / fs::u8path(name.substr(0, name.size() - old.size()) + en);
+            std::error_code e;
+            if (!fs::exists(to, e)) fs::rename(it->path(), to, e);
+        }
+        ec.clear();
+    }
+}
 
 void AppMain::settingsLoaded(const Paths& paths) {
     // The Nintendo cartridges' firmware folder, made empty at the first run so that it is

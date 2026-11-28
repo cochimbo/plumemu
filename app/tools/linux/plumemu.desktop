@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=plumemu
+GenericName=Sega and Nintendo emulator
+GenericName[es]=Emulador de Sega y Nintendo
+Comment=Mega Drive, 32X, Mega CD, Master System, Game Gear, Game Boy, Game Boy Color, NES and Super Nintendo emulator with a 3D view
+Comment[es]=Emulador de Mega Drive, 32X, Mega CD, Master System, Game Gear, Game Boy, Game Boy Color, NES y Super Nintendo con vista 3D
+Exec=plumemu %f
+Icon=plumemu
+Terminal=false
+Categories=Game;Emulator;
+Keywords=sega;genesis;megadrive;mastersystem;gamegear;nintendo;gameboy;nes;snes;famicom;emulator;retro;

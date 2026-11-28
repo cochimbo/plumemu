@@ -3,20 +3,21 @@
 
 The texts are written in Spanish in the code, inside tr("..."), trf("...", ...) or
 N_("..."). Each .po has one entry per text, sorted, with its translation in msgstr.
-There are three sets of them:
+There are four sets of them:
 
-  common    common/src/frontend/lang: the texts of common/src, which both programs show
-  sega      sega/src/frontend/lang: plumsg's own (the texts of sega/src not in common)
-  nintendo  nintendo/src/frontend/lang: plumnin's own
+  common    common/src/frontend/lang: the texts of common/src
+  sega      sega/src/frontend/lang: the Sega windows' own (the texts of sega/src not in common)
+  nintendo  nintendo/src/frontend/lang: the Nintendo windows' own
+  app       app/src/frontend/lang: plumemu's own (the texts of app/src in none of the others)
 
-Each program is built with the common .po and its own, one after the other.
+plumemu is built with the four, one after the other, in one file per language.
 
   tools/i18n.py --update [SET...]   adds the new texts (with an empty msgstr) and drops the gone ones
   tools/i18n.py --check [SET...]    fails if a text is missing, untranslated, or its %-specifiers
                                     differ from the Spanish (what CI runs, as the ctest "i18n")
   tools/i18n.py --missing [SET...]  prints, per language, the texts still to translate
 
-Without SET, all three.
+Without SET, all four.
 """
 
 import argparse
@@ -27,9 +28,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Each set: its code, where its .po files are and the name their header gives.
 SETS = {
-    "common": ("common/src", "common/src/frontend/lang", "plumemu (what plumsg and plumnin share)"),
-    "sega": ("sega/src", "sega/src/frontend/lang", "plumsg"),
-    "nintendo": ("nintendo/src", "nintendo/src/frontend/lang", "plumnin"),
+    "common": ("common/src", "common/src/frontend/lang", "plumemu (the common texts)"),
+    "sega": ("sega/src", "sega/src/frontend/lang", "plumemu (Sega's texts)"),
+    "nintendo": ("nintendo/src", "nintendo/src/frontend/lang", "plumemu (Nintendo's texts)"),
+    "app": ("app/src", "app/src/frontend/lang", "plumemu"),
 }
 LANGUAGES = {"en": "English", "fr": "French", "pt": "Portuguese"}
 CALLS = {"tr", "trf", "N_"}
@@ -163,17 +165,23 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--missing", action="store_true")
-    ap.add_argument("sets", nargs="*", help="common, sega or nintendo (default: all)")
+    ap.add_argument("sets", nargs="*", help="common, sega, nintendo or app (default: all)")
     args = ap.parse_args()
     for which in args.sets:
         if which not in SETS:
-            ap.error("unknown set %r (common, sega or nintendo)" % which)
+            ap.error("unknown set %r (common, sega, nintendo or app)" % which)
     common = texts_in_code(SETS["common"][0])
     problems = 0
     total = 0
     for which in args.sets or list(SETS):
         src, lang_dir, name = SETS[which]
-        code_texts = common if which == "common" else {k: v for k, v in texts_in_code(src).items() if k not in common}
+        if which == "common":
+            code_texts = common
+        elif which == "app":
+            cores = {**texts_in_code(SETS["sega"][0]), **texts_in_code(SETS["nintendo"][0]), **common}
+            code_texts = {k: v for k, v in texts_in_code(src).items() if k not in cores}
+        else:
+            code_texts = {k: v for k, v in texts_in_code(src).items() if k not in common}
         total += len(code_texts)
         for code in LANGUAGES:
             path = os.path.join(ROOT, lang_dir, code + ".po")

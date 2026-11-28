@@ -1,0 +1,1398 @@
+# plumemu in Portuguese. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+
+msgid "%d / %d px"
+msgstr "%d / %d px"
+
+msgid "%d carpetas"
+msgstr "%d pastas"
+
+msgid "%d juegos."
+msgstr "%d jogos."
+
+msgid "%d juegos. Buscando carátulas, quedan %d..."
+msgstr "%d jogos. Procurando capas, faltam %d..."
+
+msgid "%d s"
+msgstr "%d s"
+
+msgid "%s no es una imagen PNG o JPEG"
+msgstr "%s não é uma imagem PNG ou JPEG"
+
+msgid "%s ya no está en favoritos"
+msgstr "%s já não está nos favoritos"
+
+msgid "%s, en favoritos"
+msgstr "%s adicionado aos favoritos"
+
+msgid "%s: %s Hz, %+d dB. Clic derecho: 0 dB."
+msgstr "%s: %s Hz, %+d dB. Clique direito: 0 dB."
+
+msgid "(atajo en Opciones > Controles)"
+msgstr "(atalho em Opções > Controles)"
+
+msgid "(perfil de %s)"
+msgstr "(perfil de %s)"
+
+msgid "(se ajustan en Opciones > Vídeo)"
+msgstr "(ajustados em Opções > Vídeo)"
+
+msgid "(se ajustan en Vídeo con el juego abierto)"
+msgstr "(ajustados em Vídeo com o jogo aberto)"
+
+msgid "(sin nombre)"
+msgstr "(sem nome)"
+
+msgid ", %d sin encontrar"
+msgstr ", %d não encontradas"
+
+msgid ""
+"2D: la imagen normal de la consola.\n"
+"capas (depuración): pinta cada píxel según su capa (plano B azul, plano A\n"
+"verde, ventana cian, sprites rojo, fondo gris; amarillento si tiene\n"
+"prioridad alta); no son los colores del juego."
+msgstr ""
+"2D: a imagem normal da consola.\n"
+"camadas (depuração): pinta cada píxel segundo a sua camada (plano B azul, plano A\n"
+"verde, janela ciano, sprites vermelho, fundo cinzento; amarelado se tiver\n"
+"prioridade alta); não são as cores do jogo."
+
+msgid "3 botones"
+msgstr "3 botões"
+
+msgid "6 botones"
+msgstr "6 botões"
+
+msgid "A: abrir"
+msgstr "A: abrir"
+
+msgid "A: abrir la barra de menús"
+msgstr "A: abrir a barra de menus"
+
+msgid "A: aplicar"
+msgstr "A: aplicar"
+
+msgid "A: buscar el archivo"
+msgstr "A: procurar o arquivo"
+
+msgid "A: continuar"
+msgstr "A: continuar"
+
+msgid "A: pausar"
+msgstr "A: pausar"
+
+msgid "A: reiniciar"
+msgstr "A: reiniciar"
+
+msgid "A: salir"
+msgstr "A: sair"
+
+msgid "A: salir del juego"
+msgstr "A: sair do jogo"
+
+msgid "Abajo"
+msgstr "Baixo"
+
+msgid "Abre una ROM para guardarle su propia pantalla ancha."
+msgstr "Abra uma ROM para lhe guardar o seu próprio ecrã panorâmico."
+
+msgid "Abre una ROM para guardarle un perfil 3D propio."
+msgstr "Abra uma ROM para salvar um perfil 3D próprio para ela."
+
+msgid "Abre una ROM, o elige un juego en la biblioteca con el botón derecho."
+msgstr "Abra uma ROM, ou escolha um jogo na biblioteca com o botão direito."
+
+msgid "Abriendo el manual..."
+msgstr "A abrir o manual..."
+
+msgid "Abrir ROM"
+msgstr "Abrir ROM"
+
+msgid "Abrir ROM..."
+msgstr "Abrir ROM..."
+
+msgid "Abrir la biblioteca al empezar"
+msgstr "Abrir a biblioteca ao iniciar"
+
+msgid "Abrir la carpeta de SoundFonts"
+msgstr "Abrir a pasta de SoundFonts"
+
+msgid "Abrir la carpeta de grabaciones"
+msgstr "Abrir a pasta das gravações"
+
+msgid "Acerca de plumemu"
+msgstr "Sobre o plumemu"
+
+msgid "Agudos"
+msgstr "Agudos"
+
+msgid "Ajustar"
+msgstr "Ajustar"
+
+msgid "Archivo"
+msgstr "Arquivo"
+
+msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
+msgstr "Arraste uma ROM para a janela ou use Arquivo > Abrir ROM."
+
+msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10 o A en el mando)"
+msgstr "Arraste uma ROM aqui, use Arquivo > Abrir ROM ou abra a biblioteca (F10 ou A no controle)"
+
+msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10)"
+msgstr "Arraste uma ROM aqui, use Arquivo > Abrir ROM ou abra a biblioteca (F10)"
+
+msgid "Arrastrar o stick izquierdo: girarla   Rueda o stick derecho: zoom   Clic en la caja o A: sacar el cartucho   Clic fuera o B: devolverla"
+msgstr "Arrastar ou stick esquerdo: rodá-la   Roda ou stick direito: zoom   Clique na caixa ou A: tirar o cartucho   Clique fora ou B: devolvê-la"
+
+msgid "Arrastrar o stick izquierdo: girarlo   Rueda o stick derecho: zoom   Clic en el cartucho o A: jugar   Clic fuera o B: guardarlo"
+msgstr "Arrastar ou stick esquerdo: girá-lo   Roda ou stick direito: zoom   Clique no cartucho ou A: jogar   Clique fora ou B: guardá-lo"
+
+msgid "Arriba"
+msgstr "Cima"
+
+msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
+msgstr "Cima / baixo: escolher   Esquerda / direita: mudar   A / Enter: ativar"
+
+msgid "Atajos"
+msgstr "Atalhos"
+
+msgid "Avance rápido (mantener)"
+msgstr "Avanço rápido (segurar)"
+
+msgid "Avance rápido: mantén Tab (o el gatillo derecho)"
+msgstr "Avanço rápido: segure Tab (ou o gatilho direito)"
+
+msgid "Ayuda"
+msgstr "Ajuda"
+
+msgid "Añadido"
+msgstr "Adicionado"
+
+msgid "Añadido también su código maestro, sin el que el juego no arrancaría"
+msgstr "O código mestre também foi adicionado: sem ele o jogo não iniciaria"
+
+msgid "Añadir"
+msgstr "Adicionar"
+
+msgid "Añadir a favoritos"
+msgstr "Adicionar aos favoritos"
+
+msgid "Aún no has jugado a ningún juego de la biblioteca: los que abras aparecerán aquí, el último el primero."
+msgstr "Ainda não jogaste nenhum jogo da biblioteca: os que abrires aparecem aqui, o último primeiro."
+
+msgid "Aún no tienes favoritos: pulsa con el botón derecho sobre un juego y elige «Añadir a favoritos»."
+msgstr "Ainda não tens favoritos: clica com o botão direito num jogo e escolhe «Adicionar aos favoritos»."
+
+msgid "BIOS del Mega CD"
+msgstr "BIOS do Mega CD"
+
+msgid "BIOS del Mega CD..."
+msgstr "BIOS do Mega CD..."
+
+msgid "Barra de menús"
+msgstr "Barra de menus"
+
+msgid "Biblioteca"
+msgstr "Biblioteca"
+
+msgid "Biblioteca de juegos"
+msgstr "Biblioteca de jogos"
+
+msgid "Biblioteca..."
+msgstr "Biblioteca..."
+
+msgid "Borrar lista"
+msgstr "Limpar lista"
+
+msgid ""
+"Busca archivos de 128 KB con la cabecera de la BIOS del Mega CD en las carpetas\n"
+"de la biblioteca y sus subcarpetas, y elige una para cada región."
+msgstr ""
+"Procura arquivos de 128 KB com o cabeçalho da BIOS do Mega CD nas pastas\n"
+"da biblioteca e suas subpastas, e escolhe uma para cada região."
+
+msgid ""
+"Busca en ScreenScraper (internet) cada juego que aún no tenga sus medios: portada completa,\n"
+"etiqueta del cartucho, capturas, logo... Las carátulas que ya hay se quedan, salvo\n"
+"que ScreenScraper tenga la portada completa. Uno a uno, así que tarda un poco."
+msgstr ""
+"Procura no ScreenScraper (internet) cada jogo que ainda não tenha os seus ficheiros: capa completa,\n"
+"etiqueta do cartucho, capturas, logótipo... As capas que já existem ficam, a não ser\n"
+"que o ScreenScraper tenha a capa completa. Um a um, por isso demora um pouco."
+
+msgid "Buscando en la base de trucos de libretro%s"
+msgstr "Procurando na base de truques do libretro%s"
+
+msgid "Buscar (Ctrl+F o Y)"
+msgstr "Procurar (Ctrl+F ou Y)"
+
+msgid "Buscar en ScreenScraper por nombre..."
+msgstr "Procurar no ScreenScraper pelo nome..."
+
+msgid "Buscar en las carpetas de la biblioteca"
+msgstr "Procurar nas pastas da biblioteca"
+
+msgid "CRT"
+msgstr "CRT"
+
+msgid "Cajas 3D"
+msgstr "Caixas 3D"
+
+msgid "Cambia de vista con V o con Select en el mando."
+msgstr "Troque de visualização com V ou com Select no controle."
+
+msgid "Capas"
+msgstr "Camadas"
+
+msgid "Cargar estado"
+msgstr "Carregar estado"
+
+msgid "Cargar estado (ranura %d)"
+msgstr "Carregar estado (slot %d)"
+
+msgid "Carpeta: %s"
+msgstr "Pasta: %s"
+
+msgid "Carátula desde imagen..."
+msgstr "Capa a partir de imagem..."
+
+msgid ""
+"Cierra el juego (guarda su partida de cartucho) y vuelve a la\n"
+"pantalla de inicio, o a la biblioteca si tienes carpetas en ella."
+msgstr ""
+"Fecha o jogo (salvando o save do cartucho) e volta à\n"
+"tela inicial, ou à biblioteca se ela tiver pastas."
+
+msgid "Clic en el cartucho o A: jugar   Clic en el manual o flecha izquierda: leerlo   Stick izquierdo: girarlo   Rueda o stick derecho: zoom   B: guardarlo"
+msgstr "Clique no cartucho ou A: jogar   Clique no manual ou seta esquerda: lê-lo   Stick esquerdo: girá-lo   Roda ou stick direito: zoom   B: guardá-lo"
+
+msgid "Clic en una página o flechas: pasar páginas   Rueda: zoom   Arrastrar: moverse   B: cerrarlo"
+msgstr "Clique numa página ou setas: virar páginas   Roda: zoom   Arrastar: mover-se   B: fechá-lo"
+
+msgid "Clic o A: sacar la caja   Rueda o stick derecho: zoom   Arrastrar o flechas: moverse"
+msgstr "Clique ou A: tirar a caixa   Roda ou stick direito: zoom   Arrastar ou setas: mover-se"
+
+msgid ""
+"Como si no hubiera nada enchufado en el segundo puerto. Algunos juegos lo miran: ESPN\n"
+"Sunday Night NFL pone entonces al ordenador de jugador 2 en vez de esperar al mando 2\n"
+"(por ejemplo, en el sorteo de la moneda). En una partida en red el mando 2 se enchufa."
+msgstr ""
+"Como se não houvesse nada ligado na segunda porta. Alguns jogos verificam: ESPN\n"
+"Sunday Night NFL põe então o computador como jogador 2 em vez de esperar pelo comando 2\n"
+"(no sorteio da moeda, por exemplo). Num jogo em rede o comando 2 fica ligado."
+
+msgid ""
+"Como si no hubiera nada enchufado en el segundo puerto. En una partida en red el mando 2\n"
+"se enchufa."
+msgstr ""
+"Como se não houvesse nada ligado na segunda porta. Num jogo em rede o comando 2\n"
+"fica ligado."
+
+msgid "Conectado (sin cuenta tuya: menos peticiones al día)."
+msgstr "Conectado (sem conta sua: menos pedidos por dia)."
+
+msgid "Conectado con la cuenta «%s»."
+msgstr "Conectado com a conta “%s”."
+
+msgid "Conectado con la cuenta «%s»: %d de %d peticiones usadas hoy."
+msgstr "Conectado com a conta “%s”: %d de %d pedidos usados hoje."
+
+msgid "Contador de FPS"
+msgstr "Contador de FPS"
+
+msgid "Contador de FPS (F)"
+msgstr "Contador de FPS (F)"
+
+msgid "Controles..."
+msgstr "Controles..."
+
+msgid "Correcta%s%s"
+msgstr "Correta%s%s"
+
+msgid "Ctrl+O  abrir ROM;  F10  biblioteca de juegos"
+msgstr "Ctrl+O  abrir ROM;  F10  biblioteca de jogos"
+
+msgid "Ctrl+R  grabar vídeo;  Ctrl+G  grabar GIF (otra vez para parar)"
+msgstr "Ctrl+R  gravar vídeo;  Ctrl+G  gravar GIF (outra vez para parar)"
+
+msgid "Cuadrícula"
+msgstr "Grade"
+
+msgid ""
+"Cuando un instrumento FM lleva 8 notas, se toca a escondidas junto a cada instrumento de\n"
+"su familia en el SoundFont (bajos, pianos, metales...) y suena el más parecido.\n"
+"Los que elijas a mano en el Editor de instrumentos no cambian."
+msgstr ""
+"Quando um instrumento FM já tocou 8 notas, ele é tocado em silêncio junto a cada instrumento da\n"
+"sua família no SoundFont (baixos, pianos, metais...) e fica o mais parecido.\n"
+"Os que você escolher à mão no Editor de instrumentos não mudam."
+
+msgid "Cuenta de ScreenScraper..."
+msgstr "Conta do ScreenScraper..."
+
+msgid "Cuánto se oye además la música original del chip."
+msgstr "Quanto se ouve também a música original do chip."
+
+msgid "Cámara viva"
+msgstr "Câmera viva"
+
+msgid ""
+"Cámara: arrastra con el ratón o usa el stick derecho para girar,\n"
+"la rueda para acercar y doble clic o el clic del stick para centrarla."
+msgstr ""
+"Câmera: arraste com o mouse ou use o analógico direito para girar,\n"
+"a roda para aproximar e clique duplo ou o clique do analógico para centralizar."
+
+msgid "Código"
+msgstr "Código"
+
+msgid "Códigos %s de %s. Se guardan para este juego y se activan al abrirlo."
+msgstr "Códigos %s de %s. São guardados para este jogo e ativados ao abri-lo."
+
+msgid ""
+"Deja tus .sf2 en la carpeta de SoundFonts\n"
+"y aparecerán aquí."
+msgstr ""
+"Coloque seus .sf2 na pasta de SoundFonts\n"
+"e eles aparecerão aqui."
+
+msgid "Descargando los datos de los juegos..."
+msgstr "Baixando os dados dos jogos..."
+
+msgid "Descargando: %s..."
+msgstr "A descarregar: %s..."
+
+msgid "Descargar lo que falte en toda la biblioteca"
+msgstr "Descarregar o que falta em toda a biblioteca"
+
+msgid "Descargarlas de ScreenScraper"
+msgstr "Baixá-las do ScreenScraper"
+
+msgid "Detalles"
+msgstr "Detalhes"
+
+msgid ""
+"Dibuja la imagen 2D más grande de lo que la hace la consola, adivinando el detalle,\n"
+"en la tarjeta gráfica y a 60 fps. Sustituye al filtro 2D mientras está puesto.\n"
+"xBR: redondea los bordes en escalera de las diagonales; el pixel art se ve\n"
+"como dibujado a mano.\n"
+"Anime4K: una red neuronal pequeña que dobla la imagen una o dos veces según\n"
+"el tamaño de la ventana. Más suave; pensada para dibujos animados."
+msgstr ""
+"Desenha a imagem 2D maior do que a consola a faz, adivinhando o detalhe,\n"
+"na placa gráfica e a 60 fps. Substitui o filtro 2D enquanto está ativo.\n"
+"xBR: arredonda as bordas em escada das diagonais; o pixel art parece\n"
+"desenhado à mão.\n"
+"Anime4K: uma pequena rede neuronal que duplica a imagem uma ou duas vezes conforme\n"
+"o tamanho da janela. Mais suave; pensada para desenhos animados."
+
+msgid "EE. UU. (Sega CD)"
+msgstr "EUA (Sega CD)"
+
+msgid "Editor de instrumentos..."
+msgstr "Editor de instrumentos..."
+
+msgid "Efecto 3D"
+msgstr "Efeito 3D"
+
+msgid "El Mega CD necesita la BIOS de la consola para arrancar los discos, y plumemu no la incluye. Indica dónde tienes la de cada región (un archivo de 128 KB, como bios_CD_U.bin); cada disco usa la de su región."
+msgstr "O Mega CD precisa da BIOS do console para iniciar os discos, e o plumemu não a inclui. Indique onde está a de cada região (um arquivo de 128 KB, como bios_CD_U.bin); cada disco usa a da sua região."
+
+msgid "El SoundFont del sintetizador"
+msgstr "O SoundFont do sintetizador"
+
+msgid "El histórico va del último juego al que has jugado al primero."
+msgstr "O histórico vai do último jogo que jogaste ao primeiro."
+
+msgid ""
+"El mando de rueda de la Master System japonesa (Paddle Control HPD-200): Woody Pop,\n"
+"Alex Kidd BMX Trial, Galactic Protector, Megumi Rescue. La rueda se gira moviendo el\n"
+"ratón a lo ancho de la imagen, o con el stick izquierdo (o la cruceta). Botón: clic\n"
+"izquierdo, A o B. Los juegos que lo necesitan lo tienen ya en el puerto 1 si ahí hay un\n"
+"mando. Solo los juegos de Master System; en una partida en red se enchufa un mando."
+msgstr ""
+"O comando de roda do Master System japonês (Paddle Control HPD-200): Woody Pop,\n"
+"Alex Kidd BMX Trial, Galactic Protector, Megumi Rescue. A roda gira-se movendo o\n"
+"rato ao longo da imagem, ou com o stick esquerdo (ou a cruz). Botão: clique\n"
+"esquerdo, A ou B. Os jogos que precisam dele já o têm na porta 1 se aí houver um\n"
+"comando. Só jogos de Master System; numa partida em rede liga-se um comando."
+
+msgid "El sonido del chip de la consola, tal cual."
+msgstr "O som do chip do console, tal como é."
+
+msgid "El tamaño de las carátulas: más pequeñas caben más en cada fila."
+msgstr "O tamanho das capas: mais pequenas cabem mais em cada linha."
+
+msgid "Elegir carpeta..."
+msgstr "Escolher pasta..."
+
+msgid "Elegir instrumentos comparando el sonido"
+msgstr "Escolher instrumentos comparando o som"
+
+msgid "Elegir otro (.sf2)..."
+msgstr "Escolher outro (.sf2)..."
+
+msgid "Elegir..."
+msgstr "Escolher..."
+
+msgid "Elige la carpeta donde tienes tus juegos de Sega o de Nintendo."
+msgstr "Escolha a pasta onde estão seus jogos da Sega ou da Nintendo."
+
+msgid "Elige un juego para ver sus datos."
+msgstr "Escolha um jogo para ver seus dados."
+
+msgid "En favoritos"
+msgstr "Nos favoritos"
+
+msgid "En las cajas 3D los juegos van por consola y, en cada una, por título."
+msgstr "Nas caixas 3D os jogos vão por consola e, em cada uma, por título."
+
+msgid "En una partida en red no se puede pausar ni reiniciar."
+msgstr "Numa partida em rede não se pode pausar nem reiniciar."
+
+msgid "Encontradas %d de 3."
+msgstr "Encontradas %d de 3."
+
+msgid ""
+"Enseña a los lados lo que el juego tiene más allá de los bordes de la pantalla.\n"
+"Cada lado se ajusta por separado y se ve al momento, con la imagen siempre centrada.\n"
+"En muchos juegos se ve bien; en otros aparecen enemigos antes de tiempo, trozos\n"
+"del nivel sin dibujar o cosas que se esconden fuera: entonces quita columnas de ese lado.\n"
+"El juego no lo nota, así que no afecta a partidas en red, logros ni estados."
+msgstr ""
+"Mostra dos lados o que o jogo tem para lá das bordas do ecrã.\n"
+"Cada lado ajusta-se à parte e vê-se logo, com a imagem sempre centrada.\n"
+"Em muitos jogos fica bem; noutros aparecem inimigos antes do tempo, partes\n"
+"do nível por desenhar ou coisas escondidas: então tire colunas desse lado.\n"
+"O jogo não dá por isso, portanto não afeta jogos em rede, conquistas nem estados."
+
+msgid "Esa imagen no es una portada completa (contraportada, lomo y portada): se usa como portada."
+msgstr "Essa imagem não é uma capa completa (contracapa, lombada e frente): é usada como capa."
+
+msgid "Esc  mostrar u ocultar la barra de menús"
+msgstr "Esc  mostrar ou ocultar a barra de menus"
+
+msgid "Escala"
+msgstr "Escala"
+
+msgid "Escala entera"
+msgstr "Escala inteira"
+
+msgid "Estado"
+msgstr "Estado"
+
+msgid "Este juego no tiene trucos todavía."
+msgstr "Este jogo ainda não tem truques."
+
+msgid "Este juego usa la pistola Justifier: ya está en el puerto 2 (apunta con el ratón)"
+msgstr "Este jogo usa a pistola Justifier: já está na porta 2 (aponte com o rato)"
+
+msgid "Este juego usa la pistola Menacer: ya está en el puerto 2 (apunta con el ratón)"
+msgstr "Este jogo usa a pistola Menacer: já está na porta 2 (aponte com o rato)"
+
+msgid "Estilo"
+msgstr "Estilo"
+
+msgid "Estilo:"
+msgstr "Estilo:"
+
+msgid "Estirar"
+msgstr "Esticar"
+
+msgid "Etiqueta del cartucho..."
+msgstr "Etiqueta do cartucho..."
+
+msgid "Europa (Mega-CD)"
+msgstr "Europa (Mega-CD)"
+
+msgid "Extrusión"
+msgstr "Extrusão"
+
+msgid "F  contador de FPS con su gráfica"
+msgstr "F  contador de FPS com o seu gráfico"
+
+msgid "F1  reiniciar;  F12  parar la emulación y volver al inicio"
+msgstr "F1  reiniciar;  F12  parar a emulação e voltar ao início"
+
+msgid "F11  pantalla completa"
+msgstr "F11  tela cheia"
+
+msgid "F2  cambiar de vista"
+msgstr "F2  mudar de visão"
+
+msgid "F3  efecto 3D (se puede cambiar en Opciones > Controles)"
+msgstr "F3  efeito 3D (pode ser mudado em Opções > Controles)"
+
+msgid "F4 o clic del stick izquierdo  menú de estados, manejable con el mando"
+msgstr "F4 ou clique do analógico esquerdo  menu de estados, usável com o controle"
+
+msgid "F5 / F8  guardar / cargar estado; F6 / F7  cambiar de ranura"
+msgstr "F5 / F8  salvar / carregar estado;  F6 / F7  mudar de slot"
+
+msgid "Favoritos"
+msgstr "Favoritos"
+
+msgid "Filtrar (lives, energy, invincible...)"
+msgstr "Filtrar (lives, energy, invincible...)"
+
+msgid "Filtro 2D:"
+msgstr "Filtro 2D:"
+
+msgid "Flechas  cruceta;  A S D  botones A B C;  Q W E  botones X Y Z"
+msgstr "Setas  direcional;  A S D  botões A B C;  Q W E  botões X Y Z"
+
+msgid ""
+"Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
+"B o Esc: volver al juego   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D"
+msgstr ""
+"Setas ou direcional: escolher   A ou Enter: jogar   X, botão direito ou tecla de menu: truques, opções e instrumentos\n"
+"B ou Esc: voltar ao jogo   L / R ou Page Up / Page Down: console   Select ou V: grade, lista ou caixas 3D"
+
+msgid ""
+"Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
+"Esc: cerrar   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D"
+msgstr ""
+"Setas ou direcional: escolher   A ou Enter: jogar   X, botão direito ou tecla de menu: truques, opções e instrumentos\n"
+"Esc: fechar   L / R ou Page Up / Page Down: console   Select ou V: grade, lista ou caixas 3D"
+
+msgid "Fuente: ScreenScraper"
+msgstr "Fonte: ScreenScraper"
+
+msgid "Game Genie (3A8-6CF-E66) o Action Replay (00C0-1205)"
+msgstr "Game Genie (3A8-6CF-E66) ou Action Replay (00C0-1205)"
+
+msgid "Game Genie (ABCD-EFGH) o Action Replay (FF0A12:0009)"
+msgstr "Game Genie (ABCD-EFGH) ou Action Replay (FF0A12:0009)"
+
+msgid "General"
+msgstr "Geral"
+
+msgid "GeneralUser GS (incluido)"
+msgstr "GeneralUser GS (incluído)"
+
+msgid "Giro"
+msgstr "Giro"
+
+msgid ""
+"Graba la partida con su sonido en un vídeo AVI, que abren Windows, VLC\n"
+"y los editores de vídeo. Vuelve a pulsarlo para parar."
+msgstr ""
+"Grava o jogo com o seu som num vídeo AVI, que o Windows, o VLC\n"
+"e os editores de vídeo abrem. Escolhe-o outra vez para parar."
+
+msgid ""
+"Graba la partida, sin sonido, en un GIF animado para compartirlo.\n"
+"Vuelve a pulsarlo para parar."
+msgstr ""
+"Grava o jogo, sem som, num GIF animado para partilhar.\n"
+"Escolhe-o outra vez para parar."
+
+msgid ""
+"Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
+"y elige con qué instrumento General MIDI suena en el sintetizador."
+msgstr ""
+"Grave um trecho da música do jogo (ou abra um .vgm), ouça cada instrumento\n"
+"e escolha com qual instrumento General MIDI ele soa no sintetizador."
+
+msgid "Grabar"
+msgstr "Gravar"
+
+msgid "Grabar GIF"
+msgstr "Gravar GIF"
+
+msgid "Grabar vídeo"
+msgstr "Gravar vídeo"
+
+msgid "Graves"
+msgstr "Graves"
+
+msgid "Grosor"
+msgstr "Espessura"
+
+msgid "Guardar el 3D solo para este juego"
+msgstr "Salvar o 3D só para este jogo"
+
+msgid "Guardar estado"
+msgstr "Salvar estado"
+
+msgid "Guardar estado (ranura %d)"
+msgstr "Salvar estado (slot %d)"
+
+msgid "Guardar la pantalla ancha solo para este juego"
+msgstr "Guardar o ecrã panorâmico só para este jogo"
+
+msgid ""
+"Hace más rápido el procesador de la consola, para los juegos que se ralentizan cuando hay\n"
+"mucho en pantalla. Cuanto más alto, más pide al ordenador. Algún juego puede ir demasiado\n"
+"rápido o fallar: si pasa, desactívalo para ese juego. En una partida en red manda el del\n"
+"anfitrión, y en modo hardcore se queda desactivado."
+msgstr ""
+"Torna mais rápido o processador da consola, para os jogos que ficam lentos quando há\n"
+"muito no ecrã. Quanto mais alto, mais exige do computador. Algum jogo pode ir demasiado\n"
+"rápido ou falhar: se acontecer, desative-o para esse jogo. Num jogo em rede conta o do\n"
+"anfitrião, e no modo hardcore fica desativado."
+
+msgid "Histórico"
+msgstr "Histórico"
+
+msgid "Identificando el juego..."
+msgstr "A identificar o jogo..."
+
+msgid "Idioma"
+msgstr "Idioma"
+
+msgid "Iluminación"
+msgstr "Iluminação"
+
+msgid "Inclinación"
+msgstr "Inclinação"
+
+msgid "Inclinar la cámara"
+msgstr "Inclinar a câmera"
+
+msgid "Intro  Start;  Mayús derecha  Mode"
+msgstr "Enter  Start;  Shift direito  Mode"
+
+msgid "Japón (Mega-CD)"
+msgstr "Japão (Mega-CD)"
+
+msgid "Juego"
+msgstr "Jogo"
+
+msgid "Jugar"
+msgstr "Jogar"
+
+msgid "Jugar en red..."
+msgstr "Jogar em rede..."
+
+msgid ""
+"LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
+"rejilla fina entre los píxeles y el rastro que dejan las cosas al moverse, como en una\n"
+"pantalla de cristal líquido de verdad. Solo en la vista 2D; se nota más en grande."
+msgstr ""
+"LCD: a tela de um console portátil, pensado para o Game Boy e o Game Gear: a grade\n"
+"fina entre os pixels e o rastro que as coisas deixam ao se mexer, como numa tela de\n"
+"cristal líquido de verdade. Só na visão 2D; nota-se mais em grande."
+
+msgid "La API de ScreenScraper está cerrada por ahora. Prueba más tarde."
+msgstr "A API do ScreenScraper está fechada por agora. Tente mais tarde."
+
+msgid ""
+"La consola solo dibuja 20 sprites (16 en modo estrecho) por línea; los juegos alternan cuáles\n"
+"cada fotograma y por eso parpadean. Así se ven todos. El juego no lo nota, así que\n"
+"no afecta a partidas en red, logros ni estados. Si un juego parpadea igual, es que\n"
+"lo hace él mismo."
+msgstr ""
+"A consola só desenha 20 sprites (16 no modo estreito) por linha; os jogos alternam quais\n"
+"em cada fotograma, e por isso cintilam. Assim veem-se todos. O jogo não dá por isso, portanto\n"
+"não afeta jogos em rede, conquistas nem estados. Se um jogo continuar a cintilar, é ele\n"
+"próprio que o faz."
+
+msgid ""
+"La cámara se balancea unos grados siguiendo la acción,\n"
+"así las capas se mueven entre sí aunque mires de frente."
+msgstr ""
+"A câmera balança alguns graus acompanhando a ação,\n"
+"assim as camadas se movem entre si mesmo olhando de frente."
+
+msgid ""
+"La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
+"módulo SC-55. En la Mega Drive, las notas del YM2612 y del PSG (las voces y la batería\n"
+"digital siguen siendo las del juego); en la Game Boy y la NES, los pulsos, el triángulo,\n"
+"la onda y el ruido; en la Super Nintendo, cada muestra según su nota y su timbre.\n"
+"Cada instrumento se cambia a mano en el Editor de instrumentos."
+msgstr ""
+"A música toca com instrumentos General MIDI do SoundFont escolhido, como num\n"
+"módulo SC-55. No Mega Drive, as notas do YM2612 e do PSG (as vozes e a bateria\n"
+"digital continuam sendo as do jogo); no Game Boy e no NES, os pulsos, o triângulo,\n"
+"a onda e o ruído; no Super Nintendo, cada amostra pela sua nota e o seu timbre.\n"
+"Cada instrumento pode ser mudado à mão no Editor de instrumentos."
+
+msgid ""
+"La pistola de luz de la Master System (Light Phaser), en lugar del mando: Safari Hunt,\n"
+"Shooting Gallery, Operation Wolf, Rambo III, Wanted... Se apunta con una mira en pantalla,\n"
+"movida con el ratón o con el stick izquierdo (o la cruceta) del mando de ese jugador.\n"
+"Gatillo: clic izquierdo o A. Los juegos que la necesitan la tienen ya en el puerto 1 si ahí\n"
+"hay un mando. Solo los juegos de Master System; en una partida en red se enchufa un mando."
+msgstr ""
+"A pistola de luz do Master System (Light Phaser), em vez do comando: Safari Hunt,\n"
+"Shooting Gallery, Operation Wolf, Rambo III, Wanted... Aponta-se com uma mira no ecrã,\n"
+"movida com o rato ou com o stick esquerdo (ou a cruz) do comando desse jogador.\n"
+"Gatilho: clique esquerdo ou A. Os jogos que precisam dela já a têm na porta 1 se aí\n"
+"houver um comando. Só jogos de Master System; numa partida em rede liga-se um comando."
+
+msgid "La unidad FM (YM2413) venía en las Master System japonesas; con esto está también en las demás regiones, para los juegos que la usan si la encuentran."
+msgstr "A unidade FM (YM2413) vinha nos Master System japoneses; com isto ela também está nas outras regiões, para os jogos que a usam quando a encontram."
+
+msgid "Las cajas de los juegos en 3D: ábrelas y lleva el cartucho a la consola para jugar."
+msgstr "As caixas dos jogos em 3D: abra uma e leve o cartucho ao console para jogar."
+
+msgid ""
+"Las notas de la música en pentagramas, un instrumento en cada uno, mientras suena:\n"
+"la del juego o la pista del Editor de instrumentos. Se puede pausar, cambiar la\n"
+"velocidad, moverse por ella y silenciar cada instrumento."
+msgstr ""
+"As notas da música em pautas, um instrumento em cada uma, enquanto toca:\n"
+"a do jogo ou a faixa do Editor de instrumentos. Pode-se pausar, mudar a\n"
+"velocidade, mover-se por ela e silenciar cada instrumento."
+
+msgid "Latencia"
+msgstr "Latência"
+
+msgid "Light Phaser (Master System)"
+msgstr "Light Phaser (Master System)"
+
+msgid "Lista"
+msgstr "Lista"
+
+msgid "Lista: %s"
+msgstr "Lista: %s"
+
+msgid "Listas de libretro-database, la base de trucos de RetroArch (licencia CC BY-SA 4.0). Los nombres vienen en inglés; los añadidos quedan activados en la lista de arriba, con el código maestro (Master Code) del juego cuando lo pide."
+msgstr "Listas do libretro-database, a base de truques do RetroArch (licença CC BY-SA 4.0). Os nomes vêm em inglês; os adicionados ficam ativados na lista de cima, com o código mestre (Master Code) do jogo quando ele pede."
+
+msgid "Logros"
+msgstr "Conquistas"
+
+msgid "Los Game Genie cambian la ROM; los Action Replay y GameShark fijan un valor en la RAM en cada cuadro. Algunos juegos comprueban la ROM al arrancar: si no arranca con un truco, reinicia sin él."
+msgstr "Os Game Genie mudam a ROM; os Action Replay e GameShark fixam um valor na RAM a cada quadro. Alguns jogos verificam a ROM ao arrancar: se não arrancar com um truque, reinicie sem ele."
+
+msgid ""
+"Los ajustes de abajo (también el efecto 3D y la cámara) se guardan\n"
+"para %s y se recuperan al abrirlo.\n"
+"Al desmarcarlo, el juego vuelve a usar los ajustes generales."
+msgstr ""
+"Os ajustes abaixo (também o efeito 3D e a câmera) são salvos\n"
+"para %s e recuperados ao abri-lo.\n"
+"Ao desmarcar, o jogo volta a usar os ajustes gerais."
+
+msgid ""
+"Los discos de Mega CD y los juegos MSU-MD suenan\n"
+"siempre originales: su música son pistas de audio del CD."
+msgstr ""
+"Os discos de Mega CD e os jogos MSU-MD sempre soam\n"
+"originais: sua música são faixas de áudio do CD."
+
+msgid ""
+"Los efectos (anillos, saltos, golpes...) suenan como en la consola y solo la música\n"
+"pasa por el SoundFont. Para saber cuáles son, usa antes Sacar canciones en el Editor\n"
+"de instrumentos. Cada efecto se puede cambiar también a mano en el editor."
+msgstr ""
+"Os efeitos (anéis, pulos, golpes...) soam como no console e só a música\n"
+"passa pelo SoundFont. Para saber quais são, use antes Tirar músicas no Editor\n"
+"de instrumentos. Cada efeito também pode ser mudado à mão no editor."
+
+msgid ""
+"Los fotogramas por segundo del juego y lo que tarda cada uno en emularse,\n"
+"con una gráfica de los últimos 10 segundos."
+msgstr ""
+"Os fotogramas por segundo do jogo e quanto demora cada um a emular,\n"
+"com um gráfico dos últimos 10 segundos."
+
+msgid ""
+"Los lados de arriba se guardan para %s y se recuperan al abrirlo.\n"
+"Al desmarcarlo, el juego vuelve a usar los generales."
+msgstr ""
+"Os lados acima guardam-se para %s e recuperam-se ao abri-lo.\n"
+"Ao desmarcar, o jogo volta a usar os gerais."
+
+msgid "Los tiles del plano B con prioridad alta se ponen delante, con los del plano A."
+msgstr "Os tiles do plano B com prioridade alta vão para a frente, com os do plano A."
+
+msgid ""
+"Luz lateral sobre los bloques y sombras suaves de cada plano sobre los de detrás.\n"
+"Hace que el relieve se vea también con la cámara de frente."
+msgstr ""
+"Luz lateral sobre os blocos e sombras suaves de cada plano sobre os de trás.\n"
+"Faz o relevo aparecer também com a câmera de frente."
+
+msgid "M  silenciar el sonido"
+msgstr "M  silenciar o som"
+
+msgid "Mando (teclado)"
+msgstr "Controle (teclado)"
+
+msgid "Mando 1"
+msgstr "Controle 1"
+
+msgid "Mando 2 de Nintendo"
+msgstr "Controle 2 da Nintendo"
+
+msgid "Medios"
+msgstr "Médios"
+
+msgid "Medios agudos"
+msgstr "Médios agudos"
+
+msgid "Medios de ScreenScraper..."
+msgstr "Ficheiros do ScreenScraper..."
+
+msgid "Medios graves"
+msgstr "Médios graves"
+
+msgid "Menú de estados"
+msgstr "Menu de estados"
+
+msgid "Menú de estados..."
+msgstr "Menu de estados..."
+
+msgid "Menús (todas las opciones)"
+msgstr "Menus (todas as opções)"
+
+msgid "Modo consola"
+msgstr "Modo console"
+
+msgid "Modo hardcore: sin trucos, cámara lenta ni rebobinado"
+msgstr "Modo hardcore: sem truques, câmera lenta nem voltar"
+
+msgid "Mostrar la barra de menús (Esc)"
+msgstr "Mostrar a barra de menus (Esc)"
+
+msgid "Música"
+msgstr "Música"
+
+msgid "Música en CD (MSU-MD)"
+msgstr "Música em CD (MSU-MD)"
+
+msgid "Música sacada: %d canciones, en el Editor de instrumentos."
+msgstr "Música extraída: %d canções, no Editor de instrumentos."
+
+msgid "Música sacada: %d canción, en el Editor de instrumentos."
+msgstr "Música extraída: %d canção, no Editor de instrumentos."
+
+msgid "Música sacada: %d de %d juegos tienen canciones."
+msgstr "Música extraída: %d de %d jogos têm canções."
+
+msgid "Ninguno"
+msgstr "Nenhum"
+
+msgid "Ningún juego coincide con la búsqueda."
+msgstr "Nenhum jogo corresponde à busca."
+
+msgid "Ningún juego se llama así en ScreenScraper."
+msgstr "Nenhum jogo tem esse nome no ScreenScraper."
+
+msgid "Ningún truco tiene ese nombre."
+msgstr "Nenhum truque tem esse nome."
+
+msgid "No hay juegos (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) en estas carpetas."
+msgstr "Não há jogos (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) nestas pastas."
+
+msgid "No hay juegos de esta consola en tus carpetas."
+msgstr "Não há jogos deste console nas suas pastas."
+
+msgid "No hay juegos en la biblioteca de los que sacar la música."
+msgstr "Não há jogos na biblioteca dos quais extrair a música."
+
+msgid "No parece una BIOS: %s"
+msgstr "Não parece uma BIOS: %s"
+
+msgid "No se ha encontrado ninguna BIOS del Mega CD en esas carpetas."
+msgstr "Nenhuma BIOS do Mega CD foi encontrada nessas pastas."
+
+msgid ""
+"No se pudo abrir %s:\n"
+"%s\n"
+"\n"
+"plumemu abre cartuchos de Mega Drive, 32X, Master System, Game Gear, Game Boy, Game Boy Color, NES y Super Nintendo, y discos de Mega CD. Si el archivo es uno de ellos, puede estar incompleto o dañado: prueba a copiarlo otra vez."
+msgstr ""
+"Não foi possível abrir %s:\n"
+"%s\n"
+"\n"
+"O plumemu abre cartuchos de Mega Drive, 32X, Master System, Game Gear, Game Boy, Game Boy Color, NES e Super Nintendo, e discos de Mega CD. Se o arquivo for um deles, pode estar incompleto ou danificado: experimente copiá-lo outra vez."
+
+msgid ""
+"No se pudo abrir el SoundFont %s.\n"
+"Se oye el sonido original."
+msgstr ""
+"Não foi possível abrir o SoundFont %s.\n"
+"Toca o som original."
+
+msgid "No se pudo abrir el SoundFont %s: la música suena original."
+msgstr "Não foi possível abrir a SoundFont %s: a música soa original."
+
+msgid "No se pudo conectar con ScreenScraper. ¿Hay conexión a internet?"
+msgstr "Não foi possível ligar ao ScreenScraper. Há ligação à internet?"
+
+msgid "No se pudo guardar en %s"
+msgstr "Não foi possível guardar em %s"
+
+msgid "No se pudo guardar la carátula en %s"
+msgstr "Não foi possível salvar a capa em %s"
+
+msgid "No vale"
+msgstr "Inválido"
+
+msgid "Nombre"
+msgstr "Nome"
+
+msgid "Nombre (opcional)"
+msgstr "Nome (opcional)"
+
+msgid "Opciones"
+msgstr "Opções"
+
+msgid "Opciones de este juego..."
+msgstr "Opções deste jogo..."
+
+msgid "P  pausa"
+msgstr "P  pausa"
+
+msgid "PAUSA"
+msgstr "PAUSA"
+
+msgid "Paddle (Master System)"
+msgstr "Paddle (Master System)"
+
+msgid "Pantalla completa"
+msgstr "Tela cheia"
+
+msgid "Pantalla completa (F11)"
+msgstr "Tela cheia (F11)"
+
+msgid "Para juegos que pintan el cielo en el plano B: no lo levanta en 3D."
+msgstr "Para jogos que pintam o céu no plano B: não o levanta em 3D."
+
+msgid ""
+"Para jugar con mando desde el sofá o en una portátil\n"
+"(Steam Deck, ROG Ally, Legion Go, MSI Claw...): letra\n"
+"más grande y el mando en todas las ventanas."
+msgstr ""
+"Para jogar com controle do sofá ou num portátil\n"
+"(Steam Deck, ROG Ally, Legion Go, MSI Claw...): letra\n"
+"maior e o controle em todas as janelas."
+
+msgid "Parar ScreenScraper"
+msgstr "Parar o ScreenScraper"
+
+msgid "Parar de sacar la música de todos los juegos"
+msgstr "Parar de extrair a música de todos os jogos"
+
+msgid "Parar emulación"
+msgstr "Parar emulação"
+
+msgid "Parar la descarga"
+msgstr "Parar o download"
+
+msgid "Parece de otra región"
+msgstr "Parece de outra região"
+
+msgid "Pidiendo los datos del juego..."
+msgstr "A pedir os dados do jogo..."
+
+msgid "Pistola Justifier"
+msgstr "Pistola Justifier"
+
+msgid "Pistola Menacer"
+msgstr "Pistola Menacer"
+
+msgid "Plano"
+msgstr "Plano"
+
+msgid "Plano B con prioridad delante"
+msgstr "Plano B com prioridade na frente"
+
+msgid "Plano B plano (como el cielo)"
+msgstr "Plano B achatado (como o céu)"
+
+msgid "Por año"
+msgstr "Por ano"
+
+msgid "Por consola"
+msgstr "Por console"
+
+msgid "Por desarrolladora"
+msgstr "Por desenvolvedora"
+
+msgid "Por género"
+msgstr "Por gênero"
+
+msgid "Por título"
+msgstr "Por título"
+
+msgid "Portada completa..."
+msgstr "Capa completa..."
+
+msgid "Posición del contador"
+msgstr "Posição do contador"
+
+msgid "Probando..."
+msgstr "Testando..."
+
+msgid "Profundidad"
+msgstr "Profundidade"
+
+msgid "Propio"
+msgstr "Própria"
+
+msgid "Propio de este juego"
+msgstr "Próprio deste jogo"
+
+msgid "Pseudo-3D"
+msgstr "Pseudo-3D"
+
+msgid "Píxeles cuadrados (sin estirar a 4:3)"
+msgstr "Pixels quadrados (sem esticar para 4:3)"
+
+msgid ""
+"Quita fotogramas de retardo entre pulsar un botón y verlo en pantalla: en cada\n"
+"fotograma el juego corre ese número de fotogramas por delante, enseña su imagen\n"
+"y vuelve atrás. Con 1 suele bastar; más piden más al ordenador y pueden notarse saltos."
+msgstr ""
+"Tira quadros de atraso entre carregar num botão e vê-lo no ecrã: em cada\n"
+"quadro o jogo corre esse número de quadros à frente, mostra a sua imagem\n"
+"e volta atrás. 1 costuma chegar; mais pedem mais ao computador e podem notar-se saltos."
+
+msgid "Quitar de favoritos"
+msgstr "Remover dos favoritos"
+
+msgid "Quitar del histórico"
+msgstr "Remover do histórico"
+
+msgid "Qué descargar..."
+msgstr "O que baixar..."
+
+msgid "Ranura (F6 / F7)"
+msgstr "Slot (F6 / F7)"
+
+msgid "Ranura anterior"
+msgstr "Slot anterior"
+
+msgid "Ranura siguiente"
+msgstr "Próximo slot"
+
+msgid "Rebobinar (mantener)"
+msgstr "Voltar (segurar)"
+
+msgid "Rebobinar: mantén Retroceso (o el gatillo izquierdo)"
+msgstr "Voltar: segure Backspace (ou o gatilho esquerdo)"
+
+msgid "Recientes"
+msgstr "Recentes"
+
+msgid "Red"
+msgstr "Rede"
+
+msgid "Reescalado (experimental):"
+msgstr "Reescala (experimental):"
+
+msgid "Reiniciar"
+msgstr "Reiniciar"
+
+msgid "Reintentar"
+msgstr "Tentar de novo"
+
+msgid "Retroceso o gatillo izquierdo (mantener)  rebobinar"
+msgstr "Backspace ou gatilho esquerdo (segurar)  voltar"
+
+msgid "Run-ahead"
+msgstr "Run-ahead"
+
+msgid ""
+"Sacar canciones con cada juego de Sega de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
+"por detrás: se para mientras juegas y sigue al volver. Las canciones quedan en el Editor de\n"
+"instrumentos de cada juego, y los juegos con música llevan una nota en la biblioteca."
+msgstr ""
+"Extrair as canções de cada jogo da Sega da biblioteca (exceto os discos de Mega CD), pouco a pouco e\n"
+"em segundo plano: para enquanto você joga e continua ao voltar. As canções ficam no Editor de\n"
+"instrumentos de cada jogo, e os jogos com música levam uma nota na biblioteca."
+
+msgid "Sacar la música de todos los juegos"
+msgstr "Extrair a música de todos os jogos"
+
+msgid "Salir"
+msgstr "Sair"
+
+msgid "Salir de la partida en red"
+msgstr "Sair da partida em rede"
+
+msgid "Salir de plumemu"
+msgstr "Sair do plumemu"
+
+msgid "Scanlines"
+msgstr "Scanlines"
+
+msgid ""
+"Scanlines: las líneas oscuras entre las líneas de la imagen, como en una tele.\n"
+"CRT: además, la pantalla un poco curva, la máscara de colores y las esquinas\n"
+"más oscuras. Solo en la vista 2D; se ve mejor a pantalla completa."
+msgstr ""
+"Scanlines: as linhas escuras entre as linhas da imagem, como numa TV.\n"
+"CRT: além disso, a tela um pouco curva, a máscara de cores e os cantos\n"
+"mais escuros. Só na visão 2D; fica melhor em tela cheia."
+
+msgid "ScreenScraper dice que se ha llegado a un límite de hoy: %s"
+msgstr "O ScreenScraper diz que um limite de hoje foi atingido: %s"
+
+msgid "ScreenScraper está muy ocupado ahora mismo. Con una cuenta (es gratis) se puede usar igual; si no, prueba dentro de un rato."
+msgstr "O ScreenScraper está muito ocupado agora. Com uma conta (é grátis) pode ser usado na mesma; se não, tente daqui a pouco."
+
+msgid "ScreenScraper no acepta la cuenta (%s): revisa tu usuario y tu contraseña en Scraping > Cuenta de ScreenScraper..."
+msgstr "O ScreenScraper não aceita a conta (%s): confira seu usuário e sua senha em Scraping > Conta do ScreenScraper..."
+
+msgid "ScreenScraper no acepta la cuenta de desarrollador de plumemu (%s)."
+msgstr "O ScreenScraper não aceita a conta de desenvolvedor do plumemu (%s)."
+
+msgid "ScreenScraper no acepta la cuenta: revisa tu usuario y tu contraseña en Scraping > Cuenta de ScreenScraper..."
+msgstr "O ScreenScraper não aceita a conta: confira seu usuário e sua senha em Scraping > Conta do ScreenScraper..."
+
+msgid "ScreenScraper no conoce este juego. Búscalo por su nombre."
+msgstr "O ScreenScraper não conhece este jogo. Procure-o pelo nome."
+
+msgid "ScreenScraper respondió con un error."
+msgstr "O ScreenScraper respondeu com um erro."
+
+msgid "ScreenScraper respondió con un error: %s"
+msgstr "O ScreenScraper respondeu com um erro: %s"
+
+msgid "ScreenScraper: %d de %d juegos..."
+msgstr "ScreenScraper: %d de %d jogos..."
+
+msgid "ScreenScraper: %d juego descargado"
+msgstr "ScreenScraper: %d jogo descarregado"
+
+msgid "ScreenScraper: %d juegos descargados"
+msgstr "ScreenScraper: %d jogos descarregados"
+
+msgid "Se aplican al abrir el juego. Se cambian en Trucos..., en el menú del juego."
+msgstr "Aplicam-se ao abrir o jogo. Altere-os em Truques..., no menu do jogo."
+
+msgid "Se buscan también en sus subcarpetas, y luego puedes añadir más carpetas."
+msgstr "As subpastas também são vasculhadas, e depois você pode adicionar mais pastas."
+
+msgid "Se han acabado las peticiones de hoy de tu cuenta de ScreenScraper."
+msgstr "A sua conta do ScreenScraper esgotou os pedidos de hoje."
+
+msgid "Silenciar"
+msgstr "Silenciar"
+
+msgid "Sin carátula"
+msgstr "Sem capa"
+
+msgid "Sin elegir"
+msgstr "Não escolhida"
+
+msgid "Sin límite de sprites (sin parpadeo)"
+msgstr "Sem limite de sprites (sem cintilação)"
+
+msgid "Sin mando"
+msgstr "Sem comando"
+
+msgid ""
+"Sin marcar, la cámara mira de frente y la imagen se ve como en 2D;\n"
+"la profundidad se nota con la iluminación y la cámara viva."
+msgstr ""
+"Desmarcado, a câmera olha de frente e a imagem parece 2D;\n"
+"a profundidade aparece com a iluminação e a câmera viva."
+
+msgid "Sintetizador (SoundFont)"
+msgstr "Sintetizador (SoundFont)"
+
+msgid "Sintetizador: la música con un SoundFont"
+msgstr "Sintetizador: a música com um SoundFont"
+
+msgid "Sombra de los sprites"
+msgstr "Sombra dos sprites"
+
+msgid "Sonido FM de la Master System"
+msgstr "Som FM do Master System"
+
+msgid "Suavizar píxeles"
+msgstr "Suavizar pixels"
+
+msgid "Tab o gatillo derecho (mantener)  avance rápido;  F9  cámara lenta"
+msgstr "Tab ou gatilho direito (segurar)  avanço rápido;  F9  câmera lenta"
+
+msgid "Tamaño"
+msgstr "Tamanho"
+
+msgid "Tamaño de la interfaz"
+msgstr "Tamanho da interface"
+
+msgid "Tamaño:"
+msgstr "Tamanho:"
+
+msgid "Todos"
+msgstr "Todos"
+
+msgid "Truco"
+msgstr "Truque"
+
+msgid "Trucos"
+msgstr "Truques"
+
+msgid "Trucos de internet"
+msgstr "Truques da internet"
+
+msgid "Trucos..."
+msgstr "Truques..."
+
+msgid "Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."
+msgstr "Um painel à direita com a capa, os dados e a descrição do jogo escolhido."
+
+msgid ""
+"Una pistola de luz en el segundo puerto, en lugar del mando 2: la Menacer de Sega (T2: The\n"
+"Arcade Game, Menacer 6-Game Cartridge...) o la Justifier de Konami (Lethal Enforcers I y II,\n"
+"Snatcher), que tiene una segunda pistola para el jugador 2. Se apunta con una mira en\n"
+"pantalla, movida con el ratón o con el stick izquierdo (o la cruceta) del mando.\n"
+"Gatillo: clic izquierdo o A. Disparar fuera de la pantalla (recargar): clic derecho o C.\n"
+"Start: clic central o Start. Botones A y B de la Menacer: B y X del mando.\n"
+"Los juegos que la usan (Corpse Killer, Crime Patrol, Mad Dog McCree, Lethal Enforcers...)\n"
+"la tienen ya en el puerto 2 si ahí hay un mando.\n"
+"Solo los juegos de Mega Drive y Mega CD; en una partida en red se enchufa un mando."
+msgstr ""
+"Uma pistola de luz na segunda porta, no lugar do comando 2: a Menacer da Sega (T2: The\n"
+"Arcade Game, Menacer 6-Game Cartridge...) ou a Justifier da Konami (Lethal Enforcers I e II,\n"
+"Snatcher), que tem uma segunda pistola para o jogador 2. Aponta-se com uma mira no ecrã,\n"
+"movida com o rato ou com o stick esquerdo (ou a cruz) do comando.\n"
+"Gatilho: clique esquerdo ou A. Disparar fora do ecrã (recarregar): clique direito ou C.\n"
+"Start: clique do meio ou Start. Botões A e B da Menacer: B e X do comando.\n"
+"Os jogos que a usam (Corpse Killer, Crime Patrol, Mad Dog McCree, Lethal Enforcers...)\n"
+"já a têm na porta 2 se lá houver um comando.\n"
+"Só os jogos de Mega Drive e Mega CD; numa partida em rede liga-se um comando."
+
+msgid "Usa el valor general"
+msgstr "Usa o valor geral"
+
+msgid "Valores por defecto"
+msgstr "Valores padrão"
+
+msgid "Ventana"
+msgstr "Janela"
+
+msgid "Versión %s"
+msgstr "Versão %s"
+
+msgid "Volver a buscar"
+msgstr "Procurar de novo"
+
+msgid "Volver a descargar todo en toda la biblioteca"
+msgstr "Voltar a descarregar tudo em toda a biblioteca"
+
+msgid "Volver a intentarlo"
+msgstr "Tentar de novo"
+
+msgid "Vídeo..."
+msgstr "Vídeo..."
+
+msgid "Vóxeles"
+msgstr "Voxels"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "byte"
+msgstr "byte"
+
+msgid ""
+"dB por banda.\n"
+"Solo el sintetizador."
+msgstr ""
+"dB por banda.\n"
+"Só o sintetizador."
+
+msgid "el incluido"
+msgstr "o incluído"
+
+msgid "palabra"
+msgstr "palavra"
+
+msgid ""
+"plumemu [juego] [opciones]\n"
+"\n"
+"  juego                  cartucho de Mega Drive, 32X, Master System o Game Gear (.md .gen .bin .smd\n"
+"                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
+"                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), o un .zip\n"
+"  --fullscreen           abrir a pantalla completa\n"
+"  --windowed             abrir en ventana\n"
+"  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
+"                         biblioteca y letra grande (--desktop-mode para no usarlo)\n"
+"  --3d / --2d            con o sin la vista pseudo-3D\n"
+"  --filter f             none, scanlines, crt o lcd\n"
+"  --upscaling u          none, xbr o anime4k (experimental)\n"
+"  --fps                  mostrar el contador de FPS con su gráfica\n"
+"  --region r             auto, jp, us o eu\n"
+"  --load-state N         cargar el estado guardado N (0-9) del juego\n"
+"  --host                 alojar una partida en red con el juego (puerto del menú Red)\n"
+"  --join direccion       unirse a la partida en red de ese anfitrión (IP:puerto)\n"
+"  --library carpeta      abrir la biblioteca de esa carpeta (se puede repetir)\n"
+"  --bios                 abrir la ventana de las BIOS del Mega CD\n"
+"  --list                 con --library: verla como lista en vez de cuadrícula\n"
+"  --boxes                con --library: verla como cajas 3D\n"
+"  --cheats               abrir los trucos del juego, con sus listas de internet\n"
+"  --achievements         abrir la ventana de RetroAchievements\n"
+"  --game-options         abrir las opciones propias del juego\n"
+"  --game-options controls   ...en la pestaña de sus controles\n"
+"  --instruments          abrir el editor de instrumentos (del juego, si se da)\n"
+"  --track f.vgm          con --instruments: abrir esa música (.vgm o .vgz)\n"
+"  --seek s               con --track: tocarla desde ese segundo\n"
+"  --score                abrir la Partitura\n"
+"  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
+"  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
+"  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n"
+"\n"
+"La pantalla completa y la región dadas aquí valen solo para esta vez. Las opciones\n"
+"en español de las versiones anteriores de plumsg (--pantalla-completa, --biblioteca...)\n"
+"siguen valiendo."
+msgstr ""
+"plumemu [jogo] [opções]\n"
+"\n"
+"  jogo                   cartucho de Mega Drive, 32X, Master System ou Game Gear (.md .gen .bin .smd\n"
+"                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) ou cartucho de Game Boy,\n"
+"                         Game Boy Color, NES ou Super Nintendo (.gb .gbc .nes .sfc .smc), ou um .zip\n"
+"  --fullscreen           abrir em tela cheia\n"
+"  --windowed             abrir em janela\n"
+"  --console-mode         para jogar com controle (Steam Deck, ROG Ally...): tela cheia,\n"
+"                         biblioteca e letra grande (--desktop-mode para desativar)\n"
+"  --3d / --2d            com ou sem a visão pseudo-3D\n"
+"  --filter f             none (nenhum), scanlines, crt ou lcd\n"
+"  --upscaling u          none (nenhum), xbr ou anime4k (experimental)\n"
+"  --fps                  mostrar o contador de FPS com o seu gráfico\n"
+"  --region r             auto, jp, us ou eu\n"
+"  --load-state N         carregar o estado salvo N (0-9) do jogo\n"
+"  --host                 hospedar uma partida em rede com o jogo (porta do menu Rede)\n"
+"  --join endereço        entrar na partida em rede desse anfitrião (IP:porta)\n"
+"  --library pasta        abrir a biblioteca dessa pasta (pode ser repetido)\n"
+"  --bios                 abrir a janela das BIOS do Mega CD\n"
+"  --list                 com --library: vê-la como lista em vez de grade\n"
+"  --boxes                com --library: vê-la como caixas 3D\n"
+"  --cheats               abrir os truques do jogo, com suas listas da internet\n"
+"  --achievements         abrir a janela do RetroAchievements\n"
+"  --game-options         abrir as opções próprias do jogo\n"
+"  --game-options controls   ...na aba dos seus controles\n"
+"  --instruments          abrir o editor de instrumentos (do jogo, se for dado)\n"
+"  --track f.vgm          com --instruments: abrir essa música (.vgm ou .vgz)\n"
+"  --seek s               com --track: tocá-la a partir desse segundo\n"
+"  --score                abrir a Partitura\n"
+"  --test-pattern [gb|gbc|nes|snes]   abrir a imagem de teste em vez de um jogo\n"
+"  --record f.avi         gravar o jogo desde o início, em vídeo (.avi) ou GIF (.gif)\n"
+"  --screenshot f.png     salvar uma captura após --frames N quadros e sair\n"
+"\n"
+"A tela cheia e a região dadas aqui valem só para esta vez. As opções em espanhol\n"
+"das versões anteriores do plumsg (--pantalla-completa, --biblioteca...) continuam valendo."
+
+msgid ""
+"plumemu, emulador de Sega (Mega Drive, 32X, Mega CD, Master System y Game Gear) y de\n"
+"Nintendo (Game Boy, Game Boy Color, NES y Super Nintendo) con efecto pseudo-3D."
+msgstr ""
+"plumemu, emulador de Sega (Mega Drive, 32X, Mega CD, Master System e Game Gear) e de\n"
+"Nintendo (Game Boy, Game Boy Color, NES e Super Nintendo) com efeito pseudo-3D."
+
+msgid "«%s»: %d archivo descargado."
+msgstr "«%s»: %d ficheiro descarregado."
+
+msgid "«%s»: %d archivos descargados."
+msgstr "«%s»: %d ficheiros descarregados."
+
+msgid "«%s»: ScreenScraper no tiene imágenes de este juego."
+msgstr "«%s»: o ScreenScraper não tem imagens deste jogo."
+
+msgid "· %d sin carátula"
+msgstr "· %d sem capa"
+
+msgid "· %d sin carátulas"
+msgstr "· %d sem capa"

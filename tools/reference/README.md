@@ -13,7 +13,7 @@ ROMs, with the original sound and with the Roland sound or the synthesizer (Gene
 
 ```sh
 tools/reference/fetch.sh roms                                   # downloads, once
-tools/reference/run.sh build/sega/plumsg-headless build/nintendo/plumnin-headless roms now.txt
+tools/reference/run.sh build/app/plumemu-headless build/app/plumemu-headless roms now.txt
 tools/reference/compare.sh now.txt                               # exit code 1 if anything changed
 ```
 

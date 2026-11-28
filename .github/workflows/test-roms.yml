@@ -38,20 +38,25 @@ jobs:
           fi
       - name: Build both
         run: |
+          # plumemu-headless; a base from before it has plumsg-headless.
           for src in . ../base; do
-            if [ -f "$src/sega/CMakeLists.txt" ]; then
+            if [ -f "$src/app/CMakeLists.txt" ]; then
+              cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DPLUM_BUILD_FRONTEND=OFF
+              cmake --build "$src/build" --parallel --target plumemu-headless
+            elif [ -f "$src/sega/CMakeLists.txt" ]; then
               cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DPLUM_BUILD_FRONTEND=OFF -DPLUM_BUILD_NINTENDO=OFF
+              cmake --build "$src/build" --parallel --target plumsg-headless
             else
               cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DPLUMSG_BUILD_FRONTEND=OFF
+              cmake --build "$src/build" --parallel --target plumsg-headless
             fi
-            cmake --build "$src/build" --parallel --target plumsg-headless
           done
       - name: Run the test ROMs
         run: |
           # The change's list and scripts drive both runs, so both run the same ROMs.
-          base_headless=$(ls ../base/build/sega/plumsg-headless ../base/build/plumsg-headless 2>/dev/null | head -1)
+          base_headless=$(ls ../base/build/app/plumemu-headless ../base/build/sega/plumsg-headless ../base/build/plumsg-headless 2>/dev/null | head -1)
           sega/tools/test-roms/run.sh "$base_headless" roms results/base
-          sega/tools/test-roms/run.sh build/sega/plumsg-headless roms results/change
+          sega/tools/test-roms/run.sh build/app/plumemu-headless roms results/change
       - name: Compare
         run: python3 sega/tools/test-roms/compare.py results/base results/change results/report.html "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
