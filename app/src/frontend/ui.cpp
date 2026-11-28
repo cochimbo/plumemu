@@ -252,6 +252,8 @@ UiActions Ui::frame(const UiState& state) {
         view.chorus = settings_.chorus;
         view.effectsOriginal = settings_.effectsOriginal;
         view.drawSoundfont = [&] { drawSoundfontCombo(out, false); };
+        view.equalizer = settings_.equalizer;
+        view.drawEqualizer = [&] { drawEqualizer(out); };
         plumnin::EditorRequests asked;
         nintendoEditor_.draw(view, asked);
         if (!asked.load.empty()) out.load = asked.load;
@@ -654,7 +656,8 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
         ImGui::SetTooltip("%s", tr("Los efectos (anillos, saltos, golpes...) suenan como en la consola y solo la música\n"
                           "pasa por el SoundFont. Para saber cuáles son, usa antes Sacar canciones en el Editor\n"
                           "de instrumentos. Cada efecto se puede cambiar también a mano en el editor."));
-    if (ImGui::MenuItem(tr("Elegir instrumentos comparando el sonido"), nullptr, settings_.compareSound)) {
+    // (Only the Mega Drive's FM instruments are compared.)
+    if (ImGui::MenuItem(tr("Elegir instrumentos comparando el sonido"), nullptr, settings_.compareSound, state.family != Family::Nintendo)) {
         settings_.compareSound = !settings_.compareSound;
         out.settingsChanged = out.soundChanged = true;
     }

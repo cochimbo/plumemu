@@ -566,6 +566,10 @@ void InstrumentEditor::draw(const EditorView& view, EditorRequests& out) {
     if (ripDone_) finishRip();
     if (export_ && export_->done) finishExport();
     effectsOriginal_ = view.effectsOriginal;
+    if (view.equalizer != equalizer_) {
+        equalizer_ = view.equalizer;
+        synth_.setEqualizer(equalizer_);
+    }
     reverb_ = view.reverb;
     chorus_ = view.chorus;
     if (recording_ && recording_ != view.console) {
@@ -788,8 +792,18 @@ void InstrumentEditor::drawTrack(const EditorView& view, EditorRequests& out) {
         ImGui::SameLine();
         view.drawSoundfont();
     }
-    if (player_.loaded() && !player_.file().game.empty()) {
+    if (view.drawEqualizer) {
         if (view.drawSoundfont) ImGui::SameLine();
+        if (ImGui::Button(tr("Ecualizador..."))) ImGui::OpenPopup("ecualizador");
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Graves, medios y agudos del sintetizador, aquí y en los juegos."));
+        if (ImGui::BeginPopup("ecualizador")) {
+            view.drawEqualizer();
+            ImGui::EndPopup();
+        }
+    }
+    if (player_.loaded() && !player_.file().game.empty()) {
+        if (view.drawSoundfont || view.drawEqualizer) ImGui::SameLine();
         ImGui::TextDisabled("%s%s%s", player_.file().game.c_str(), player_.file().title.empty() ? "" : " - ",
                             player_.file().title.c_str());
     }

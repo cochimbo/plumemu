@@ -494,6 +494,7 @@ void AppMain::applySynth() {
         }
     }
     synth_->setEffects(settings.reverb, settings.chorus);
+    synth_->setEqualizer(settings.equalizer);
     if (!n) {
         // (The console watched before is gone: nothing to take the watcher off.)
         if (synthConsole_) songWatcher_.release();
@@ -669,6 +670,7 @@ void AppMain::actions(const UiActions& act, bool& paused, bool padMenuOpen) {
     m_->ui.musicBatch().setPaused(app.romLoaded && !paused && !padMenuOpen);
     if (act.equalizerChanged) {
         roland_->setEqualizer(settings.equalizer);
+        synth_->setEqualizer(settings.equalizer);
         editor_->useEqualizer(settings.equalizer);
     }
     if (act.soundChanged) applySound();

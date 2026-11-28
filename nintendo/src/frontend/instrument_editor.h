@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -28,6 +29,8 @@ struct EditorView {
     int chipPercent = 0, reverb = 40, chorus = 20;
     bool effectsOriginal = true;  // the game's sound effects keep the chip's sound
     std::function<void()> drawSoundfont;  // the SoundFont drop-down, next to Sintetizador
+    std::array<int, SynthMusic::kEqBands> equalizer{};  // the synthesizer's, dB a band
+    std::function<void()> drawEqualizer;  // its sliders, in a popup by the SoundFont
 };
 
 // What the editor asks of the emulator.
@@ -201,6 +204,7 @@ private:
     std::vector<SongRipper::Song> ripSongs_;
     std::vector<std::set<uint32_t>> ripInstruments_;  // each song's
     std::set<uint32_t> ripEffects_;
+    std::array<int, SynthMusic::kEqBands> equalizer_{};  // what the editor's synthesizer has
     std::string ripError_, ripGame_;
 
     std::unique_ptr<ExportJob> export_;
