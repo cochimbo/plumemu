@@ -134,9 +134,17 @@ struct Sleeve {
     std::array<float, 4> front{0, 0, 1, 1}, spine{0, 0, 0, 1}, back{0, 0, 0, 1};
 };
 
-inline Sleeve sleeve(int width, int height, ConsoleSystem system, bool european = true) {
+inline Sleeve sleeve(int width, int height, ConsoleSystem system) {
     Sleeve s;
-    const float f = BoxShelf::coverFront(width, height, system, european);
+    const std::array<float, 4> r = BoxShelf::coverFrontRect(width, height, system);
+    if (r[3] < 1) {
+        // Stacked up: the front on top, the back at the bottom (the spine between them runs
+        // across, as no side of the box shows it).
+        s.front = r;
+        s.back = {0, 1 - r[3], 1, 1};
+        return s;
+    }
+    const float f = r[0];
     if (f <= 0) return s;
     const float side = 1 - f;  // the front's width, and the back's
     s.front = {f, 0, 1, 1};
