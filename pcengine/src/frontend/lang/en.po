@@ -32,8 +32,8 @@ msgstr "the state is from a newer version of plumemu"
 msgid "el estado está dañado"
 msgstr "the state is damaged"
 
-msgid "la dirección no es de la RAM (F80000-F81FFF, o 2000-3FFF)"
-msgstr "the address is not in the RAM (F80000-F81FFF, or 2000-3FFF)"
+msgid "la dirección no es de la RAM (F80000-F81FFF, 1F0000-1F1FFF o 2000-3FFF)"
+msgstr "the address is not in the RAM (F80000-F81FFF, 1F0000-1F1FFF or 2000-3FFF)"
 
 msgid "no es una HuCard de PC Engine"
 msgstr "it is not a PC Engine HuCard"

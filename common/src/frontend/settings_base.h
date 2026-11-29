@@ -19,6 +19,10 @@ struct SettingsBase {
     // The library's tabs besides the consoles' (librarySystem): every game, the ones
     // played lately and the favourites.
     static constexpr int kTabAll = -1, kTabFavorites = -2, kTabHistory = -3;
+    // A maker's consoles together (Settings::kGroupKeys): kTabGroupFirst, kTabGroupFirst - 1...
+    static constexpr int kTabGroupFirst = -10;
+    static constexpr int groupTab(int group) { return kTabGroupFirst - group; }
+    static constexpr int tabGroup(int tab) { return tab <= kTabGroupFirst ? kTabGroupFirst - tab : -1; }
     static constexpr int kMaxRewindSeconds = 60;
 
     std::string language;  // "es", "en", "fr" or "pt"; empty: the system's, decided at start
@@ -67,7 +71,7 @@ struct SettingsBase {
     std::string lastFolder;
     std::vector<std::string> libraryFolders;  // where the game library looks for games
     bool libraryAtStart = true;   // open the library when the program starts without a ROM
-    int librarySystem = -1;       // the library's tab: kTabAll, kTabHistory, kTabFavorites or a ConsoleSystem
+    int librarySystem = -1;       // the library's tab: kTabAll, kTabHistory, kTabFavorites, a groupTab or a ConsoleSystem
     bool libraryList = false;     // the library as a list (title, console, year...) instead of a grid of covers
     bool libraryBoxes = false;    // the library as a row of 3D boxes that open (wins over libraryList)
     bool libraryDetails = true;   // the panel on the right with the chosen game's cover, data and description

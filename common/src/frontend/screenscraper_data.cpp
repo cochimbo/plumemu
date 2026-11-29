@@ -411,6 +411,38 @@ const SsMedia* ssPickMedia(const SsGame& game, const SsKind& kind, const std::ve
     return nullptr;
 }
 
+std::vector<std::pair<int, std::vector<SsMedia>>> parseSsSystems(int httpStatus, const std::string& body) {
+    std::vector<std::pair<int, std::vector<SsMedia>>> out;
+    JsonValue j;
+    if (httpStatus != 200 || !parseJson(body, j) || !j.isObject()) return out;
+    for (const JsonValue& s : j["response"]["systemes"].items) {
+        if (!s.isObject()) continue;
+        const int id = number(s["id"].text);
+        if (id <= 0) continue;
+        std::vector<SsMedia> medias;
+        for (const JsonValue& m : s["medias"].items) {
+            SsMedia media{m["type"].text, m["region"].text, m["format"].text, ssStripCredentials(m["url"].text)};
+            if (!media.type.empty() && !media.url.empty()) medias.push_back(std::move(media));
+        }
+        out.emplace_back(id, std::move(medias));
+    }
+    return out;
+}
+
+const SsMedia* ssPickSystemIcon(const std::vector<SsMedia>& medias, const std::vector<std::string>& regions) {
+    for (const char* type : {"icon", "minicon", "logo-monochrome", "wheel"}) {
+        const SsMedia* any = nullptr;
+        for (const SsMedia& m : medias) {
+            if (m.type != type || (!m.format.empty() && m.format != "png")) continue;
+            for (const std::string& r : regions)
+                if (m.region == r) return &m;
+            if (!any) any = &m;
+        }
+        if (any) return any;
+    }
+    return nullptr;
+}
+
 std::string ssUrl(const SsCredentials& c, const std::string& endpoint, const std::string& params) {
     std::string url = "https://api.screenscraper.fr/api2/" + endpoint + "?devid=" + urlEncode(c.devId) +
                       "&devpassword=" + urlEncode(c.devPassword) + "&softname=" + urlEncode(c.softName) + "&output=json";

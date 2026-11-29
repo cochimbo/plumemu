@@ -1609,8 +1609,8 @@ bool Ui::handleLibrary(const SDL_Event& e) {
         return true;
     }
     if (action == PrevTab || action == NextTab) {
-        // Tabs: all, history, favourites, then each console; wraps around.
-        const std::vector<int> tabs = libraryTabs();
+        // Tabs: all, history, favourites, then each maker and its consoles; wraps around.
+        const std::vector<int> tabs = shownLibraryTabs(libraryCounts());
         const int count = static_cast<int>(tabs.size());
         const auto at = std::find(tabs.begin(), tabs.end(), settings_.librarySystem);
         const int now = at == tabs.end() ? 0 : static_cast<int>(at - tabs.begin());
@@ -1663,6 +1663,116 @@ bool Ui::handleLibrary(const SDL_Event& e) {
     sel = std::clamp(sel, 0, std::max(0, count - 1));
     libraryView_.scroll = action == Up || action == Down || action == Left || action == Right;
     return true;
+}
+
+Ui::LibraryCounts Ui::libraryCounts() {
+    LibraryCounts n;
+    const auto& games = library_.games();
+    n.all = static_cast<int>(games.size());
+    std::set<std::string> inLibrary;
+    for (const auto& g : games) {
+        ++n.system[static_cast<int>(g.system)];
+        ++n.group[static_cast<int>(familyOf(g.system))];
+        n.favorites += isFavorite(g);
+        inLibrary.insert(Settings::pathKey(g.path));
+    }
+    for (const auto& h : settings_.history) n.played += inLibrary.count(Settings::pathKey(h)) > 0;
+    return n;
+}
+
+std::vector<int> Ui::shownLibraryTabs(const LibraryCounts& n) const {
+    std::vector<int> tabs = {Settings::kTabAll, Settings::kTabHistory, Settings::kTabFavorites};
+    const int chosen = settings_.librarySystem;
+    for (int f = 0; f < kFamilyCount; ++f) {
+        std::vector<int> consoles;
+        for (int i = 0; i < kSystemCount; ++i)
+            if (static_cast<int>(familyOf(static_cast<ConsoleSystem>(i))) == f && (n.system[i] > 0 || i == chosen)) consoles.push_back(i);
+        if (consoles.empty() && chosen != Settings::groupTab(f)) continue;
+        tabs.push_back(Settings::groupTab(f));
+        // A maker with one console: its tab is that console's already.
+        if (consoles.size() > 1 || (consoles.size() == 1 && consoles[0] == chosen))
+            tabs.insert(tabs.end(), consoles.begin(), consoles.end());
+    }
+    return tabs;
+}
+
+void Ui::loadConsoleIcons() {
+    const std::string key = scraper_.consoleIcon(ConsoleSystem::MegaDrive);
+    if (consoleIconsFor_ == scraper_.consoleIconsSerial() && consoleIconsFolder_ == key) return;
+    consoleIconsFor_ = scraper_.consoleIconsSerial();
+    consoleIconsFolder_ = key;
+    for (int i = 0; i < kSystemCount; ++i) {
+        ConsoleIcon& icon = consoleIcons_[i];
+        const std::string file = scraper_.consoleIcon(static_cast<ConsoleSystem>(i));
+        std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+        std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::vector<uint32_t> pixels;
+        int w = 0, h = 0;
+        if (file.empty() || data.empty() || !Library::decodeImage(data, pixels, &w, &h) || w <= 0 || h <= 0) {
+            if (icon.texture) gl::DeleteTextures(1, &icon.texture);
+            icon = ConsoleIcon();
+            continue;
+        }
+        icon.texture = Library::uploadTexture(icon.texture, pixels, w, h);
+        icon.width = w;
+        icon.height = h;
+    }
+}
+
+// Under a maker's tab: "Todas" (its consoles together) and each of its consoles with
+// games, as buttons with the console's icon, on as many lines as they need.
+void Ui::drawLibraryConsoles(int group, const LibraryCounts& n) {
+    loadConsoleIcons();
+    std::vector<int> consoles;
+    for (int i = 0; i < kSystemCount; ++i)
+        if (static_cast<int>(familyOf(static_cast<ConsoleSystem>(i))) == group && (n.system[i] > 0 || i == settings_.librarySystem))
+            consoles.push_back(i);
+    if (consoles.empty()) return;
+    const bool together = consoles.size() > 1;  // one console alone is its maker's tab
+    std::vector<int> chips;
+    if (together) chips.push_back(Settings::groupTab(group));
+    chips.insert(chips.end(), consoles.begin(), consoles.end());
+
+    const ImGuiStyle& style = ImGui::GetStyle();
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const float iconH = std::round(ImGui::GetFontSize() * 1.3f);
+    const float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    bool first = true;
+    for (const int tab : chips) {
+        const bool all = tab < 0;
+        const int count = all ? n.group[group] : n.system[tab];
+        const std::string label = std::string(all ? tr("Todas") : systemName(static_cast<ConsoleSystem>(tab))) + " (" +
+                                  std::to_string(count) + ")";
+        const ConsoleIcon* icon = all ? nullptr : &consoleIcons_[tab];
+        const float iconW = icon && icon->texture ? std::min(iconH * 3.0f, iconH * icon->width / icon->height) : 0.0f;
+        const ImVec2 text = ImGui::CalcTextSize(label.c_str());
+        const ImVec2 size(style.FramePadding.x * 2 + text.x + (iconW > 0 ? iconW + style.ItemInnerSpacing.x : 0.0f),
+                          std::max(text.y, iconH) + style.FramePadding.y * 2);
+        if (!first) {
+            ImGui::SameLine();
+            if (ImGui::GetCursorScreenPos().x + size.x > right) ImGui::NewLine();
+        }
+        first = false;
+        ImGui::PushID(tab);
+        const bool clicked = ImGui::InvisibleButton("##consola", size);
+        ImGui::PopID();
+        const bool on = settings_.librarySystem == tab || (!together && settings_.librarySystem == Settings::groupTab(group));
+        const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
+        const ImU32 fill = ImGui::GetColorU32(on ? ImGuiCol_TabActive : ImGui::IsItemHovered() ? ImGuiCol_TabHovered : ImGuiCol_Tab);
+        draw->AddRectFilled(p0, p1, fill, size.y * 0.5f);
+        float x = p0.x + style.FramePadding.x;
+        if (iconW > 0) {
+            const float y = p0.y + (size.y - iconH) * 0.5f;
+            draw->AddImage(static_cast<ImTextureID>(icon->texture), ImVec2(x, y), ImVec2(x + iconW, y + iconH));
+            x += iconW + style.ItemInnerSpacing.x;
+        }
+        draw->AddText(ImVec2(x, p0.y + (size.y - text.y) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), label.c_str());
+        if (clicked && !on) {
+            setLibraryTab(tab);
+            libraryView_.scroll = false;
+        }
+    }
+    ImGui::Spacing();
 }
 
 void Ui::drawLibrary(UiActions& out) {
@@ -1722,37 +1832,34 @@ void Ui::drawLibrary(UiActions& out) {
     ImGui::SameLine();
     if (ImGui::Checkbox(tr("Abrir la biblioteca al empezar"), &settings_.libraryAtStart)) out.settingsChanged = true;
 
-    // One tab per console, with how many games each has.
-    // History and favourites too, with the games of theirs in the library.
-    int counts[kSystemCount] = {};
-    int favorites = 0;
-    for (const auto& g : games) {
-        ++counts[static_cast<int>(g.system)];
-        favorites += isFavorite(g);
-    }
-    int played = 0;
-    {
-        std::set<std::string> inLibrary;
-        for (const auto& g : games) inLibrary.insert(Settings::pathKey(g.path));
-        for (const auto& h : settings_.history) played += inLibrary.count(Settings::pathKey(h)) > 0;
-    }
-    if (ImGui::BeginTabBar("sistemas")) {
-        for (const int tab : libraryTabs()) {
-            const int n = tab == Settings::kTabAll         ? static_cast<int>(games.size())
-                          : tab == Settings::kTabHistory   ? played
-                          : tab == Settings::kTabFavorites ? favorites
-                                                           : counts[tab];
+    // The tabs: every game, the history, the favourites and then each maker (Sega,
+    // Nintendo, NEC, Bandai, Atari) with games; under a maker's tab, a row with all of its
+    // consoles together and each one of them that has games, with its icon from ScreenScraper.
+    const LibraryCounts n = libraryCounts();
+    const int chosenGroup = settings_.librarySystem >= 0 ? static_cast<int>(familyOf(static_cast<ConsoleSystem>(settings_.librarySystem)))
+                                                         : Settings::tabGroup(settings_.librarySystem);
+    const int topChosen = chosenGroup >= 0 ? Settings::groupTab(chosenGroup) : settings_.librarySystem;
+    if (ImGui::BeginTabBar("sistemas", ImGuiTabBarFlags_FittingPolicyScroll)) {
+        std::vector<int> top = {Settings::kTabAll, Settings::kTabHistory, Settings::kTabFavorites};
+        for (int f = 0; f < kFamilyCount; ++f)
+            if (n.group[f] > 0 || f == chosenGroup) top.push_back(Settings::groupTab(f));
+        for (const int tab : top) {
+            const int group = Settings::tabGroup(tab);
+            const int count = tab == Settings::kTabAll       ? n.all
+                              : tab == Settings::kTabHistory ? n.played
+                              : tab == Settings::kTabFavorites ? n.favorites
+                                                               : n.group[group];
             const char* name = tab == Settings::kTabAll         ? tr("Todos")
                                : tab == Settings::kTabHistory   ? tr("Histórico")
                                : tab == Settings::kTabFavorites ? tr("Favoritos")
-                                                                : systemName(static_cast<ConsoleSystem>(tab));
-            const std::string label = std::string(name) + " (" + std::to_string(n) + ")###tab" + std::to_string(tab);
+                                                                : familyName(static_cast<Family>(group));
+            const std::string label = std::string(name) + " (" + std::to_string(count) + ")###tab" + std::to_string(tab);
             // Tabs changed with the pad or the keyboard are selected by hand.
             // So is the tab plumemu.ini remembers, the first time (else ImGui picks the first one).
             const ImGuiTabItemFlags f =
-                (libraryView_.tabChanged || !libraryView_.tabsDrawn) && settings_.librarySystem == tab ? ImGuiTabItemFlags_SetSelected : 0;
+                (libraryView_.tabChanged || !libraryView_.tabsDrawn) && topChosen == tab ? ImGuiTabItemFlags_SetSelected : 0;
             if (ImGui::BeginTabItem(label.c_str(), nullptr, f)) {
-                if (!libraryView_.tabChanged && libraryView_.tabsDrawn && settings_.librarySystem != tab) {
+                if (!libraryView_.tabChanged && libraryView_.tabsDrawn && topChosen != tab) {
                     setLibraryTab(tab);
                     libraryView_.scroll = false;
                 }
@@ -1763,6 +1870,7 @@ void Ui::drawLibrary(UiActions& out) {
         libraryView_.tabsDrawn = true;
         ImGui::EndTabBar();
     }
+    if (chosenGroup >= 0) drawLibraryConsoles(chosenGroup, n);
 
     if (libraryView_.focusSearch) {
         ImGui::SetKeyboardFocusHere();

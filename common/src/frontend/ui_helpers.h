@@ -110,14 +110,6 @@ inline void drawStar(ImDrawList* draw, ImVec2 at, float size, ImU32 colour) {
 }
 constexpr ImU32 kFavoriteColour = IM_COL32(255, 196, 60, 255);
 
-// The library's tabs, in order: every game, the ones played lately, the favourites and
-// then each console.
-inline std::vector<int> libraryTabs() {
-    std::vector<int> tabs = {Settings::kTabAll, Settings::kTabHistory, Settings::kTabFavorites};
-    for (int i = 0; i < kSystemCount; ++i) tabs.push_back(i);
-    return tabs;
-}
-
 // Back to the default look of the pseudo-3D (the effect itself stays on or off).
 inline void reset3D(RenderOptions& r) {
     const RenderOptions defaults;

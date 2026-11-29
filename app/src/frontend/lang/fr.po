@@ -1294,6 +1294,9 @@ msgstr "Taille de l'interface"
 msgid "Tamaño:"
 msgstr "Taille :"
 
+msgid "Todas"
+msgstr "Toutes"
+
 msgid "Todos"
 msgstr "Tous"
 
