@@ -41,6 +41,9 @@ public:
         int labelWidth = 0, labelHeight = 0;
         // It has a manual to read (only looked at for the chosen game).
         bool manual = false;
+        // It may be a European game (maybeEuropean() of its tags): a Super Nintendo
+        // cover about 1.6 times as wide as tall is then taken for a European sleeve.
+        bool european = true;
     };
     // A page of the chosen game's manual, as far as it has been drawn (texture 0 until then).
     struct Page {
@@ -54,8 +57,9 @@ public:
     enum class Stage { Shelf, Box, Cartridge, Manual, Console };
 
     // Where the front starts across a cover (0 to 1): 0 unless it is a whole sleeve (back,
-    // spine and front), by the shape of the system's boxes. Each program's.
-    static float coverFront(int width, int height, ConsoleSystem system = ConsoleSystem{});
+    // spine and front), by the shape of the system's boxes. Each program's. `european`
+    // as Item::european.
+    static float coverFront(int width, int height, ConsoleSystem system = ConsoleSystem{}, bool european = true);
 
     BoxShelf();
     ~BoxShelf();

@@ -577,6 +577,9 @@ msgstr "note"
 msgid "notas"
 msgstr "notes"
 
+msgid "número %d en el puerto %d, con la de %06X en la ROM"
+msgstr "number %d at port %d, with the one at %06X in the ROM"
+
 msgid "número %d en el puerto %d"
 msgstr "number %d at port %d"
 

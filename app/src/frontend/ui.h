@@ -295,6 +295,9 @@ private:
     const std::map<std::string, int>& gamesWithMusic();
     std::string soundFolder_;  // sound/, for Sacar la música de todos los juegos
     std::map<std::string, int> withMusic_;
+    // What withMusic_ was made from, to make it anew only when one of them changed.
+    std::map<std::string, int> withMusicSega_, withMusicNintendo_;
+    bool withMusicBuilt_ = false;
     void drawControls(UiActions& out);
     // The table of bindings of `c`: the console buttons, and the hotkeys too when not `game`.
     // Returns whether a binding was cleared (a new one arrives later, in finishCapture).

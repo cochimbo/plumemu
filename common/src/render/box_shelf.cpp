@@ -687,7 +687,7 @@ void BoxShelf::addCartridge(const Item& item, const Mat4& place) {
     p.cartridge = true;
     // Its own label, or else the cover's front.
     const unsigned int art = item.label ? item.label : item.texture;
-    p.texRect = item.label ? std::array<float, 4>{0, 0, 1, 1} : sleeve(item.width, item.height, item.system).front;
+    p.texRect = item.label ? std::array<float, 4>{0, 0, 1, 1} : sleeve(item.width, item.height, item.system, item.european).front;
     if (addDisc(item, p, place)) return;
     const CartridgeShape c = cartridgeShape(item.system);
     // A cartridge's own model, with the game's label over the one it has.
@@ -745,7 +745,7 @@ void BoxShelf::addShelfBox(const Item& item, int index, const Mat4& place) {
     p.shine = boxShine(item.system);
     p.box = index;
     if (item.texture) {
-        const Sleeve cover = sleeve(item.width, item.height, item.system);
+        const Sleeve cover = sleeve(item.width, item.height, item.system, item.european);
         p.texture = item.texture;
         p.texFaces = 1 << 1;
         if (cover.spine[2] > cover.spine[0]) p.texRect = cover.spine;
@@ -868,7 +868,7 @@ void BoxShelf::addManual(const Item& item, const Mat4& boxManual) {
             p.shine = 0.1f;
             p.texture = item.texture;
             p.texFaces = item.texture ? 1 << 5 : 0;
-            p.texRect = sleeve(item.width, item.height, item.system).front;
+            p.texRect = sleeve(item.width, item.height, item.system, item.european).front;
             parts_.push_back(p);
         }
         return;
