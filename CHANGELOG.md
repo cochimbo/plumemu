@@ -5,6 +5,13 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Next
+
+- **Atari 2600: the `.bin` cartridges.** Many collections name 2600 games `.bin`, as the
+  Mega Drive's; plumemu took them for Sega games and they did not show as the 2600's. A
+  `.bin` (alone or in a `.zip`) is now looked at: a 2600 cartridge's size and reset
+  vectors, and no Sega header, make it the 2600's.
+
 ## 0.0.4-alpha
 
 - **PC Engine: the games that check the console's region start.** The pad port's region

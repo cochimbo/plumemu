@@ -4,6 +4,7 @@
 // (The 6502's every instruction is checked against SingleStepTests' by atari-single-step.)
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -14,6 +15,8 @@
 #include "palette.h"
 #include "pokey.h"
 #include "cartridge.h"
+#include "game_file.h"
+#include "miniz.h"
 #include "core/video_frame.h"
 #include "m6502.h"
 #include "tia.h"
@@ -587,6 +590,64 @@ void testLynx() {
     check(l.ram()[0x310] == 5, "Lynx cheats: written after the frame");
 }
 
+// The 2600's .bin files (the name of many collections' cartridges), alone and in a .zip,
+// told from the Mega Drive's and the Master System's.
+void testGameFiles() {
+    const std::vector<uint8_t> card = testCartridge();
+    check(looks2600(card), "game files: a 4 KB cartridge is a 2600's");
+    std::vector<uint8_t> big(0x8000, 0);
+    for (size_t end = 0x1000; end <= big.size(); end += 0x1000) big[end - 3] = 0xF0;
+    check(looks2600(big), "game files: and a 32 KB one with a reset vector in each bank");
+    big[0x3FFD] = 0x00;
+    check(!looks2600(big), "game files: not if a bank's vector is outside the cartridge");
+    std::vector<uint8_t> sms(0x8000, 0xF0);
+    std::copy_n("TMR SEGA", 8, sms.begin() + 0x7FF0);
+    check(!looks2600(sms), "game files: a Master System game is not one");
+    std::vector<uint8_t> md(0x10000, 0xF0);
+    std::copy_n("SEGA", 4, md.begin() + 0x100);
+    check(!looks2600(md) && !looks2600(std::vector<uint8_t>(0x20000, 0xF0)), "game files: nor a Mega Drive one");
+
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "plumatari_game_files";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir, ec);
+    const std::string bin = (dir / "Combat (USA).bin").u8string(), zip = (dir / "Combat (USA).zip").u8string(),
+                      mdBin = (dir / "Sonic.bin").u8string();
+    for (const auto& [path, data] : {std::pair{bin, card}, std::pair{mdBin, md}}) {
+        FILE* f = std::fopen(path.c_str(), "wb");
+        if (f) std::fwrite(data.data(), 1, data.size(), f), std::fclose(f);
+    }
+    {  // A zip with the file stored (miniz here only reads them).
+        const std::string name = "Combat (USA).bin";
+        const uint32_t crc = static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, card.data(), card.size()));
+        const uint32_t size = static_cast<uint32_t>(card.size()), nameSize = static_cast<uint32_t>(name.size());
+        std::vector<uint8_t> z;
+        auto put = [&](uint32_t v, int bytes) {
+            for (int i = 0; i < bytes; ++i) z.push_back(static_cast<uint8_t>(v >> (8 * i)));
+        };
+        put(0x04034B50, 4), put(10, 2), put(0, 2), put(0, 2), put(0, 2), put(0x21, 2), put(crc, 4), put(size, 4), put(size, 4),
+            put(nameSize, 2), put(0, 2);
+        z.insert(z.end(), name.begin(), name.end());
+        z.insert(z.end(), card.begin(), card.end());
+        const uint32_t central = static_cast<uint32_t>(z.size());
+        put(0x02014B50, 4), put(20, 2), put(10, 2), put(0, 2), put(0, 2), put(0, 2), put(0x21, 2), put(crc, 4), put(size, 4),
+            put(size, 4), put(nameSize, 2), put(0, 2), put(0, 2), put(0, 2), put(0, 2), put(0, 4), put(0, 4);
+        z.insert(z.end(), name.begin(), name.end());
+        const uint32_t centralSize = static_cast<uint32_t>(z.size()) - central;
+        put(0x06054B50, 4), put(0, 2), put(0, 2), put(1, 2), put(1, 2), put(centralSize, 4), put(central, 4), put(0, 2);
+        FILE* f = std::fopen(zip.c_str(), "wb");
+        if (f) std::fwrite(z.data(), 1, z.size(), f), std::fclose(f);
+    }
+    std::vector<uint8_t> rom;
+    std::string error;
+    check(is2600Bin(bin) && isGameFile(bin) && readGameFile(bin, rom, &error) && rom == card, "game files: a 2600 .bin");
+    rom.clear();
+    check(is2600Bin(zip) && isGameFile(zip) && readGameFile(zip, rom, &error) && rom == card, "game files: and in a .zip");
+    check(!is2600Bin(mdBin) && !isGameFile(mdBin), "game files: a Mega Drive .bin stays the Mega Drive's");
+    fs::remove_all(dir, ec);
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-cartridge") {
         const std::vector<uint8_t> rom = testCartridge();
@@ -627,6 +688,7 @@ int main(int argc, char** argv) {
     test7800Savestate();
     test7800Cheats();
     testLynx();
+    testGameFiles();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }
