@@ -16,6 +16,7 @@
 #include "core/console_base.h"
 #include "game_file.h"
 #include "m68k.h"
+#include "protection.h"
 #include "video.h"
 #include "ym2610.h"
 #include "z80.h"
@@ -135,6 +136,7 @@ private:
     uint16_t read16(uint32_t addr) override;
     void write8(uint32_t addr, uint8_t value) override;
     void write16(uint32_t addr, uint16_t value) override;
+    void writeWord(uint32_t addr, uint16_t value, uint16_t mask);  // mask: the bytes written
     uint16_t romWord(const std::vector<uint8_t>& rom, uint32_t offset) const;
     uint16_t ioRead(uint32_t addr);
     void ioWrite(uint32_t addr, uint16_t value, bool high, bool low);
@@ -186,6 +188,10 @@ private:
     bool nmiEnabled_ = false, nmiPending_ = false;
     uint32_t z80Bank_[4] = {0x1E * 0x800u, 0x0E * 0x1000u, 0x06 * 0x2000u, 0x02 * 0x4000u};  // F000, E000, C000, 8000
     uint8_t outputs_ = 0;  // REG_POUTPUT
+    // The watchdog: unless the program writes 0x300001 before this (of cpuTime_), the board
+    // starts again. Games test it at boot, and a board without one (a copy) gets a WARNING.
+    uint64_t watchdog_ = 0;
+    Protection protection_;  // the cartridge's protection chip, if it has one
     uint8_t dips_ = 0;
     int64_t clockStart_ = 0;
     plum::PadState pads_[2];
