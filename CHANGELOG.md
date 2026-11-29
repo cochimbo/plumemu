@@ -5,8 +5,24 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Unreleased
+## 0.0.7-alpha
 
+- **Neo Geo Pocket and Neo Geo Pocket Color.** A new core in `ngpocket/`: the TLCS-900/H
+  with its timers, interrupt controller and micro DMA, the K2GE (and the black and white
+  K1GE it can be), the T6W28 and its DACs, and the Mega Drive's own Z80 playing the sound.
+  There is no BIOS to bring: plumemu does what SNK's does for the games (its system calls,
+  its font, the clock) and starts them as it leaves the console. Games save to their
+  cartridge's flash as on the real one, kept beside the game's other saves. `.ngp`, `.ngc`
+  and `.npc` files, also in a `.zip`, under SNK in the library; a `.ngp` plays on the black
+  and white one, in greys. Japanese when the region is Japan, else English. The 3D shelf
+  has both consoles, and states, rewind, netplay and RAM cheats (`4A2B:09`) work as on the
+  other consoles.
+- **Neo Geo music to VGM.** Sound > "Sacar las canciones de este juego" (and the music
+  batch of the library) asks the game's sound program for every song number in turn, with
+  the 68000 stopped, and writes each song it plays as a `.vgz` (the YM2610's writes and
+  only the samples of the V ROMs it plays, as vgmrips.net keeps them), leaving out the
+  effects and the repeats. A song whose loop is found loops; the rest are recorded until
+  they end or for five minutes. `plumemu-headless --rip-songs DIR` does the same.
 - **Neo Geo games no longer show up as Mega Drive games.** Sets whose chips are named
   otherwise than MAME's (`030-p1h.bin`, `257-pg1.bin`, `kf2k1_c1.rom`, `262-c1-08-e0.bin`)
   and clones without their parent beside them went to the Mega Drive's list. Now any
@@ -20,16 +36,6 @@ releases.
 
 ## 0.0.6-alpha
 
-- **Neo Geo Pocket and Neo Geo Pocket Color.** A new core in `ngpocket/`: the TLCS-900/H
-  with its timers, interrupt controller and micro DMA, the K2GE (and the black and white
-  K1GE it can be), the T6W28 and its DACs, and the Mega Drive's own Z80 playing the sound.
-  There is no BIOS to bring: plumemu does what SNK's does for the games (its system calls,
-  its font, the clock) and starts them as it leaves the console. Games save to their
-  cartridge's flash as on the real one, kept beside the game's other saves. `.ngp`, `.ngc`
-  and `.npc` files, also in a `.zip`, under SNK in the library; a `.ngp` plays on the black
-  and white one, in greys. Japanese when the region is Japan, else English. The 3D shelf
-  has both consoles, and states, rewind, netplay and RAM cheats (`4A2B:09`) work as on the
-  other consoles.
 - **Game Boy Advance.** A new core in `nintendo/src/core/gba`, written from the hardware
   documentation: the ARM7TDMI (ARM and Thumb, with its prefetch pipeline), the memory
   with its waitstates, DMA, timers, the video (tiled, affine and bitmap backgrounds,
@@ -51,13 +57,6 @@ releases.
   library. The library shows the games under SNK with their titles, the 3D shelf has an
   AES, and states, rewind, netplay and cheats (`10XXXX:YY`) work as on the other consoles.
   The sets with encrypted chips (the later ones, from 1999) do not play yet.
-- **Neo Geo music to VGM.** Sound > "Sacar las canciones de este juego" (and the music
-  batch of the library) asks the game's sound program for every song number in turn, with
-  the 68000 stopped, and writes each song it plays as a `.vgz` (the YM2610's writes and
-  only the samples of the V ROMs it plays, as vgmrips.net keeps them), leaving out the
-  effects and the repeats. A song whose loop is found loops; the rest are recorded until
-  they end or for five minutes. `plumemu-headless --rip-songs DIR` does the same.
-
 ## 0.0.5-alpha
 
 - **The library's tabs by maker.** Sixteen consoles no longer fit in one row of tabs:
