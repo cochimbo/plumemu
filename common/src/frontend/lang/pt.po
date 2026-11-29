@@ -1575,6 +1575,18 @@ msgstr "ativado"
 msgid "desactivado"
 msgstr "desligado"
 
+msgid "el .7z está cifrado con contraseña"
+msgstr "o .7z está cifrado com senha"
+
+msgid "el .7z está dañado"
+msgstr "o .7z está danificado"
+
+msgid "el .7z usa un filtro que plumemu no lee (solo LZMA, LZMA2 o sin comprimir)"
+msgstr "o .7z usa um filtro que o plumemu não lê (só LZMA, LZMA2 ou sem compressão)"
+
+msgid "el .7z usa un método que plumemu no lee (solo LZMA, LZMA2 o sin comprimir)"
+msgstr "o .7z usa um método que o plumemu não lê (só LZMA, LZMA2 ou sem compressão)"
+
 msgid "el .chd está dañado o es de un tipo que plumemu no lee"
 msgstr "o .chd está danificado ou é de um tipo que o plumemu não lê"
 
@@ -1613,6 +1625,9 @@ msgstr "a faixa %d está vazia"
 
 msgid "los tiempos de la hoja .cue van hacia atrás"
 msgstr "os tempos da folha .cue andam para trás"
+
+msgid "no es un .7z"
+msgstr "não é um .7z"
 
 msgid "no se encuentra %s, que la hoja .cue necesita"
 msgstr "não foi encontrado %s, que a folha .cue precisa"

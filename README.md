@@ -24,11 +24,11 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las diec
 | NEC | PC Engine CD / TurboGrafx-CD (CD-ROM², Super CD-ROM² y Arcade Card) | `.cue` `.chd` |
 | Bandai | WonderSwan | `.ws` |
 | Bandai | WonderSwan Color | `.wsc` |
-| Atari | Atari 2600 / VCS | `.a26` |
+| Atari | Atari 2600 / VCS | `.a26` `.bin` |
 | Atari | Atari 7800 / ProSystem | `.a78` |
 | Atari | Atari Lynx | `.lnx` `.lyx` |
 
-Todos también dentro de un `.zip`. plumemu no trae juegos ni BIOS.
+Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS.
 
 ## Qué tiene
 

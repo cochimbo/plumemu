@@ -5,6 +5,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
+msgid "el .7z no tiene ningún cartucho de Atari (.a26, .a78, .lnx)"
+msgstr "the .7z has no Atari cartridge (.a26, .a78, .lnx) in it"
+
 msgid "el .zip está dañado"
 msgstr "the .zip is damaged"
 
