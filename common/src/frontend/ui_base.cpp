@@ -118,6 +118,7 @@ Ui::~Ui() {
     manual_.clearTextures();
     if (logoTexture_) gl::DeleteTextures(1, &logoTexture_);
     if (iconTexture_) gl::DeleteTextures(1, &iconTexture_);
+    if (libraryBgTexture_) gl::DeleteTextures(1, &libraryBgTexture_);
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL2_Shutdown();
     ImGui::DestroyContext();

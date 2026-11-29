@@ -313,6 +313,18 @@ private:
     void drawLibrary(UiActions& out);
     void drawLibraryFolders(UiActions& out);
     void drawLibraryGrid(const std::vector<size_t>& visible);
+    // The library's background behind the games (grid and list): the chosen colour, and the
+    // chosen picture over it, filling `min`-`max` of the current window.
+    void drawLibraryBackground(ImVec2 min, ImVec2 max);
+    // The Fondo button's popup: colour or picture, which one and how opaque.
+    void drawLibraryBackgroundMenu(UiActions& out);
+    void chooseLibraryBackgroundImage();
+    // Decodes the chosen picture into libraryBgTexture_ when it changes; false if it cannot.
+    bool loadLibraryBackground();
+    unsigned int libraryBgTexture_ = 0;
+    int libraryBgWidth_ = 0, libraryBgHeight_ = 0;
+    std::string libraryBgLoaded_;  // the file in libraryBgTexture_ (or that failed)
+    bool libraryBgFailed_ = false;
     void drawLibraryList(const std::vector<size_t>& visible);
     void drawLibraryBoxes(const std::vector<size_t>& visible);
     void drawLibraryDetails(const std::vector<size_t>& visible);
@@ -423,7 +435,7 @@ private:
     std::vector<std::string> localAddresses_;  // this computer's, for the host to share
     bool showFolders_ = false;  // the library's list of folders, unfolded
     // What the file browser (or the system dialog) is choosing a file or folder for.
-    enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage };
+    enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage, LibraryBackground };
     BrowseFor browseFor_ = BrowseFor::Game;
     int biosSlot_ = 0;  // the region whose BIOS is being chosen, or the System Card's
     static constexpr int kSystemCardSlot = 3, kLynxBootSlot = 4;

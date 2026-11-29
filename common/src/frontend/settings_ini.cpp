@@ -190,6 +190,16 @@ void Settings::parse(std::istream& in, Settings& s) {
             else if (key == "details") s.libraryDetails = yes(value);
             else if (key == "cover_width")
                 s.libraryCoverWidth = std::clamp(std::atoi(value.c_str()), Settings::kMinCoverWidth, Settings::kMaxCoverWidth);
+            else if (key == "background") s.libraryBackgroundIsImage = iniName(lower(value)) == "image";
+            else if (key == "background_color") {
+                const std::string v = value.size() && value[0] == '#' ? value.substr(1) : value;
+                char* end = nullptr;
+                const unsigned long c = std::strtoul(v.c_str(), &end, 16);
+                if (v.size() == 6 && end && !*end) s.libraryBackgroundColor = static_cast<unsigned>(c);
+            }
+            else if (key == "background_image") s.libraryBackgroundImage = value;
+            else if (key == "background_opacity")
+                s.libraryBackgroundOpacity = std::clamp(std::atoi(value.c_str()), 0, 100);
             else if (key == "sort") {
                 s.librarySort = 0;
                 for (int i = 0; i < Settings::kLibrarySorts; ++i)
@@ -317,6 +327,14 @@ void Settings::write(std::ostream& out) const {
         << "details = " << flag(libraryDetails) << "\n"
         << "cover_width = " << libraryCoverWidth << "\n"
         << "sort = " << kLibrarySortKeys[std::clamp(librarySort, 0, kLibrarySorts - 1)] << "\n";
+    char colour[8];
+    std::snprintf(colour, sizeof colour, "#%06X", libraryBackgroundColor & 0xFFFFFFu);
+    out << "# background: color (a plain colour, background_color as #RRGGBB) or image (background_image over\n"
+        << "# that colour, background_opacity 0 to 100).\n"
+        << "background = " << (libraryBackgroundIsImage ? "image" : "color") << "\n"
+        << "background_color = " << colour << "\n"
+        << "background_image = " << libraryBackgroundImage << "\n"
+        << "background_opacity = " << libraryBackgroundOpacity << "\n";
     writeAfterLibrary(out);
     out << "\n[network]\n"
         << "# port: the UDP port for hosting games. address: the last host you joined.\n"

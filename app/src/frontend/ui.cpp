@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cmath>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -287,6 +288,11 @@ UiActions Ui::frame(const UiState& state) {
                 else if (!openNintendoTrack(picked) && editor_) editor_->openTrack(picked);
                 break;
             case BrowseFor::CoverImage: useCoverImage(picked); break;
+            case BrowseFor::LibraryBackground:
+                settings_.libraryBackgroundImage = picked;
+                settings_.libraryBackgroundIsImage = true;
+                out.settingsChanged = true;
+                break;
             case BrowseFor::CdBios: {
                 (biosSlot_ == kSystemCardSlot  ? settings_.pceSystemCard
                  : biosSlot_ == kLynxBootSlot ? settings_.lynxBoot
@@ -1801,6 +1807,8 @@ void Ui::drawLibrary(UiActions& out) {
     if (ImGui::Checkbox(tr("Detalles"), &settings_.libraryDetails)) out.settingsChanged = true;
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."));
+    ImGui::SameLine();
+    drawLibraryBackgroundMenu(out);
     const std::vector<size_t> visible = visibleGames();
     // A new order (or the data to sort by arriving) keeps the same game chosen.
     const unsigned order = historyTab              ? 0u
@@ -1892,6 +1900,10 @@ void Ui::drawLibrary(UiActions& out) {
             if (d > 0 && at - d >= 0) first.push_back(visible[static_cast<size_t>(at - d)]);
         }
         library_.prioritize(first);
+    }
+    if (!settings_.libraryBoxes) {
+        const ImRect inner = ImGui::GetCurrentWindow()->InnerRect;
+        drawLibraryBackground(inner.Min, inner.Max);
     }
     if (settings_.libraryBoxes) drawLibraryBoxes(visible);
     else if (settings_.libraryList) drawLibraryList(visible);
@@ -2011,6 +2023,125 @@ const std::map<std::string, int>& Ui::gamesWithCheats() {
     return gamesWithCheats_;
 }
 
+bool Ui::loadLibraryBackground() {
+    const std::string& file = settings_.libraryBackgroundImage;
+    if (file == libraryBgLoaded_) return !libraryBgFailed_;
+    libraryBgLoaded_ = file;
+    libraryBgFailed_ = true;
+    std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+    const std::vector<unsigned char> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    int w = 0, h = 0, n = 0;
+    stbi_uc* rgba = data.empty() ? nullptr : stbi_load_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &n, 4);
+    if (!rgba || w <= 0 || h <= 0) {
+        if (rgba) stbi_image_free(rgba);
+        return false;
+    }
+    // A huge photo is shrunk (by whole steps, nearest pixel) to what a texture surely holds.
+    int step = 1;
+    while (w / step > 4096 || h / step > 4096) ++step;
+    const int ow = w / step, oh = h / step;
+    std::vector<uint32_t> pixels(static_cast<size_t>(ow) * oh);
+    for (int y = 0; y < oh; ++y)
+        for (int x = 0; x < ow; ++x)
+            std::memcpy(&pixels[static_cast<size_t>(y) * ow + x], rgba + (static_cast<size_t>(y) * step * w + x * step) * 4, 4);
+    stbi_image_free(rgba);
+    libraryBgTexture_ = Library::uploadTexture(libraryBgTexture_, pixels, ow, oh);
+    libraryBgWidth_ = ow;
+    libraryBgHeight_ = oh;
+    libraryBgFailed_ = false;
+    return true;
+}
+
+void Ui::drawLibraryBackground(ImVec2 min, ImVec2 max) {
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const unsigned c = settings_.libraryBackgroundColor;
+    d->AddRectFilled(min, max, IM_COL32((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, 0xFF));
+    if (!settings_.libraryBackgroundIsImage || settings_.libraryBackgroundImage.empty() || !loadLibraryBackground()) return;
+    // The picture fills the area keeping its shape: what is left over is cut, centred.
+    const float aw = max.x - min.x, ah = max.y - min.y;
+    if (aw <= 0 || ah <= 0) return;
+    const float iw = static_cast<float>(libraryBgWidth_), ih = static_cast<float>(libraryBgHeight_);
+    ImVec2 uv0(0, 0), uv1(1, 1);
+    if (iw * ah > ih * aw) {  // wider than the area: cut the sides
+        const float keep = (aw / ah) * ih / iw;
+        uv0.x = (1 - keep) * 0.5f;
+        uv1.x = 1 - uv0.x;
+    } else {  // taller: cut top and bottom
+        const float keep = (ah / aw) * iw / ih;
+        uv0.y = (1 - keep) * 0.5f;
+        uv1.y = 1 - uv0.y;
+    }
+    const int alpha = std::clamp(settings_.libraryBackgroundOpacity, 0, 100) * 255 / 100;
+    d->AddImage(static_cast<ImTextureID>(libraryBgTexture_), min, max, uv0, uv1, IM_COL32(255, 255, 255, alpha));
+}
+
+void Ui::chooseLibraryBackgroundImage() {
+    const std::string& current = settings_.libraryBackgroundImage;
+    const std::string start = current.empty() ? settings_.lastFolder : current.substr(0, current.find_last_of("/\\"));
+    std::string chosen;
+    browseFor_ = BrowseFor::LibraryBackground;
+    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::Image, &chosen)) {
+        case DialogResult::Chosen:
+            settings_.libraryBackgroundImage = chosen;
+            settings_.libraryBackgroundIsImage = true;
+            pendingSave_ = true;
+            break;
+        case DialogResult::Cancelled: break;
+        case DialogResult::Unavailable: browser_.open(start, Pick::Image); break;
+    }
+}
+
+void Ui::drawLibraryBackgroundMenu(UiActions& out) {
+    if (ImGui::Button(tr("Fondo..."))) ImGui::OpenPopup("fondo");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("El fondo de la biblioteca: un color o una imagen tuya."));
+    if (!ImGui::BeginPopup("fondo")) return;
+    Settings& s = settings_;
+    if (ImGui::RadioButton(tr("Color"), !s.libraryBackgroundIsImage)) {
+        s.libraryBackgroundIsImage = false;
+        out.settingsChanged = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton(tr("Imagen"), s.libraryBackgroundIsImage)) {
+        if (s.libraryBackgroundImage.empty()) chooseLibraryBackgroundImage();
+        else s.libraryBackgroundIsImage = true;
+        out.settingsChanged = true;
+    }
+    float rgb[3] = {((s.libraryBackgroundColor >> 16) & 0xFF) / 255.0f, ((s.libraryBackgroundColor >> 8) & 0xFF) / 255.0f,
+                    (s.libraryBackgroundColor & 0xFF) / 255.0f};
+    if (ImGui::ColorEdit3(tr("Color de fondo"), rgb, ImGuiColorEditFlags_DisplayHex)) {
+        auto byte = [](float v) { return static_cast<unsigned>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
+        s.libraryBackgroundColor = byte(rgb[0]) << 16 | byte(rgb[1]) << 8 | byte(rgb[2]);
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
+    if (s.libraryBackgroundIsImage)
+        ImGui::TextDisabled("%s", tr("Se ve debajo de la imagen, más cuanto más transparente sea."));
+    if (ImGui::SmallButton(tr("Color por defecto"))) {
+        s.libraryBackgroundColor = Settings::kDefaultLibraryBackground;
+        out.settingsChanged = true;
+    }
+    ImGui::Separator();
+    if (ImGui::Button(tr("Elegir imagen..."))) chooseLibraryBackgroundImage();
+    if (!s.libraryBackgroundImage.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Quitar imagen"))) {
+            s.libraryBackgroundImage.clear();
+            s.libraryBackgroundIsImage = false;
+            out.settingsChanged = true;
+        }
+        const std::string& f = s.libraryBackgroundImage;
+        ImGui::TextDisabled("%s", f.substr(f.find_last_of("/\\") + 1).c_str());
+        if (s.libraryBackgroundIsImage && !loadLibraryBackground())
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.4f, 1.0f), "%s", tr("No se ha podido abrir esa imagen."));
+    }
+    ImGui::BeginDisabled(!s.libraryBackgroundIsImage);
+    ImGui::SetNextItemWidth(theme::px(200));
+    ImGui::SliderInt(tr("Opacidad"), &s.libraryBackgroundOpacity, 0, 100, "%d %%", ImGuiSliderFlags_AlwaysClamp);
+    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
+    ImGui::EndDisabled();
+    ImGui::EndPopup();
+}
+
 void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
     const auto& games = library_.games();
     const float coverW = static_cast<float>(settings_.libraryCoverWidth), coverH = std::round(coverW * 1.4f);
@@ -2023,8 +2154,6 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
     const std::map<std::string, int>& withMusic = gamesWithMusic();
     const std::map<std::string, int>& withCheats = gamesWithCheats();
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    const ImRect inner = ImGui::GetCurrentWindow()->InnerRect;
-    theme::boxGrid(inner.Min, inner.Max);
     for (int n = 0; n < static_cast<int>(visible.size()); ++n) {
         const Library::Game& g = games[visible[static_cast<size_t>(n)]];
         if (n % cols) ImGui::SameLine();
