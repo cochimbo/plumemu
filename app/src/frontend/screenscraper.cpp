@@ -14,6 +14,8 @@
 #include "../../../wonderswan/src/core/game_file.h"
 #include "../../../atari/src/core/game_file.h"
 #include "../../../ngpocket/src/core/game_file.h"
+#include "../../../coleco/src/core/game_file.h"
+#include "../../../msx/src/core/game_file.h"
 #include "../../../sega/src/core/cartridge.h"
 #include "../core/system.h"
 #include "miniz.h"
@@ -613,6 +615,13 @@ bool ScreenScraper::fetchGame(const Task& task, std::string* error, bool batch) 
         } else if (isNeoGeoPocketGame(rom.path)) {
             std::vector<uint8_t> data;
             if (plumngp::readGameFile(rom.path, data, nullptr)) {
+                crc = static_cast<unsigned>(mz_crc32(MZ_CRC32_INIT, data.data(), data.size()));
+                size = data.size();
+            }
+        } else if (familyOf(rom.path) == Family::Coleco || familyOf(rom.path) == Family::Msx) {
+            std::vector<uint8_t> data;
+            if (familyOf(rom.path) == Family::Coleco ? plumcv::readGameFile(rom.path, data, nullptr)
+                                                     : plummsx::readGameFile(rom.path, data, nullptr)) {
                 crc = static_cast<unsigned>(mz_crc32(MZ_CRC32_INIT, data.data(), data.size()));
                 size = data.size();
             }

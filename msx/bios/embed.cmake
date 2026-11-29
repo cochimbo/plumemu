@@ -1,0 +1,12 @@
+# Writes OUT, a header with C-BIOS's ROMs (DIR/cbios_*.rom) as arrays: kCbiosMainMsx1 and the rest.
+set(text "// Made by msx/bios/embed.cmake from C-BIOS's ROMs (see LICENSE-C-BIOS.txt).\n#pragma once\n#include <cstdint>\nnamespace plummsx {\n")
+foreach(pair "main_msx1;MainMsx1" "main_msx2;MainMsx2" "logo_msx1;LogoMsx1" "logo_msx2;LogoMsx2" "sub;Sub")
+  list(GET pair 0 file)
+  list(GET pair 1 name)
+  file(READ ${DIR}/cbios_${file}.rom hex HEX)
+  string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${hex}")
+  string(REGEX REPLACE "((0x..,){32})" "\\1\n" bytes "${bytes}")
+  string(APPEND text "inline constexpr uint8_t kCbios${name}[] = {\n${bytes}};\n")
+endforeach()
+string(APPEND text "}  // namespace plummsx\n")
+file(WRITE ${OUT} "${text}")

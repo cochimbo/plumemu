@@ -1,0 +1,39 @@
+# plumemu (the ColecoVision's texts) in English. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "el .zip está dañado"
+msgstr "the .zip is damaged"
+
+msgid "el .zip no tiene ningún cartucho de ColecoVision (.col)"
+msgstr "the .zip has no ColecoVision cartridge (.col) in it"
+
+msgid "el archivo no es un estado de ColecoVision"
+msgstr "the file is not a ColecoVision state"
+
+msgid "el estado es de otro cartucho"
+msgstr "the state is from another cartridge"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "the state is from a newer version of plumemu"
+
+msgid "el estado está dañado"
+msgstr "the state is damaged"
+
+msgid "la BIOS de la ColecoVision tiene que ser de 8 KB"
+msgstr "the ColecoVision's BIOS has to be 8 KB"
+
+msgid "la dirección no es de la RAM (6000-7FFF)"
+msgstr "the address is not in the RAM (6000-7FFF)"
+
+msgid "no es un cartucho de ColecoVision"
+msgstr "it is not a ColecoVision cartridge"
+
+msgid "no se pudo leer el archivo"
+msgstr "the file could not be read"
+
+msgid "un código de ColecoVision es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "a ColecoVision code is a RAM address and its byte: XXXX:YY"

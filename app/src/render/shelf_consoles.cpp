@@ -326,7 +326,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         return s;
     }
     if (smallBox(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
-    if (familyOf(item.system) == Family::Atari) return {kVcsBoxW, kVcsBoxH, kVcsBoxD};
+    if (familyOf(item.system) == Family::Atari || familyOf(item.system) == Family::Coleco) return {kVcsBoxW, kVcsBoxH, kVcsBoxD};
     if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
@@ -439,7 +439,8 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
     }
     if (width < height * 6 / 5) return 0;
     if (smallBox(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
-    if (familyOf(system) == Family::Atari) return std::clamp(1 - kVcsBoxW / kVcsBoxH * h / w, 0.0f, 0.9f);
+    if (familyOf(system) == Family::Atari || familyOf(system) == Family::Coleco)
+        return std::clamp(1 - kVcsBoxW / kVcsBoxH * h / w, 0.0f, 0.9f);
     return std::clamp(1 - kBoxW / kBoxH * h / w, 0.0f, 0.9f);
 }
 
@@ -619,6 +620,9 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::NeoGeo: lidColour = {0.09f, 0.09f, 0.1f}; break;
         case ConsoleSystem::NeoGeoPocket: lidColour = {0.16f, 0.16f, 0.18f}; break;
         case ConsoleSystem::NeoGeoPocketColor: lidColour = {0.62f, 0.63f, 0.66f}; break;
+        case ConsoleSystem::ColecoVision: lidColour = {0.08f, 0.08f, 0.09f}; break;
+        case ConsoleSystem::Msx:
+        case ConsoleSystem::Msx2: lidColour = {0.1f, 0.1f, 0.11f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -817,6 +821,22 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             }
             parts_.push_back(screen);
             return translate(G::kSlot[0], kFloorY + G::kSlot[1] + c.h / 2 - c.insert, kConsoleZ + G::kSlot[2]);
+        }
+        case ConsoleSystem::ColecoVision: {
+            // The cartridge goes into the slot on the right of its deck, its label to the front.
+            using C = plumcv::ConsoleLayout;
+            mesh(ConsoleModel::ColecoVision, identity());
+            const Vec3 slot = slotOf(ConsoleModel::ColecoVision, C::kSlot[0], C::kSlot[1], C::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
+        }
+        case ConsoleSystem::Msx:
+        case ConsoleSystem::Msx2: {
+            // Into the slot behind the keys, its label to the front.
+            using M = plummsx::ConsoleLayout;
+            const ConsoleModel m = s == ConsoleSystem::Msx2 ? ConsoleModel::Msx2 : ConsoleModel::Msx;
+            mesh(m, identity());
+            const Vec3 slot = slotOf(m, M::kSlot[0], M::kSlot[1], M::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
         }
         case ConsoleSystem::Atari2600: {
             // The cartridge goes into the slot in the middle of its deck, its label to the front.
@@ -1043,6 +1063,9 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::NeoGeo: *eye = {0.4f, 1.4f, 6.0f}, *target = {0.0f, -0.25f, 1.5f}; break;
         case ConsoleSystem::NeoGeoPocket:
         case ConsoleSystem::NeoGeoPocketColor: *eye = {0.4f, 0.45f, 4.0f}, *target = {0.0f, -0.4f, 1.6f}; break;
+        case ConsoleSystem::ColecoVision: *eye = {0.6f, 1.3f, 5.6f}, *target = {0.2f, -0.3f, 1.5f}; break;
+        case ConsoleSystem::Msx:
+        case ConsoleSystem::Msx2: *eye = {0.6f, 1.4f, 6.0f}, *target = {0.2f, -0.3f, 1.4f}; break;
         default: break;
     }
 }

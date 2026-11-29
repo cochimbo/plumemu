@@ -13,6 +13,8 @@ There are nine sets of them:
   atari     atari/src/frontend/lang: the Atari core's own
   neogeo    neogeo/src/frontend/lang: the Neo Geo core's own
   ngpocket  ngpocket/src/frontend/lang: the Neo Geo Pocket core's own
+  coleco    coleco/src/frontend/lang: the ColecoVision core's own
+  msx       msx/src/frontend/lang: the MSX core's own
   app       app/src/frontend/lang: plumemu's own (the texts of app/src in none of the others)
 
 plumemu is built with them all, one after the other, in one file per language.
@@ -41,6 +43,8 @@ SETS = {
     "atari": ("atari/src", "atari/src/frontend/lang", "plumemu (the Atari consoles' texts)"),
     "neogeo": ("neogeo/src", "neogeo/src/frontend/lang", "plumemu (the Neo Geo's texts)"),
     "ngpocket": ("ngpocket/src", "ngpocket/src/frontend/lang", "plumemu (the Neo Geo Pocket's texts)"),
+    "coleco": ("coleco/src", "coleco/src/frontend/lang", "plumemu (the ColecoVision's texts)"),
+    "msx": ("msx/src", "msx/src/frontend/lang", "plumemu (the MSX's texts)"),
     "app": ("app/src", "app/src/frontend/lang", "plumemu"),
 }
 LANGUAGES = {"en": "English", "fr": "French", "pt": "Portuguese"}
@@ -175,11 +179,11 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--missing", action="store_true")
-    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket or app (default: all)")
+    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket, coleco, msx or app (default: all)")
     args = ap.parse_args()
     for which in args.sets:
         if which not in SETS:
-            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket or app)" % which)
+            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket, coleco, msx or app)" % which)
     common = texts_in_code(SETS["common"][0])
     problems = 0
     total = 0
@@ -191,7 +195,8 @@ def main():
             cores = {**texts_in_code(SETS["sega"][0]), **texts_in_code(SETS["nintendo"][0]),
                      **texts_in_code(SETS["pcengine"][0]), **texts_in_code(SETS["wonderswan"][0]),
                      **texts_in_code(SETS["atari"][0]), **texts_in_code(SETS["neogeo"][0]),
-                     **texts_in_code(SETS["ngpocket"][0]), **common}
+                     **texts_in_code(SETS["ngpocket"][0]), **texts_in_code(SETS["coleco"][0]),
+                     **texts_in_code(SETS["msx"][0]), **common}
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in cores}
         else:
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in common}

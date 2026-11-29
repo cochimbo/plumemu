@@ -1,0 +1,42 @@
+# plumemu (the MSX's texts) in English. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "el .zip está dañado"
+msgstr "the .zip is damaged"
+
+msgid "el .zip no tiene ningún cartucho de MSX (.rom, .mx1, .mx2)"
+msgstr "the .zip has no MSX cartridge (.rom, .mx1, .mx2) in it"
+
+msgid "el archivo no es un estado de MSX"
+msgstr "the file is not an MSX state"
+
+msgid "el estado es de otro cartucho"
+msgstr "the state is from another cartridge"
+
+msgid "el estado es de un MSX, no de un MSX2"
+msgstr "the state is from an MSX, not an MSX2"
+
+msgid "el estado es de un MSX2, no de un MSX"
+msgstr "the state is from an MSX2, not an MSX"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "the state is from a newer version of plumemu"
+
+msgid "el estado está dañado"
+msgstr "the state is damaged"
+
+msgid "la dirección no es de la RAM (C000-FFFF)"
+msgstr "the address is not in the RAM (C000-FFFF)"
+
+msgid "no es un cartucho de MSX"
+msgstr "it is not an MSX cartridge"
+
+msgid "no se pudo leer el archivo"
+msgstr "the file could not be read"
+
+msgid "un código de MSX es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "an MSX code is a RAM address and its byte: XXXX:YY"

@@ -13,6 +13,8 @@
 #include "../../../atari/src/core/game_file.h"
 #include "../../../neogeo/src/core/game_file.h"
 #include "../../../ngpocket/src/core/game_file.h"
+#include "../../../coleco/src/core/game_file.h"
+#include "../../../msx/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
@@ -116,6 +118,8 @@ static std::string lynxBoot;
 // The Neo Geo's BIOS set (neogeo.zip; empty: the one beside the game) and which of its BIOS.
 static std::string neoGeoBios;
 static plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
+// The ColecoVision's BIOS (coleco.rom; empty: the one beside the game, if there is one).
+static std::string colecoBios;
 
 bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
     if (test < 0 && familyOf(path) == Family::PcEngine && plumpce::isCdGame(path)) {
@@ -143,6 +147,34 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         if (!next->loadRom(std::move(rom), error)) return false;
         console = std::make_unique<GameConsole>(std::move(next));
         setFamily(Family::WonderSwan);
+        return true;
+    }
+    if (test < 0 && familyOf(path) == Family::Coleco) {
+        std::vector<uint8_t> rom, bios;
+        auto next = std::make_unique<plumcv::ColecoVision>();
+        // Coleco's BIOS: the one chosen, else coleco.rom beside the game. Without it, plumemu's
+        // few bytes start the cartridge.
+        std::string biosPath = colecoBios;
+        if (biosPath.empty()) {
+            const std::filesystem::path beside = std::filesystem::u8path(path).parent_path() / "coleco.rom";
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(beside, ec)) biosPath = beside.u8string();
+        }
+        if (!biosPath.empty() && readFile(biosPath, bios) && !next->setBios(std::move(bios), error)) return false;
+        if (!plumcv::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::Coleco);
+        return true;
+    }
+    if (test < 0 && familyOf(path) == Family::Msx) {
+        std::vector<uint8_t> rom;
+        auto next = std::make_unique<plummsx::Msx>();
+        if (!plummsx::readGameFile(path, rom, error)) return false;
+        // An MSX2 for a .mx2 or a game in an MSX2 folder; the MSX for the rest.
+        next->setMsx2(plummsx::isMsx2Game(path));
+        if (!next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::Msx);
         return true;
     }
     if (test < 0 && familyOf(path) == Family::NeoGeo && isNeoGeoPocketGame(path)) {
@@ -239,6 +271,7 @@ std::string consoleTitle(GameConsole& console) {
     if (plumatari::Lynx* l = console.lynx()) return l->title();                         // a .lnx's
     if (plumneo::NeoGeo* n = console.neoGeo()) return plumneo::setTitle(n->game().name);  // a set's, by its name
     if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) return p->info().name;  // its header's
+    if (plumcv::ColecoVision* c = console.colecoVision()) return c->title();       // the one its screen shows
     return {};  // a HuCard, a WonderSwan cartridge or a 2600 one has no name in it
 }
 
@@ -260,7 +293,8 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 }
 
 void saveBattery(GameConsole& console, const std::string& path) {
-    if (console.atari2600() || console.atari7800() || console.lynx()) return;  // Atari's cartridges keep nothing
+    // Atari's cartridges keep nothing, nor the ColecoVision's or the MSX's that plumemu runs.
+    if (console.atari2600() || console.atari7800() || console.lynx() || console.colecoVision() || console.msx()) return;
     if (plumneo::NeoGeo* ng = console.neoGeo()) {  // an MVS's backup RAM (settings, scores)
         if (ng->hasSave() && ng->saveChanged() && writeFile(path, ng->saveData())) ng->clearSaveChanged();
         return;
@@ -293,7 +327,7 @@ void saveBattery(GameConsole& console, const std::string& path) {
 }
 
 void loadBattery(GameConsole& console, const std::string& path) {
-    if (console.atari2600() || console.atari7800() || console.lynx()) return;
+    if (console.atari2600() || console.atari7800() || console.lynx() || console.colecoVision() || console.msx()) return;
     if (plumneo::NeoGeo* ng = console.neoGeo()) {
         std::vector<uint8_t> data;
         if (ng->hasSave() && readFile(path, data)) ng->setSaveData(data);
@@ -411,9 +445,9 @@ void AppMain::applyConsole() {
         // The multitap, so that the second pad is there for the games that take two.
         pce->setMultitap(true);
     } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.lynx() || console.neoGeo() ||
-               console.neoGeoPocket()) {
-        // A WonderSwan, a Lynx and a Neo Geo Pocket have one player; Atari's two joysticks and
-        // the Neo Geo's, always there: nothing to set.
+               console.neoGeoPocket() || console.colecoVision() || console.msx()) {
+        // A WonderSwan, a Lynx and a Neo Geo Pocket have one player; Atari's two joysticks, the
+        // Neo Geo's, the ColecoVision's and the MSX's, always there: nothing to set.
     } else {
         // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
         // the other consoles the port has a pad.
@@ -499,6 +533,7 @@ void AppMain::beforeLoad(const std::string& path) {
     allNotesOff();
     pceSystemCard = m_->settings.pceSystemCard;
     lynxBoot = m_->settings.lynxBoot;
+    colecoBios = m_->settings.colecoBios;
     neoGeoBios = m_->settings.neoGeoBios;
     neoGeoBiosKind = m_->settings.neoGeoBiosKind;
     plumnin::GameBoyAdvance::setBiosFile(m_->settings.gbaBios);

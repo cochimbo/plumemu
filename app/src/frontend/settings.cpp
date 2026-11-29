@@ -98,6 +98,7 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             s.neoGeoBiosKind = v == "mvs" ? plumneo::BiosKind::Mvs : v == "unibios" ? plumneo::BiosKind::Unibios : plumneo::BiosKind::Aes;
         }
         if (key == "gba_bios") s.gbaBios = value;
+        if (key == "coleco_bios") s.colecoBios = value;
     }
 }
 
@@ -146,7 +147,8 @@ void Settings::writeConsole(std::ostream& out) const {
 void Settings::writeAfterLibrary(std::ostream& out) const {
     out << "\n[bios]\n"
         << "# The Mega CD BIOS for each region, the PC Engine CD's System Card, the Lynx's boot ROM, the Neo\n"
-        << "# Geo's BIOS set, MAME's neogeo.zip, and the Game Boy Advance's BIOS (they do not come with plumemu;\n"
+        << "# Geo's BIOS set, MAME's neogeo.zip, the Game Boy Advance's BIOS and the ColecoVision's (they do not\n"
+        << "# come with plumemu;\n"
         << "# empty neogeo: the one beside each game). neogeo_bios: aes (a home console's), mvs (an arcade\n"
         << "# board's: coins) or unibios.\n";
     for (int i = 0; i < 3; ++i) out << kBiosKeys[i] << " = " << cdBios[static_cast<size_t>(i)] << "\n";
@@ -156,6 +158,7 @@ void Settings::writeAfterLibrary(std::ostream& out) const {
     out << "neogeo_bios = "
         << (neoGeoBiosKind == plumneo::BiosKind::Mvs ? "mvs" : neoGeoBiosKind == plumneo::BiosKind::Unibios ? "unibios" : "aes") << "\n";
     out << "gba_bios = " << gbaBios << "\n";
+    out << "coleco_bios = " << colecoBios << "\n";
 }
 
 std::vector<GameOption> soundGameOptions() {

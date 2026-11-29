@@ -285,6 +285,9 @@ msgstr "Click a page or arrows: turn pages   Wheel: zoom   Drag: move   B: close
 msgid "Clic o A: sacar la caja   Rueda o stick derecho: zoom   Arrastrar o flechas: moverse"
 msgstr "Click or A: take the box out   Wheel or right stick: zoom   Drag or arrows: move"
 
+msgid "ColecoVision"
+msgstr "ColecoVision"
+
 msgid "Color"
 msgstr "Colour"
 
@@ -823,6 +826,9 @@ msgstr ""
 "The settings below (the 3D effect and the camera too) are saved\n"
 "for %s and restored when it opens.\n"
 "Untick it and the game goes back to the general settings."
+
+msgid "Los cartuchos de ColecoVision arrancan con la BIOS de la consola (coleco.rom, 8 KB), que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."
+msgstr "ColecoVision cartridges start with the console's BIOS (coleco.rom, 8 KB), which plumemu does not include either. If none is chosen, the one beside the game is used; with none at all they start without Coleco's screen, but the games that use the BIOS do not work."
 
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Lynx cartridges (.lnx) start with the console's boot ROM (lynxboot.img, 512 bytes), which plumemu does not include either."
@@ -1446,6 +1452,9 @@ msgstr "is not 16 KB"
 msgid "no tiene 512 bytes"
 msgstr "it is not 512 bytes"
 
+msgid "no tiene 8 KB"
+msgstr "it is not 8 KB"
+
 msgid "palabra"
 msgstr "word"
 
@@ -1556,8 +1565,14 @@ msgstr "a RAM address and its byte (1A2B:09)"
 msgid "una dirección de la RAM y su byte (4A2B:09)"
 msgstr "a RAM address and its byte (4A2B:09)"
 
+msgid "una dirección de la RAM y su byte (7010:09)"
+msgstr "a RAM address and its byte (7010:09)"
+
 msgid "una dirección de la RAM y su byte (85:09)"
 msgstr "a RAM address and its byte (85:09)"
+
+msgid "una dirección de la RAM y su byte (E010:09)"
+msgstr "a RAM address and its byte (E010:09)"
 
 msgid "una dirección de la RAM y su byte (F80123:09)"
 msgstr "a RAM address and its byte (F80123:09)"

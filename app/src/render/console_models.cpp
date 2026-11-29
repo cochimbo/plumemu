@@ -3,7 +3,11 @@
 namespace plumemu {
 
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
-    if (neoGeoPocketModel(model))
+    if (msxModel(model))
+        plummsx::buildConsoleModel(static_cast<plummsx::ConsoleModel>(static_cast<int>(model) - kMsxModelFirst), out);
+    else if (colecoModel(model))
+        plumcv::buildConsoleModel(static_cast<plumcv::ConsoleModel>(static_cast<int>(model) - kColecoModelFirst), out);
+    else if (neoGeoPocketModel(model))
         plumngp::buildConsoleModel(static_cast<plumngp::ConsoleModel>(static_cast<int>(model) - kNeoGeoPocketModelFirst), out);
     else if (neoGeoModel(model))
         plumneo::buildConsoleModel(static_cast<plumneo::ConsoleModel>(static_cast<int>(model) - kNeoGeoModelFirst), out);
@@ -29,6 +33,9 @@ ConsoleModel consoleModelOf(ConsoleSystem s) {
     if (s == ConsoleSystem::NeoGeo) return ConsoleModel::NeoGeoAes;
     if (s == ConsoleSystem::NeoGeoPocket) return ConsoleModel::NeoGeoPocket;
     if (s == ConsoleSystem::NeoGeoPocketColor) return ConsoleModel::NeoGeoPocketColor;
+    if (s == ConsoleSystem::ColecoVision) return ConsoleModel::ColecoVision;
+    if (s == ConsoleSystem::Msx) return ConsoleModel::Msx;
+    if (s == ConsoleSystem::Msx2) return ConsoleModel::Msx2;
     return fromNintendo(plumnin::consoleModelOf(toNintendo(s)));
 }
 
@@ -40,6 +47,14 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
     }
     if (familyOf(s) == Family::WonderSwan) {
         const plumws::CartridgeShape c = plumws::cartridgeShape();
+        return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
+    }
+    if (familyOf(s) == Family::Coleco) {
+        const plumcv::CartridgeShape c = plumcv::cartridgeShape();
+        return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
+    }
+    if (familyOf(s) == Family::Msx) {
+        const plummsx::CartridgeShape c = plummsx::cartridgeShape();
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
     if (isNeoGeoPocket(s)) {
@@ -63,6 +78,8 @@ void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
     if (familyOf(s) == Family::Sega) plumsg::buildCartridgeModel(toSega(s), out);
     else if (familyOf(s) == Family::PcEngine) plumpce::buildHuCardModel(out);
     else if (familyOf(s) == Family::WonderSwan) plumws::buildCartridgeModel(s == ConsoleSystem::WonderSwanColor, out);
+    else if (familyOf(s) == Family::Coleco) plumcv::buildCartridgeModel(out);
+    else if (familyOf(s) == Family::Msx) plummsx::buildCartridgeModel(out);
     else if (isNeoGeoPocket(s)) plumngp::buildCartridgeModel(s == ConsoleSystem::NeoGeoPocketColor, out);
     else if (familyOf(s) == Family::NeoGeo) plumneo::buildCartridgeModel(out);
     else if (s == ConsoleSystem::Lynx) plumatari::buildLynxCartridgeModel(out);

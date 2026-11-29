@@ -40,6 +40,8 @@ cp "$repo/LICENSE" "$bin/LICENSE.txt"
 shine=$build/_deps/shine-src/COPYING
 [[ -f "$shine" ]] || shine=$build/../_deps/shine-src/COPYING
 cp "$shine" "$bin/shine-LICENSE.txt"
+# C-BIOS, the MSX's BIOS built into plumemu (BSD): its license goes with it.
+cp "$repo/msx/bios/LICENSE-C-BIOS.txt" "$bin/C-BIOS-LICENSE.txt"
 
 # The synthesizer's SoundFont, GeneralUser GS (free to use and share, with its license),
 # next to the executable where plumemu looks for it.
