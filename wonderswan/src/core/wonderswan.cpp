@@ -1,6 +1,7 @@
 // The WonderSwan's buses, ports, interrupts, timers, DMA and frames.
 #include "wonderswan.h"
 
+#include <cstddef>
 #include <cstring>
 
 #include "core/i18n.h"

@@ -1,6 +1,8 @@
 // The EEPROM's commands.
 #include "eeprom.h"
 
+#include <cstddef>
+
 namespace plumws {
 
 void Eeprom::setSize(size_t bytes) {

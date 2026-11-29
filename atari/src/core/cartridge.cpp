@@ -2,6 +2,7 @@
 #include "cartridge.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 #include <initializer_list>
 

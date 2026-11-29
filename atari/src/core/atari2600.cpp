@@ -2,6 +2,7 @@
 #include "atari2600.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 
 #include "core/i18n.h"

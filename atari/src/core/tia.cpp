@@ -1,6 +1,8 @@
 // The TIA's picture, collisions and sound.
 #include "tia.h"
 
+#include <cstddef>
+
 namespace plumatari {
 
 namespace {

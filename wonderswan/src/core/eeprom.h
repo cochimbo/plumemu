@@ -4,6 +4,7 @@
 // command word (start bit, opcode and address) and a control port that runs the command.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
