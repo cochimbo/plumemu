@@ -16,6 +16,10 @@ releases.
   the 7z container and of LZMA and LZMA2, no library), so the Atari consoles' games in
   them show in the library and open. The other consoles still take `.zip` only.
 
+- **The library leaves out the BIOS that have a game's extension**: the PC Engine CD's
+  System Cards (found by what is in them, whatever their name) and files named like a
+  BIOS ("syscard3.pce", "Super CD-ROM2 System V3.00 (J).pce", "[BIOS] ...").
+
 ## 0.0.4-alpha
 
 - **PC Engine: the games that check the console's region start.** The pad port's region

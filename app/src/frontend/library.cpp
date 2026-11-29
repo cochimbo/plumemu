@@ -9,6 +9,7 @@
 #include <system_error>
 
 #include "core/i18n.h"
+#include "../../../pcengine/src/core/game_file.h"
 #include "render/gl.h"
 #include "frontend/library_names.h"
 #include "frontend/screenscraper_data.h"
@@ -37,6 +38,18 @@ namespace plumemu {
 namespace fs = std::filesystem;
 
 namespace {
+
+// A console's BIOS kept with the games: by its name ("bios_CD_U.bin", "[BIOS] Mega-CD
+// (Japan).bin", "syscard3.pce", "Super CD-ROM2 System V3.00 (J).pce"), or, for the PC
+// Engine CD's System Cards, which have a game's extension, by what is in them.
+bool isBiosFile(const std::filesystem::path& path) {
+    std::string name = path.filename().u8string();
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    for (const char* word : {"bios", "syscard", "system card", "cd-rom system", "cd-rom2 system", "cd-rom\xc2\xb2 system",
+                             "cd rom system", "cd rom2 system", "cdrom system", "cdrom2 system", "games express"})
+        if (name.find(word) != std::string::npos) return true;
+    return plumpce::isSystemCard(path.u8string());
+}
 
 constexpr int kCoverHeight = 280;  // covers are shrunk to this many pixels tall
 constexpr int kSleeveHeight = 720;  // but a whole sleeve (back, spine and front) to this, for the 3D boxes
@@ -142,8 +155,7 @@ void Library::scan(const std::vector<std::string>& folders) {
              !ec && it != end; it.increment(ec)) {
             if (it.depth() >= kMaxDepth) it.disable_recursion_pending();
             if (!it->is_regular_file(ec) || !isGameFile(it->path().u8string())) continue;
-            // BIOS files ("bios_CD_U.bin", "[BIOS] Mega-CD (Japan).bin") are not games.
-            if (lower(it->path().filename().u8string()).find("bios") != std::string::npos) continue;
+            if (isBiosFile(it->path())) continue;  // a BIOS is not a game
             files.push_back(it->path());
             if (lower(it->path().extension().u8string()) == ".cue")
                 for (const std::string& t : plumsg::cueFiles(it->path().u8string()))

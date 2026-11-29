@@ -62,6 +62,23 @@ bool isGameFile(const std::string& path) {
     return false;
 }
 
+namespace {
+constexpr char kCdMark[] = "PC Engine CD-ROM SYSTEM";
+}  // namespace
+
+bool isSystemCard(const std::vector<uint8_t>& rom) {
+    return std::search(rom.begin(), rom.end(), kCdMark, kCdMark + sizeof kCdMark - 1) != rom.end();
+}
+
+bool isSystemCard(const std::string& path) {
+    // System Cards are 256 KB (with a copier's header, a little more); a .zip of one, less.
+    std::error_code ec;
+    const auto size = fs::file_size(fs::u8path(path), ec);
+    if (ec || size > 0x40200 || !isGameFile(path)) return false;
+    std::vector<uint8_t> rom;
+    return readGameFile(path, rom, nullptr) && isSystemCard(rom);
+}
+
 bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::string* error) {
     std::vector<uint8_t> data;
     if (!readWhole(path, data)) {

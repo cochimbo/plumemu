@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "game_file.h"
 #include "huc6260.h"
 #include "huc6270.h"
 #include "huc6280.h"
@@ -749,6 +750,12 @@ uint32_t frameHash(const plum::VideoFrame& f) {
 }
 
 void testMachine() {
+    {  // A System Card is the CD's BIOS, not a game: the mark it looks for on discs is in it.
+        std::vector<uint8_t> card(0x40000, 0xFF);
+        const char mark[] = "PC Engine CD-ROM SYSTEM";
+        std::copy(mark, mark + sizeof mark - 1, card.begin() + 0x3000);
+        check(isSystemCard(card) && !isSystemCard(countingCard()), "machine: a System Card is told from a game");
+    }
     PcEngine pce;
     std::string error;
     check(!pce.loadRom(std::vector<uint8_t>(100, 0), &error) && !error.empty(), "machine: too small to be a HuCard");
