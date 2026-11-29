@@ -33,7 +33,8 @@ start:  move.w  #0x2700, %sr
         move.w  #19199, 0x003C000A      | 50 lines of 384 pixels
         move.b  #0x42, 0x00320000       | a command for the Z80
         move.w  #0x2000, %sr
-loop:   move.b  0x00320000, %d0
+loop:   move.b  %d0, 0x00300001       | the watchdog, kicked
+        move.b  0x00320000, %d0
         move.b  %d0, 0x00100000
         bra     loop
 vblank: addq.l  #1, 0x00100010

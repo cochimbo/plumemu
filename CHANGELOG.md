@@ -5,6 +5,13 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Unreleased
+
+- **Neo Geo: the games that stopped at the WARNING screen start.** Metal Slug 2, The King of
+  Fighters '96, Samurai Shodown III, Pulstar and others test the board's watchdog at boot
+  (a copy without one gets the WARNING); the watchdog is now there: a program that does not
+  write 0x300001 for about eight frames starts again, as on the real board.
+
 ## 0.0.8-alpha
 
 - **Neo Geo games as `.neo`**, the files of TerraOnion's NeoSD (and MiSTer's): the whole
