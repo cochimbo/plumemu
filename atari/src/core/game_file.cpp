@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
 
 #include "core/i18n.h"
 #include "miniz.h"
@@ -29,6 +31,34 @@ bool readWhole(const std::string& path, std::vector<uint8_t>& out) {
     if (!in) return false;
     out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     return true;
+}
+
+bool hasBinExtension(const std::string& path) { return lowerExtension(path) == ".bin"; }
+
+bool hasMark(const std::vector<uint8_t>& d, size_t at, const char* mark) {
+    const size_t n = std::char_traits<char>::length(mark);
+    return at + n <= d.size() && std::equal(mark, mark + n, d.begin() + static_cast<std::ptrdiff_t>(at));
+}
+
+// The first file in a zip that `want` takes, unpacked (false if it is bigger than `most`).
+template <class Want>
+bool firstInZip(const std::vector<uint8_t>& data, Want want, std::vector<uint8_t>& out, size_t most = SIZE_MAX) {
+    mz_zip_archive zip{};
+    if (data.empty() || !mz_zip_reader_init_mem(&zip, data.data(), data.size(), 0)) return false;
+    bool found = false;
+    for (mz_uint i = 0; i < mz_zip_reader_get_num_files(&zip) && !found; ++i) {
+        mz_zip_archive_file_stat st;
+        if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory || !want(std::string(st.m_filename))) continue;
+        if (st.m_uncomp_size > most) break;
+        size_t size = 0;
+        void* bytes = mz_zip_reader_extract_to_heap(&zip, i, &size, 0);
+        if (!bytes) continue;
+        out.assign(static_cast<uint8_t*>(bytes), static_cast<uint8_t*>(bytes) + size);
+        mz_free(bytes);
+        found = true;
+    }
+    mz_zip_reader_end(&zip);
+    return found;
 }
 
 }  // namespace
@@ -67,11 +97,40 @@ std::vector<std::string> zipNames(const std::string& path) {
     return names;
 }
 
+bool looks2600(const std::vector<uint8_t>& d) {
+    const size_t n = d.size();
+    if (n != 0x800 && n != 0x1000 && n != 0x2000 && n != 0x3000 && n != 0x4000 && n != 0x8000 && n != 0x10000) return false;
+    // A Mega Drive's header, and a Master System's or Game Gear's.
+    if (hasMark(d, 0x100, "SEGA")) return false;
+    for (size_t at : {size_t{0x1FF0}, size_t{0x3FF0}, size_t{0x7FF0}})
+        if (hasMark(d, at, "TMR SEGA")) return false;
+    const size_t bank = std::min<size_t>(n, 0x1000);
+    for (size_t end = bank; end <= n; end += bank)
+        if (!(d[end - 3] & 0x10)) return false;
+    return true;
+}
+
+bool is2600Bin(const std::string& path) {
+    std::error_code ec;
+    if (hasBinExtension(path)) {
+        const auto size = fs::file_size(fs::u8path(path), ec);
+        if (ec || size > 0x10000) return false;
+        std::vector<uint8_t> data;
+        return readWhole(path, data) && looks2600(data);
+    }
+    if (lowerExtension(path) != ".zip") return false;
+    std::vector<uint8_t> data, rom;
+    if (!readWhole(path, data)) return false;
+    return firstInZip(data, [](const std::string& name) { return hasRomExtension(name) || hasBinExtension(name); }, rom,
+                      0x10000) &&
+           looks2600(rom);
+}
+
 bool isGameFile(const std::string& path) {
     if (hasRomExtension(path)) return true;
     for (const std::string& name : zipNames(path))
         if (hasRomExtension(name)) return true;
-    return false;
+    return is2600Bin(path);
 }
 
 bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::string* error) {
@@ -89,18 +148,10 @@ bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::strin
         if (error) *error = plum::tr("el .zip está dañado");
         return false;
     }
-    bool found = false;
-    for (mz_uint i = 0; i < mz_zip_reader_get_num_files(&zip) && !found; ++i) {
-        mz_zip_archive_file_stat st;
-        if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory || !hasRomExtension(st.m_filename)) continue;
-        size_t size = 0;
-        void* bytes = mz_zip_reader_extract_to_heap(&zip, i, &size, 0);
-        if (!bytes) continue;
-        rom.assign(static_cast<uint8_t*>(bytes), static_cast<uint8_t*>(bytes) + size);
-        mz_free(bytes);
-        found = true;
-    }
     mz_zip_reader_end(&zip);
+    // A cartridge with its own extension first; else a 2600 one as a .bin.
+    const bool found = firstInZip(data, [](const std::string& name) { return hasRomExtension(name); }, rom) ||
+                       (firstInZip(data, [](const std::string& name) { return hasBinExtension(name); }, rom) && looks2600(rom));
     if (!found && error) *error = plum::tr("el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx)");
     return found;
 }
