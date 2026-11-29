@@ -1,6 +1,6 @@
 // The Atari consoles' game files: 2600 cartridges as .a26 (or the .bin of many
 // collections, told from a Sega game by what is in it), 7800 ones as .a78 and Lynx ones as
-// .lnx (or headerless .lyx), alone or inside a .zip.
+// .lnx (or headerless .lyx), alone or inside a .zip or a .7z.
 #pragma once
 
 #include <cstdint>
@@ -27,13 +27,13 @@ bool isLynxGame(const std::string& path);
 // vector at the end of each 4 KB bank (all of them, for the games that start in any bank)
 // in the cartridge's half of the address space (A12 high).
 bool looks2600(const std::vector<uint8_t>& rom);
-// A .bin, or a .zip whose first .bin is one, that holds a 2600 cartridge (it reads it).
+// A .bin, or a .zip or .7z whose first .bin is one, that holds a 2600 cartridge (it reads it).
 bool is2600Bin(const std::string& path);
 // One of those, or a .zip with one inside (it looks).
 bool isGameFile(const std::string& path);
-// The names of the files in a zip, without unpacking them (empty if it is not one).
+// The names of the files in a .zip or .7z, without unpacking them (empty if it is not one).
 std::vector<std::string> zipNames(const std::string& path);
-// The cartridge in a file: the file itself, or the first cartridge in a zip. False, with why.
+// The cartridge in a file: the file itself, or the first cartridge in a .zip or .7z. False, with why.
 bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::string* error);
 
 }  // namespace plumatari

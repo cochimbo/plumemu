@@ -1,5 +1,6 @@
 #include "system.h"
 
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -37,6 +38,12 @@ std::vector<std::string> zipNames(const std::string& path) {
     return names;
 }
 
+bool isSevenZip(const std::string& path) {
+    std::string e = std::filesystem::u8path(path).extension().u8string();
+    for (char& c : e) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return e == ".7z";
+}
+
 Family current = Family::Sega;
 
 }  // namespace
@@ -49,6 +56,10 @@ Family familyOf(const std::string& path) {
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
     // A .bin (alone or zipped) is the Mega Drive's or the Master System's, unless a 2600 cartridge is in it.
     if (plumatari::is2600Bin(path)) return Family::Atari;
+    // A .7z: only the Atari consoles read them for now.
+    if (isSevenZip(path))
+        for (const std::string& name : plumatari::zipNames(path))
+            if (plumatari::hasRomExtension(name)) return Family::Atari;
     if (plumnin::isGameFile(path))  // a .zip: Nintendo's, the PC Engine's, the WonderSwan's or Atari's if it has one of their games
         for (const std::string& name : zipNames(path)) {
             if (plumnin::hasRomExtension(name)) return Family::Nintendo;

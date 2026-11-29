@@ -10,6 +10,7 @@
 #include <string>
 
 #include "core/i18n.h"
+#include "core/seven_zip.h"
 #include "miniz.h"
 
 namespace plumatari {
@@ -35,6 +36,12 @@ bool readWhole(const std::string& path, std::vector<uint8_t>& out) {
 
 bool hasBinExtension(const std::string& path) { return lowerExtension(path) == ".bin"; }
 
+// A .zip or a .7z.
+bool isArchive(const std::string& path) {
+    const std::string e = lowerExtension(path);
+    return e == ".zip" || e == ".7z";
+}
+
 bool hasMark(const std::vector<uint8_t>& d, size_t at, const char* mark) {
     const size_t n = std::char_traits<char>::length(mark);
     return at + n <= d.size() && std::equal(mark, mark + n, d.begin() + static_cast<std::ptrdiff_t>(at));
@@ -43,6 +50,16 @@ bool hasMark(const std::vector<uint8_t>& d, size_t at, const char* mark) {
 // The first file in a zip that `want` takes, unpacked (false if it is bigger than `most`).
 template <class Want>
 bool firstInZip(const std::vector<uint8_t>& data, Want want, std::vector<uint8_t>& out, size_t most = SIZE_MAX) {
+    if (plum::SevenZip::isSevenZip(data.data(), data.size())) {
+        plum::SevenZip archive;
+        if (!archive.open(data)) return false;
+        for (size_t i = 0; i < archive.entries().size(); ++i) {
+            const plum::SevenZip::Entry& e = archive.entries()[i];
+            if (e.directory || !want(e.name)) continue;
+            return e.size <= most && archive.extract(i, out);
+        }
+        return false;
+    }
     mz_zip_archive zip{};
     if (data.empty() || !mz_zip_reader_init_mem(&zip, data.data(), data.size(), 0)) return false;
     bool found = false;
@@ -85,8 +102,15 @@ bool isLynxGame(const std::string& path) {
 
 std::vector<std::string> zipNames(const std::string& path) {
     std::vector<std::string> names;
-    if (lowerExtension(path) != ".zip") return names;
+    if (!isArchive(path)) return names;
     std::vector<uint8_t> data;
+    if (lowerExtension(path) == ".7z") {
+        plum::SevenZip archive;
+        if (readWhole(path, data) && archive.open(std::move(data)))
+            for (const plum::SevenZip::Entry& e : archive.entries())
+                if (!e.directory) names.push_back(e.name);
+        return names;
+    }
     mz_zip_archive zip{};
     if (!readWhole(path, data) || data.empty() || !mz_zip_reader_init_mem(&zip, data.data(), data.size(), 0)) return names;
     for (mz_uint i = 0; i < mz_zip_reader_get_num_files(&zip); ++i) {
@@ -118,7 +142,7 @@ bool is2600Bin(const std::string& path) {
         std::vector<uint8_t> data;
         return readWhole(path, data) && looks2600(data);
     }
-    if (lowerExtension(path) != ".zip") return false;
+    if (!isArchive(path)) return false;
     std::vector<uint8_t> data, rom;
     if (!readWhole(path, data)) return false;
     return firstInZip(data, [](const std::string& name) { return hasRomExtension(name) || hasBinExtension(name); }, rom,
@@ -139,9 +163,24 @@ bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::strin
         if (error) *error = plum::tr("no se pudo leer el archivo");
         return false;
     }
-    if (lowerExtension(path) != ".zip") {
+    if (!isArchive(path)) {
         rom = std::move(data);
         return true;
+    }
+    if (plum::SevenZip::isSevenZip(data.data(), data.size())) {
+        plum::SevenZip archive;
+        if (!archive.open(data, error)) return false;
+        // A cartridge with its own extension first; else a 2600 one as a .bin.
+        for (const bool bin : {false, true})
+            for (size_t i = 0; i < archive.entries().size(); ++i) {
+                const plum::SevenZip::Entry& e = archive.entries()[i];
+                if (e.directory || !(bin ? hasBinExtension(e.name) : hasRomExtension(e.name))) continue;
+                if (!archive.extract(i, rom, error)) return false;
+                if (!bin || looks2600(rom)) return true;
+                break;
+            }
+        if (error) *error = plum::tr("el .7z no tiene ningún cartucho de Atari (.a26, .a78, .lnx)");
+        return false;
     }
     mz_zip_archive zip{};
     if (!mz_zip_reader_init_mem(&zip, data.data(), data.size(), 0)) {
