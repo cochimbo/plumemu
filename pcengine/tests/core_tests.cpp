@@ -750,6 +750,14 @@ uint32_t frameHash(const plum::VideoFrame& f) {
 }
 
 void testMachine() {
+    {  // Cheats: the RAM's address as bank and offset, as libretro's lists write it, or logical.
+        plum::CheatPatch a, b, c;
+        std::string why;
+        check(decodeCheat("F80DB4:0F", &a, &why) && decodeCheat("1f0db4:0f", &b, &why) && decodeCheat("2DB4:0F", &c, &why) &&
+                  a.address == 0xDB4 && b.address == 0xDB4 && c.address == 0xDB4 && b.value == 0x0F,
+              "machine: cheats, in all three ways of writing the address");
+        check(!decodeCheat("1E0DB4:0F", &a, &why) && !decodeCheat("F80DB4", &a, &why), "machine: and a bad one refused");
+    }
     {  // A System Card is the CD's BIOS, not a game: the mark it looks for on discs is in it.
         std::vector<uint8_t> card(0x40000, 0xFF);
         const char mark[] = "PC Engine CD-ROM SYSTEM";

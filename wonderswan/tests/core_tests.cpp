@@ -771,6 +771,15 @@ void testVertical() {
 
 }  // namespace
 
+void testCheats() {
+    plum::CheatPatch a, b;
+    std::string why;
+    check(decodeCheat("1E24:09", &a, &why) && decodeCheat("001E24:09", &b, &why) && a.address == 0x1E24 && b.address == 0x1E24 &&
+              b.value == 9,
+          "cheats: a RAM address, also as libretro's lists write it (001E24)");
+    check(!decodeCheat("4147262:EB", &a, &why) && !decodeCheat("10000:01", &a, &why), "cheats: not outside the RAM");
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-cartridge") {
         const std::vector<uint8_t> rom = countingCartridge();
@@ -800,6 +809,7 @@ int main(int argc, char** argv) {
     testEeprom();
     testMachine();
     testVertical();
+    testCheats();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

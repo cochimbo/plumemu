@@ -447,7 +447,7 @@ bool WonderSwan::loadBlock(uint32_t id, plum::StateReader& r) {
 bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* error) {
     const size_t colon = code.find(':');
     auto hex = [](const std::string& s, uint32_t* v) {
-        if (s.empty() || s.size() > 5) return false;
+        if (s.empty() || s.size() > 7) return false;  // libretro's lists write 001E24
         uint32_t n = 0;
         for (char c : s) {
             const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
