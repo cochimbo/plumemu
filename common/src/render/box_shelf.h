@@ -41,9 +41,6 @@ public:
         int labelWidth = 0, labelHeight = 0;
         // It has a manual to read (only looked at for the chosen game).
         bool manual = false;
-        // It may be a European game (maybeEuropean() of its tags): a Super Nintendo
-        // cover about 1.6 times as wide as tall is then taken for a European sleeve.
-        bool european = true;
     };
     // A page of the chosen game's manual, as far as it has been drawn (texture 0 until then).
     struct Page {
@@ -57,12 +54,18 @@ public:
     enum class Stage { Shelf, Box, Cartridge, Manual, Console };
 
     // Where the front starts across a cover (0 to 1): 0 unless it is a whole sleeve (back,
-    // spine and front), by the shape of the system's boxes. Each program's. `european`
-    // as Item::european.
-    static float coverFront(int width, int height, ConsoleSystem system = ConsoleSystem{}, bool european = true);
-    // The width / height to show the front of such a cover at: its own, but for a sleeve
-    // squeezed across (a Super Nintendo one of America or Japan's, whose front lies down).
-    static float coverAspect(int width, int height, ConsoleSystem system = ConsoleSystem{}, bool european = true);
+    // spine and front), by the shape of the system's boxes. Each program's.
+    static float coverFront(int width, int height, ConsoleSystem system = ConsoleSystem{});
+    // The front of a cover as a texture rectangle (u0, v0, u1, v1): the whole of it, the
+    // right of a sleeve side by side (coverFront) or the top of one stacked up (a Super
+    // Nintendo one once coverTurned).
+    static std::array<float, 4> coverFrontRect(int width, int height, ConsoleSystem system = ConsoleSystem{});
+    // Whether a cover as it is scanned has its faces turned a quarter turn clockwise, so
+    // that it is turned back (a quarter turn anticlockwise) as it is loaded: the Super
+    // Nintendo's whole sleeves (ScreenScraper's), back, spine and front side by side with
+    // the top of each to the right, about 1.6 times as wide as tall (1.26 the Super
+    // Famicom's). Turned back they are front, spine and back from the top down.
+    static bool coverTurned(int width, int height, ConsoleSystem system);
 
     BoxShelf();
     ~BoxShelf();

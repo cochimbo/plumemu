@@ -9,6 +9,7 @@
 #include <system_error>
 
 #include "core/i18n.h"
+#include "render/box_shelf.h"
 #include "render/gl.h"
 #include "frontend/library_names.h"
 #include "frontend/screenscraper_data.h"
@@ -96,6 +97,17 @@ bool decode(const std::vector<uint8_t>& data, std::vector<uint32_t>& pixels, int
     *width = ow;
     *height = oh;
     return true;
+}
+
+// A quarter turn anticlockwise: what was on the right goes to the top.
+void turnAnticlockwise(std::vector<uint32_t>& pixels, int* width, int* height) {
+    const int w = *width, h = *height;
+    std::vector<uint32_t> out(pixels.size());
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) out[static_cast<size_t>(w - 1 - x) * h + y] = pixels[static_cast<size_t>(y) * w + x];
+    pixels = std::move(out);
+    *width = h;
+    *height = w;
 }
 
 }  // namespace
@@ -266,7 +278,8 @@ void Library::useDownloaded(const std::string& path, const std::vector<uint8_t>&
         int w = 0, h = 0, n = 0;
         const bool sleeve = !cover.empty() && stbi_info_from_memory(cover.data(), static_cast<int>(cover.size()), &w, &h, &n) &&
                             w >= h * 6 / 5;
-        const bool hasSleeve = g.cover == Cover::Ready && g.width >= g.height * 6 / 5;
+        const bool hasSleeve = g.cover == Cover::Ready && (g.width >= g.height * 6 / 5 ||
+                                                           BoxShelf::coverFrontRect(g.width, g.height, g.system)[3] < 1);
         const bool hasLabel = g.label != 0;
         if (!cover.empty() && isImage(cover) &&
             (replace || g.cover == Cover::Missing || g.cover == Cover::Unknown || (sleeve && !hasSleeve)))
@@ -433,6 +446,8 @@ void Library::work() {
         uint64_t coverKey = 0, labelKey = 0;
         std::string cover;
         if (findLocal(job, &cover)) r.found = loadImage(cover, r.pixels, &r.width, &r.height, &coverKey);
+        // A Super Nintendo sleeve scanned with its faces on their side, turned upright.
+        if (r.found && BoxShelf::coverTurned(r.width, r.height, job.system)) turnAnticlockwise(r.pixels, &r.width, &r.height);
         std::string label;
         if (r.found && findLabel(job, &label) && !loadImage(label, r.label, &r.labelWidth, &r.labelHeight, &labelKey))
             r.label.clear(), r.labelWidth = r.labelHeight = 0;

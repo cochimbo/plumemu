@@ -82,13 +82,6 @@ void testLibraryNames() {
     check(gameTitle("Sonic The Hedgehog 2 (World) (Rev B)") == "Sonic The Hedgehog 2", "library: tags dropped");
     check(gameTitle("Golden Axe III") == "Golden Axe III", "library: name without tags kept");
     check(gameTags("Sonic The Hedgehog 2 (World) (Rev B)") == "World · Rev B", "library: tags listed");
-    check(!maybeEuropean(gameTags("Super Mario World (USA)")) && !maybeEuropean(gameTags("Super Mario World (Japan)")),
-          "library: a game of America or Japan is no European one");
-    check(maybeEuropean(gameTags("Super Mario World (Europe) (Rev 1)")) && maybeEuropean(gameTags("Mario (USA, Europe)")) &&
-              maybeEuropean(gameTags("Super Mario World")) && maybeEuropean(gameTags("Zelda (Spain)")),
-          "library: European, or not told, may be one");
-    check(!maybeEuropean(gameTags("Tetris (Russia) (USA)")) && maybeEuropean(gameTags("Tetris (Russia)")),
-          "library: regions are whole words");
     const auto names = coverNames("Comix Zone (USA) (Sega Smash Pack)");
     check(names.size() > 2 && names[0] == "Comix Zone (USA) (Sega Smash Pack)" && names[1] == "Comix Zone (USA)",
           "library: cover names drop trailing tags one by one");

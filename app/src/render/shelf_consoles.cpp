@@ -297,12 +297,12 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
             case ConsoleSystem::Snes: s = {18.0f / 13.5f, 12.7f / 13.5f, 3.8f / 13.5f}; break;
             default: s = {12.7f / 13.5f, 12.7f / 13.5f, 2.5f / 13.5f}; break;  // square, 5 x 5 inches
         }
-        // A Super Nintendo cover taller than wide (a European one standing up) gets a box to
-        // match; not a sleeve of a game of America or Japan, squeezed across.
+        // A Super Nintendo cover taller than wide (a Super Famicom one) gets a box standing
+        // up, as tall as the other is wide and as narrow as its front.
         if (item.system == ConsoleSystem::Snes && item.texture && item.width > 0 && item.height > 0) {
-            const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
-            const float f = coverFront(item.width, item.height, item.system, item.european);
-            if ((item.european || f <= 0) && (f > 0 ? w * (1 - f) : w) < h) std::swap(s.w, s.h);
+            const std::array<float, 4> r = coverFrontRect(item.width, item.height, item.system);
+            const float aspect = static_cast<float>(item.width) * (r[2] - r[0]) / (static_cast<float>(item.height) * (r[3] - r[1]));
+            if (aspect < 0.9f) s = {std::max(0.45f, aspect) * 18.0f / 13.5f, 18.0f / 13.5f, 3.8f / 13.5f};
         }
         return s;
     }
@@ -313,7 +313,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     const bool hucard = pcEngine(item.system) && item.system != ConsoleSystem::PcEngineCd;
     if (hucard) {
         const float aspect = item.texture && item.width > 0 && item.height > 0
-                                 ? (static_cast<float>(item.width) * (1 - coverFront(item.width, item.height, item.system, item.european))) /
+                                 ? (static_cast<float>(item.width) * (1 - coverFront(item.width, item.height, item.system))) /
                                        static_cast<float>(item.height)
                                  : 14.2f / 12.5f;
         if (aspect < 0.85f) return s;
@@ -327,7 +327,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
-    const float f = coverFront(item.width, item.height, item.system, item.european);
+    const float f = coverFront(item.width, item.height, item.system);
     const float aspect = (f > 0 ? w * (1 - f) : w) / h;
     if (aspect < 0.85f) return s;  // the tall box, as a Mega Drive's
     // A jewel case: 14.2 x 12.5 x 1 cm.
@@ -411,7 +411,7 @@ BoxShelf::Mat4 BoxShelf::cartridgeInBox(const Mat4& box, ConsoleSystem s, const 
     return box * translate(0, -size.h / 2 + kWall + 0.1f + c.h / 2, -size.d / 2 + kWall + 0.006f + c.d / 2);
 }
 
-float BoxShelf::coverFront(int width, int height, ConsoleSystem system, bool european) {
+float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
     if (nintendo(system)) {
         using namespace nintendo_parts;
         if (width <= 0 || height <= 0) return 0;
@@ -420,13 +420,9 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system, bool eur
         // being well wider than a front.
         const float aspect = frontAspect(system);
         if (w >= h * aspect * 1.6f) return std::clamp(1 - aspect * h / w, 0.0f, 0.9f);
-        // A European Super Nintendo one, its front standing up: about 1.6 times as wide as
-        // tall, where a front lying down alone is 1.42.
-        if (system == ConsoleSystem::Snes && european && w >= h * 1.55f) return std::clamp(1 - (12.7f / 18.0f) * h / w, 0.0f, 0.9f);
-        // One of a game of America or Japan as wide is a whole sleeve too, squeezed across
-        // (ScreenScraper's): its front is the right 45%, the back and the spine the rest. Its
-        // front lies down all the same (see coverAspect).
-        if (system == ConsoleSystem::Snes && w >= h * 1.55f) return 0.55f;
+        // A Super Famicom one (ScreenScraper's): its fronts stand up, 0.55 times as wide as
+        // tall, so a whole sleeve is about 1.26 times as wide as tall.
+        if (system == ConsoleSystem::Snes && w >= h * 1.2f && w < h * 1.35f) return std::clamp(1 - 0.551f * h / w, 0.0f, 0.9f);
         return 0;
     }
     using namespace sega_parts;
@@ -444,12 +440,24 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system, bool eur
     return std::clamp(1 - kBoxW / kBoxH * h / w, 0.0f, 0.9f);
 }
 
-float BoxShelf::coverAspect(int width, int height, ConsoleSystem system, bool european) {
-    if (width <= 0 || height <= 0) return 1;
-    const float f = coverFront(width, height, system, european);
-    // A Super Nintendo box of America or Japan lies down, whatever its sleeve's shape.
-    if (nintendo(system) && system == ConsoleSystem::Snes && !european && f > 0) return 18.0f / 12.7f;
-    return static_cast<float>(width) * (1 - f) / static_cast<float>(height);
+bool BoxShelf::coverTurned(int width, int height, ConsoleSystem system) {
+    if (system != ConsoleSystem::Snes || width <= 0 || height <= 0) return false;
+    // (Not a front alone, lying down as it is, 1.42; nor a Super Famicom sleeve, 1.26, its
+    // faces standing up as they should; nor one of The Cover Project's, side by side as it
+    // is and well over twice as wide: see coverFront.)
+    const float a = static_cast<float>(width) / static_cast<float>(height);
+    return a >= 1.5f && a < 1.75f;
+}
+
+std::array<float, 4> BoxShelf::coverFrontRect(int width, int height, ConsoleSystem system) {
+    if (system == ConsoleSystem::Snes && width > 0 && height > 0 && coverTurned(height, width, system)) {
+        // Turned back: front, spine and back from the top down, each as wide as the image.
+        // The spine is 3.8 cm of the 18 the box is wide; the front is half of what is left.
+        const float w = static_cast<float>(width), h = static_cast<float>(height);
+        const float front = (h - w * 3.8f / 18.0f) / 2;
+        return {0, 0, 1, std::clamp(front / h, 0.2f, 1.0f)};
+    }
+    return {coverFront(width, height, system), 0, 1, 1};
 }
 
 BoxShelf::Vec3 BoxShelf::boxColour(ConsoleSystem s) {
@@ -499,7 +507,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         const float cardShine = 0.25f;
         // With a whole sleeve its back and spine are printed on the box; else the spine takes
         // the edge of the front next to it.
-        const Sleeve cover = sleeve(item.width, item.height, item.system, item.european);
+        const Sleeve cover = sleeve(item.width, item.height, item.system);
         const bool wrap = cover.spine[2] > cover.spine[0];
         const std::array<float, 4> spine =
             wrap ? cover.spine
@@ -581,7 +589,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
     const Vec3 plastic{0.045f, 0.045f, 0.055f};
     const float inner = bd - kWall;
     // With a whole sleeve its back and spine go round the tray.
-    const Sleeve cover = sleeve(item.width, item.height, item.system, item.european);
+    const Sleeve cover = sleeve(item.width, item.height, item.system);
     const bool wrap = cover.spine[2] > cover.spine[0];
     // The tray: its back and four walls, open at the front.
     add(translate(0, 0, -bd / 2 + kWall / 2) * scale(bw, bh, kWall), plastic, 0.6f, wrap ? 1 << 5 : 0);
@@ -682,7 +690,7 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
                 if (light > 0 && item.texture) {
                     screen.texture = item.texture;
                     screen.texFaces = 1 << 4;
-                    screen.texRect = sleeve(item.width, item.height, item.system, item.european).front;
+                    screen.texRect = sleeve(item.width, item.height, item.system).front;
                     screen.colour = {1, 1, 1};
                     screen.glow = 0.6f;
                 }
@@ -820,7 +828,7 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             if (light > 0 && item.texture) {
                 screen.texture = item.texture;
                 screen.texFaces = 1 << 4;
-                screen.texRect = sleeve(item.width, item.height, item.system, item.european).front;
+                screen.texRect = sleeve(item.width, item.height, item.system).front;
                 screen.glow = 0.6f;
             }
             parts_.push_back(screen);
