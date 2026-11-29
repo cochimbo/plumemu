@@ -231,6 +231,14 @@ void testFiles(const fs::path& dir) {
           "an AES BIOS when it has no MVS one");
     check(bios.lo.size() == 0x10000 && bios.sm1.size() == 0x10000, "with the L0 ROM and the SM1");
     check(findBiosBeside((dir / "test.zip").u8string()) == (dir / "neogeo.zip").u8string(), "neogeo.zip found beside the game");
+    {
+        // A game given by its bare name, in the current folder (plumemu-headless mslug.zip).
+        std::error_code ec;
+        const fs::path was = fs::current_path(ec);
+        fs::current_path(dir, ec);
+        check(!findBiosBeside("test.zip").empty() && isGameFile("testa.zip"), "a bare name is in the current folder");
+        fs::current_path(was, ec);
+    }
 
     // A 2 MB P1 with its halves swapped, as MAME keeps them, and the V ROMs of two kinds.
     TestChips t = testChips();

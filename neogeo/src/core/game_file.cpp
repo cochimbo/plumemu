@@ -150,9 +150,9 @@ std::vector<std::string> zipNamesOf(const std::string& path) {
 // A clone's parent: the set in the same folder whose name begins the clone's, the longest
 // such ("kof98" for kof98a); empty if there is none.
 std::string parentSet(const std::string& path) {
-    const fs::path file = fs::u8path(path);
-    const std::string name = lower(file.stem().u8string());
     std::error_code ec;
+    const fs::path file = fs::absolute(fs::u8path(path), ec);
+    const std::string name = lower(file.stem().u8string());
     std::string best;
     size_t bestSize = 0;
     for (const auto& entry : fs::directory_iterator(file.parent_path(), ec)) {
@@ -333,7 +333,8 @@ bool readBios(const std::string& path, BiosKind kind, Bios& bios, std::string* e
         if (error) *error = plum::tr("el .zip no tiene ninguna BIOS de Neo Geo (neo-epo.bin, sp-s2.sp1, uni-bios...)");
         return false;
     }
-    isMvs = chosen == mvs;
+    // The Universe BIOS runs on an arcade board (its backup RAM, its coins), as MAME's does.
+    isMvs = chosen == mvs || chosen == uni;
     // The 68000's first long word is its stack, 0x0010F300: a BIOS dumped the other way round is turned.
     if (bios.rom[0] == 0x10 && bios.rom[1] == 0x00) swapBytes(bios.rom);
     bios.romName = chosen;
@@ -356,7 +357,8 @@ bool readBios(const std::string& path, BiosKind kind, Bios& bios, std::string* e
 
 std::string findBiosBeside(const std::string& gamePath) {
     std::error_code ec;
-    fs::path dir = fs::u8path(gamePath).parent_path();
+    // A bare name ("mslug.zip") is in the current folder.
+    fs::path dir = fs::absolute(fs::u8path(gamePath), ec).parent_path();
     for (int up = 0; up < 2 && !dir.empty(); ++up, dir = dir.parent_path()) {
         for (const char* name : {"neogeo.zip", "NEOGEO.ZIP", "NeoGeo.zip"}) {
             const fs::path p = dir / name;
