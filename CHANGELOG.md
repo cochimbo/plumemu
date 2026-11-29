@@ -5,7 +5,7 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Unreleased
+## 0.0.8-alpha
 
 - **Neo Geo games as `.neo`**, the files of TerraOnion's NeoSD (and MiSTer's): the whole
   game in one file, read as its MAME set would be, in the library and from Abrir.
