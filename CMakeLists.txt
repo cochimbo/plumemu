@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.16)
 # plumemu: one emulator for Sega's consoles (the core in sega/), Nintendo's (nintendo/)
 # NEC's PC Engine (pcengine/), Bandai's WonderSwan and WonderSwan Color (wonderswan/) and
-# Atari's 2600 (atari/),
+# Atari's 2600, 7800 and Lynx (atari/), SNK's Neo Geo (neogeo/),
 # with the code they share in common/ and the program itself in app/. One build folder:
 #   build/app/plumemu, build/app/plumemu-headless
 #   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests,
-#   build/wonderswan/core_tests, build/atari/core_tests (each core's tests)
+#   build/wonderswan/core_tests, build/atari/core_tests, build/neogeo/core_tests (each core's tests)
 #   build/tests/common/common_tests (the shared code's)
-# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO, PLUM_BUILD_PCENGINE, PLUM_BUILD_WONDERSWAN or PLUM_BUILD_ATARI off builds the others with
+# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO, PLUM_BUILD_PCENGINE, PLUM_BUILD_WONDERSWAN, PLUM_BUILD_ATARI or PLUM_BUILD_NEOGEO off builds the others with
 # their tests (no plumemu).
 project(plumemu LANGUAGES C CXX)
 
@@ -25,6 +25,7 @@ option(PLUM_BUILD_NINTENDO "Build the Nintendo core (Game Boy, Game Boy Color, N
 option(PLUM_BUILD_PCENGINE "Build the PC Engine / TurboGrafx-16 core" ON)
 option(PLUM_BUILD_WONDERSWAN "Build the WonderSwan / WonderSwan Color core" ON)
 option(PLUM_BUILD_ATARI "Build the Atari core (2600)" ON)
+option(PLUM_BUILD_NEOGEO "Build the Neo Geo core (needs the Sega core's processors)" ON)
 option(PLUM_FETCH_SDL2 "Download and build SDL2 if it is not installed" ON)
 option(PLUM_BUILD_TESTS "Build the test programs" ON)
 # Off builds only the cores, the headless runners and the tests: no SDL2, ImGui or OpenGL.
@@ -59,8 +60,11 @@ endif()
 if(PLUM_BUILD_ATARI)
   add_subdirectory(atari)
 endif()
+if(PLUM_BUILD_NEOGEO)
+  add_subdirectory(neogeo)
+endif()
 # plumemu, the one program with every core (app/), when they are all built.
-if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE AND PLUM_BUILD_WONDERSWAN AND PLUM_BUILD_ATARI)
+if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE AND PLUM_BUILD_WONDERSWAN AND PLUM_BUILD_ATARI AND PLUM_BUILD_NEOGEO)
   set(PLUM_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
   set(PLUM_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
   add_subdirectory(app)

@@ -9,6 +9,7 @@
 #include "../../../nintendo/src/core/pad.h"
 #include "../../../sega/src/core/io.h"
 #include "../core/system.h"
+#include "../../../neogeo/src/core/game_file.h"
 #include "render/renderer.h"
 #include "frontend/input.h"
 #include "frontend/settings_base.h"
@@ -35,16 +36,17 @@ struct Settings : SettingsBase {
     // [library] system: the tabs of the consoles, by ConsoleSystem.
     static constexpr const char* kSystemKeys[kSystemCount] = {"megadrive", "32x",          "megacd", "mastersystem", "gamegear",
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
-                                                              "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx"};
+                                                              "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx",
+                                                              "neogeo"};
     // [library] system: a maker's consoles together, by Family.
-    static constexpr int kGroupCount = 5;
-    static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari"};
+    static constexpr int kGroupCount = 6;
+    static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari", "snk"};
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
         " opens without a game. system: the chosen tab (all, history, favorites, sega, nintendo, nec,\n"
-        "# bandai, atari, megadrive, 32x,\n"
+        "# bandai, atari, snk, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
-        "# wonderswan, wonderswancolor, atari2600, atari7800 or lynx). view: grid, list or boxes.\n"
+        "# wonderswan, wonderswancolor, atari2600, atari7800, lynx or neogeo). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's
@@ -69,6 +71,10 @@ struct Settings : SettingsBase {
     std::string pceSystemCard;
     // The Lynx's boot ROM (lynxboot.img, 512 bytes), which its cartridges start with.
     std::string lynxBoot;
+    // The Neo Geo's BIOS set (MAME's neogeo.zip; empty: the one beside each game), and which of
+    // its BIOS to use: a home console's (AES), an arcade board's (MVS) or the Universe BIOS.
+    std::string neoGeoBios;
+    plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
 
     // Reads the sections it knows from `path`, ignoring the rest.
     static Settings load(const std::string& path);

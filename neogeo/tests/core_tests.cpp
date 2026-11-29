@@ -1,0 +1,303 @@
+// The Neo Geo core's tests. No game or BIOS of SNK's is needed: a BIOS and a cartridge of
+// the tests' own (programs/, assembled into programs/programs.h) run on the machine, and
+// their sets are written as zips the way MAME keeps them.
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include "game_file.h"
+#include "miniz.h"
+#include "neogeo.h"
+#include "programs/programs.h"
+
+using namespace plumneo;
+namespace fs = std::filesystem;
+
+namespace {
+
+int failures = 0;
+
+void check(bool ok, const std::string& what) {
+    std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
+    if (!ok) ++failures;
+}
+
+// The tests' BIOS set: their BIOS (as an AES's, neo-epo.bin), an empty SFIX and an L0 ROM
+// whose full-size row is the sprite's own lines.
+Bios testBios() {
+    Bios b;
+    b.rom.assign(0x20000, 0xFF);
+    std::copy(std::begin(kBiosProgram), std::end(kBiosProgram), b.rom.begin());
+    b.sfix.assign(0x20000, 0);
+    b.lo.assign(0x10000, 0);
+    for (int z = 0; z < 256; ++z)
+        for (int l = 0; l < 256; ++l) b.lo[static_cast<size_t>(z << 8 | l)] = static_cast<uint8_t>(l * (z + 1) / 256 * 256 / (z + 1));
+    for (int l = 0; l < 256; ++l) b.lo[static_cast<size_t>(0xFF00 | l)] = static_cast<uint8_t>(l);
+    b.romName = "neo-epo.bin";
+    return b;
+}
+
+// The chips of the tests' cartridge, as MAME's files: P1 (64 KB), S1 (tile 1 solid in
+// colour 1), M1, V1 and C1/C2 (tile 2 solid in colour 1: bitplane 0, which is C1's).
+struct TestChips {
+    std::vector<uint8_t> p1, s1, m1, v1, c1, c2;
+};
+
+TestChips testChips() {
+    TestChips t;
+    t.p1.assign(0x10000, 0xFF);
+    std::copy(std::begin(kGameProgram), std::end(kGameProgram), t.p1.begin());
+    t.s1.assign(0x20000, 0);
+    std::fill(t.s1.begin() + 32, t.s1.begin() + 64, 0x11);
+    t.m1.assign(0x10000, 0);
+    std::copy(std::begin(kSoundProgram), std::end(kSoundProgram), t.m1.begin());
+    t.v1.assign(0x10000, 0x08);
+    t.c1.assign(0x10000, 0);
+    t.c2.assign(0x10000, 0);
+    // In C1, a tile's rows are two bytes (bitplanes 0 and 1): tile 2 is bytes 128-191.
+    for (int i = 0; i < 64; i += 2) t.c1[static_cast<size_t>(128 + i)] = 0xFF;
+    return t;
+}
+
+RomSet testSet() {
+    const TestChips t = testChips();
+    RomSet s;
+    s.name = "test";
+    s.p = t.p1;
+    s.s = t.s1;
+    s.m = t.m1;
+    s.vA = t.v1;
+    s.c.assign(t.c1.size() * 2, 0);
+    for (size_t i = 0; i < t.c1.size(); ++i) {
+        s.c[i * 2] = t.c1[i];
+        s.c[i * 2 + 1] = t.c2[i];
+    }
+    s.crc = 0x12345678;
+    return s;
+}
+
+bool writeZip(const fs::path& path, const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files) {
+    mz_zip_archive zip{};
+    if (!mz_zip_writer_init_heap(&zip, 0, 0)) return false;
+    for (const auto& [name, data] : files)
+        if (!mz_zip_writer_add_mem(&zip, name.c_str(), data.data(), data.size(), MZ_DEFAULT_COMPRESSION)) return false;
+    void* buf = nullptr;
+    size_t size = 0;
+    if (!mz_zip_writer_finalize_heap_archive(&zip, &buf, &size)) return false;
+    std::ofstream out(path, std::ios::binary);
+    out.write(static_cast<const char*>(buf), static_cast<std::streamsize>(size));
+    mz_free(buf);
+    mz_zip_writer_end(&zip);
+    return static_cast<bool>(out);
+}
+
+// The tests' sets in `dir`: test.zip (the game), testa.zip (a clone with only its P1) and
+// neogeo.zip (the BIOS's).
+bool writeSets(const fs::path& dir) {
+    const TestChips t = testChips();
+    const Bios b = testBios();
+    std::vector<uint8_t> clone = t.p1;
+    clone[0x109] = 0x98;  // another NGH
+    return writeZip(dir / "test.zip", {{"999-p1.p1", t.p1}, {"999-s1.s1", t.s1}, {"999-m1.m1", t.m1}, {"999-v1.v1", t.v1},
+                                       {"999-c1.c1", t.c1}, {"999-c2.c2", t.c2}}) &&
+           writeZip(dir / "testa.zip", {{"999-p1a.p1", clone}}) &&
+           writeZip(dir / "neogeo.zip", {{"neo-epo.bin", b.rom}, {"sfix.sfix", b.sfix}, {"000-lo.lo", b.lo}, {"sm1.sm1", t.m1}});
+}
+
+uint32_t frameHash(const plum::VideoFrame& f) {
+    uint32_t crc = MZ_CRC32_INIT;
+    for (int y = 0; y < f.height; ++y)
+        crc = static_cast<uint32_t>(mz_crc32(crc, reinterpret_cast<const uint8_t*>(&f.rgba[static_cast<size_t>(y) * plum::VideoFrame::kMaxWidth]),
+                                             static_cast<size_t>(f.width) * 4));
+    return crc;
+}
+
+uint32_t ramLong(NeoGeo& ng, uint32_t at) {
+    const uint8_t* r = ng.ram() + at;
+    return static_cast<uint32_t>(r[0] << 24 | r[1] << 16 | r[2] << 8 | r[3]);
+}
+
+void testMachine() {
+    NeoGeo ng;
+    std::string error;
+    check(!ng.loadGame(testSet(), &error) && !error.empty(), "a game without a BIOS does not start: " + error);
+    ng.setBios(testBios());
+    check(ng.loadGame(testSet(), &error), "the tests' game loads");
+    check(ng.ngh() == 0x0999, "its NGH, from its header");
+    ng.setSampleRate(44100);
+    for (int i = 0; i < 10; ++i) ng.runFrame();
+    check(ng.ram()[0] == 0x43, "the Z80 answers the 68000's command (0x42 + 1)");
+    const uint32_t vblanks = ramLong(ng, 0x10);
+    check(vblanks >= 9 && vblanks <= 10, "one vertical blank interrupt a frame (" + std::to_string(vblanks) + ")");
+    const uint32_t timers = ramLong(ng, 0x14);
+    check(timers >= 50 && timers <= 54, "the timer every 50 lines: 264 * 10 / 50 (" + std::to_string(timers) + ")");
+    const plum::VideoFrame& f = ng.frame();
+    check(f.width == 320 && f.height == 224, "the picture is 320 x 224");
+    check(f.pixel(0, 0) == 0xFF0000FFu, "the backdrop is palette 4095's colour (blue)");
+    check(f.pixel(100, 64) == 0xFFFF0000u && f.pixel(115, 79) == 0xFFFF0000u, "the sprite at x 100, line 80, 16 x 16 in red");
+    check(f.pixel(116, 64) == 0xFF0000FFu && f.pixel(100, 80) == 0xFF0000FFu, "and nothing past it");
+    check(f.pixel(40, 16) == 0xFF00FF00u && f.pixel(47, 23) == 0xFF00FF00u, "the fix tile at column 5, row 4, in green");
+    check(f.info[64 * plum::VideoFrame::kMaxWidth + 100].layer == plum::Layer::Sprite, "the sprite's pixels say they are a sprite's");
+    check(f.info[16 * plum::VideoFrame::kMaxWidth + 40].layer == plum::Layer::Window, "the fix layer's, the window's");
+    const std::vector<int16_t>& s = ng.audioSamples();
+    const size_t expected = static_cast<size_t>(44100.0 * 10 / ng.refreshRate()) * 2;
+    check(s.size() + 8 >= expected && s.size() <= expected + 8, "the sound of 10 frames at 44.1 kHz (" + std::to_string(s.size()) + ")");
+    int16_t lo = 0, hi = 0;
+    for (int16_t v : s) {
+        lo = std::min(lo, v);
+        hi = std::max(hi, v);
+    }
+    check(hi - lo > 1000, "the SSG's square wave is heard (" + std::to_string(hi - lo) + ")");
+    check(std::abs(ng.refreshRate() - 59.1856) < 0.001, "59.19 frames a second");
+
+    // Savestates: back to where it was, and on from there the same.
+    std::vector<uint8_t> state;
+    check(ng.saveState(state), "a savestate is made");
+    for (int i = 0; i < 30; ++i) ng.runFrame();
+    const uint32_t after = frameHash(ng.frame()), ramAfter = ng.checksum();
+    check(ng.loadState(state, &error), "and loaded");
+    for (int i = 0; i < 30; ++i) ng.runFrame();
+    check(frameHash(ng.frame()) == after && ng.checksum() == ramAfter, "running on from it does the same again");
+
+    // A reset starts the program again; the RAM stays.
+    ng.ram()[0x20] = 0x5A;
+    ng.reset();
+    for (int i = 0; i < 2; ++i) ng.runFrame();
+    check(ng.ram()[0x20] == 0x5A && ng.ram()[0] == 0x43, "a reset keeps the RAM and runs the game again");
+
+    // Cheats write the RAM every frame.
+    plum::CheatPatch p;
+    check(decodeCheat("100030:7F", &p, &error) && p.address == 0x30 && p.value == 0x7F, "a cheat: 100030:7F");
+    check(decodeCheat("0030:7F", &p, &error) && p.address == 0x30, "also as the RAM's offset");
+    check(!decodeCheat("200000:01", &p, &error), "not outside the RAM");
+    check(!decodeCheat("100030:100", &p, &error), "nor more than a byte");
+    ng.setCheats({p});
+    ng.runFrame();
+    check(ng.ram()[0x30] == 0x7F, "a cheat's byte is in the RAM after a frame");
+}
+
+void testVideo() {
+    // A sprite shrunk: SCB2's horizontal 7 shows 8 of its 16 columns, every other one.
+    NeoGeo ng;
+    ng.setBios(testBios());
+    std::string error;
+    ng.loadGame(testSet(), &error);
+    for (int i = 0; i < 2; ++i) ng.runFrame();
+    Video& v = ng.video();
+    v.setModulo(1);
+    v.setAddress(0x8001);
+    v.writeData(0x07FF);
+    // And a second sprite chained to it (the sticky bit), which follows at its right.
+    v.setAddress(0x0080);
+    v.writeData(0x0002);
+    v.writeData(0x0100);
+    v.setAddress(0x8002);
+    v.writeData(0x0FFF);
+    v.setAddress(0x8202);
+    v.writeData(0x0040);
+    ng.runFrame();
+    const plum::VideoFrame& f = ng.frame();
+    int red = 0;
+    for (int x = 90; x < 140; ++x)
+        if (f.pixel(x, 64) == 0xFFFF0000u) ++red;
+    check(red == 8 + 16, "a sprite shrunk to 8 columns and the one chained to it at full size (" + std::to_string(red) + ")");
+    check(f.pixel(108, 64) == 0xFFFF0000u && f.pixel(123, 64) == 0xFFFF0000u && f.pixel(124, 64) == 0xFF0000FFu,
+          "the chained one right after the shrunk one");
+}
+
+void testFiles(const fs::path& dir) {
+    check(writeSets(dir), "the tests' sets are written as zips");
+    check(isGameFile((dir / "test.zip").u8string()), "a set is a Neo Geo game");
+    check(!isGameFile((dir / "neogeo.zip").u8string()), "the BIOS's set is not");
+    check(isGameFile((dir / "testa.zip").u8string()), "a clone with only its P ROM is one, by its parent");
+    check(isBiosFile((dir / "neogeo.zip").u8string()) && !isBiosFile((dir / "test.zip").u8string()), "the BIOS's set is the BIOS");
+    RomSet set;
+    std::string error;
+    check(readRomSet((dir / "test.zip").u8string(), set, &error), "the set is read: " + error);
+    const RomSet expected = testSet();
+    check(set.p == expected.p && set.s == expected.s && set.m == expected.m && set.vA == expected.vA && set.vB.empty() &&
+              set.c == expected.c,
+          "its chips, C1 and C2 interleaved");
+    check(set.name == "test" && set.crc != 0, "with its name and a CRC");
+    RomSet clone;
+    check(readRomSet((dir / "testa.zip").u8string(), clone, &error), "a clone is read with its parent's chips: " + error);
+    check(clone.p[0x109] == 0x98 && clone.c == expected.c && clone.crc != set.crc, "its own P1, the parent's C ROMs");
+    Bios bios;
+    check(readBios((dir / "neogeo.zip").u8string(), BiosKind::Mvs, bios, &error) && bios.romName == "neo-epo.bin" && !bios.mvs,
+          "an AES BIOS when it has no MVS one");
+    check(bios.lo.size() == 0x10000 && bios.sm1.size() == 0x10000, "with the L0 ROM and the SM1");
+    check(findBiosBeside((dir / "test.zip").u8string()) == (dir / "neogeo.zip").u8string(), "neogeo.zip found beside the game");
+
+    // A 2 MB P1 with its halves swapped, as MAME keeps them, and the V ROMs of two kinds.
+    TestChips t = testChips();
+    std::vector<uint8_t> big(0x200000, 0);
+    std::copy(t.p1.begin(), t.p1.end(), big.begin() + 0x100000);
+    big[0x5] = 0x77;
+    std::vector<uint8_t> va(0x100, 1), vb(0x100, 2);
+    writeZip(dir / "big.zip", {{"001-p1.p1", big}, {"001-s1.s1", t.s1}, {"001-m1.m1", t.m1}, {"001-v11.v11", va},
+                               {"001-v21.v21", vb}, {"001-c1.c1", t.c1}, {"001-c2.c2", t.c2}});
+    check(readRomSet((dir / "big.zip").u8string(), set, &error) && set.p.size() == 0x200000 && set.p[0x100] == 'N' &&
+              set.p[0x100005] == 0x77,
+          "a 2 MB P1's halves put back in order");
+    check(set.vA == va && set.vB == vb, "v11 for ADPCM-A, v21 for ADPCM-B");
+    // The same, its words little-endian as MAME's dumps are (Metal Slug's 201-p1.bin), with a P2.
+    std::vector<uint8_t> wordSwapped = big, p2(0x100, 0);
+    p2[0] = 0x12, p2[1] = 0x34;
+    for (size_t i = 0; i + 1 < wordSwapped.size(); i += 2) std::swap(wordSwapped[i], wordSwapped[i + 1]);
+    writeZip(dir / "mame.zip", {{"001-p1.bin", wordSwapped}, {"001-p2.bin", p2}, {"001-s1.bin", t.s1}, {"001-m1.bin", t.m1},
+                                {"001-v1.bin", va}, {"001-c1.bin", t.c1}, {"001-c2.bin", t.c2}});
+    check(readRomSet((dir / "mame.zip").u8string(), set, &error) && set.p.size() == 0x200100 && set.p[0x100] == 'N' &&
+              set.p[0x100005] == 0x77 && set.p[0x200000] == 0x34 && set.p[0x200001] == 0x12,
+          "a word-swapped 2 MB P1 and its P2 put in the 68000's order: " + error);
+    writeZip(dir / "nop.zip", {{"001-s1.s1", t.s1}, {"001-c1.c1", t.c1}});
+    check(!readRomSet((dir / "nop.zip").u8string(), set, &error) && !error.empty(), "no P ROM, no game: " + error);
+    std::vector<uint8_t> garbled = t.p1;
+    garbled[0x100] = 'X';
+    writeZip(dir / "enc.zip", {{"002-p1.p1", garbled}, {"002-m1.m1", t.m1}, {"002-c1.c1", t.c1}});
+    check(!readRomSet((dir / "enc.zip").u8string(), set, &error) && error.find("cifrado") != std::string::npos,
+          "an encrypted program says so");
+}
+
+void testCalendar() {
+    // 2026-11-29 10:20:30, a Sunday, read back a bit at a time.
+    Calendar c;
+    c.reset(1795947630);
+    auto clockIn = [&](int command) {
+        for (int i = 0; i < 4; ++i) {
+            c.write((command >> i) & 1, false, false, 0);
+            c.write((command >> i) & 1, true, false, 0);
+        }
+        c.write(false, false, true, 0);
+        c.write(false, false, false, 0);
+    };
+    clockIn(0x3);  // time read
+    uint64_t bits = 0;
+    for (int i = 0; i < 48; ++i) {
+        bits |= static_cast<uint64_t>(c.dataOut(0)) << i;
+        c.write(false, true, false, 0);
+        c.write(false, false, false, 0);
+    }
+    check((bits & 0xFF) == 0x30 && ((bits >> 8) & 0xFF) == 0x20 && ((bits >> 16) & 0xFF) == 0x10, "the calendar's time: 10:20:30");
+    check(((bits >> 24) & 0xFF) == 0x29 && ((bits >> 32) & 0xF) == 0 && ((bits >> 36) & 0xF) == 11 && ((bits >> 40) & 0xFF) == 0x26,
+          "and date: Sunday 29/11/26");
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--write-sets") return writeSets(fs::u8path(argv[2])) ? 0 : 1;
+    testMachine();
+    testVideo();
+    const fs::path dir = fs::temp_directory_path() / "plumneo_tests";
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    testFiles(dir);
+    fs::remove_all(dir, ec);
+    testCalendar();
+    std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
+    return failures ? 1 : 0;
+}

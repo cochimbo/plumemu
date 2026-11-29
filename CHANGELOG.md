@@ -5,6 +5,18 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Unreleased
+
+- **Neo Geo (AES and MVS).** A new core in `neogeo/`, on the Mega Drive's own 68000 and
+  Z80: the sprites with their shrinking and chains, the fix layer, the palettes, the timer
+  and the MVS's calendar, and the YM2610 (ymfm's, as the Mega Drive's YM2612: FM, SSG and
+  ADPCM-A/B). Games are MAME's `.zip` sets (a clone takes what it lacks from its parent's
+  zip beside it); the BIOS is MAME's `neogeo.zip`, which plumemu does not bring: chosen in
+  Console > BIOS (AES, MVS or Universe BIOS) or found beside the games, and hidden from the
+  library. The library shows the games under SNK with their titles, the 3D shelf has an
+  AES, and states, rewind, netplay and cheats (`10XXXX:YY`) work as on the other consoles.
+  The sets with encrypted chips (the later ones, from 1999) do not play yet.
+
 ## 0.0.5-alpha
 
 - **The library's tabs by maker.** Sixteen consoles no longer fit in one row of tabs:

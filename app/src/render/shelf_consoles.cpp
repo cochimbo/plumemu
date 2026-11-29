@@ -605,6 +605,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::Atari2600: lidColour = {0.36f, 0.2f, 0.09f}; break;
         case ConsoleSystem::Atari7800: lidColour = {0.55f, 0.56f, 0.58f}; break;
         case ConsoleSystem::Lynx: lidColour = {0.1f, 0.1f, 0.11f}; break;
+        case ConsoleSystem::NeoGeo: lidColour = {0.09f, 0.09f, 0.1f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -770,6 +771,14 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             }
             parts_.push_back(screen);
             return translate(W::kSlot[0], kFloorY + W::kSlot[1] + c.h / 2 - c.insert, kConsoleZ + W::kSlot[2]);
+        }
+        case ConsoleSystem::NeoGeo: {
+            // The cartridge goes into the slot on the raised deck at the back, its label to the front.
+            using N = plumneo::ConsoleLayout;
+            mesh(ConsoleModel::NeoGeoAes, identity());
+            if (!custom_[static_cast<int>(ConsoleModel::NeoGeoAes)].vao) led(N::kLed, true);
+            const Vec3 slot = slotOf(ConsoleModel::NeoGeoAes, N::kSlot[0], N::kSlot[1], N::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
         }
         case ConsoleSystem::Atari2600: {
             // The cartridge goes into the slot in the middle of its deck, its label to the front.
@@ -991,6 +1000,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::Atari2600: *eye = {0.4f, 1.4f, 5.8f}, *target = {0.0f, -0.3f, 1.5f}; break;
         case ConsoleSystem::Atari7800: *eye = {0.4f, 1.3f, 5.5f}, *target = {0.0f, -0.3f, 1.5f}; break;
         case ConsoleSystem::Lynx: *eye = {0.4f, 0.4f, 4.1f}, *target = {0.0f, -0.4f, 1.6f}; break;
+        case ConsoleSystem::NeoGeo: *eye = {0.4f, 1.4f, 6.0f}, *target = {0.0f, -0.25f, 1.5f}; break;
         default: break;
     }
 }

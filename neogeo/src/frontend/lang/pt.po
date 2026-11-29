@@ -1,0 +1,60 @@
+# plumemu (the Neo Geo's texts) in Portuguese. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+
+msgid "a la BIOS de Neo Geo le falta la ROM L0 (000-lo.lo)"
+msgstr "falta à BIOS de Neo Geo a ROM L0 (000-lo.lo)"
+
+msgid "el .zip no tiene el programa de sonido (M ROM)"
+msgstr "o .zip não tem o programa de som (ROM M)"
+
+msgid "el .zip no tiene el programa de un juego de Neo Geo (P ROM)"
+msgstr "o .zip não tem o programa de um jogo de Neo Geo (ROM P)"
+
+msgid "el .zip no tiene los gráficos (C ROM)"
+msgstr "o .zip não tem os gráficos (ROM C)"
+
+msgid "el .zip no tiene ninguna BIOS de Neo Geo (neo-epo.bin, sp-s2.sp1, uni-bios...)"
+msgstr "o .zip não tem nenhuma BIOS de Neo Geo (neo-epo.bin, sp-s2.sp1, uni-bios...)"
+
+msgid "el archivo no es un estado de Neo Geo"
+msgstr "o arquivo não é um estado de Neo Geo"
+
+msgid "el estado es de otro juego"
+msgstr "o estado é de outro jogo"
+
+msgid "el estado es de una Neo Geo AES y la BIOS elegida es de MVS"
+msgstr "o estado é de um Neo Geo AES e a BIOS escolhida é de MVS"
+
+msgid "el estado es de una Neo Geo MVS y la BIOS elegida es de AES"
+msgstr "o estado é de um Neo Geo MVS e a BIOS escolhida é de AES"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "o estado é de uma versão mais nova do plumemu"
+
+msgid "el estado está dañado"
+msgstr "o estado está danificado"
+
+msgid "el programa del juego está cifrado o no es de Neo Geo: este juego todavía no se puede jugar"
+msgstr "o programa do jogo está cifrado ou não é de Neo Geo: este jogo ainda não pode ser jogado"
+
+msgid "la dirección no es de la RAM (100000-10FFFF)"
+msgstr "o endereço não é da RAM (100000-10FFFF)"
+
+msgid "los gráficos del juego están cifrados: este juego todavía no se puede jugar"
+msgstr "os gráficos do jogo estão cifrados: este jogo ainda não pode ser jogado"
+
+msgid "los juegos de Neo Geo necesitan su BIOS (neogeo.zip): indícala en Consola > BIOS"
+msgstr "os jogos de Neo Geo precisam da sua BIOS (neogeo.zip): indique-a em Console > BIOS"
+
+msgid "no se pudo leer el .zip"
+msgstr "não foi possível ler o .zip"
+
+msgid "no se pudo leer la BIOS de Neo Geo (neogeo.zip)"
+msgstr "não foi possível ler a BIOS de Neo Geo (neogeo.zip)"
+
+msgid "un código de Neo Geo es una dirección de la RAM y su byte: 10XXXX:YY"
+msgstr "um código de Neo Geo é um endereço da RAM e o seu byte: 10XXXX:YY"

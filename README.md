@@ -2,12 +2,12 @@
 
 # plumemu
 
-**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan y de las Atari 2600, 7800 y Lynx** para Windows
+**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan, de las Atari 2600, 7800 y Lynx y de la Neo Geo** para Windows
 y Linux (también la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
 distintas profundidades, una biblioteca con carátulas y una estantería 3D donde las consolas
 y las cajas de los juegos están en la misma sala.
 
-Un solo programa, un solo instalador y una sola carpeta de ajustes para las dieciséis consolas:
+Un solo programa, un solo instalador y una sola carpeta de ajustes para las diecisiete consolas:
 
 | Familia | Consola | Ficheros |
 |---|---|---|
@@ -27,6 +27,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las diec
 | Atari | Atari 2600 / VCS | `.a26` `.bin` |
 | Atari | Atari 7800 / ProSystem | `.a78` |
 | Atari | Atari Lynx | `.lnx` `.lyx` |
+| SNK | Neo Geo (AES y MVS) | `.zip` (los sets de MAME, con la BIOS `neogeo.zip` aparte) |
 
 Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS.
 
@@ -35,7 +36,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - **Vista pseudo-3D** por planos o en vóxeles, con perfiles 3D por juego, luz lateral,
   cámara viva, pantalla ancha (16:9, 16:10 o a medida) y sprites sin límite.
 - **Biblioteca** con varias carpetas, una pestaña por consola, carátulas y vídeos de
-  ScreenScraper, manuales en PDF y una **estantería 3D** con las dieciséis consolas, sus cajas y
+  ScreenScraper, manuales en PDF y una **estantería 3D** con las diecisiete consolas, sus cajas y
   sus cartuchos.
 - **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
   cámara lenta, *run-ahead* y overclock.
@@ -52,7 +53,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
   letra grande (Steam Deck, ROG Ally...).
 
-La PC Engine, la PC Engine CD, la WonderSwan y las Atari 2600, 7800 y Lynx son las últimas en llegar: todavía no tienen las funciones de
+La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 7800 y Lynx y la Neo Geo son las últimas en llegar: todavía no tienen las funciones de
 música (el sonido Roland, el sintetizador y la Partitura). Los juegos de la WonderSwan y de la Lynx que se juegan con la consola girada salen en
 vertical.
 

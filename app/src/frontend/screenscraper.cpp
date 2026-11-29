@@ -609,6 +609,10 @@ bool ScreenScraper::fetchGame(const Task& task, std::string* error, bool batch) 
                 crc = static_cast<unsigned>(mz_crc32(MZ_CRC32_INIT, data.data(), data.size()));
                 size = data.size();
             }
+        } else if (familyOf(rom.path) == Family::NeoGeo) {
+            // An arcade set: ScreenScraper knows it by its zip's name (mslug.zip), as MAME's.
+            size = fs::file_size(fs::u8path(rom.path), ec);
+            if (ec) size = 0;
         } else if (familyOf(rom.path) == Family::WonderSwan || familyOf(rom.path) == Family::Atari) {
             std::vector<uint8_t> data;
             if (familyOf(rom.path) == Family::WonderSwan ? plumws::readGameFile(rom.path, data, nullptr)

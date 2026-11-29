@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 
 #include "../../../nintendo/src/core/test_console.h"
 #include "../../../pcengine/src/core/game_file.h"
 #include "../../../wonderswan/src/core/game_file.h"
 #include "../../../atari/src/core/game_file.h"
+#include "../../../neogeo/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
@@ -47,7 +49,7 @@ const char* const kHelp = N_(
     "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
     "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
     "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600, 7800 o Lynx\n"
-    "                         (.a26 .a78 .lnx), o un .zip\n"
+    "                         (.a26 .a78 .lnx), juego de Neo Geo (un .zip como los de MAME), o un .zip\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
     "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -61,7 +63,7 @@ const char* const kHelp = N_(
     "  --host                 alojar una partida en red con el juego (puerto del menú Red)\n"
     "  --join direccion       unirse a la partida en red de ese anfitrión (IP:puerto)\n"
     "  --library carpeta      abrir la biblioteca de esa carpeta (se puede repetir)\n"
-    "  --bios                 abrir la ventana de las BIOS (Mega CD, PC Engine CD y Lynx)\n"
+    "  --bios                 abrir la ventana de las BIOS (Mega CD, PC Engine CD, Lynx y Neo Geo)\n"
     "  --list                 con --library: verla como lista en vez de cuadrícula\n"
     "  --boxes                con --library: verla como cajas 3D\n"
     "  --cheats               abrir los trucos del juego, con sus listas de internet\n"
@@ -106,6 +108,9 @@ void newConsole(std::unique_ptr<GameConsole>& console) {
 static std::string pceSystemCard;
 // The Lynx's boot ROM, the same way.
 static std::string lynxBoot;
+// The Neo Geo's BIOS set (neogeo.zip; empty: the one beside the game) and which of its BIOS.
+static std::string neoGeoBios;
+static plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
 
 bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
     if (test < 0 && familyOf(path) == Family::PcEngine && plumpce::isCdGame(path)) {
@@ -133,6 +138,25 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         if (!next->loadRom(std::move(rom), error)) return false;
         console = std::make_unique<GameConsole>(std::move(next));
         setFamily(Family::WonderSwan);
+        return true;
+    }
+    if (test < 0 && familyOf(path) == Family::NeoGeo) {
+        // Its BIOS first: the one chosen, else neogeo.zip beside the game (as MAME keeps it).
+        const std::string biosPath = !neoGeoBios.empty() ? neoGeoBios : plumneo::findBiosBeside(path);
+        plumneo::Bios bios;
+        if (biosPath.empty()) {
+            if (error) *error = tr("los juegos de Neo Geo necesitan su BIOS (neogeo.zip): indícala en Consola > BIOS");
+            return false;
+        }
+        if (!plumneo::readBios(biosPath, neoGeoBiosKind, bios, error)) return false;
+        plumneo::RomSet set;
+        if (!plumneo::readRomSet(path, set, error)) return false;
+        auto next = std::make_unique<plumneo::NeoGeo>();
+        next->setBios(std::move(bios));
+        next->setClock(static_cast<int64_t>(std::time(nullptr)));
+        if (!next->loadGame(std::move(set), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::NeoGeo);
         return true;
     }
     if (test < 0 && familyOf(path) == Family::Atari && plumatari::isLynxGame(path)) {
@@ -196,6 +220,7 @@ std::string consoleTitle(GameConsole& console) {
     if (plumnin::Console* n = console.nintendo()) return n->title();
     if (plumatari::Atari7800* a = console.atari7800()) return a->cartridge().title();  // a .a78's header
     if (plumatari::Lynx* l = console.lynx()) return l->title();                         // a .lnx's
+    if (plumneo::NeoGeo* n = console.neoGeo()) return plumneo::setTitle(n->game().name);  // a set's, by its name
     return {};  // a HuCard, a WonderSwan cartridge or a 2600 one has no name in it
 }
 
@@ -218,6 +243,10 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 
 void saveBattery(GameConsole& console, const std::string& path) {
     if (console.atari2600() || console.atari7800() || console.lynx()) return;  // Atari's cartridges keep nothing
+    if (plumneo::NeoGeo* ng = console.neoGeo()) {  // an MVS's backup RAM (settings, scores)
+        if (ng->hasSave() && ng->saveChanged() && writeFile(path, ng->saveData())) ng->clearSaveChanged();
+        return;
+    }
     if (plumpce::PcEngine* pce = console.pcEngine()) {  // HuCards keep nothing; CD games, the BRAM
         if (pce->hasSave() && pce->saveChanged() && writeFile(path, pce->saveData())) pce->clearSaveChanged();
         return;
@@ -243,6 +272,12 @@ void saveBattery(GameConsole& console, const std::string& path) {
 
 void loadBattery(GameConsole& console, const std::string& path) {
     if (console.atari2600() || console.atari7800() || console.lynx()) return;
+    if (plumneo::NeoGeo* ng = console.neoGeo()) {
+        std::vector<uint8_t> data;
+        if (ng->hasSave() && readFile(path, data)) ng->setSaveData(data);
+        ng->clearSaveChanged();
+        return;
+    }
     if (plumpce::PcEngine* pce = console.pcEngine()) {
         std::vector<uint8_t> data;
         if (pce->hasSave() && readFile(path, data)) pce->setSaveData(data);
@@ -345,8 +380,9 @@ void AppMain::applyConsole() {
     } else if (plumpce::PcEngine* pce = console.pcEngine()) {
         // The multitap, so that the second pad is there for the games that take two.
         pce->setMultitap(true);
-    } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.lynx()) {
-        // A WonderSwan and a Lynx have one player; Atari's two joysticks, always there: nothing to set.
+    } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.lynx() || console.neoGeo()) {
+        // A WonderSwan and a Lynx have one player; Atari's two joysticks and the Neo Geo's, always
+        // there: nothing to set.
     } else {
         // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
         // the other consoles the port has a pad.
@@ -432,6 +468,8 @@ void AppMain::beforeLoad(const std::string& path) {
     allNotesOff();
     pceSystemCard = m_->settings.pceSystemCard;
     lynxBoot = m_->settings.lynxBoot;
+    neoGeoBios = m_->settings.neoGeoBios;
+    neoGeoBiosKind = m_->settings.neoGeoBiosKind;
     if (familyOf(path) != Family::Sega) return;
     const plumsg::ConsoleSystem system = plumsg::detectSystem(path);
     if (system == plumsg::ConsoleSystem::MegaCD || !plumsg::msuMdCue(path).empty()) {
@@ -485,7 +523,8 @@ void AppMain::loadFailed(const std::string& path) {
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
                                    "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan "
-                                   "Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine y discos de Mega CD y de PC Engine CD. Si el archivo es uno de ellos, puede "
+                                   "Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine, discos de Mega CD y de PC Engine CD y "
+                                   "juegos de Neo Geo. Si el archivo es uno de ellos, puede "
                                    "estar incompleto o dañado: prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));
     if (bios) m_->ui.openBios();  // the game is fine: it waits for its BIOS

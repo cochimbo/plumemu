@@ -17,6 +17,8 @@
 #include "../../../atari/src/core/atari7800.h"
 #include "../../../atari/src/core/lynx.h"
 #include "../../../atari/src/core/game_file.h"
+#include "../../../neogeo/src/core/game_file.h"
+#include "../../../neogeo/src/core/neogeo.h"
 #include "../../../sega/src/core/cheats.h"
 
 namespace plumemu {
@@ -53,6 +55,7 @@ Family familyOf(const std::string& path) {
     if (plumws::hasRomExtension(path)) return Family::WonderSwan;
     if (plumatari::hasRomExtension(path)) return Family::Atari;
     if (plumpce::isCdGame(path)) return Family::PcEngine;
+    if (plumneo::isGameFile(path)) return Family::NeoGeo;  // a .zip with a set's chips
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
     // A .bin (alone or zipped) is the Mega Drive's or the Master System's, unless a 2600 cartridge is in it.
     if (plumatari::is2600Bin(path)) return Family::Atari;
@@ -79,6 +82,7 @@ const char* systemName(ConsoleSystem s) {
             return s == ConsoleSystem::Lynx        ? plumatari::kLynxSystemName
                    : s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemName
                                                    : plumatari::kSystemName;
+        case Family::NeoGeo: return plumneo::kSystemName;
         default: return plumsg::systemName(toSega(s));
     }
 }
@@ -93,6 +97,7 @@ const char* systemKey(ConsoleSystem s) {
             return s == ConsoleSystem::Lynx        ? plumatari::kLynxSystemKey
                    : s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemKey
                                                    : plumatari::kSystemKey;
+        case Family::NeoGeo: return plumneo::kSystemKey;
         default: return kKeys[static_cast<int>(s)];
     }
 }
@@ -106,17 +111,19 @@ ConsoleSystem detectSystem(const std::string& path) {
             return plumatari::isLynxGame(path)   ? ConsoleSystem::Lynx
                    : plumatari::is7800Game(path) ? ConsoleSystem::Atari7800
                                                  : ConsoleSystem::Atari2600;
+        case Family::NeoGeo: return ConsoleSystem::NeoGeo;
         default: return fromSega(plumsg::detectSystem(path));
     }
 }
 
 bool isGameFile(const std::string& path) {
     return plumsg::isGameFile(path) || plumnin::isGameFile(path) || plumpce::isGameFile(path) || plumws::isGameFile(path) ||
-           plumatari::isGameFile(path);
+           plumatari::isGameFile(path) || plumneo::isGameFile(path);
 }
 
 plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return plumpce::decodeCheat;
+    if (familyOf(s) == Family::NeoGeo) return plumneo::decodeCheat;
     if (familyOf(s) == Family::WonderSwan) return plumws::decodeCheat;
     if (s == ConsoleSystem::Lynx) return plumatari::decodeCheatLynx;
     if (s == ConsoleSystem::Atari7800) return plumatari::decodeCheat7800;
@@ -130,6 +137,7 @@ plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
 
 const char* cheatFormatsFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return N_("una dirección de la RAM y su byte (F80123:09)");
+    if (familyOf(s) == Family::NeoGeo) return N_("una dirección de la RAM y su byte (10FD80:09)");
     if (familyOf(s) == Family::WonderSwan) return N_("una dirección de la RAM y su byte (1A2B:09)");
     if (s == ConsoleSystem::Lynx) return N_("una dirección de la RAM y su byte (0310:09)");
     if (s == ConsoleSystem::Atari7800) return N_("una dirección de la RAM y su byte (1805:09)");
