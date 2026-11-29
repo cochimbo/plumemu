@@ -23,7 +23,7 @@ public:
     // Pads beyond the first are only there with the multitap.
     void setMultitap(bool on) { multitap_ = on; }
     bool multitap() const { return multitap_; }
-    // The Japanese PC Engine (bit 6 set) or the TurboGrafx-16.
+    // The Japanese PC Engine (bit 6 low) or the TurboGrafx-16 (bit 6 high).
     void setJapanese(bool on) { japanese_ = on; }
     void setPad(int port, const plum::PadState& pad) {
         if (port >= 0 && port < kPorts) pads_[port] = pad;
