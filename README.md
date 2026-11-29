@@ -28,7 +28,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | Atari | Atari 2600 / VCS | `.a26` `.bin` |
 | Atari | Atari 7800 / ProSystem | `.a78` |
 | Atari | Atari Lynx | `.lnx` `.lyx` |
-| SNK | Neo Geo (AES y MVS) | `.zip` (los sets de MAME, con la BIOS `neogeo.zip` aparte) |
+| SNK | Neo Geo (AES y MVS) | `.zip` (los sets de MAME, con la BIOS `neogeo.zip` aparte) y `.neo` (NeoSD) |
 | SNK | Neo Geo Pocket | `.ngp` |
 | SNK | Neo Geo Pocket Color | `.ngc` `.npc` |
 

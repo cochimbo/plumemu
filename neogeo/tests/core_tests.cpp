@@ -254,6 +254,27 @@ void testFiles(const fs::path& dir) {
               "a clone without its parent is a Neo Geo set, though not one to play");
         check(!isSetFile((more / "other.zip").u8string()) && !isSetFile((dir / "neogeo.zip").u8string()),
               "another console's zip, and the BIOS's, are no set");
+
+        // The same game as a NeoSD .neo: its header, then P, S, M, V1, V2 and C (C1 and C2
+        // interleaved).
+        std::vector<uint8_t> neo(4096, 0), c;
+        for (size_t i = 0; i < t.c1.size(); ++i) {
+            c.push_back(t.c1[i]);
+            c.push_back(t.c2[i]);
+        }
+        std::copy_n("NEO\x01", 4, neo.begin());
+        const size_t sizes[6] = {t.p1.size(), t.s1.size(), t.m1.size(), t.v1.size(), 0, c.size()};
+        for (int i = 0; i < 6; ++i)
+            for (int b = 0; b < 4; ++b) neo[static_cast<size_t>(4 + i * 4 + b)] = static_cast<uint8_t>(sizes[i] >> (b * 8));
+        for (const std::vector<uint8_t>* r : std::initializer_list<const std::vector<uint8_t>*>{&t.p1, &t.s1, &t.m1, &t.v1, &c}) neo.insert(neo.end(), r->begin(), r->end());
+        std::ofstream(more / "game.neo", std::ios::binary).write(reinterpret_cast<const char*>(neo.data()), static_cast<std::streamsize>(neo.size()));
+        std::ofstream(more / "short.neo", std::ios::binary).write(reinterpret_cast<const char*>(neo.data()), 4200);
+        RomSet n;
+        check(isGameFile((more / "game.neo").u8string()) && readRomSet((more / "game.neo").u8string(), n, &error) &&
+                  n.p == expected.p && n.s == expected.s && n.m == expected.m && n.vA == expected.vA && n.vB.empty() &&
+                  n.c == expected.c,
+              "a .neo is read as the same set: " + error);
+        check(!isGameFile((more / "short.neo").u8string()), "not one cut short");
     }
     Bios bios;
     check(readBios((dir / "neogeo.zip").u8string(), BiosKind::Mvs, bios, &error) && bios.romName == "neo-epo.bin" && !bios.mvs,

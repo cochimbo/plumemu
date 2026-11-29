@@ -155,6 +155,55 @@ bool hasKind(const Chips& chips, char kind) {
     return false;
 }
 
+// TerraOnion's NeoSD .neo: a header of 4096 bytes ("NEO" and version 1, then the sizes
+// of P, S, M, V1, V2 and C, little-endian, the year, genre, screenshot, NGH, the name and
+// the maker), then those six regions one after another as MAME's loaders leave them (C
+// with C1's and C2's bytes interleaved; V2, when there is one, ADPCM-B's).
+constexpr size_t kNeoHeader = 4096;
+
+bool isNeoPath(const std::string& path) { return lower(fs::u8path(path).extension().u8string()) == ".neo"; }
+
+uint32_t le32(const uint8_t* p) { return static_cast<uint32_t>(p[0] | p[1] << 8 | p[2] << 16 | static_cast<uint32_t>(p[3]) << 24); }
+
+// The sizes from a .neo's header, false if it is not one (or its regions do not fit in it).
+bool neoSizes(const std::string& path, uint32_t sizes[6]) {
+    std::ifstream in(fs::u8path(path), std::ios::binary);
+    uint8_t h[28];
+    if (!in.read(reinterpret_cast<char*>(h), sizeof h) || std::memcmp(h, "NEO\x01", 4) != 0) return false;
+    in.seekg(0, std::ios::end);
+    const uint64_t size = static_cast<uint64_t>(in.tellg());
+    uint64_t total = kNeoHeader;
+    for (int i = 0; i < 6; ++i) total += sizes[i] = le32(h + 4 + i * 4);
+    return sizes[0] > 0 && total <= size;
+}
+
+bool readNeo(const std::string& path, Chips& chips) {
+    uint32_t sizes[6];
+    if (!neoSizes(path, sizes)) return false;
+    std::ifstream in(fs::u8path(path), std::ios::binary);
+    in.seekg(kNeoHeader);
+    std::vector<uint8_t> region[6];
+    for (int i = 0; i < 6; ++i) {
+        region[i].resize(sizes[i]);
+        if (sizes[i] && !in.read(reinterpret_cast<char*>(region[i].data()), sizes[i])) return false;
+    }
+    chips[{'p', 1}] = std::move(region[0]);
+    if (!region[1].empty()) chips[{'s', 1}] = std::move(region[1]);
+    if (!region[2].empty()) chips[{'m', 1}] = std::move(region[2]);
+    if (!region[3].empty()) chips[{'v', 1}] = std::move(region[3]);
+    if (!region[4].empty()) chips[{'v', 21}] = std::move(region[4]);  // ADPCM-B's own
+    if (!region[5].empty()) {  // back to C1 (the even bytes) and C2, which readRomSet interleaves
+        std::vector<uint8_t> c1(region[5].size() / 2), c2(region[5].size() / 2);
+        for (size_t i = 0; i < c1.size(); ++i) {
+            c1[i] = region[5][i * 2];
+            c2[i] = region[5][i * 2 + 1];
+        }
+        chips[{'c', 1}] = std::move(c1);
+        chips[{'c', 2}] = std::move(c2);
+    }
+    return true;
+}
+
 std::vector<std::string> zipNamesOf(const std::string& path) {
     if (lower(fs::u8path(path).extension().u8string()) != ".zip") return {};
     Zip zip(path);
@@ -244,6 +293,10 @@ Kinds kindsOf(const std::string& path, int depth = 0) {
 }  // namespace
 
 bool isGameFile(const std::string& path) {
+    if (isNeoPath(path)) {
+        uint32_t sizes[6];
+        return neoSizes(path, sizes) && sizes[2] && sizes[5];  // its program, sound and graphics
+    }
     if (!isSetFile(path)) return false;
     // A clone may have only some of its chips: it is a game with its parent's.
     const Kinds k = kindsOf(path);
@@ -251,6 +304,10 @@ bool isGameFile(const std::string& path) {
 }
 
 bool isSetFile(const std::string& path) {
+    if (isNeoPath(path)) {
+        uint32_t sizes[6];
+        return neoSizes(path, sizes);
+    }
     // A set MAME knows by its name, whatever its files are called (kf2k2mp2's "k2k2m2p1.bin").
     if (lower(fs::u8path(path).extension().u8string()) == ".zip") {
         const std::string name = lower(fs::u8path(path).stem().u8string());
@@ -288,8 +345,9 @@ bool isBiosFile(const std::string& path) {
 
 bool readRomSet(const std::string& path, RomSet& set, std::string* error) {
     Chips chips;
-    if (!readChips(path, chips)) {
-        if (error) *error = plum::tr("no se pudo leer el .zip");
+    const bool neo = isNeoPath(path);
+    if (neo ? !readNeo(path, chips) : !readChips(path, chips)) {
+        if (error) *error = neo ? plum::tr("no se pudo leer el .neo") : plum::tr("no se pudo leer el .zip");
         return false;
     }
     const fs::path file = fs::u8path(path);
@@ -300,7 +358,7 @@ bool readRomSet(const std::string& path, RomSet& set, std::string* error) {
     // those it lacks (sengokh: its P1, the parent's P2). And the parent's parent, for a
     // hack of a clone (ct2k3sp, cthd2003, kof2001).
     std::string from = path;
-    for (int depth = 0; depth < 2; ++depth) {
+    for (int depth = 0; depth < 2 && !neo; ++depth) {  // a .neo has all its own
         if (hasKind(chips, 'p') && hasKind(chips, 'c') && hasKind(chips, 'm') && hasKind(chips, 'v') && hasKind(chips, 's'))
             break;
         from = parentSet(from);
