@@ -832,6 +832,7 @@ int main(int argc, char** argv) {
         uiState.cheatsPath = cheatsGame;
         const bool optionsLoaded = app->romLoaded && optionsGame == app->romPath;
         uiState.gameOptions.game = optionsGame.empty() ? std::string() : fileName(optionsGame);
+        uiState.gameOptions.path = optionsGame;
         uiState.gameOptions.values = optionsLoaded ? &settings : &otherOptions.values;
         uiState.gameOptions.own = optionsLoaded ? &game.own : &otherOptions.own;
         uiState.gameOptions.general = &general;

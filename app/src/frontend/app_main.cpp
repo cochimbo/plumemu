@@ -371,6 +371,8 @@ void AppMain::allNotesOff() {
 
 void AppMain::applyConsole() {
     const Settings& settings = m_->settings;
+    // The BIOS the next Neo Geo game starts with: the game's own choice, now that its options apply.
+    neoGeoBiosKind = settings.neoGeoBiosKind;
     GameConsole& console = *m_->app.console;
     console.setRegion(settings.region);
     if (MegaDrive* md = console.sega()) {
@@ -810,6 +812,13 @@ void AppMain::actions(const UiActions& act, bool& paused, bool padMenuOpen) {
     const Settings& settings = m_->settings;
     MegaDrive* md = sega();
     musicSpeed_ = act.musicSpeed;
+    // Another BIOS for the Neo Geo game being played: it starts again on it (its backup RAM
+    // saved and read again, as on any load).
+    if (act.neoGeoBiosChanged && app.romLoaded && app.console->neoGeo() && !m_->netPlaying()) {
+        neoGeoBiosKind = settings.neoGeoBiosKind;
+        const std::string path = app.romPath;
+        if (!app.load(path, m_->window)) m_->ui.showError(app.lastError);
+    }
     if (trackScore_) {
         if (act.score.togglePlay) editor_->togglePlay();
         if (act.score.stop) editor_->stopTrack();

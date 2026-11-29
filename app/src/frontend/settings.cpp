@@ -175,6 +175,9 @@ std::vector<GameOption> consoleGameOptions() {
              t.nintendoPad2 = f.nintendoPad2;
          }},
         {"overclock", N_("Overclock"), N_("Consola"), [](const Settings& f, Settings& t) { t.overclock = f.overclock; }},
+        // Only a Neo Geo game's window shows it: whether it runs on the home console or the arcade board.
+        {"neogeo_bios", N_("Neo Geo: AES o MVS"), N_("Consola"),
+         [](const Settings& f, Settings& t) { t.neoGeoBiosKind = f.neoGeoBiosKind; }},
     };
 }
 

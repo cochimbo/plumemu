@@ -51,6 +51,7 @@ struct UiActions {
     int saveState = -1;          // slot to save to / load from, 0-9 (-1 none)
     int loadState = -1;
     bool consoleChanged = false;  // region or pad types changed
+    bool neoGeoBiosChanged = false;  // the Neo Geo game being played now wants another BIOS: it is loaded again
     bool fullscreenChanged = false;
     bool settingsChanged = false;  // something in Settings or the controls changed: save the .ini
     bool toggleSlowMotion = false;
@@ -90,6 +91,7 @@ struct SlotInfo {
 // value of, and the values (the game's where it has its own, the general ones elsewhere).
 struct GameOptionsView {
     std::string game;                     // file name, empty when no game was chosen
+    std::string path;                     // and its whole path
     Settings* values = nullptr;
     std::set<std::string>* own = nullptr;
     const Settings* general = nullptr;    // to go back to when an option stops being the game's
@@ -465,6 +467,8 @@ private:
     std::string biosStatus_;
     std::map<std::string, BiosInfo> biosChecked_;  // what each chosen file looks like, read once
     std::map<std::string, std::string> lynxBootChecked_;
+    std::string neoGeoOptionsPath_;  // the game the Opciones de este juego window last looked at
+    bool neoGeoOptionsGame_ = false;  // and whether it is a Neo Geo one
     std::map<std::string, std::string> neoGeoBiosChecked_;  // why each chosen neogeo.zip is not one
     std::map<std::string, std::string> systemCardChecked_;  // and each System Card: why it is not one
     bool openRequested_ = false;

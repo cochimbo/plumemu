@@ -3166,8 +3166,14 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
     Settings& s = *v.values;
     std::set<std::string>& own = *v.own;
     std::string group;
+    // The Neo Geo's BIOS only for its games (a set is told by its chips, so only when looked at once).
+    if (neoGeoOptionsPath_ != v.path) {
+        neoGeoOptionsPath_ = v.path;
+        neoGeoOptionsGame_ = !v.path.empty() && familyOf(v.path) == Family::NeoGeo;
+    }
     for (const GameOption& opt : gameOptions()) {
         const std::string key = opt.key;
+        if (key == "neogeo_bios" && !neoGeoOptionsGame_) continue;
         if (group != opt.group) {
             group = opt.group;
             ImGui::SeparatorText(tr(opt.group));
@@ -3294,6 +3300,15 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
                 edited = true;
             }
             if (ImGui::IsItemHovered() && kNintendoPad2Tips[n]) ImGui::SetTooltip("%s", tr(kNintendoPad2Tips[n]));
+        } else if (key == "neogeo_bios") {
+            static const char* names[] = {N_("AES (doméstica)"), N_("MVS (recreativa: Select echa monedas)"), N_("Universe BIOS")};
+            int i = static_cast<int>(s.neoGeoBiosKind);
+            if (comboTr(tr(opt.label), &i, names, 3)) {
+                s.neoGeoBiosKind = static_cast<plumneo::BiosKind>(i);
+                edited = true;
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s", tr("Si el neogeo.zip no tiene esa BIOS, se usa otra de las que tenga. Cambiarla reinicia el juego."));
         } else if (key == "overclock") {
             edited |= overclockCombo(tr(opt.label), s.overclock);
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kOverclockTip));
@@ -3317,7 +3332,8 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
         ImGui::PopID();
         if (!edited) continue;
         out.gameOptionsChanged = true;
-        if (v.loaded && (key == "region" || key == "pads")) out.consoleChanged = true;
+        if (v.loaded && (key == "region" || key == "pads" || key == "neogeo_bios")) out.consoleChanged = true;
+        if (v.loaded && key == "neogeo_bios") out.neoGeoBiosChanged = true;
         if (v.loaded && key == "rewind_seconds") out.rewindChanged = true;
         if (v.loaded && std::string(opt.group) == "Sonido") out.soundChanged = true;
     }

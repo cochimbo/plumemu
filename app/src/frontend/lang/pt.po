@@ -927,6 +927,9 @@ msgstr "Música extraída: %d de %d jogos têm canções."
 msgid "Neo Geo"
 msgstr "Neo Geo"
 
+msgid "Neo Geo: AES o MVS"
+msgstr "Neo Geo: AES ou MVS"
+
 msgid "Ninguno"
 msgstr "Nenhum"
 
@@ -1254,6 +1257,9 @@ msgstr "A sua conta do ScreenScraper esgotou os pedidos de hoje."
 msgid "Se ve debajo de la imagen, más cuanto más transparente sea."
 msgstr "Vê-se por baixo da imagem, tanto mais quanto mais transparente for."
 
+msgid "Si el neogeo.zip no tiene esa BIOS, se usa otra de las que tenga. Cambiarla reinicia el juego."
+msgstr "Se o neogeo.zip não tiver essa BIOS, usa-se outra das que tiver. Mudá-la reinicia o jogo."
+
 msgid "Silenciar"
 msgstr "Silenciar"
 
@@ -1353,6 +1359,9 @@ msgstr ""
 "Os jogos que a usam (Corpse Killer, Crime Patrol, Mad Dog McCree, Lethal Enforcers...)\n"
 "já a têm na porta 2 se lá houver um comando.\n"
 "Só os jogos de Mega Drive e Mega CD; numa partida em rede liga-se um comando."
+
+msgid "Universe BIOS"
+msgstr "Universe BIOS"
 
 msgid "Usa el valor general"
 msgstr "Usa o valor geral"
