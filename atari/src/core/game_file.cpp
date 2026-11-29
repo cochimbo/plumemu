@@ -34,13 +34,21 @@ bool readWhole(const std::string& path, std::vector<uint8_t>& out) {
 
 bool hasRomExtension(const std::string& path) {
     const std::string e = lowerExtension(path);
-    return e == ".a26" || e == ".a78";
+    return e == ".a26" || e == ".a78" || e == ".lnx" || e == ".lyx";
 }
 
 bool is7800Game(const std::string& path) {
     if (lowerExtension(path) == ".a78") return true;
     for (const std::string& name : zipNames(path))
         if (hasRomExtension(name)) return lowerExtension(name) == ".a78";
+    return false;
+}
+
+bool isLynxGame(const std::string& path) {
+    const std::string e = lowerExtension(path);
+    if (e == ".lnx" || e == ".lyx") return true;
+    for (const std::string& name : zipNames(path))
+        if (hasRomExtension(name)) return lowerExtension(name) == ".lnx" || lowerExtension(name) == ".lyx";
     return false;
 }
 
@@ -92,7 +100,7 @@ bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::strin
         found = true;
     }
     mz_zip_reader_end(&zip);
-    if (!found && error) *error = plum::tr("el .zip no tiene ningún cartucho de Atari (.a26, .a78)");
+    if (!found && error) *error = plum::tr("el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx)");
     return found;
 }
 

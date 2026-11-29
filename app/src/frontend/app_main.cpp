@@ -46,8 +46,8 @@ const char* const kHelp = N_(
     "                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
     "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
     "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
-    "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600 o 7800\n"
-    "                         (.a26 .a78), o un .zip\n"
+    "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600, 7800 o Lynx\n"
+    "                         (.a26 .a78 .lnx), o un .zip\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
     "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -61,7 +61,7 @@ const char* const kHelp = N_(
     "  --host                 alojar una partida en red con el juego (puerto del menú Red)\n"
     "  --join direccion       unirse a la partida en red de ese anfitrión (IP:puerto)\n"
     "  --library carpeta      abrir la biblioteca de esa carpeta (se puede repetir)\n"
-    "  --bios                 abrir la ventana de las BIOS (Mega CD y PC Engine CD)\n"
+    "  --bios                 abrir la ventana de las BIOS (Mega CD, PC Engine CD y Lynx)\n"
     "  --list                 con --library: verla como lista en vez de cuadrícula\n"
     "  --boxes                con --library: verla como cajas 3D\n"
     "  --cheats               abrir los trucos del juego, con sus listas de internet\n"
@@ -104,6 +104,8 @@ void newConsole(std::unique_ptr<GameConsole>& console) {
 
 // The PC Engine CD's System Card, from the settings (beforeLoad gives it before each game).
 static std::string pceSystemCard;
+// The Lynx's boot ROM, the same way.
+static std::string lynxBoot;
 
 bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
     if (test < 0 && familyOf(path) == Family::PcEngine && plumpce::isCdGame(path)) {
@@ -131,6 +133,15 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         if (!next->loadRom(std::move(rom), error)) return false;
         console = std::make_unique<GameConsole>(std::move(next));
         setFamily(Family::WonderSwan);
+        return true;
+    }
+    if (test < 0 && familyOf(path) == Family::Atari && plumatari::isLynxGame(path)) {
+        std::vector<uint8_t> rom, boot;
+        auto next = std::make_unique<plumatari::Lynx>();
+        if (!lynxBoot.empty() && readFile(lynxBoot, boot)) next->setBios(boot);
+        if (!plumatari::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::Atari);
         return true;
     }
     if (test < 0 && familyOf(path) == Family::Atari && plumatari::is7800Game(path)) {
@@ -184,6 +195,7 @@ std::string consoleTitle(GameConsole& console) {
     if (MegaDrive* md = console.sega()) return md->cartridge().header().title;
     if (plumnin::Console* n = console.nintendo()) return n->title();
     if (plumatari::Atari7800* a = console.atari7800()) return a->cartridge().title();  // a .a78's header
+    if (plumatari::Lynx* l = console.lynx()) return l->title();                         // a .lnx's
     return {};  // a HuCard, a WonderSwan cartridge or a 2600 one has no name in it
 }
 
@@ -205,7 +217,7 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 }
 
 void saveBattery(GameConsole& console, const std::string& path) {
-    if (console.atari2600() || console.atari7800()) return;  // Atari's cartridges keep nothing
+    if (console.atari2600() || console.atari7800() || console.lynx()) return;  // Atari's cartridges keep nothing
     if (plumpce::PcEngine* pce = console.pcEngine()) {  // HuCards keep nothing; CD games, the BRAM
         if (pce->hasSave() && pce->saveChanged() && writeFile(path, pce->saveData())) pce->clearSaveChanged();
         return;
@@ -230,7 +242,7 @@ void saveBattery(GameConsole& console, const std::string& path) {
 }
 
 void loadBattery(GameConsole& console, const std::string& path) {
-    if (console.atari2600() || console.atari7800()) return;
+    if (console.atari2600() || console.atari7800() || console.lynx()) return;
     if (plumpce::PcEngine* pce = console.pcEngine()) {
         std::vector<uint8_t> data;
         if (pce->hasSave() && readFile(path, data)) pce->setSaveData(data);
@@ -333,8 +345,8 @@ void AppMain::applyConsole() {
     } else if (plumpce::PcEngine* pce = console.pcEngine()) {
         // The multitap, so that the second pad is there for the games that take two.
         pce->setMultitap(true);
-    } else if (console.wonderSwan() || console.atari2600() || console.atari7800()) {
-        // A WonderSwan has one player; Atari's two joysticks, always there: nothing to set.
+    } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.lynx()) {
+        // A WonderSwan and a Lynx have one player; Atari's two joysticks, always there: nothing to set.
     } else {
         // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
         // the other consoles the port has a pad.
@@ -419,6 +431,7 @@ void AppMain::beforeLoad(const std::string& path) {
     stopRecording();
     allNotesOff();
     pceSystemCard = m_->settings.pceSystemCard;
+    lynxBoot = m_->settings.lynxBoot;
     if (familyOf(path) != Family::Sega) return;
     const plumsg::ConsoleSystem system = plumsg::detectSystem(path);
     if (system == plumsg::ConsoleSystem::MegaCD || !plumsg::msuMdCue(path).empty()) {
@@ -472,7 +485,7 @@ void AppMain::loadFailed(const std::string& path) {
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
                                    "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan "
-                                   "Color, Atari 2600 y Atari 7800, HuCards de PC Engine y discos de Mega CD y de PC Engine CD. Si el archivo es uno de ellos, puede "
+                                   "Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine y discos de Mega CD y de PC Engine CD. Si el archivo es uno de ellos, puede "
                                    "estar incompleto o dañado: prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));
     if (bios) m_->ui.openBios();  // the game is fine: it waits for its BIOS

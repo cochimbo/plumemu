@@ -1,4 +1,4 @@
-// plumemu-headless with an Atari 2600 or 7800 cartridge: the shared runner
+// plumemu-headless with an Atari 2600, 7800 or Lynx cartridge: the shared runner
 // (common/src/headless) around the console. Run it with --help for the options.
 #include "headless.h"
 
@@ -9,6 +9,7 @@
 #include "../core/game_file.h"
 #include "../core/atari2600.h"
 #include "../core/atari7800.h"
+#include "../core/lynx.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
 
@@ -18,9 +19,12 @@ using namespace plum::headless;
 
 namespace {
 
-const char* kUsage = R"(usage: plumemu-headless <game.a26|game.a78> [options]
+const char* kUsage = R"(usage: plumemu-headless <game.a26|game.a78|game.lnx> [options]
 
-  game                  a 2600 cartridge (.a26) or a 7800 one (.a78), or inside a .zip
+  game                  a 2600 cartridge (.a26), a 7800 one (.a78) or a Lynx one (.lnx,
+                        .lyx; or a BLL program), or inside a .zip
+  --bios FILE           the Lynx's boot ROM (lynxboot.img, 512 bytes): its cartridges
+                        need it, BLL programs do not
 
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
@@ -30,7 +34,9 @@ Input
   --input FILE          input script (the buttons: up down left right a (fire; the
                         7800's right button) b (the 7800's left one), start (the Reset
                         switch), select, x (the 7800's Pause); l and r flip the
-                        difficulty switches; p2.* for the second joystick)
+                        difficulty switches; p2.* for the second joystick; on the
+                        Lynx a and b are its buttons, l and r Option 1 and 2, start
+                        Pause)
   --do "LINE"           one script line given on the command line (can repeat)
 
 Netplay, output and checks as for the other consoles: --netplay-host, --netplay-join,
@@ -62,10 +68,23 @@ public:
     bool pal() override { return a.pal(); }
 };
 
+class LynxGame : public RunGame {
+public:
+    Lynx l;
+
+    plum::ConsoleBase& console() override { return l; }
+    const std::vector<int16_t>& samples() override { return l.audioSamples(); }
+    bool writeRam(const std::string& path) override { return writeFile(path, l.ram(), 0x10000); }
+    std::string title() override { return l.title(); }
+    std::string system() override { return kLynxSystemKey; }
+    bool pal() override { return false; }
+};
+
 }  // namespace
 
 int headlessMain(int argc, char** argv) {
     RunOptions o;
+    std::string bios;
     if (argc < 2) {
         std::fputs(kUsage, stderr);
         return 2;
@@ -76,6 +95,8 @@ int headlessMain(int argc, char** argv) {
             std::fputs(kUsage, stdout);
             return 0;
         } else if (o.parse(args)) {
+        } else if (a == "--bios") {
+            bios = args.value();
         } else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
             return 2;
@@ -100,11 +121,13 @@ int headlessMain(int argc, char** argv) {
         std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.c_str());
         return 1;
     }
-    const bool is7800 = is7800Game(o.game);
+    const bool is7800 = is7800Game(o.game), lynx = isLynxGame(o.game);
     std::vector<plum::CheatPatch> cheats;
     for (const std::string& code : o.cheats) {
         plum::CheatPatch p;
-        if (!(is7800 ? decodeCheat7800(code, &p, &error) : decodeCheat(code, &p, &error))) {
+        if (!(lynx     ? decodeCheatLynx(code, &p, &error)
+               : is7800 ? decodeCheat7800(code, &p, &error)
+                        : decodeCheat(code, &p, &error))) {
             std::fprintf(stderr, "--cheat %s: %s\n", code.c_str(), error.c_str());
             return 2;
         }
@@ -121,6 +144,18 @@ int headlessMain(int argc, char** argv) {
         console.clearAudio();
         return plum::headless::run(run, o);
     };
+    if (lynx) {
+        LynxGame run;
+        if (!bios.empty()) {
+            std::vector<uint8_t> boot;
+            std::string why;
+            if (!readGameFile(bios, boot, &why) || !run.l.setBios(boot)) {
+                std::fprintf(stderr, "--bios %s: not a Lynx boot ROM (512 bytes)\n", bios.c_str());
+                return 1;
+            }
+        }
+        return start(run, run.l);
+    }
     if (is7800) {
         Atari7800Game run;
         return start(run, run.a);

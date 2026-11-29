@@ -16,8 +16,8 @@ namespace plum {
 const AppInfo& appInfo() {
     static const AppInfo info{
         "plumemu", PLUM_VERSION, "plumemu", "plumemu", "plumemu.ini", "https://github.com/cochimbo/plumemu",
-        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.zip)",
-        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.zip",
+        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.lnx, *.zip)",
+        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.lnx;*.lyx;*.zip",
         plumemu::isGameFile,
         "Game Genie, Action Replay o Pro Action Replay"};
     return info;
@@ -44,6 +44,7 @@ const SystemInfo kSystems[] = {
     {"WonderSwan Color", "WonderSwanColor", 46, "Bandai - WonderSwan Color", "Bandai - WonderSwan Color"},
     {"Atari 2600", "Atari2600", 26, "Atari - 2600", "Atari - 2600"},
     {"Atari 7800", "Atari7800", 41, "Atari - 7800", "Atari - 7800"},
+    {"Atari Lynx", "AtariLynx", 28, "Atari - Lynx", "Atari - Lynx"},
 };
 static_assert(std::size(kSystems) == plumemu::kSystemCount);
 }  // namespace

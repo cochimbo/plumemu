@@ -121,7 +121,9 @@ public:
     // A prism along z from z0 to z1 whose cross-section is the convex polygon of (x, y)
     // points: the outline of a cartridge.
     void prismZ(float z0, float z1, std::initializer_list<std::pair<float, float>> poly, Colour c) {
-        const std::vector<std::pair<float, float>> p(poly);
+        prismZ(z0, z1, std::vector<std::pair<float, float>>(poly), c);
+    }
+    void prismZ(float z0, float z1, const std::vector<std::pair<float, float>>& p, Colour c) {
         float mx = 0, my = 0;
         for (const auto& [x, y] : p) mx += x, my += y;
         mx /= static_cast<float>(p.size()), my /= static_cast<float>(p.size());
@@ -258,7 +260,69 @@ void atari7800(Builder& b) {
     for (const float x : {mm(-110), mm(-80)}) b.front(x, lowY / 2, hd, mm(20), mm(11), mm(3), 0.0012f, kHole);
 }
 
+// A rounded rectangle's outline (x, y), its corners of radius r: a prismZ's section.
+std::vector<std::pair<float, float>> roundedOutline(float x0, float y0, float x1, float y1, float r) {
+    std::vector<std::pair<float, float>> p;
+    const float cx[4] = {x1 - r, x0 + r, x0 + r, x1 - r}, cy[4] = {y1 - r, y1 - r, y0 + r, y0 + r};
+    for (int q = 0; q < 4; ++q)
+        for (int i = 0; i < 6; ++i) {
+            const float a = (static_cast<float>(q) + static_cast<float>(i) / 5.0f) * kPi / 2;
+            p.emplace_back(cx[q] + r * std::cos(a), cy[q] + r * std::sin(a));
+        }
+    return p;
+}
+
+// An Atari Lynx II, standing on its long bottom edge: a black body with rounded ends, the
+// screen in the middle of its front, the cross at the left, A and B at the right with
+// Option 1, Option 2 and Pause under them, the speaker's slots at the bottom left, and the
+// cartridge slot in the top of the right grip, at the back.
+void lynx(Builder& b) {
+    using L = ConsoleLayoutLynx;
+    const float hw = L::kWidth / 2, h = L::kHeight, hd = L::kDepth / 2;
+    b.prismZ(-hd, hd, roundedOutline(-hw, 0, hw, h, mm(24)), kBlack);
+    // The grips swell out at the back.
+    for (const float x : {-hw + mm(42), hw - mm(42)})
+        b.prismZ(-hd - mm(5), -hd, roundedOutline(x - mm(36), mm(10), x + mm(36), h - mm(10), mm(16)), kBlack);
+    // The screen's window, a little sunk, and its glass (the shelf draws the picture on it).
+    b.front(L::kScreen[0], L::kScreen[1], hd, L::kScreen[2] + mm(22), L::kScreen[3] + mm(18), mm(4), mm(0.6f), kRib);
+    b.front(L::kScreen[0], L::kScreen[1], hd + mm(0.6f), L::kScreen[2], L::kScreen[3], mm(1), mm(0.3f), kHole);
+    // The cross.
+    const float px = -hw + mm(36), py = h / 2 + mm(6);
+    b.front(px, py, hd, mm(30), mm(30), mm(15), mm(0.5f), kRib);
+    b.front(px, py, hd + mm(0.5f), mm(24), mm(8), mm(1.5f), mm(2.5f), kGroove);
+    b.front(px, py, hd + mm(0.5f), mm(8), mm(24), mm(1.5f), mm(2.5f), kGroove);
+    // A and B, each a round button, B lower and inner.
+    b.front(hw - mm(26), py + mm(8), hd, mm(12), mm(12), mm(6), mm(2.5f), kGroove);
+    b.front(hw - mm(44), py - mm(4), hd, mm(12), mm(12), mm(6), mm(2.5f), kGroove);
+    // Option 1, Option 2 and Pause.
+    for (int i = 0; i < 3; ++i) b.front(hw - mm(54) + mm(14) * static_cast<float>(i), mm(18), hd, mm(9), mm(4), mm(2), mm(1.2f), kRib);
+    // The speaker's slots, the power button and its light.
+    for (int i = 0; i < 4; ++i) b.front(-hw + mm(24) + mm(6) * static_cast<float>(i), mm(18), hd, mm(2.5f), mm(10), mm(1.2f), mm(0.3f), kHole);
+    b.front(-hw + mm(62), mm(16), hd, mm(8), mm(4), mm(2), mm(1.2f), kRib);
+    b.front(L::kLed[0], L::kLed[1], hd, mm(3), mm(3), mm(1.5f), mm(0.4f), kHole);
+    // The slot: a raised lip on the top and the opening in it.
+    b.top(L::kSlot[0], L::kSlot[2], h, mm(60), mm(9), mm(2), mm(1), kBlack);
+    b.top(L::kSlot[0], L::kSlot[2], h + mm(1), mm(55), mm(5), mm(1), 0.0008f, kHole);
+}
+
 }  // namespace
+
+CartridgeShape lynxCartridgeShape() {
+    // 52 x 36 x 4 mm, its label over most of its front; it goes in to under its top lip.
+    return {mm(52), mm(36), mm(4), mm(44), mm(22), mm(3), mm(28), mm(55)};
+}
+
+void buildLynxCartridgeModel(std::vector<float>& out) {
+    Builder b(out);
+    const CartridgeShape c = lynxCartridgeShape();
+    const float t = c.d / 2, hw = c.w / 2, hh = c.h / 2;
+    b.prismZ(-t, t, roundedOutline(-hw, -hh, hw, hh, mm(2)), kCart);
+    // The lip along its top that stays out of the slot, and the contacts' edge.
+    b.slab(-hw, hh - mm(5), hw, hh, -t - mm(0.8f), t + mm(0.3f), kCart);
+    b.slab(-hw + mm(4), -hh - mm(0.05f), hw - mm(4), -hh + mm(1), -t + mm(0.6f), t - mm(0.6f), kHole);
+    const float e = mm(0.8f);
+    b.slab(-c.labelW / 2 - e, c.labelY - c.labelH / 2 - e, c.labelW / 2 + e, c.labelY + c.labelH / 2 + e, t, t + mm(0.1f), kGroove);
+}
 
 CartridgeShape cartridgeShape(bool is7800) {
     // 81 x 104 x 22 mm (a 7800's 116 mm tall), its label over the upper part of its front; it
@@ -291,6 +355,7 @@ void buildCartridgeModel(std::vector<float>& out, bool is7800) {
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
     Builder b(out);
     if (model == ConsoleModel::Atari7800) atari7800(b);
+    else if (model == ConsoleModel::Lynx) lynx(b);
     else atari2600(b);
 }
 

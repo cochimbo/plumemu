@@ -10,6 +10,7 @@
 #include "atari2600.h"
 #include "atari7800.h"
 #include "cart7800.h"
+#include "lynx.h"
 #include "palette.h"
 #include "pokey.h"
 #include "cartridge.h"
@@ -432,12 +433,178 @@ void test7800Cheats() {
 
 }  // namespace
 
+// ---- The Lynx.
+
+// A Lynx program for 0200-05FF: the timers set for 105 lines of 159 µs (about 60 frames a
+// second) with timer 2's interrupt counting the frames in 0310, the display at C000 with
+// pen 1 red and pen 2 green, one literal sprite drawn by Suzy (4 by 4 at 10,20: two red
+// columns, two green), Suzy's maths (3 x 7 into 0300, 100 / 7 into 0301 and its remainder
+// into 0302) and a sound channel's tone.
+std::vector<uint8_t> lynxProgram() {
+    std::vector<uint8_t> b;
+    auto st = [&](int address, int value) {
+        b.insert(b.end(), {0xA9, static_cast<uint8_t>(value), 0x8D, static_cast<uint8_t>(address), static_cast<uint8_t>(address >> 8)});
+    };
+    auto lda = [&](int address) { b.insert(b.end(), {0xAD, static_cast<uint8_t>(address), static_cast<uint8_t>(address >> 8)}); };
+    auto sta = [&](int address) { b.insert(b.end(), {0x8D, static_cast<uint8_t>(address), static_cast<uint8_t>(address >> 8)}); };
+    constexpr int kIrq = 0x0380;
+    b.insert(b.end(), {0x78, 0xD8, 0xA2, 0xFF, 0x9A});  // SEI CLD LDX #FF TXS
+    st(0xFFFE, kIrq & 0xFF), st(0xFFFF, kIrq >> 8);
+    st(0xFD00, 158), st(0xFD01, 0x18);  // timer 0: 159 µs, reloading
+    st(0xFD08, 104), st(0xFD09, 0x9F);  // timer 2: 105 of its lines, its interrupt on
+    st(0xFD92, 0x0D), st(0xFD94, 0x00), st(0xFD95, 0xC0);  // the display at C000
+    st(0xFDA0, 0), st(0xFDB0, 0), st(0xFDB1, 0x0F), st(0xFDA2, 0x0F);
+    st(0xFC08, 0x00), st(0xFC09, 0xC0);  // VIDBAS
+    st(0xFC04, 0), st(0xFC05, 0), st(0xFC06, 0), st(0xFC07, 0);
+    st(0xFC10, 0x00), st(0xFC11, 0x04);  // SCBNEXT: 0400
+    st(0xFC92, 0x20), st(0xFC90, 1), st(0xFC91, 1);  // no collisions; Suzy on, go
+    b.insert(b.end(), {0x9C, 0x91, 0xFD});           // STZ CPUSLEEP
+    st(0xFC52, 7), st(0xFC53, 0), st(0xFC54, 3), st(0xFC55, 0);  // CD = 7, AB = 3: multiply
+    lda(0xFC60), sta(0x0300);
+    st(0xFC56, 7), st(0xFC57, 0), st(0xFC60, 100), st(0xFC61, 0), st(0xFC62, 0), st(0xFC63, 0);  // NP = 7, EFGH = 100: divide
+    lda(0xFC52), sta(0x0301), lda(0xFC6C), sta(0x0302);
+    st(0xFD20, 0x40), st(0xFD21, 0x01), st(0xFD23, 0x01), st(0xFD27, 0x00), st(0xFD24, 50), st(0xFD25, 0x18);  // channel 0
+    const int loop = 0x0200 + static_cast<int>(b.size()) + 1;
+    b.insert(b.end(), {0x58, 0x4C, static_cast<uint8_t>(loop), static_cast<uint8_t>(loop >> 8)});  // CLI; JMP *
+    std::vector<uint8_t> image(0x400, 0);
+    std::copy(b.begin(), b.end(), image.begin());
+    // The interrupt: PHA; LDA INTSET; STA INTRST; INC 0310; PLA; RTI.
+    const uint8_t irq[] = {0x48, 0xAD, 0x81, 0xFD, 0x8D, 0x80, 0xFD, 0xEE, 0x10, 0x03, 0x68, 0x40};
+    std::copy(std::begin(irq), std::end(irq), image.begin() + (kIrq - 0x200));
+    // The sprite's block at 0400: 4 bits a pixel, normal, literal, its size loaded, its pens
+    // loaded (each pen itself), data at 0500, at 10,20, size 1:1.
+    const uint8_t scb[] = {0xC4, 0x90, 0x00, 0x00, 0x00, 0x00, 0x05, 10, 0, 20, 0, 0x00, 0x01, 0x00, 0x01,
+                           0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF};
+    std::copy(std::begin(scb), std::end(scb), image.begin() + 0x200);
+    // Its lines: four of two bytes (pixels 1 1 2 2), then the end.
+    for (int i = 0; i < 4; ++i) {
+        const uint8_t line[] = {0x03, 0x11, 0x22};
+        std::copy(std::begin(line), std::end(line), image.begin() + 0x300 + 3 * i);
+    }
+    return image;
+}
+
+// The program as a BLL file (at 0200), or as a .lnx cartridge of 1K pages that the test's
+// own boot ROM copies into RAM.
+std::vector<uint8_t> lynxBll() {
+    const std::vector<uint8_t> image = lynxProgram();
+    std::vector<uint8_t> file = {0x80, 0x08, 0x02, 0x00, static_cast<uint8_t>((image.size() + 10) >> 8),
+                                 static_cast<uint8_t>(image.size() + 10), 'B', 'S', '9', '3'};
+    file.insert(file.end(), image.begin(), image.end());
+    return file;
+}
+
+std::vector<uint8_t> lynxCartridge() {
+    std::vector<uint8_t> file(64, 0);
+    const char sig[] = "LYNX";
+    std::copy(sig, sig + 4, file.begin());
+    file[4] = 0x00, file[5] = 0x04;  // bank 0: pages of 1024 bytes
+    file[8] = 1;
+    const char title[] = "plumemu test";
+    std::copy(title, title + 12, file.begin() + 10);
+    std::vector<uint8_t> rom(256 * 1024, 0xFF);
+    const std::vector<uint8_t> image = lynxProgram();
+    std::copy(image.begin(), image.end(), rom.begin());
+    file.insert(file.end(), rom.begin(), rom.end());
+    return file;
+}
+
+// Not Atari's: a boot ROM that selects the cartridge's page 0, copies its 1K to 0200, maps
+// the vectors to RAM and runs it.
+std::vector<uint8_t> lynxTestBios() {
+    std::vector<uint8_t> rom(Lynx::kBiosSize, 0);
+    const uint8_t code[] = {
+        0xA9, 0x00, 0x8D, 0x8B, 0xFD,  // IODAT: the address bit 0
+        0xA9, 0x01, 0x8D, 0x87, 0xFD, 0xA9, 0x00, 0x8D, 0x87, 0xFD,  // the strobe up and down
+        0xA9, 0x00, 0x85, 0x00, 0xA9, 0x02, 0x85, 0x01,  // (00) = 0200
+        0xA2, 0x04, 0xA0, 0x00,                          // LDX #4 LDY #0
+        0xAD, 0xB2, 0xFC, 0x91, 0x00, 0xC8, 0xD0, 0xF8,  // LDA RCART0; STA (00),Y; INY; BNE
+        0xE6, 0x01, 0xCA, 0xD0, 0xF3,                    // INC 01; DEX; BNE
+        0xA9, 0x08, 0x8D, 0xF9, 0xFF,                    // MAPCTL: the vectors RAM's
+        0x4C, 0x00, 0x02,                                // JMP 0200
+    };
+    std::copy(std::begin(code), std::end(code), rom.begin());
+    rom[0x1FC] = 0x00, rom[0x1FD] = 0xFE;
+    return rom;
+}
+
+void checkLynxRun(Lynx& l, const std::string& what) {
+    for (int i = 0; i < 10; ++i) l.runFrame();
+    const uint8_t* ram = l.ram();
+    check(ram[0x310] >= 8 && ram[0x310] <= 10, what + ": timer 2's interrupt a frame (" + std::to_string(ram[0x310]) + ")");
+    check(l.linesThisFrame() == 105, what + ": 105 lines a frame (" + std::to_string(l.linesThisFrame()) + ")");
+    check(l.refreshRate() > 59.8 && l.refreshRate() < 60.0, what + ": 59.9 frames a second");
+    check(ram[0x300] == 21, what + ": Suzy multiplies (3 x 7 = " + std::to_string(ram[0x300]) + ")");
+    check(ram[0x301] == 14 && ram[0x302] == 2, what + ": Suzy divides (100 / 7 = 14, 2 left)");
+    const plum::VideoFrame& f = l.frame();
+    check(f.width == 160 && f.height == 102, what + ": a 160 x 102 picture");
+    check(f.pixel(10, 20) == 0xFFFF0000u && f.pixel(11, 23) == 0xFFFF0000u, what + ": the sprite's red pixels");
+    check(f.pixel(12, 20) == 0xFF00FF00u && f.pixel(13, 23) == 0xFF00FF00u, what + ": the sprite's green pixels");
+    check(f.pixel(9, 20) == 0xFF000000u && f.pixel(14, 20) == 0xFF000000u && f.pixel(10, 24) == 0xFF000000u &&
+              f.pixel(10, 19) == 0xFF000000u,
+          what + ": nothing around it");
+    bool moves = false;
+    const std::vector<int16_t>& s = l.audioSamples();
+    for (size_t i = 2; i < s.size(); i += 2) moves |= s[i] != s[0];
+    check(moves, what + ": the channel's tone is heard");
+}
+
+void testLynx() {
+    Lynx l;
+    std::string error;
+    check(l.loadRom(lynxBll(), &error), "Lynx: a BLL program loads without the boot ROM (" + error + ")");
+    checkLynxRun(l, "Lynx BLL");
+
+    Lynx c;
+    check(!c.loadRom(lynxCartridge(), &error) && error.find("BIOS") != std::string::npos, "Lynx: a cartridge asks for the boot ROM");
+    check(!c.setBios(std::vector<uint8_t>(100)) && c.setBios(lynxTestBios()), "Lynx: a boot ROM is 512 bytes");
+    check(c.loadRom(lynxCartridge(), &error) && c.title() == "plumemu test", "Lynx: the .lnx loads, its header read (" + error + ")");
+    checkLynxRun(c, "Lynx cartridge");
+
+    // Turned: the picture a quarter left, 102 wide; the red pixel at 10,20 goes to 20,149.
+    c.setRotation(1);
+    c.runFrame();
+    check(c.frame().width == 102 && c.frame().height == 160 && c.frame().pixel(20, 149) == 0xFFFF0000u, "Lynx: turned left");
+    c.setRotation(0);
+
+    // Savestates.
+    std::vector<uint8_t> state;
+    check(l.saveState(state), "Lynx savestate: saved");
+    for (int i = 0; i < 3; ++i) l.runFrame();
+    const uint8_t frames = l.ram()[0x310];
+    const uint32_t sum = l.checksum();
+    check(l.loadState(state, &error), "Lynx savestate: loaded (" + error + ")");
+    for (int i = 0; i < 3; ++i) l.runFrame();
+    check(l.ram()[0x310] == frames && l.checksum() == sum, "Lynx savestate: the same frames after it");
+    check(!c.loadState(state, &error), "Lynx savestate: not another game's");
+
+    // Cheats.
+    plum::CheatPatch p;
+    check(decodeCheatLynx("0310:05", &p, &error) && p.address == 0x310 && p.value == 5, "Lynx cheats: XXXX:YY");
+    check(!decodeCheatLynx("10000:05", &p, &error) && !decodeCheatLynx("0310", &p, &error), "Lynx cheats: bad ones refused");
+    l.setCheats({p});
+    l.runFrame();
+    check(l.ram()[0x310] == 5, "Lynx cheats: written after the frame");
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-cartridge") {
         const std::vector<uint8_t> rom = testCartridge();
         FILE* f = std::fopen(argv[2], "wb");
         const bool ok = f && std::fwrite(rom.data(), 1, rom.size(), f) == rom.size();
         if (f) std::fclose(f);
+        return ok ? 0 : 1;
+    }
+    if (argc == 3 && std::string(argv[1]) == "--write-lynx") {
+        // The BLL program (program.lnx), the cartridge (cart.lnx) and its boot ROM (boot.img).
+        const std::string dir = argv[2];
+        bool ok = true;
+        for (const auto& [name, data] : {std::pair{"/program.lnx", lynxBll()}, std::pair{"/cart.lnx", lynxCartridge()},
+                                         std::pair{"/boot.img", lynxTestBios()}}) {
+            FILE* f = std::fopen((dir + name).c_str(), "wb");
+            ok = ok && f && std::fwrite(data.data(), 1, data.size(), f) == data.size();
+            if (f) std::fclose(f);
+        }
         return ok ? 0 : 1;
     }
     if (argc == 3 && std::string(argv[1]) == "--write-7800-cartridge") {
@@ -459,6 +626,7 @@ int main(int argc, char** argv) {
     testPokey();
     test7800Savestate();
     test7800Cheats();
+    testLynx();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

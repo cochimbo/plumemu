@@ -28,6 +28,7 @@
 #include "core/app_info.h"
 #include "core/i18n.h"
 #include "../core/system.h"
+#include "../../../atari/src/core/lynx.h"
 #include "../../../pcengine/src/core/game_file.h"
 #include "net/udp.h"
 #include "render/box_shelf.h"
@@ -287,7 +288,9 @@ UiActions Ui::frame(const UiState& state) {
                 break;
             case BrowseFor::CoverImage: useCoverImage(picked); break;
             case BrowseFor::CdBios: {
-                (biosSlot_ == kSystemCardSlot ? settings_.pceSystemCard : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
+                (biosSlot_ == kSystemCardSlot  ? settings_.pceSystemCard
+                 : biosSlot_ == kLynxBootSlot ? settings_.lynxBoot
+                                              : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
             }
@@ -2415,8 +2418,8 @@ void Ui::useCoverImage(const std::string& file) {
     coverImageFor_.clear();
 }
 
-// The Mega CD BIOS of each region, and the PC Engine CD's System Card. plumemu cannot
-// include them: they are Sega's and NEC's.
+// The Mega CD BIOS of each region, the PC Engine CD's System Card and the Lynx's boot ROM.
+// plumemu cannot include them: they are Sega's, NEC's and Atari's.
 void Ui::drawBios(UiActions& out) {
     ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(680), ImGui::GetMainViewport()->Size.x - 20), 0), ImGuiCond_Appearing);
     if (!ImGui::Begin(tr("BIOS"), &showBios_)) {
@@ -2426,6 +2429,7 @@ void Ui::drawBios(UiActions& out) {
     if (ImGui::IsWindowAppearing()) {  // the files may have changed meanwhile
         biosChecked_.clear();
         systemCardChecked_.clear();
+        lynxBootChecked_.clear();
     }
     ImGui::TextWrapped("%s", tr("El Mega CD necesita la BIOS de la consola para arrancar los discos, y plumemu no la "
                        "incluye. Indica dónde tienes la de cada región (un archivo de 128 KB, como "
@@ -2515,6 +2519,7 @@ void Ui::drawBios(UiActions& out) {
         ImGui::TextUnformatted(biosStatus_.c_str());
     }
     drawSystemCard(out);
+    drawLynxBoot(out);
     ImGui::End();
 }
 
@@ -2550,6 +2555,63 @@ void Ui::drawSystemCard(UiActions& out) {
     }
     if (ImGui::Button(tr("Elegir..."))) {
         biosSlot_ = kSystemCardSlot;
+        browseFor_ = BrowseFor::CdBios;
+        std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
+                                         : path.substr(0, path.find_last_of("/\\"));
+        std::string chosen;
+        const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+        switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
+            case DialogResult::Chosen:
+                path = chosen;
+                out.settingsChanged = true;
+                break;
+            case DialogResult::Cancelled: break;
+            case DialogResult::Unavailable: browser_.open(start, Pick::AnyFile); break;
+        }
+    }
+    if (!path.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Quitar"))) {
+            path.clear();
+            out.settingsChanged = true;
+        }
+    }
+    ImGui::PopID();
+}
+
+// The Lynx's: its boot ROM, which checks a cartridge and starts it.
+void Ui::drawLynxBoot(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("Atari Lynx"));
+    ImGui::TextWrapped("%s", tr("Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola "
+                       "(lynxboot.img, 512 bytes), que plumemu tampoco incluye."));
+    std::string& path = settings_.lynxBoot;
+    ImGui::PushID("lynxboot");
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(tr("ROM de arranque"));
+    ImGui::SameLine();
+    if (path.empty()) {
+        ImGui::TextDisabled("%s", tr("Sin elegir"));
+    } else {
+        ImGui::TextUnformatted(fileName(path).c_str());
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
+        auto checked = lynxBootChecked_.find(path);
+        if (checked == lynxBootChecked_.end()) {
+            std::error_code ec;
+            const auto size = std::filesystem::file_size(std::filesystem::u8path(path), ec);
+            std::string why;
+            if (ec) why = tr("no se pudo leer el archivo");
+            else if (size != plumatari::Lynx::kBiosSize) why = tr("no tiene 512 bytes");
+            checked = lynxBootChecked_.emplace(path, why).first;
+        }
+        ImGui::SameLine();
+        if (!checked->second.empty())
+            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), tr("No parece la ROM de arranque: %s"), checked->second.c_str());
+        else
+            ImGui::TextColored(ImVec4(0.5f, 0.9f, 0.5f, 1.0f), "%s", tr("Correcta"));
+    }
+    if (ImGui::Button(tr("Elegir..."))) {
+        biosSlot_ = kLynxBootSlot;
         browseFor_ = BrowseFor::CdBios;
         std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
                                          : path.substr(0, path.find_last_of("/\\"));

@@ -19,7 +19,7 @@ enum class ConsoleModel {
     GameBoy, GameBoyColor, Nes, Snes,                                // plumnin::ConsoleModel's
     PcEngine,                                                        // plumpce::ConsoleModel's
     WonderSwan, WonderSwanColor,                                     // plumws::ConsoleModel's
-    Atari2600, Atari7800,                                            // plumatari::ConsoleModel's
+    Atari2600, Atari7800, Lynx,                                      // plumatari::ConsoleModel's
     Count
 };
 constexpr int kNintendoModelFirst = static_cast<int>(plumsg::ConsoleModel::Count);

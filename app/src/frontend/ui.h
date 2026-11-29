@@ -328,6 +328,7 @@ private:
     void applyScraperSettings();
     void drawBios(UiActions& out);
     void drawSystemCard(UiActions& out);
+    void drawLynxBoot(UiActions& out);
     void drawNetplay(const UiState& state, UiActions& out);
     void rescanLibrary();
     bool handleLibrary(const SDL_Event& e);
@@ -422,11 +423,12 @@ private:
     enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage };
     BrowseFor browseFor_ = BrowseFor::Game;
     int biosSlot_ = 0;  // the region whose BIOS is being chosen, or the System Card's
-    static constexpr int kSystemCardSlot = 3;
+    static constexpr int kSystemCardSlot = 3, kLynxBootSlot = 4;
     std::string coverImageFor_;  // the game (its path) whose cover image is being chosen
     CoverImage coverImageKind_ = CoverImage::Front;  // and what it is meant to be
     std::string biosStatus_;
     std::map<std::string, BiosInfo> biosChecked_;  // what each chosen file looks like, read once
+    std::map<std::string, std::string> lynxBootChecked_;
     std::map<std::string, std::string> systemCardChecked_;  // and each System Card: why it is not one
     bool openRequested_ = false;
     bool pendingSave_ = false;  // a binding changed outside frame()

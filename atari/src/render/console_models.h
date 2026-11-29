@@ -11,6 +11,7 @@ namespace plumatari {
 enum class ConsoleModel {
     Atari2600,  // the four-switch woodgrain one (CX-2600A): 343 x 235 x 83 mm
     Atari7800,  // the ProSystem (CX7800): 290 x 230 x 66 mm
+    Lynx,       // the Lynx II, standing on its bottom edge: 235 x 98 x 35 mm
     Count
 };
 
@@ -25,6 +26,17 @@ struct ConsoleLayout7800 {
     static constexpr float kWidth = 290.0f / 135.0f, kDepth = 230.0f / 135.0f, kHeight = 66.0f / 135.0f;
     // The slot in the middle of its top, behind the silver band, its mouth 2 mm over it.
     static constexpr float kSlot[3] = {0.0f, 68.0f / 135.0f, -40.0f / 135.0f};
+};
+
+struct ConsoleLayoutLynx {
+    static constexpr float kWidth = 235.0f / 135.0f, kHeight = 98.0f / 135.0f, kDepth = 30.0f / 135.0f;
+    // The screen's middle and size on the front (x, y, w, h); the front is at kDepth / 2.
+    static constexpr float kScreen[4] = {0.0f, 52.0f / 135.0f, 78.0f / 135.0f, 50.0f / 135.0f};
+    // The power light, on the front at the left of the screen.
+    static constexpr float kLed[3] = {-58.0f / 135.0f, 78.0f / 135.0f, 15.0f / 135.0f};
+    // The cartridge's slot: its mouth's middle on the top of the right grip, at the back; a
+    // cartridge goes in from above, its label to the back.
+    static constexpr float kSlot[3] = {64.0f / 135.0f, 99.0f / 135.0f, -8.0f / 135.0f};
 };
 
 // Appends the model's triangles: per vertex its position, normal, texture coordinates
@@ -45,5 +57,8 @@ CartridgeShape cartridgeShape(bool is7800 = false);
 // Appends the cartridge (not its label), centred on the origin with the label's side
 // towards +z and its contacts down, in the same layout as buildConsoleModel.
 void buildCartridgeModel(std::vector<float>& out, bool is7800 = false);
+// A Lynx card: small and flat, a lip along its top.
+CartridgeShape lynxCartridgeShape();
+void buildLynxCartridgeModel(std::vector<float>& out);
 
 }  // namespace plumatari
