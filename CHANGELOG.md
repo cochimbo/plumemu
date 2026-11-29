@@ -5,7 +5,9 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Next
+## 0.0.3-alpha
+
+Six new consoles (sixteen in all), and fixes:
 
 - **The PC Engine / TurboGrafx-16.** HuCards (`.pce`, or inside a `.zip`) open like any other
   game: in the library with their own tab, with savestates, rewind, netplay, RAM cheat codes
@@ -65,6 +67,11 @@ releases.
 - **The Atari 2600 on the 3D shelf**: a woodgrain four-switch console with the cartridge in
   the slot on its deck, and the games' boxes.
 - **Rounded parts of the built-in 3D consoles** no longer show small spikes at their corners.
+- **Super Nintendo covers** scanned with a bit of spine (American and Japanese) no longer
+  stand the box upright as if it were a whole European sleeve.
+- **The song count in the game's details** no longer jumps between games each frame.
+- **More songs found in Super Nintendo games** that ask for them by number: Yoshi's Island
+  goes from 5 to 16, Super Mario World from 23 to 33.
 
 ## 0.0.2-alpha
 
