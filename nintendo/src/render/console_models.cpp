@@ -31,6 +31,8 @@ constexpr Colour kNesDark{0.26f, 0.26f, 0.28f};
 constexpr Colour kSnesGrey{0.66f, 0.66f, 0.64f};
 constexpr Colour kSnesDeck{0.45f, 0.45f, 0.47f};
 constexpr Colour kSnesPurple{0.32f, 0.28f, 0.5f};
+constexpr Colour kGbaIndigo{0.17f, 0.15f, 0.42f};
+constexpr Colour kGbaGrey{0.2f, 0.2f, 0.23f};
 
 // Writes triangles in a frame that is either the world's (y up) or one turned to face
 // the viewer, where the builder's y is the world's z (towards the viewer) and the
@@ -237,6 +239,31 @@ void gameBoyColor(Builder& b) {
     handheld(b, mm(78), L::kGbcSlot[1], L::kGbcFrontZ, mm(27.4f), L::kGbcSlot, L::kGbcScreen, L::kGbcLed, kGbcTeal, kBlack);
 }
 
+void gameBoyAdvance(Builder& b) {
+    using L = ConsoleLayout;
+    // The body across, with round ends; the screen's frame in the middle, the cross left of
+    // it with Start and Select below, A and B to the right, the shoulders and the slot on top.
+    const float w = mm(144.5f), h = L::kGbaSlot[1], depth = mm(24.5f), z = L::kGbaFrontZ;
+    b.frame(0, h / 2, 0, true);
+    b.loft(0, 0, w, h, 0.17f, {{z - depth, 0.012f}, {z - depth + 0.014f, 0}, {z - 0.014f, 0}, {z, 0.012f}}, kGbaIndigo, true, 10);
+    b.frame(0, 0, 0, false);
+    const float* sc = L::kGbaScreen;
+    b.front(sc[0], sc[1], z, sc[2] + 0.12f, sc[3] + 0.08f, 0.025f, 0.002f, kBlack);
+    const float padX = -w * 0.37f, padY = h * 0.52f;
+    b.front(padX, padY, z, 0.17f, 0.055f, 0.01f, 0.018f, kBlackSoft);
+    b.front(padX, padY, z, 0.055f, 0.17f, 0.01f, 0.018f, kBlackSoft);
+    b.front(padX - 0.02f, h * 0.2f, z, 0.05f, 0.05f, 0.025f, 0.008f, kButton);
+    b.front(padX - 0.02f, h * 0.1f, z, 0.05f, 0.05f, 0.025f, 0.008f, kButton);
+    b.front(w * 0.4f, padY + 0.04f, z, 0.085f, 0.085f, 0.042f, 0.016f, kGbaGrey);
+    b.front(w * 0.31f, padY - 0.02f, z, 0.085f, 0.085f, 0.042f, 0.016f, kGbaGrey);
+    for (int i = 0; i < 4; ++i) b.front(w * 0.36f + 0.025f * static_cast<float>(i), h * 0.15f, z, 0.008f, 0.07f, 0.004f, 0.002f, kHole);
+    b.front(L::kGbaLed[0], L::kGbaLed[1], z, 0.025f, 0.025f, 0.012f, 0.002f, kBlackSoft);
+    // The shoulder buttons over the top corners, at the back.
+    for (const float side : {-1.0f, 1.0f})
+        b.top(side * w * 0.36f, z - depth * 0.55f, h - 0.012f, 0.2f, depth * 0.7f, 0.03f, 0.016f, kGbaGrey);
+    slot(b, L::kGbaSlot[0], L::kGbaSlot[2], L::kGbaSlot[1] - 0.006f, mm(60), mm(9));
+}
+
 void nes(Builder& b) {
     using L = ConsoleLayout;
     // The dark lower half, the light upper one; the door at the front, the two buttons
@@ -304,6 +331,9 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
         case ConsoleSystem::GameBoyColor: return {mm(57), mm(65), mm(8), mm(47), mm(38), mm(-8), mm(61), mm(60)};
         // NES: 120 x 133 x 20 mm, the label over the upper part of the front.
         case ConsoleSystem::Nes: return {mm(120), mm(133), mm(20), mm(100), mm(76), mm(20), mm(100), mm(125)};
+        // Game Boy Advance: 57.5 x 35 x 7.5 mm, the label over most of the front; it goes in
+        // up to the last 10 mm.
+        case ConsoleSystem::GameBoyAdvance: return {mm(57.5f), mm(35), mm(7.5f), mm(48.5f), mm(25), mm(3), mm(25), mm(60)};
         // Super Nintendo (the European and Japanese mould): 134 x 88 x 20 mm, about half of it
         // in the slot.
         default: return {mm(134), mm(88), mm(20), mm(104), mm(52), mm(8), mm(48), mm(138)};
@@ -322,6 +352,13 @@ void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
                              {mm(-27.5f), mm(32.5f)}, {mm(-28.5f), mm(31.5f)}}, s == ConsoleSystem::GameBoyColor ? kBlack : kGbGrey);
             ribs(b, 20, 20, 28, 3, c.d, 1);
             contacts(b, 24, mm(-32.5f), 32, 1.5f, 1.2f);
+            break;
+        case ConsoleSystem::GameBoyAdvance:
+            // The top corners rounded off a little; the grip ridges along the top of the back.
+            b.prismZ(-t, t, {{mm(-28.75f), mm(-17.5f)}, {mm(28.75f), mm(-17.5f)}, {mm(28.75f), mm(15)}, {mm(26.25f), mm(17.5f)},
+                             {mm(-26.25f), mm(17.5f)}, {mm(-28.75f), mm(15)}}, kGbaGrey);
+            ribs(b, 22, 12, 15.5f, 3, c.d, -1);
+            contacts(b, 24, mm(-17.5f), 32, 1.5f, 1.0f);
             break;
         case ConsoleSystem::Nes:
             b.prismZ(-t, t, {{mm(-60), mm(-66.5f)}, {mm(60), mm(-66.5f)}, {mm(60), mm(66.5f)}, {mm(-60), mm(66.5f)}}, kNesDark);
@@ -343,6 +380,7 @@ ConsoleModel consoleModelOf(ConsoleSystem s) {
         case ConsoleSystem::GameBoyColor: return ConsoleModel::GameBoyColor;
         case ConsoleSystem::Nes: return ConsoleModel::Nes;
         case ConsoleSystem::Snes: return ConsoleModel::Snes;
+        case ConsoleSystem::GameBoyAdvance: return ConsoleModel::GameBoyAdvance;
         default: return ConsoleModel::GameBoy;
     }
 }
@@ -354,6 +392,7 @@ void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
         case ConsoleModel::GameBoyColor: gameBoyColor(b); break;
         case ConsoleModel::Nes: nes(b); break;
         case ConsoleModel::Snes: snes(b); break;
+        case ConsoleModel::GameBoyAdvance: gameBoyAdvance(b); break;
         default: break;
     }
 }

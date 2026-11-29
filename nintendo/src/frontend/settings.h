@@ -29,14 +29,14 @@ constexpr int kWidescreenCount = 3;
 
 struct Settings : SettingsBase {
     // [library] system: the tabs of the consoles, by ConsoleSystem.
-    static constexpr const char* kSystemKeys[kSystemCount] = {"gameboy", "gameboycolor", "nes", "snes"};
+    static constexpr const char* kSystemKeys[kSystemCount] = {"gameboy", "gameboycolor", "nes", "snes", "gba"};
     // [library] system: no tabs of a maker's consoles together in this program.
     static constexpr int kGroupCount = 0;
     static constexpr const char* const* kGroupKeys = nullptr;
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
         " opens without a game. system: the chosen tab (all, history, favorites,\n"
-        "# gameboy, gameboycolor, nes or snes).\n"
+        "# gameboy, gameboycolor, nes, snes or gba).\n"
         "# view: grid, list or boxes. details: the right-hand panel with the chosen game's data.\n";
 
     // The music through the synthesizer, as General MIDI instruments on a SoundFont

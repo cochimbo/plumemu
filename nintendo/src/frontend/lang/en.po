@@ -433,6 +433,9 @@ msgstr "B"
 msgid "Sin SoundFont: saldrá el sonido original."
 msgstr "No SoundFont: it will be the original sound."
 
+msgid "Sin la BIOS de la Game Boy Advance (gba_bios.bin): el juego arranca sin su logo y plumemu hace lo que ella haría."
+msgstr "Without the Game Boy Advance BIOS (gba_bios.bin): the game starts without its logo and plumemu does what the BIOS would."
+
 msgid "Sin pista abierta: los instrumentos que suenan en el juego hasta ahora."
 msgstr "No track open: the instruments heard in the game so far."
 
@@ -499,6 +502,9 @@ msgstr "Back to the game's"
 msgid "Voz %d"
 msgstr "Voice %d"
 
+msgid "el 7z no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc o .gba): %s"
+msgstr "the 7z holds no ROM (.gb, .gbc, .nes, .sfc, .smc or .gba): %s"
+
 msgid "el archivo es demasiado pequeño para ser un juego de Super Nintendo"
 msgstr "the file is too small to be a Super Nintendo game"
 
@@ -517,11 +523,17 @@ msgstr "the cartridge uses mapper %d, which plumnin does not emulate yet"
 msgid "el cartucho usa un chip que plumnin no emula (tipo %02X)"
 msgstr "the cartridge uses a chip plumnin does not emulate (type %02X)"
 
+msgid "el código CodeBreaker no es hexadecimal"
+msgstr "the CodeBreaker code is not hexadecimal"
+
 msgid "el código Game Genie apunta fuera de la ROM"
 msgstr "the Game Genie code points outside the ROM"
 
 msgid "el código apunta a los registros del NES, no a su memoria"
 msgstr "the code points at the NES's registers, not at its memory"
+
+msgid "el código apunta fuera de la RAM (02xxxxxx o 03xxxxxx)"
+msgstr "the code points outside RAM (02xxxxxx or 03xxxxxx)"
 
 msgid "el estado es de otra ROM"
 msgstr "the state is from another ROM"
@@ -538,8 +550,8 @@ msgstr "the state is damaged"
 msgid "el zip está dañado: %s"
 msgstr "the zip is damaged: %s"
 
-msgid "el zip no contiene ninguna ROM (.gb, .gbc, .nes, .sfc o .smc): %s"
-msgstr "the zip holds no ROM (.gb, .gbc, .nes, .sfc or .smc): %s"
+msgid "el zip no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc o .gba): %s"
+msgstr "the zip holds no ROM (.gb, .gbc, .nes, .sfc, .smc or .gba): %s"
 
 msgid "la ROM de NES está cortada"
 msgstr "the NES ROM is truncated"
@@ -562,6 +574,9 @@ msgstr "none"
 msgid "ninguno"
 msgstr "none"
 
+msgid "no es un cartucho de Game Boy Advance"
+msgstr "not a Game Boy Advance cartridge"
+
 msgid "no es una ROM de NES (le falta la cabecera iNES)"
 msgstr "not a NES ROM (it has no iNES header)"
 
@@ -577,17 +592,20 @@ msgstr "note"
 msgid "notas"
 msgstr "notes"
 
-msgid "número %d en el puerto %d, con la de %06X en la ROM"
-msgstr "number %d at port %d, with the one at %06X in the ROM"
-
 msgid "número %d en el puerto %d"
 msgstr "number %d at port %d"
+
+msgid "número %d en el puerto %d, con la de %06X en la ROM"
+msgstr "number %d at port %d, with the one at %06X in the ROM"
 
 msgid "plumnin todavía no emula la %s."
 msgstr "plumnin does not emulate the %s yet."
 
 msgid "tipo de código GameShark desconocido"
 msgstr "unknown GameShark code type"
+
+msgid "un código de Game Boy Advance es una dirección y su valor: 02001234:0F"
+msgstr "a Game Boy Advance code is an address and its value: 02001234:0F"
 
 msgid "un código de Game Boy solo lleva cifras hexadecimales"
 msgstr "a Game Boy code has only hexadecimal digits"
@@ -603,6 +621,9 @@ msgstr "a NES code is a Game Genie of 6 or 8 letters or a Pro Action Replay (007
 
 msgid "un código de Super Nintendo es un Game Genie (DD62-3B1D) o un Pro Action Replay (7E0DBF09)"
 msgstr "a Super Nintendo code is a Game Genie (DD62-3B1D) or a Pro Action Replay (7E0DBF09)"
+
+msgid "una dirección y su valor (02001234:0F o 03004000:1234) o CodeBreaker sin cifrar (32001234 000F)"
+msgstr "an address and its value (02001234:0F or 03004000:1234) or unencrypted CodeBreaker (32001234 000F)"
 
 msgid "¿Quitar todo lo elegido a mano en %s?"
 msgstr "Drop everything chosen by hand in %s?"

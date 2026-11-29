@@ -27,8 +27,30 @@ int noisePeriod(uint8_t nr43) {
 
 }  // namespace
 
+void Apu::resetGba() {
+    reset(true);
+    gba_ = true;
+    // Its BIOS leaves the chip off, with every register clear.
+    for (uint16_t a = 0xFF10; a <= 0xFF25; ++a) write(a, 0);
+    write(0xFF26, 0);
+    sq_[0] = sq_[1] = Square{};
+    std::memset(gbaWave_, 0, sizeof gbaWave_);
+    waveBank_ = 0;
+    waveDouble_ = wave75_ = false;
+    psgQuarters_ = 4;
+    extL_ = extR_ = 0;
+    // Its mix holds more: the four channels at most a quarter of it each side.
+    outGain_ = 30.0;
+}
+
 void Apu::reset(bool color) {
     color_ = color;
+    gba_ = false;
+    wave75_ = waveDouble_ = false;
+    waveBank_ = 0;
+    psgQuarters_ = 4;
+    extL_ = extR_ = 0;
+    outGain_ = 60.0;
     sq_[0] = sq_[1] = Square{};
     wave_ = Wave{};
     noise_ = Noise{};
@@ -177,6 +199,8 @@ void Apu::registers(uint8_t out[0x30]) const {
 
 uint8_t Apu::read(uint16_t address) const {
     if (address >= 0xFF30) {
+        // The Advance's: the bank that is not being played.
+        if (gba_) return gbaWave_[((waveBank_ ^ 1) * 16 + (address - 0xFF30)) & 31];
         if (!wave_.on) return waveRam_[address - 0xFF30];
         // While it plays, the wave RAM answers with the byte the channel is reading; the
         // Game Boy's only in the moment it reads it.
@@ -193,6 +217,10 @@ uint8_t Apu::read(uint16_t address) const {
 
 void Apu::write(uint16_t address, uint8_t value) {
     if (address >= 0xFF30) {
+        if (gba_) {
+            gbaWave_[((waveBank_ ^ 1) * 16 + (address - 0xFF30)) & 31] = value;
+            return;
+        }
         if (!wave_.on) waveRam_[address - 0xFF30] = value;
         else if (color_ || waveJustRead()) waveRam_[wave_.pos >> 1] = value;
         return;
@@ -273,11 +301,18 @@ void Apu::write(uint16_t address, uint8_t value) {
             break;
         }
         case 0x0A:
+            if (gba_) {
+                waveDouble_ = value & 0x20;
+                waveBank_ = (value >> 6) & 1;
+            }
             wave_.dac = value & 0x80;
             if (!wave_.dac) wave_.on = false;
             break;
         case 0x0B: wave_.length = 256 - value; break;
-        case 0x0C: wave_.level = (value >> 5) & 3; break;
+        case 0x0C:
+            wave_.level = (value >> 5) & 3;
+            wave75_ = gba_ && (value & 0x80);
+            break;
         case 0x0D: wave_.freq = static_cast<uint16_t>((wave_.freq & 0x700) | value); break;
         case 0x0E:
             wave_.freq = static_cast<uint16_t>((wave_.freq & 0xFF) | (value & 7) << 8);
@@ -383,8 +418,15 @@ void Apu::run(int cycles) {
         while (wave_.timer <= 0) {
             wave_.loaded = (2048 - wave_.freq) * 2;
             wave_.timer += wave_.loaded;
-            wave_.pos = (wave_.pos + 1) & 31;
-            const uint8_t b = waveRam_[wave_.pos >> 1];
+            uint8_t b;
+            if (gba_) {
+                // One bank of 32 samples, or both one after the other from the one chosen.
+                wave_.pos = static_cast<uint8_t>((wave_.pos + 1) & (waveDouble_ ? 63 : 31));
+                b = gbaWave_[((waveBank_ * 32 + wave_.pos) & 63) >> 1];
+            } else {
+                wave_.pos = (wave_.pos + 1) & 31;
+                b = waveRam_[wave_.pos >> 1];
+            }
             wave_.sample = wave_.pos & 1 ? (b & 0x0F) : (b >> 4);
         }
     }
@@ -411,7 +453,7 @@ void Apu::mix(int cycles) {
         }
         {
             static const int shift[4] = {4, 0, 1, 2};
-            const int d = wave_.on ? wave_.sample >> shift[wave_.level] : 0;
+            const int d = !wave_.on ? 0 : wave75_ ? wave_.sample * 3 / 4 : wave_.sample >> shift[wave_.level];
             out[2] = wave_.dac ? 2 * d - 15 : 0;
         }
         {
@@ -425,6 +467,10 @@ void Apu::mix(int cycles) {
         }
         left *= ((nr50_ >> 4) & 7) + 1;
         right *= (nr50_ & 7) + 1;
+    }
+    if (gba_) {
+        left = left * psgQuarters_ / 4 + extL_;
+        right = right * psgQuarters_ / 4 + extR_;
     }
     acc_[0] += static_cast<int64_t>(left) * cycles;
     acc_[1] += static_cast<int64_t>(right) * cycles;
@@ -440,7 +486,8 @@ void Apu::mix(int cycles) {
     accCycles_ = 0;
     dcL_ += (l - dcL_) * 0.0015;
     dcR_ += (r - dcR_) * 0.0015;
-    auto clip = [](double v) { return static_cast<int16_t>(std::clamp(v * 60.0, -32767.0, 32767.0)); };
+    const double gain = outGain_;
+    auto clip = [gain](double v) { return static_cast<int16_t>(std::clamp(v * gain, -32767.0, 32767.0)); };
     samples_.push_back(clip(l - dcL_));
     samples_.push_back(clip(r - dcR_));
 }

@@ -18,6 +18,7 @@
 
 #include "console.h"
 #include "gb/gb.h"
+#include "gba/gba.h"
 #include "nes/nes.h"
 #include "snes/snes.h"
 #include "snes/snes_apu.h"
@@ -2877,6 +2878,101 @@ void testSnesSynth() {
     check(SynthMusic::suggest(rough, hit).drum >= 35, "snes rules: on two or three notes, a drum");
 }
 
+// A Game Boy Advance cartridge of our own (assembled with arm-none-eabi-as): it turns on
+// mode 3, puts a red pixel at (10, 20), counts vblank interrupts at 0x03000004, writes 0x5A
+// to SRAM byte 0x10, then in Thumb copies KEYINPUT to 0x03000000 and waits for vblank
+// (swi 5), over and over.
+//
+//     main:  mov r0, #0x04000000 ; ldr r1, =0x0403 ; strh r1, [r0]        @ mode 3, BG2
+//            ldr r2, =0x06000000+(20*240+10)*2 ; mov r1, #0x1F ; strh r1, [r2]
+//            ldr r1, =irq ; ldr r2, =0x03007FFC ; str r1, [r2]           @ IRQ vector
+//            mov r1, #8 ; strh r1, [r0, #4]                                @ DISPSTAT vblank IRQ
+//            mov r1, #1 ; add r2, r0, #0x200 ; strh r1, [r2] ; strh r1, [r2, #8]  @ IE, IME
+//            mov r2, #0x0E000000 ; mov r1, #0x5A ; strb r1, [r2, #0x10]
+//            adr r1, loop + 1 ; bx r1
+//     loop:  (thumb) ldr r0, =0x04000130 ; ldrh r1, [r0] ; ldr r2, =0x03000000 ; strh r1, [r2]
+//            swi 5 ; b loop
+//     irq:   acknowledge IF and the BIOS flags at 0x03007FF8, add 1 to 0x03000004, bx lr
+//     then the "SRAM_V113" string that tells the save type.
+std::vector<uint8_t> gbaProgram() {
+    std::vector<uint8_t> rom(0xC0, 0);
+    const uint8_t head[] = {0x2E, 0x00, 0x00, 0xEA, 0x24, 0xFF, 0xAE, 0x51, 0x69, 0x9A, 0xA2, 0x21};
+    std::memcpy(rom.data(), head, sizeof head);
+    std::memcpy(rom.data() + 0xA0, "PLUMEMU TESTPLMT01", 18);
+    rom[0xB2] = 0x96;
+    const uint8_t code[] = {
+        0x01, 0x03, 0xA0, 0xE3, 0x50, 0x10, 0x9F, 0xE5, 0xB0, 0x10, 0xC0, 0xE1, 0x4C, 0x20, 0x9F, 0xE5,
+        0x1F, 0x10, 0xA0, 0xE3, 0xB0, 0x10, 0xC2, 0xE1, 0x44, 0x10, 0x9F, 0xE5, 0x44, 0x20, 0x9F, 0xE5,
+        0x00, 0x10, 0x82, 0xE5, 0x08, 0x10, 0xA0, 0xE3, 0xB4, 0x10, 0xC0, 0xE1, 0x01, 0x10, 0xA0, 0xE3,
+        0x02, 0x2C, 0x80, 0xE2, 0xB0, 0x10, 0xC2, 0xE1, 0xB8, 0x10, 0xC2, 0xE1, 0x0E, 0x24, 0xA0, 0xE3,
+        0x5A, 0x10, 0xA0, 0xE3, 0x10, 0x10, 0xC2, 0xE5, 0x01, 0x10, 0x8F, 0xE2, 0x11, 0xFF, 0x2F, 0xE1,
+        0x06, 0x48, 0x01, 0x88, 0x06, 0x4A, 0x11, 0x80, 0x05, 0xDF, 0xF9, 0xE7, 0x03, 0x04, 0x00, 0x00,
+        0x94, 0x25, 0x00, 0x06, 0x34, 0x01, 0x00, 0x08, 0xFC, 0x7F, 0x00, 0x03, 0x30, 0x01, 0x00, 0x04,
+        0x00, 0x00, 0x00, 0x03, 0x01, 0x03, 0xA0, 0xE3, 0x02, 0x0C, 0x80, 0xE2, 0x01, 0x10, 0xA0, 0xE3,
+        0xB2, 0x10, 0xC0, 0xE1, 0x1C, 0x20, 0x9F, 0xE5, 0xB0, 0x30, 0xD2, 0xE1, 0x01, 0x30, 0x83, 0xE3,
+        0xB0, 0x30, 0xC2, 0xE1, 0x10, 0x20, 0x9F, 0xE5, 0x00, 0x30, 0x92, 0xE5, 0x01, 0x30, 0x83, 0xE2,
+        0x00, 0x30, 0x82, 0xE5, 0x1E, 0xFF, 0x2F, 0xE1, 0xF8, 0x7F, 0x00, 0x03, 0x04, 0x00, 0x00, 0x03,
+        0x53, 0x52, 0x41, 0x4D, 0x5F, 0x56, 0x31, 0x31, 0x33, 0x00, 0x00, 0x00,
+    };
+    rom.insert(rom.end(), code, code + sizeof code);
+    return rom;
+}
+
+void testGameBoyAdvance() {
+    check(emulated(ConsoleSystem::GameBoyAdvance) && isGameFile("x.gba") && !isGameFile("missing.7z") &&
+              detectSystem("game.gba") == ConsoleSystem::GameBoyAdvance,
+          "gba: emulated, .gba is a game (a .7z only when it holds one)");
+    const std::vector<uint8_t> rom = gbaProgram();
+    check(detectSystemFromData(rom) == ConsoleSystem::GameBoyAdvance, "gba: told from its header");
+    auto gba = std::make_unique<GameBoyAdvance>();
+    gba->setForceHle(true);
+    std::string error;
+    check(gba->loadRomData(rom, &error) && gba->system() == ConsoleSystem::GameBoyAdvance &&
+              gba->title() == "PLUMEMU TEST" && gba->hasSaveData() && !gba->realBios(),
+          "gba: the cartridge loads, with SRAM, on the built-in BIOS");
+    for (int i = 0; i < 30; ++i) gba->runFrame();
+    const uint32_t vblanks = gba->peek32(0x03000004);
+    check(vblanks >= 28 && vblanks <= 31, "gba: one vblank interrupt a frame");
+    const VideoFrame& f = gba->frame();
+    check(f.width == 240 && f.height == 160 && (f.pixel(10, 20) & 0xFFFFFF) == 0xFF0000u &&
+              (f.pixel(11, 20) & 0xFFFFFF) == 0,
+          "gba: the red pixel of mode 3");
+    check((gba->peek32(0x03000000) & 1) == 1, "gba: A up reads 1");
+    PadState a;
+    a.a = true;
+    gba->setPad(0, a);
+    gba->runFrame();
+    gba->runFrame();
+    check((gba->peek32(0x03000000) & 1) == 0, "gba: A down reads 0");
+    gba->setPad(0, PadState{});
+    const std::vector<uint8_t> save = gba->saveData();
+    check(save.size() == 0x8000 && save[0x10] == 0x5A && gba->saveDataChanged(), "gba: the SRAM byte is saved");
+
+    std::vector<uint8_t> state;
+    check(gba->saveState(state), "gba: savestate");
+    auto runSome = [](GameBoyAdvance& g) {
+        uint32_t h = 2166136261u;
+        PadState p;
+        for (int i = 0; i < 20; ++i) {
+            p.a = i % 3 == 0;
+            g.setPad(0, p);
+            g.runFrame();
+            for (int y = 0; y < 160; y += 7)
+                for (int x = 0; x < 240; x += 5) h = (h ^ g.frame().pixel(x, y)) * 16777619u;
+            h = (h ^ g.peek32(0x03000004) ^ g.peek32(0x03000000)) * 16777619u;
+        }
+        return h;
+    };
+    const uint32_t first = runSome(*gba);
+    check(gba->loadState(state, &error) && runSome(*gba) == first, "gba: a state replays the same frames");
+
+    const CheatDecoder decode = cheatDecoderFor(ConsoleSystem::GameBoyAdvance);
+    CheatPatch patch;
+    check(decode && decode("03000010:2A", &patch, &error) && patch.address == 0x03000010 && patch.value == 0x2A,
+          "gba: a raw cheat code");
+    check(!decode("08000000:12", &patch, &error), "gba: no cheats on ROM");
+}
+
 int main() {
     testSystems();
     testConsoles();
@@ -2893,6 +2989,7 @@ int main() {
     testNetplay();
     testAchievements();
     testGameBoy();
+    testGameBoyAdvance();
     testNes();
     testSnes();
     testZapper();

@@ -15,8 +15,8 @@ namespace plum {
 
 const AppInfo& appInfo() {
     static const AppInfo info{"plumnin", PLUM_VERSION, "plumnin", "plumnin", "plumnin.ini", "https://github.com/cochimbo/plumemu",
-                              "(*.gb, *.gbc, *.nes, *.sfc, *.smc, *.zip)",
-                              "*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.zip",
+                              "(*.gb, *.gbc, *.nes, *.sfc, *.smc, *.gba, *.zip, *.7z)",
+                              "*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.gba;*.zip;*.7z",
                               plumnin::isGameFile, "Game Genie o Pro Action Replay"};
     return info;
 }
@@ -30,6 +30,7 @@ const SystemInfo kSystems[] = {
     {"NES", "NES", 3, "Nintendo - Nintendo Entertainment System", "Nintendo - Nintendo Entertainment System"},
     {"Super Nintendo", "SNES", 4, "Nintendo - Super Nintendo Entertainment System",
      "Nintendo - Super Nintendo Entertainment System"},
+    {"Game Boy Advance", "GBA", 12, "Nintendo - Game Boy Advance", "Nintendo - Game Boy Advance"},
 };
 static_assert(std::size(kSystems) == plumnin::kSystemCount);
 }  // namespace

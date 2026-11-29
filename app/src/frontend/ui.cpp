@@ -298,6 +298,7 @@ UiActions Ui::frame(const UiState& state) {
                 (biosSlot_ == kSystemCardSlot  ? settings_.pceSystemCard
                  : biosSlot_ == kLynxBootSlot ? settings_.lynxBoot
                  : biosSlot_ == kNeoGeoSlot   ? settings_.neoGeoBios
+                 : biosSlot_ == kGbaBiosSlot  ? settings_.gbaBios
                                               : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
@@ -2333,6 +2334,7 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
                                  : g.system == ConsoleSystem::GameBoy      ? IM_COL32(90, 110, 40, 230)
                                  : g.system == ConsoleSystem::GameBoyColor ? IM_COL32(150, 60, 160, 230)
                                  : g.system == ConsoleSystem::Nes          ? IM_COL32(170, 40, 40, 230)
+                                 : g.system == ConsoleSystem::GameBoyAdvance ? IM_COL32(60, 50, 150, 230)
                                                                           : IM_COL32(40, 110, 200, 230);
             draw->AddRectFilled(b0, ImVec2(b0.x + size.x + 8, b0.y + size.y + 4), colour, 3.0f);
             draw->AddText(ImVec2(b0.x + 4, b0.y + 2), IM_COL32(255, 255, 255, 255), badge);
@@ -2669,8 +2671,9 @@ void Ui::useCoverImage(const std::string& file) {
     coverImageFor_.clear();
 }
 
-// The Mega CD BIOS of each region, the PC Engine CD's System Card and the Lynx's boot ROM.
-// plumemu cannot include them: they are Sega's, NEC's and Atari's.
+// The Mega CD BIOS of each region, the PC Engine CD's System Card, the Lynx's boot ROM and
+// the Game Boy Advance's BIOS. plumemu cannot include them: they are Sega's, NEC's, Atari's
+// and Nintendo's.
 void Ui::drawBios(UiActions& out) {
     ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(680), ImGui::GetMainViewport()->Size.x - 20), 0), ImGuiCond_Appearing);
     if (!ImGui::Begin(tr("BIOS"), &showBios_)) {
@@ -2680,7 +2683,7 @@ void Ui::drawBios(UiActions& out) {
     if (ImGui::IsWindowAppearing()) {  // the files may have changed meanwhile
         biosChecked_.clear();
         systemCardChecked_.clear();
-        lynxBootChecked_.clear();
+        biosFileChecked_.clear();
         neoGeoBiosChecked_.clear();
     }
     ImGui::TextWrapped("%s", tr("El Mega CD necesita la BIOS de la consola para arrancar los discos, y plumemu no la "
@@ -2773,6 +2776,7 @@ void Ui::drawBios(UiActions& out) {
     drawSystemCard(out);
     drawLynxBoot(out);
     drawNeoGeoBios(out);
+    drawGbaBios(out);
     ImGui::End();
 }
 
@@ -2838,33 +2842,51 @@ void Ui::drawLynxBoot(UiActions& out) {
     ImGui::SeparatorText(tr("Atari Lynx"));
     ImGui::TextWrapped("%s", tr("Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola "
                        "(lynxboot.img, 512 bytes), que plumemu tampoco incluye."));
-    std::string& path = settings_.lynxBoot;
-    ImGui::PushID("lynxboot");
+    drawBiosFile(out, "lynxboot", tr("ROM de arranque"), settings_.lynxBoot, kLynxBootSlot, plumatari::Lynx::kBiosSize,
+                 tr("no tiene 512 bytes"), tr("No parece la ROM de arranque: %s"));
+}
+
+// The Game Boy Advance's: its BIOS, which shows the logo and then starts the cartridge.
+// Without it the games start all the same, and plumemu answers the calls to it.
+void Ui::drawGbaBios(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("Game Boy Advance"));
+    ImGui::TextWrapped("%s", tr("Con la BIOS de la Game Boy Advance (gba_bios.bin, 16 KB) los juegos arrancan con el logo "
+                       "de la consola, como en ella. Sin la BIOS arrancan igual: plumemu hace lo que ella haría."));
+    drawBiosFile(out, "gbabios", tr("BIOS"), settings_.gbaBios, kGbaBiosSlot, 0x4000, tr("no tiene 16 KB"),
+                 tr("No parece una BIOS: %s"));
+}
+
+// One BIOS file of the window: its name and whether it looks right (`size` bytes), and the
+// buttons to choose it and to take it away.
+void Ui::drawBiosFile(UiActions& out, const char* id, const char* label, std::string& path, int slot, uintmax_t size,
+                      const char* wrongSize, const char* problem) {
+    ImGui::PushID(id);
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("ROM de arranque"));
+    ImGui::TextUnformatted(label);
     ImGui::SameLine();
     if (path.empty()) {
         ImGui::TextDisabled("%s", tr("Sin elegir"));
     } else {
         ImGui::TextUnformatted(fileName(path).c_str());
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
-        auto checked = lynxBootChecked_.find(path);
-        if (checked == lynxBootChecked_.end()) {
+        auto checked = biosFileChecked_.find(path);
+        if (checked == biosFileChecked_.end()) {
             std::error_code ec;
-            const auto size = std::filesystem::file_size(std::filesystem::u8path(path), ec);
+            const auto bytes = std::filesystem::file_size(std::filesystem::u8path(path), ec);
             std::string why;
             if (ec) why = tr("no se pudo leer el archivo");
-            else if (size != plumatari::Lynx::kBiosSize) why = tr("no tiene 512 bytes");
-            checked = lynxBootChecked_.emplace(path, why).first;
+            else if (bytes != size) why = wrongSize;
+            checked = biosFileChecked_.emplace(path, why).first;
         }
         ImGui::SameLine();
         if (!checked->second.empty())
-            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), tr("No parece la ROM de arranque: %s"), checked->second.c_str());
+            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), problem, checked->second.c_str());
         else
             ImGui::TextColored(ImVec4(0.5f, 0.9f, 0.5f, 1.0f), "%s", tr("Correcta"));
     }
     if (ImGui::Button(tr("Elegir..."))) {
-        biosSlot_ = kLynxBootSlot;
+        biosSlot_ = slot;
         browseFor_ = BrowseFor::CdBios;
         std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
                                          : path.substr(0, path.find_last_of("/\\"));

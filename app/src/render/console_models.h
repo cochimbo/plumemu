@@ -17,7 +17,7 @@ namespace plumemu {
 
 enum class ConsoleModel {
     MegaDrive, Mega32X, MegaCD, MegaCDTray, MasterSystem, GameGear,  // plumsg::ConsoleModel's
-    GameBoy, GameBoyColor, Nes, Snes,                                // plumnin::ConsoleModel's
+    GameBoy, GameBoyColor, Nes, Snes, GameBoyAdvance,                // plumnin::ConsoleModel's
     PcEngine,                                                        // plumpce::ConsoleModel's
     WonderSwan, WonderSwanColor,                                     // plumws::ConsoleModel's
     Atari2600, Atari7800, Lynx,                                      // plumatari::ConsoleModel's

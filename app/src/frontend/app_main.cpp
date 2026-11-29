@@ -6,6 +6,7 @@
 #include <ctime>
 #include <filesystem>
 
+#include "../../../nintendo/src/core/gba/gba.h"
 #include "../../../nintendo/src/core/test_console.h"
 #include "../../../pcengine/src/core/game_file.h"
 #include "../../../wonderswan/src/core/game_file.h"
@@ -46,10 +47,12 @@ const char* const kHelp = N_(
     "plumemu [juego] [opciones]\n\n"
     "  juego                  cartucho de Mega Drive, 32X, Master System o Game Gear (.md .gen .bin .smd\n"
     "                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
-    "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
+    "                         Game Boy Color, NES, Super Nintendo o Game Boy Advance (.gb .gbc .nes .sfc\n"
+    "                         .smc .gba), HuCard de\n"
     "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
     "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600, 7800 o Lynx\n"
     "                         (.a26 .a78 .lnx), juego de Neo Geo (un .zip como los de MAME), o un .zip\n"
+    "                         o .7z\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
     "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -63,7 +66,8 @@ const char* const kHelp = N_(
     "  --host                 alojar una partida en red con el juego (puerto del menú Red)\n"
     "  --join direccion       unirse a la partida en red de ese anfitrión (IP:puerto)\n"
     "  --library carpeta      abrir la biblioteca de esa carpeta (se puede repetir)\n"
-    "  --bios                 abrir la ventana de las BIOS (Mega CD, PC Engine CD, Lynx y Neo Geo)\n"
+    "  --bios                 abrir la ventana de las BIOS (Mega CD, PC Engine CD, Lynx, Neo Geo y\n"
+    "                         Game Boy Advance)\n"
     "  --list                 con --library: verla como lista en vez de cuadrícula\n"
     "  --boxes                con --library: verla como cajas 3D\n"
     "  --cheats               abrir los trucos del juego, con sus listas de internet\n"
@@ -472,6 +476,7 @@ void AppMain::beforeLoad(const std::string& path) {
     lynxBoot = m_->settings.lynxBoot;
     neoGeoBios = m_->settings.neoGeoBios;
     neoGeoBiosKind = m_->settings.neoGeoBiosKind;
+    plumnin::GameBoyAdvance::setBiosFile(m_->settings.gbaBios);
     if (familyOf(path) != Family::Sega) return;
     const plumsg::ConsoleSystem system = plumsg::detectSystem(path);
     if (system == plumsg::ConsoleSystem::MegaCD || !plumsg::msuMdCue(path).empty()) {
@@ -524,8 +529,8 @@ void AppMain::loadFailed(const std::string& path) {
         m_->ui.showError(bios || notYet
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
-                                   "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan "
-                                   "Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine, discos de Mega CD y de PC Engine CD y "
+                                   "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, Game Boy Advance, WonderSwan, "
+                                   "WonderSwan Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine, discos de Mega CD y de PC Engine CD y "
                                    "juegos de Neo Geo. Si el archivo es uno de ellos, puede "
                                    "estar incompleto o dañado: prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));

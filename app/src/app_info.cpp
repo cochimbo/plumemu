@@ -16,8 +16,8 @@ namespace plum {
 const AppInfo& appInfo() {
     static const AppInfo info{
         "plumemu", PLUM_VERSION, "plumemu", "plumemu", "plumemu.ini", "https://github.com/cochimbo/plumemu",
-        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.lnx, *.zip)",
-        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.lnx;*.lyx;*.zip",
+        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.lnx, *.gba, *.zip, *.7z)",
+        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.lnx;*.lyx;*.gba;*.zip;*.7z",
         plumemu::isGameFile,
         "Game Genie, Action Replay o Pro Action Replay"};
     return info;
@@ -25,7 +25,7 @@ const AppInfo& appInfo() {
 
 // The consoles as the common code sees them (core/systems.h), by plumemu's numbers
 // (core/system.h): Sega's, then Nintendo's, then the PC Engine, then the WonderSwans, then
-// Atari's, then the Neo Geo.
+// Atari's, the Neo Geo, then the Game Boy Advance.
 namespace {
 const SystemInfo kSystems[] = {
     {"Mega Drive", "MegaDrive", 1, "Sega - Mega Drive - Genesis", "Sega - Mega Drive - Genesis"},
@@ -46,6 +46,7 @@ const SystemInfo kSystems[] = {
     {"Atari 7800", "Atari7800", 41, "Atari - 7800", "Atari - 7800"},
     {"Atari Lynx", "AtariLynx", 28, "Atari - Lynx", "Atari - Lynx"},
     {"Neo Geo", "NeoGeo", 142, nullptr, nullptr},
+    {"Game Boy Advance", "GBA", 12, "Nintendo - Game Boy Advance", "Nintendo - Game Boy Advance"},
 };
 static_assert(std::size(kSystems) == plumemu::kSystemCount);
 }  // namespace
