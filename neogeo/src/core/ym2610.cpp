@@ -127,6 +127,7 @@ void Ym2610::write(int offset, uint8_t value) {
     else regs_[static_cast<size_t>(port * 0x100 + address_[static_cast<size_t>(port)])] = value;
     impl_->sub = static_cast<int32_t>(now_ - position_);
     impl_->chip.write(static_cast<uint32_t>(offset & 3), value);
+    if ((offset & 1) && onWrite) onWrite(port, address_[static_cast<size_t>(port)], value);
 }
 
 uint8_t Ym2610::read(int offset) {

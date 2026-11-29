@@ -102,7 +102,10 @@ const NeoGeo::StateFormat NeoGeo::kStateFormat{0x4F454E50 /* "PNEO" */, 1, 1u <<
 
 NeoGeo::NeoGeo() : frame_(std::make_unique<plum::VideoFrame>()) {
     Video::setupFrame(*frame_);
-    ym_.onIrq = [this](bool on) { z80_.setIrqLine(on); };
+    ym_.onIrq = [this](bool on) {
+        z80_.setIrqLine(on);
+        if (on && onSoundTick) onSoundTick();
+    };
 }
 
 NeoGeo::~NeoGeo() = default;
@@ -462,6 +465,13 @@ void NeoGeo::out(uint16_t port, uint8_t v) {
 
 // --- Running ----------------------------------------------------------------------------
 
+void NeoGeo::sendSoundCommand(uint8_t command) {
+    syncZ80();
+    soundCommand_ = command;
+    nmiPending_ = true;
+    if (nmiEnabled_) z80_.triggerNmi();
+}
+
 void NeoGeo::syncZ80() {
     while (z80Time_ < cpuTime_) z80Time_ += static_cast<uint64_t>(z80_.step()) * 6;
 }
@@ -471,6 +481,7 @@ void NeoGeo::runUntil(uint64_t target) {
         uint64_t stop = std::min(target, cpuTime_ + 256);
         if (timerFire_ && timerFire_ < stop) stop = timerFire_;
         if (vblankReload_ && vblankReload_ < stop) stop = vblankReload_;
+        if (soundOnly_) cpuTime_ = stop;
         while (cpuTime_ < stop) cpuTime_ += static_cast<uint64_t>(cpu_.step()) * 2;
         if (timerFire_ && cpuTime_ >= timerFire_) timerFired();
         if (vblankReload_ && cpuTime_ >= vblankReload_) {
@@ -553,6 +564,7 @@ void NeoGeo::saveBlocks(StateBlocks& blocks) {
         uint64_t clock = ym_.clockPosition();
         w(chip, clock);
     });
+    blocks.add("NGYR", [&](plum::StateWriter& w) { ym_.serializeRegs(w); });
     blocks.add("NGMM", [&](plum::StateWriter& w) {
         w(ram_, z80Ram_, sram_, sramLocked_, cpuTime_, z80Time_, frameStart_, timerFire_, vblankReload_, timerCounter_,
           timerControl_, vblankIrq_, timerIrq_, resetIrq_, biosVectors_, z80Bios_, bank_, soundCommand_, soundReply_,
@@ -576,6 +588,8 @@ bool NeoGeo::loadBlock(uint32_t id, plum::StateReader& r) {
         r(chip, clock);
         if (!r.ok() || !ym_.loadState(chip)) return false;
         ym_.setClockPosition(clock);
+    } else if (id == fourcc("NGYR")) {
+        ym_.serializeRegs(r);
     } else if (id == fourcc("NGMM")) {
         r(ram_, z80Ram_, sram_, sramLocked_, cpuTime_, z80Time_, frameStart_, timerFire_, vblankReload_, timerCounter_,
           timerControl_, vblankIrq_, timerIrq_, resetIrq_, biosVectors_, z80Bios_, bank_, soundCommand_, soundReply_, nmiEnabled_,

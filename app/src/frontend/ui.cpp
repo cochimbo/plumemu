@@ -702,6 +702,16 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
                           "y elige con qué instrumento General MIDI suena en el sintetizador."));
+    if (state.romLoaded && state.family == Family::NeoGeo) {
+        if (neoGeoSongs_.running()) {
+            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
+        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
+            neoGeoSongs_.start(soundFolder_, state.romPath, settings_.neoGeoBios, settings_.neoGeoBiosKind);
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
+                              "(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás."));
+    }
     if (musicBatch_.status().running) {
         if (ImGui::MenuItem(tr("Parar de sacar la música de todos los juegos"))) musicBatch_.stop();
     } else if (ImGui::MenuItem(tr("Sacar la música de todos los juegos"))) {
@@ -1467,11 +1477,31 @@ void Ui::startMusicBatch() {
             if (plumnin::SongRipper::supported(toNintendo(g.system))) games.push_back({g.path, g.stem, g.title, true});
         } else if (familyOf(g.system) == Family::Sega && g.system != ConsoleSystem::MegaCD) {
             games.push_back({g.path, g.stem, g.title});
+        } else if (familyOf(g.system) == Family::NeoGeo) {
+            games.push_back({g.path, g.stem, g.title, true});
         }
     }
     // Nintendo's games, by their instrument editor's Sacar canciones, on a thread of its
     // own so that the round sees how far it has got and can stop it.
-    musicBatch_.setOtherRipper([folder = soundFolder_](const MusicBatch::Game& g, const std::function<bool(float)>& fraction) {
+    musicBatch_.setOtherRipper([folder = soundFolder_, bios = settings_.neoGeoBios, kind = settings_.neoGeoBiosKind](
+                                   const MusicBatch::Game& g, const std::function<bool(float)>& fraction) {
+        if (familyOf(g.path) == Family::NeoGeo) {
+            plumneo::SongRipper::Progress progress;
+            std::atomic<bool> done{false};
+            int saved = 0;
+            std::thread rip([&] {
+                std::string error;
+                saved = ripNeoGeoSongs(folder, g.path, bios, kind, &progress, &error);
+                done = true;
+            });
+            while (!done) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                const float f = static_cast<float>(progress.step.load()) / static_cast<float>(std::max(1, progress.steps.load()));
+                if (!fraction(f)) progress.cancel = true;
+            }
+            rip.join();
+            return progress.cancel ? -1 : std::max(saved, 0);
+        }
         plumnin::SongRipper::Progress progress;
         std::atomic<bool> done{false};
         int saved = 0;
@@ -1496,6 +1526,34 @@ void Ui::startMusicBatch() {
 }
 
 void Ui::drawMusicBatch() {
+    // The Neo Geo game's own Sacar canciones: a word when it ends, its progress meanwhile.
+    int saved = 0;
+    std::string why;
+    if (neoGeoSongs_.finished(&saved, &why)) {
+        musicBatch_.changed();
+        if (saved > 0) {
+            const std::string dir = soundFolder_ + "tracks/" + std::filesystem::u8path(neoGeoSongs_.game()).stem().u8string();
+            notify(trf("%d canciones sacadas en %s", saved, dir.c_str()));
+        } else if (saved == 0) {
+            notify(trf("No se sacó ninguna canción: %s", why.c_str()));
+        }
+    }
+    if (neoGeoSongs_.running()) {
+        const ImGuiViewport* vp = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x - 10, vp->Pos.y + vp->Size.y - 10), ImGuiCond_Always, ImVec2(1, 1));
+        ImGui::SetNextWindowBgAlpha(0.95f);
+        ImGui::Begin("##canciones", nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                         ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs);
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        drawMusicNote(ImGui::GetWindowDrawList(), at, ImGui::GetTextLineHeight(), IM_COL32(255, 214, 90, 255));
+        ImGui::Dummy(ImVec2(ImGui::GetTextLineHeight(), ImGui::GetTextLineHeight()));
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", trf("Sacando canciones: %d", neoGeoSongs_.found()).c_str());
+        ImGui::ProgressBar(neoGeoSongs_.fraction(), ImVec2(220.0f, 6.0f), "");
+        ImGui::End();
+        return;
+    }
     const MusicBatch::Status st = musicBatch_.status();
     // When a round ends on its own, a word on how it went.
     if (musicBatchRunning_ && !st.running && st.done == st.total && st.total > 0)

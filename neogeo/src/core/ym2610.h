@@ -32,6 +32,8 @@ public:
     }
     // The chip's IRQ output (the Z80's interrupt line).
     std::function<void(bool)> onIrq;
+    // Every write to a register (port 0 or 1), at clockPosition(): for recording a VGM.
+    std::function<void(int port, uint8_t reg, uint8_t value)> onWrite;
 
     void reset();
     // Brings the chip up to `clocks` of its own 8 MHz clock (a running count).
@@ -43,6 +45,11 @@ public:
     uint8_t read(int offset);
     // The chip's registers as last written (0x000-0x0FF port A, 0x100-0x1FF port B).
     uint8_t reg(int index) const { return regs_[static_cast<size_t>(index & 0x1FF)]; }
+    // Those and the addresses last latched, for savestates.
+    template <class Ar>
+    void serializeRegs(Ar& ar) {
+        ar(regs_, address_);
+    }
 
     // Mutes the FM channels in `mask` (bit 0 = the first of the four), the SSG with bit 4,
     // ADPCM-A with bit 5 and ADPCM-B with bit 6 (for listening to some alone).

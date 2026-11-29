@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -101,6 +102,14 @@ public:
     uint32_t achievementsConsole() const override { return 27; }  // RC_CONSOLE_ARCADE
     uint32_t readAchievementsMemory(uint32_t address, uint8_t* buffer, uint32_t count) override;
 
+    // Sacar canciones: the 68000 stopped (the Z80 and the sound chip go on), and a command
+    // for the Z80 as the 68000 sends one.
+    void setSoundOnly(bool on) { soundOnly_ = on; }
+    void sendSoundCommand(uint8_t command);
+    // Called as the sound chip's timer interrupts the Z80: the sound program's ticks.
+    std::function<void()> onSoundTick;
+    const uint8_t* z80Ram() const { return z80Ram_; }
+
     plumsg::M68000& cpu() { return cpu_; }
     plumsg::Z80& z80() { return z80_; }
     Video& video() { return video_; }
@@ -180,6 +189,7 @@ private:
     uint8_t dips_ = 0;
     int64_t clockStart_ = 0;
     plum::PadState pads_[2];
+    bool soundOnly_ = false;
 };
 
 // A Neo Geo cheat code: an address of the 68000's RAM and its byte, "10XXXX:YY"

@@ -5,6 +5,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: pt\n"
 
+msgid "Canción %02d"
+msgstr "Música %02d"
+
 msgid "a la BIOS de Neo Geo le falta la ROM L0 (000-lo.lo)"
 msgstr "falta à BIOS de Neo Geo a ROM L0 (000-lo.lo)"
 
@@ -49,6 +52,12 @@ msgstr "os gráficos do jogo estão cifrados: este jogo ainda não pode ser joga
 
 msgid "los juegos de Neo Geo necesitan su BIOS (neogeo.zip): indícala en Consola > BIOS"
 msgstr "os jogos de Neo Geo precisam da sua BIOS (neogeo.zip): indique-a em Console > BIOS"
+
+msgid "no se encontró ninguna canción"
+msgstr "não se encontrou nenhuma música"
+
+msgid "no se pudo guardar el estado del juego"
+msgstr "não foi possível guardar o estado do jogo"
 
 msgid "no se pudo leer el .zip"
 msgstr "não foi possível ler o .zip"
