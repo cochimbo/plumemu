@@ -60,6 +60,9 @@ public:
     // spine and front), by the shape of the system's boxes. Each program's. `european`
     // as Item::european.
     static float coverFront(int width, int height, ConsoleSystem system = ConsoleSystem{}, bool european = true);
+    // The width / height to show the front of such a cover at: its own, but for a sleeve
+    // squeezed across (a Super Nintendo one of America or Japan's, whose front lies down).
+    static float coverAspect(int width, int height, ConsoleSystem system = ConsoleSystem{}, bool european = true);
 
     BoxShelf();
     ~BoxShelf();
