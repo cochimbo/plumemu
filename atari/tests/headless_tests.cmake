@@ -1,0 +1,53 @@
+# Checks plumemu-headless end to end with the Atari 2600; run by ctest as
+#   cmake -DHEADLESS=path/to/plumemu-headless -DCORE_TESTS=path/to/atari/core_tests
+#         -DWORK=scratch/dir -P headless_tests.cmake
+# The cartridge is the core tests' own (core_tests --write-cartridge): it counts the frames,
+# shows the count as the background's colour and plays a tone.
+
+if(NOT HEADLESS OR NOT CORE_TESTS OR NOT WORK)
+  message(FATAL_ERROR "HEADLESS, CORE_TESTS and WORK must be set")
+endif()
+file(REMOVE_RECURSE "${WORK}")
+file(MAKE_DIRECTORY "${WORK}")
+set(cart "${WORK}/cart.a26")
+execute_process(COMMAND "${CORE_TESTS}" --write-cartridge "${cart}" RESULT_VARIABLE code)
+if(NOT code EQUAL 0)
+  message(FATAL_ERROR "core_tests --write-cartridge failed")
+endif()
+
+function(run expect_code)
+  execute_process(COMMAND "${HEADLESS}" ${ARGN} RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+  if(NOT code EQUAL expect_code)
+    message(FATAL_ERROR "plumemu-headless ${ARGN}\nexit code ${code}, expected ${expect_code}\n${out}${err}")
+  endif()
+  set(output "${out}${err}" PARENT_SCOPE)
+endfunction()
+
+# The same picture and sound on every build: a change here means the console or the way
+# a frame is hashed changed (on purpose or not; if on purpose, update them).
+set(hash 1ad7b6c5)
+set(audio e1f66ed5)
+run(0 "${cart}" --frames 120 --expect-hash ${hash} --expect-audio ${audio} --quiet)
+run(3 "${cart}" --frames 120 --expect-hash 00000000 --quiet)
+run(0 "${cart}" --frames 10 --json "${WORK}/run.json" --quiet)
+file(READ "${WORK}/run.json" json)
+if(NOT json MATCHES "\"system\": \"Atari2600\"" OR NOT json MATCHES "\"width\": 160")
+  message(FATAL_ERROR "--json did not describe the run:\n${json}")
+endif()
+
+# A savestate after 60 frames, loaded and run 60 more: the frame 120 of a run in one go.
+run(0 "${cart}" --frames 60 --save-state "${WORK}/60.state" --quiet)
+run(0 "${cart}" --load-state "${WORK}/60.state" --frames 60 --expect-hash ${hash} --quiet)
+
+# A zip with the cartridge inside opens too, and is Atari's.
+file(ARCHIVE_CREATE OUTPUT "${WORK}/cart.zip" PATHS "${cart}" FORMAT zip)
+run(0 "${WORK}/cart.zip" --frames 120 --expect-hash ${hash} --quiet)
+
+# The PNG, a cheat (RAM is 80-FF) and an unknown option.
+run(0 "${cart}" --frames 5 --png "${WORK}/last.png" --quiet)
+if(NOT EXISTS "${WORK}/last.png")
+  message(FATAL_ERROR "--png wrote nothing")
+endif()
+run(0 "${cart}" --frames 5 --cheat 85:09 --quiet)
+run(2 "${cart}" --frames 5 --cheat 1000:01)
+run(2 "${cart}" --no-such-option)

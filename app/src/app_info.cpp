@@ -17,14 +17,15 @@ const AppInfo& appInfo() {
     static const AppInfo info{
         "plumemu", PLUM_VERSION, "plumemu", "plumemu", "plumemu.ini", "https://github.com/cochimbo/plumemu",
         "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.zip)",
-        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.zip",
+        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.zip",
         plumemu::isGameFile,
         "Game Genie, Action Replay o Pro Action Replay"};
     return info;
 }
 
 // The consoles as the common code sees them (core/systems.h), by plumemu's numbers
-// (core/system.h): Sega's, then Nintendo's, then the PC Engine, then the WonderSwans.
+// (core/system.h): Sega's, then Nintendo's, then the PC Engine, then the WonderSwans, then
+// Atari's.
 namespace {
 const SystemInfo kSystems[] = {
     {"Mega Drive", "MegaDrive", 1, "Sega - Mega Drive - Genesis", "Sega - Mega Drive - Genesis"},
@@ -41,6 +42,7 @@ const SystemInfo kSystems[] = {
     {"PC Engine CD", "PCEngineCD", 114, nullptr, "NEC - PC Engine CD - TurboGrafx-CD"},
     {"WonderSwan", "WonderSwan", 45, "Bandai - WonderSwan", "Bandai - WonderSwan"},
     {"WonderSwan Color", "WonderSwanColor", 46, "Bandai - WonderSwan Color", "Bandai - WonderSwan Color"},
+    {"Atari 2600", "Atari2600", 26, "Atari - 2600", "Atari - 2600"},
 };
 static_assert(std::size(kSystems) == plumemu::kSystemCount);
 }  // namespace
@@ -57,8 +59,8 @@ const PadButtons& padButtons() {
     static const PadButtons kNintendo = {&PadState::up, &PadState::down, &PadState::left, &PadState::right,
                                          &PadState::y,  &PadState::b,    &PadState::a,    &PadState::start,
                                          &PadState::l,  &PadState::x,    &PadState::r,    &PadState::select};
-    // The PC Engine's I and II, Select and Run, and the WonderSwan's A, B and Start, are
-    // where a Nintendo pad has them.
+    // The PC Engine's I and II, Select and Run, the WonderSwan's A, B and Start, and the
+    // 2600's fire and switches are where a Nintendo pad has them.
     return plumemu::family() == plumemu::Family::Sega ? kSega : kNintendo;
 }
 

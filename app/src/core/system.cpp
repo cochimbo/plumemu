@@ -12,6 +12,8 @@
 #include "../../../pcengine/src/core/pc_engine.h"
 #include "../../../wonderswan/src/core/game_file.h"
 #include "../../../wonderswan/src/core/wonderswan.h"
+#include "../../../atari/src/core/atari2600.h"
+#include "../../../atari/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 
 namespace plumemu {
@@ -40,13 +42,15 @@ Family current = Family::Sega;
 Family familyOf(const std::string& path) {
     if (plumpce::hasRomExtension(path)) return Family::PcEngine;
     if (plumws::hasRomExtension(path)) return Family::WonderSwan;
+    if (plumatari::hasRomExtension(path)) return Family::Atari;
     if (plumpce::isCdGame(path)) return Family::PcEngine;
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
-    if (plumnin::isGameFile(path))  // a .zip: Nintendo's, the PC Engine's or the WonderSwan's if it has one of their games
+    if (plumnin::isGameFile(path))  // a .zip: Nintendo's, the PC Engine's, the WonderSwan's or Atari's if it has one of their games
         for (const std::string& name : zipNames(path)) {
             if (plumnin::hasRomExtension(name)) return Family::Nintendo;
             if (plumpce::hasRomExtension(name)) return Family::PcEngine;
             if (plumws::hasRomExtension(name)) return Family::WonderSwan;
+            if (plumatari::hasRomExtension(name)) return Family::Atari;
         }
     return Family::Sega;
 }
@@ -56,6 +60,7 @@ const char* systemName(ConsoleSystem s) {
         case Family::Nintendo: return plumnin::systemName(toNintendo(s));
         case Family::PcEngine: return s == ConsoleSystem::PcEngineCd ? plumpce::kCdSystemName : plumpce::kSystemName;
         case Family::WonderSwan: return s == ConsoleSystem::WonderSwanColor ? plumws::kColorSystemName : plumws::kSystemName;
+        case Family::Atari: return plumatari::kSystemName;
         default: return plumsg::systemName(toSega(s));
     }
 }
@@ -66,6 +71,7 @@ const char* systemKey(ConsoleSystem s) {
         case Family::Nintendo: return plumnin::systemKey(toNintendo(s));
         case Family::PcEngine: return s == ConsoleSystem::PcEngineCd ? plumpce::kCdSystemKey : plumpce::kSystemKey;
         case Family::WonderSwan: return s == ConsoleSystem::WonderSwanColor ? plumws::kColorSystemKey : plumws::kSystemKey;
+        case Family::Atari: return plumatari::kSystemKey;
         default: return kKeys[static_cast<int>(s)];
     }
 }
@@ -75,16 +81,20 @@ ConsoleSystem detectSystem(const std::string& path) {
         case Family::Nintendo: return fromNintendo(plumnin::detectSystem(path));
         case Family::PcEngine: return plumpce::isCdGame(path) ? ConsoleSystem::PcEngineCd : ConsoleSystem::PcEngine;
         case Family::WonderSwan: return plumws::isColorGame(path) ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
+        case Family::Atari: return ConsoleSystem::Atari2600;
         default: return fromSega(plumsg::detectSystem(path));
     }
 }
 
-bool isGameFile(const std::string& path) { return plumsg::isGameFile(path) || plumnin::isGameFile(path) || plumpce::isGameFile(path) || plumws::isGameFile(path);
+bool isGameFile(const std::string& path) {
+    return plumsg::isGameFile(path) || plumnin::isGameFile(path) || plumpce::isGameFile(path) || plumws::isGameFile(path) ||
+           plumatari::isGameFile(path);
 }
 
 plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return plumpce::decodeCheat;
     if (familyOf(s) == Family::WonderSwan) return plumws::decodeCheat;
+    if (familyOf(s) == Family::Atari) return plumatari::decodeCheat;
     if (familyOf(s) == Family::Nintendo) return plumnin::cheatDecoderFor(toNintendo(s));
     const bool sms = s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear;
     return [sms](const std::string& code, plum::CheatPatch* out, std::string* error) {
@@ -95,6 +105,7 @@ plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
 const char* cheatFormatsFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return N_("una dirección de la RAM y su byte (F80123:09)");
     if (familyOf(s) == Family::WonderSwan) return N_("una dirección de la RAM y su byte (1A2B:09)");
+    if (familyOf(s) == Family::Atari) return N_("una dirección de la RAM y su byte (85:09)");
     if (familyOf(s) == Family::Nintendo) return plumnin::cheatFormatsFor(toNintendo(s));
     if (s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear)
         return N_("Game Genie (3A8-6CF-E66) o Action Replay (00C0-1205)");

@@ -3,7 +3,9 @@
 namespace plumemu {
 
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
-    if (wonderSwanModel(model))
+    if (atariModel(model))
+        plumatari::buildConsoleModel(static_cast<plumatari::ConsoleModel>(static_cast<int>(model) - kAtariModelFirst), out);
+    else if (wonderSwanModel(model))
         plumws::buildConsoleModel(static_cast<plumws::ConsoleModel>(static_cast<int>(model) - kWonderSwanModelFirst), out);
     else if (pcEngineModel(model))
         plumpce::buildConsoleModel(static_cast<plumpce::ConsoleModel>(static_cast<int>(model) - kPcEngineModelFirst), out);
@@ -17,6 +19,7 @@ ConsoleModel consoleModelOf(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return ConsoleModel::PcEngine;
     if (s == ConsoleSystem::WonderSwan) return ConsoleModel::WonderSwan;
     if (s == ConsoleSystem::WonderSwanColor) return ConsoleModel::WonderSwanColor;
+    if (s == ConsoleSystem::Atari2600) return ConsoleModel::Atari2600;
     return fromNintendo(plumnin::consoleModelOf(toNintendo(s)));
 }
 
@@ -30,6 +33,10 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
         const plumws::CartridgeShape c = plumws::cartridgeShape();
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
+    if (familyOf(s) == Family::Atari) {
+        const plumatari::CartridgeShape c = plumatari::cartridgeShape();
+        return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
+    }
     const plumnin::CartridgeShape c = plumnin::cartridgeShape(toNintendo(s));
     return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
 }
@@ -38,6 +45,7 @@ void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
     if (familyOf(s) == Family::Sega) plumsg::buildCartridgeModel(toSega(s), out);
     else if (familyOf(s) == Family::PcEngine) plumpce::buildHuCardModel(out);
     else if (familyOf(s) == Family::WonderSwan) plumws::buildCartridgeModel(s == ConsoleSystem::WonderSwanColor, out);
+    else if (familyOf(s) == Family::Atari) plumatari::buildCartridgeModel(out);
     else plumnin::buildCartridgeModel(toNintendo(s), out);
 }
 

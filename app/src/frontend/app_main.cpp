@@ -8,6 +8,7 @@
 #include "../../../nintendo/src/core/test_console.h"
 #include "../../../pcengine/src/core/game_file.h"
 #include "../../../wonderswan/src/core/game_file.h"
+#include "../../../atari/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
@@ -45,7 +46,8 @@ const char* const kHelp = N_(
     "                         .32x .sms .gg), disco de Mega CD (.cue .chd .iso) o cartucho de Game Boy,\n"
     "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
     "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
-    "                         WonderSwan o WonderSwan Color (.ws .wsc), o un .zip\n"
+    "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600 (.a26),\n"
+    "                         o un .zip\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
     "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -131,6 +133,14 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         setFamily(Family::WonderSwan);
         return true;
     }
+    if (test < 0 && familyOf(path) == Family::Atari) {
+        std::vector<uint8_t> rom;
+        auto next = std::make_unique<plumatari::Atari2600>();
+        if (!plumatari::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::Atari);
+        return true;
+    }
     if (test >= 0 || familyOf(path) == Family::Nintendo) {
         std::unique_ptr<plumnin::Console> next;
         if (test >= 0) {
@@ -152,7 +162,7 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
 }
 
 void closeConsole(std::unique_ptr<GameConsole>& console) {
-    // A Nintendo console, a PC Engine or a WonderSwan goes with its game; the Mega Drive stays, without
+    // A Nintendo console, a PC Engine, a WonderSwan or an Atari 2600 goes with its game; the Mega Drive stays, without
     // its cheats.
     if (console && !console->sega()) {
         console = std::make_unique<GameConsole>(std::make_unique<MegaDrive>());
@@ -165,7 +175,7 @@ void closeConsole(std::unique_ptr<GameConsole>& console) {
 std::string consoleTitle(GameConsole& console) {
     if (MegaDrive* md = console.sega()) return md->cartridge().header().title;
     if (plumnin::Console* n = console.nintendo()) return n->title();
-    return {};  // a HuCard or a WonderSwan cartridge has no name in it
+    return {};  // a HuCard, a WonderSwan cartridge or a 2600 one has no name in it
 }
 
 // The cheat codes of a console's games, as its core reads them.
@@ -186,6 +196,7 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 }
 
 void saveBattery(GameConsole& console, const std::string& path) {
+    if (console.atari2600()) return;  // a 2600 cartridge keeps nothing
     if (plumpce::PcEngine* pce = console.pcEngine()) {  // HuCards keep nothing; CD games, the BRAM
         if (pce->hasSave() && pce->saveChanged() && writeFile(path, pce->saveData())) pce->clearSaveChanged();
         return;
@@ -210,6 +221,7 @@ void saveBattery(GameConsole& console, const std::string& path) {
 }
 
 void loadBattery(GameConsole& console, const std::string& path) {
+    if (console.atari2600()) return;
     if (plumpce::PcEngine* pce = console.pcEngine()) {
         std::vector<uint8_t> data;
         if (pce->hasSave() && readFile(path, data)) pce->setSaveData(data);
@@ -312,8 +324,8 @@ void AppMain::applyConsole() {
     } else if (plumpce::PcEngine* pce = console.pcEngine()) {
         // The multitap, so that the second pad is there for the games that take two.
         pce->setMultitap(true);
-    } else if (console.wonderSwan()) {
-        // One console, one player: nothing to set.
+    } else if (console.wonderSwan() || console.atari2600()) {
+        // A WonderSwan has one player; a 2600 two joysticks, always there: nothing to set.
     } else {
         // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
         // the other consoles the port has a pad.
@@ -450,8 +462,8 @@ void AppMain::loadFailed(const std::string& path) {
         m_->ui.showError(bios || notYet
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
-                                   "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan y WonderSwan "
-                                   "Color, HuCards de PC Engine y discos de Mega CD y de PC Engine CD. Si el archivo es uno de ellos, puede "
+                                   "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan "
+                                   "Color y Atari 2600, HuCards de PC Engine y discos de Mega CD y de PC Engine CD. Si el archivo es uno de ellos, puede "
                                    "estar incompleto o dañado: prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));
     if (bios) m_->ui.openBios();  // the game is fine: it waits for its BIOS
@@ -512,7 +524,7 @@ void AppMain::netStarted(bool host) {
         if (!plumnin::isLightGun(n->padType(1))) n->setPadType(1, plumnin::PadType::Pad);
         return;
     }
-    if (!sega()) return;  // the PC Engine and the WonderSwan: their pads as they are
+    if (!sega()) return;  // the PC Engine, the WonderSwan and the 2600: their pads as they are
     MegaDrive& console = *sega();
     const PadType two = console.padType(1);
     if (two == PadType::None || isMasterSystemController(two) || (isLightGun(two) && console.isMasterSystem()))

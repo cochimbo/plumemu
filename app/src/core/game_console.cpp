@@ -6,13 +6,15 @@ plum::ConsoleBase& GameConsole::base() const {
     if (md_) return *md_;
     if (nin_) return *nin_;
     if (pce_) return *pce_;
-    return *ws_;
+    if (ws_) return *ws_;
+    return *vcs_;
 }
 
 ConsoleSystem GameConsole::system() const {
     if (nin_) return fromNintendo(nin_->system());
     if (pce_) return pce_->cdMode() ? ConsoleSystem::PcEngineCd : ConsoleSystem::PcEngine;
     if (ws_) return ws_->color() ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
+    if (vcs_) return ConsoleSystem::Atari2600;
     const plumsg::MegaDrive& md = *md_;
     if (md.isGameGear()) return ConsoleSystem::GameGear;
     if (md.isMasterSystem()) return ConsoleSystem::MasterSystem;
@@ -25,7 +27,8 @@ void GameConsole::setCheats(const std::vector<plum::CheatPatch>& cheats) {
     if (md_) md_->setCheats(cheats);
     else if (nin_) nin_->setCheats(cheats);
     else if (pce_) pce_->setCheats(cheats);
-    else ws_->setCheats(cheats);
+    else if (ws_) ws_->setCheats(cheats);
+    else vcs_->setCheats(cheats);
 }
 
 void GameConsole::setRegion(Region r) {
@@ -34,28 +37,32 @@ void GameConsole::setRegion(Region r) {
     // The PC Engine's: Japan's or the TurboGrafx-16 (America's, and Europe's, which had no
     // console of its own), on Auto as the card is.
     else if (pce_) pce_->setJapanese(r == Region::Auto ? !pce_->turboGrafxCard() : r == Region::JapanNtsc);
-    // The WonderSwan was sold in Japan only: it has no region.
+    // The WonderSwan was sold in Japan only: it has no region. A 2600 is NTSC or PAL as the
+    // game's frames are.
 }
 
 const std::vector<int16_t>& GameConsole::samples() const {
     if (md_) return md_->audio().samples();
     if (nin_) return nin_->audio().samples();
     if (pce_) return pce_->audioSamples();
-    return ws_->audioSamples();
+    if (ws_) return ws_->audioSamples();
+    return vcs_->audioSamples();
 }
 
 void GameConsole::clearSamples() {
     if (md_) md_->audio().clearSamples();
     else if (nin_) nin_->audio().clearSamples();
     else if (pce_) pce_->clearAudio();
-    else ws_->clearAudio();
+    else if (ws_) ws_->clearAudio();
+    else vcs_->clearAudio();
 }
 
 bool GameConsole::stateThumbnail(const std::vector<uint8_t>& state, std::vector<uint32_t>& pixels, int* width, int* height) {
     return plumsg::MegaDrive::stateThumbnail(state, pixels, width, height) ||
            plumnin::Console::stateThumbnail(state, pixels, width, height) ||
            plumpce::PcEngine::stateThumbnail(state, pixels, width, height) ||
-           plumws::WonderSwan::stateThumbnail(state, pixels, width, height);
+           plumws::WonderSwan::stateThumbnail(state, pixels, width, height) ||
+           plumatari::Atari2600::stateThumbnail(state, pixels, width, height);
 }
 
 }  // namespace plumemu
