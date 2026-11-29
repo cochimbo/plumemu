@@ -5,6 +5,19 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Unreleased
+
+- **Neo Geo games no longer show up as Mega Drive games.** Sets whose chips are named
+  otherwise than MAME's (`030-p1h.bin`, `257-pg1.bin`, `kf2k1_c1.rom`, `262-c1-08-e0.bin`)
+  and clones without their parent beside them went to the Mega Drive's list. Now any
+  zip of a set's chips is the Neo Geo's (and hidden when it cannot be played), clones
+  find the parents MAME gives them (burningh's is burningf), and a clone with only its
+  P1 takes its parent's P2 (sengokh).
+- **The pad's Select (Back) is Select again, not the 3D effect,** for those whose
+  controls came from plumsg's (Back on the 3D effect, Mode on no button): their file is
+  brought to plumemu's, Back on Mode/Select (a coin on the Neo Geo's MVS) and the 3D effect
+  on the right stick's click.
+
 ## 0.0.6-alpha
 
 - **Game Boy Advance.** A new core in `nintendo/src/core/gba`, written from the hardware

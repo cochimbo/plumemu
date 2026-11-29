@@ -120,6 +120,21 @@ InputConfig InputConfig::loadOrCreate(const std::string& path) {
         return c;
     }
     parse(in, c);
+    in.close();
+    // plumsg's .ini had the pad's Back on the pseudo-3D view (and Mode on no button). Where
+    // Back is Mode (Select: a coin on the Neo Geo) and the view is on another button, an
+    // .ini left like that is brought to them, so Back does not switch the view in game.
+    const PadLayout& layout = padLayout();
+    auto& view = c.hotkeyPad[static_cast<int>(Hotkey::Toggle3D)];
+    if (layout.toggle3DPad != SDL_CONTROLLER_BUTTON_BACK && view.size() == 1 && view[0] == SDL_CONTROLLER_BUTTON_BACK)
+        for (size_t b = 0; b < layout.pad.size(); ++b)
+            if (layout.pad[b] == SDL_CONTROLLER_BUTTON_BACK &&
+                (c.pad[b].empty() || std::find(c.pad[b].begin(), c.pad[b].end(), SDL_CONTROLLER_BUTTON_BACK) != c.pad[b].end())) {
+                if (c.pad[b].empty()) c.pad[b] = {SDL_CONTROLLER_BUTTON_BACK};
+                view = {layout.toggle3DPad};
+                c.save(path);
+                break;
+            }
     return c;
 }
 

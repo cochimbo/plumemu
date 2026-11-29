@@ -37,6 +37,9 @@ struct Bios {
 // A .zip with a Neo Geo game in it: a P ROM (.p1, or -p1 in the name) and the rest of a
 // set's chips. Not the BIOS's neogeo.zip.
 bool isGameFile(const std::string& path);
+// A .zip of a set's chips, whole or not (a clone without its parent beside it): a Neo
+// Geo's, not any other console's game, even when it cannot be played.
+bool isSetFile(const std::string& path);
 // A Neo Geo BIOS set: a .zip with the 68000's BIOS, SFIX and the L0 ROM.
 bool isBiosFile(const std::string& path);
 

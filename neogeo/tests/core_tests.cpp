@@ -231,6 +231,30 @@ void testFiles(const fs::path& dir) {
     RomSet clone;
     check(readRomSet((dir / "testa.zip").u8string(), clone, &error), "a clone is read with its parent's chips: " + error);
     check(clone.p[0x109] == 0x98 && clone.c == expected.c && clone.crc != set.crc, "its own P1, the parent's C ROMs");
+
+    // The names other dumps give their chips, and the clones MAME names apart from their
+    // parents: Neo Geo games, never another console's (they once went to the Mega Drive's).
+    {
+        const fs::path more = dir / "more";
+        fs::create_directories(more);
+        const TestChips t = testChips();
+        std::vector<uint8_t> half(t.p1.begin(), t.p1.begin() + 0x8000), rest(t.p1.begin() + 0x8000, t.p1.end());
+        check(writeZip(more / "sengoku.zip", {{"017-p1.bin", half}, {"017-p2.bin", rest}, {"017-s1.bin", t.s1},
+                                              {"017-m1.bin", t.m1}, {"017-v1.bin", t.v1}, {"kf2k1_c1.rom", t.c1},
+                                              {"262-c2-08-e0.bin", t.c2}}) &&
+                  writeZip(more / "sengokh.zip", {{"017-hp1.bin", half}}) &&
+                  writeZip(more / "garoun.zip", {{"motwn_c1.rom", t.c1}}) && writeZip(more / "other.zip", {{"sonic-1.bin", t.p1}}),
+              "sets with other names are written");
+        check(isGameFile((more / "sengoku.zip").u8string()), "201-p1.bin, kf2k1_c1.rom, 262-c2-08-e0.bin: a game's chips");
+        check(isGameFile((more / "sengokh.zip").u8string()), "sengokh (017-hp1.bin), by its parent sengoku");
+        RomSet h;
+        check(readRomSet((more / "sengokh.zip").u8string(), h, &error) && h.p == t.p1 && h.c == expected.c,
+              "with its own P1 and its parent's P2: " + error);
+        check(isSetFile((more / "garoun.zip").u8string()) && !isGameFile((more / "garoun.zip").u8string()),
+              "a clone without its parent is a Neo Geo set, though not one to play");
+        check(!isSetFile((more / "other.zip").u8string()) && !isSetFile((dir / "neogeo.zip").u8string()),
+              "another console's zip, and the BIOS's, are no set");
+    }
     Bios bios;
     check(readBios((dir / "neogeo.zip").u8string(), BiosKind::Mvs, bios, &error) && bios.romName == "neo-epo.bin" && !bios.mvs,
           "an AES BIOS when it has no MVS one");
