@@ -147,3 +147,5 @@ consolas (con sus créditos en `models/CREDITS-sega.txt`, `models/CREDITS-ninten
 `models/CREDITS-pcengine.txt` de la instalación), la SoundFont GeneralUser GS, PDFium y el codificador shine tienen sus
 propias licencias, que van con el instalador; el detalle está en las secciones de licencias
 de [sega/README.md](sega/README.md#licenses) y [nintendo/README.md](nintendo/README.md#license).
+Los registros y tablas de los chips de protección de Neo Geo (`neogeo/src/core/protection.cpp`)
+siguen a los de MAME (BSD-3-Clause, con su aviso en ese archivo) y a la NeoGeo Development Wiki.

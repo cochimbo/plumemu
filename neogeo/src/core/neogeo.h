@@ -16,6 +16,7 @@
 #include "core/console_base.h"
 #include "game_file.h"
 #include "m68k.h"
+#include "protection.h"
 #include "video.h"
 #include "ym2610.h"
 #include "z80.h"
@@ -135,6 +136,7 @@ private:
     uint16_t read16(uint32_t addr) override;
     void write8(uint32_t addr, uint8_t value) override;
     void write16(uint32_t addr, uint16_t value) override;
+    void writeWord(uint32_t addr, uint16_t value, uint16_t mask);  // mask: the bytes written
     uint16_t romWord(const std::vector<uint8_t>& rom, uint32_t offset) const;
     uint16_t ioRead(uint32_t addr);
     void ioWrite(uint32_t addr, uint16_t value, bool high, bool low);
@@ -189,6 +191,7 @@ private:
     // The watchdog: unless the program writes 0x300001 before this (of cpuTime_), the board
     // starts again. Games test it at boot, and a board without one (a copy) gets a WARNING.
     uint64_t watchdog_ = 0;
+    Protection protection_;  // the cartridge's protection chip, if it has one
     uint8_t dips_ = 0;
     int64_t clockStart_ = 0;
     plum::PadState pads_[2];
