@@ -703,7 +703,7 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
                           "y elige con qué instrumento General MIDI suena en el sintetizador."));
-    if (state.romLoaded && state.family == Family::NeoGeo) {
+    if (state.romLoaded && state.family == Family::NeoGeo && !isNeoGeoPocketGame(state.romPath)) {
         if (neoGeoSongs_.running()) {
             if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
         } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
@@ -1478,7 +1478,7 @@ void Ui::startMusicBatch() {
             if (plumnin::SongRipper::supported(toNintendo(g.system))) games.push_back({g.path, g.stem, g.title, true});
         } else if (familyOf(g.system) == Family::Sega && g.system != ConsoleSystem::MegaCD) {
             games.push_back({g.path, g.stem, g.title});
-        } else if (familyOf(g.system) == Family::NeoGeo) {
+        } else if (familyOf(g.system) == Family::NeoGeo && !isNeoGeoPocket(g.system)) {
             games.push_back({g.path, g.stem, g.title, true});
         }
     }
@@ -1486,7 +1486,7 @@ void Ui::startMusicBatch() {
     // own so that the round sees how far it has got and can stop it.
     musicBatch_.setOtherRipper([folder = soundFolder_, bios = settings_.neoGeoBios, kind = settings_.neoGeoBiosKind](
                                    const MusicBatch::Game& g, const std::function<bool(float)>& fraction) {
-        if (familyOf(g.path) == Family::NeoGeo) {
+        if (familyOf(g.path) == Family::NeoGeo && !isNeoGeoPocketGame(g.path)) {
             plumneo::SongRipper::Progress progress;
             std::atomic<bool> done{false};
             int saved = 0;
@@ -2393,6 +2393,8 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
                                  : g.system == ConsoleSystem::GameBoyColor ? IM_COL32(150, 60, 160, 230)
                                  : g.system == ConsoleSystem::Nes          ? IM_COL32(170, 40, 40, 230)
                                  : g.system == ConsoleSystem::GameBoyAdvance ? IM_COL32(60, 50, 150, 230)
+                                 : g.system == ConsoleSystem::NeoGeoPocket ? IM_COL32(90, 90, 100, 230)
+                                 : g.system == ConsoleSystem::NeoGeoPocketColor ? IM_COL32(30, 120, 160, 230)
                                                                           : IM_COL32(40, 110, 200, 230);
             draw->AddRectFilled(b0, ImVec2(b0.x + size.x + 8, b0.y + size.y + 4), colour, 3.0f);
             draw->AddText(ImVec2(b0.x + 4, b0.y + 2), IM_COL32(255, 255, 255, 255), badge);
@@ -3249,7 +3251,7 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
     // The Neo Geo's BIOS only for its games (a set is told by its chips, so only when looked at once).
     if (neoGeoOptionsPath_ != v.path) {
         neoGeoOptionsPath_ = v.path;
-        neoGeoOptionsGame_ = !v.path.empty() && familyOf(v.path) == Family::NeoGeo;
+        neoGeoOptionsGame_ = !v.path.empty() && familyOf(v.path) == Family::NeoGeo && !isNeoGeoPocketGame(v.path);
     }
     for (const GameOption& opt : gameOptions()) {
         const std::string key = opt.key;

@@ -65,7 +65,7 @@ constexpr int kMaxDepth = 3;       // subfolders scanned below the library folde
 constexpr uint32_t kCacheVariant = 1u << 28 | static_cast<uint32_t>(kSleeveHeight) << 14 | static_cast<uint32_t>(kCoverHeight);
 
 // Each console's subfolder of the covers folder ("" for the Mega Drive's, as before).
-constexpr const char* kCoverSubfolders[] = {"", "32X", "MegaCD", "MasterSystem", "GameGear", "GameBoy", "GameBoyColor", "NES", "SNES", "PCEngine", "PCEngineCD", "WonderSwan", "WonderSwanColor", "Atari2600", "Atari7800", "AtariLynx", "NeoGeo", "GBA"};
+constexpr const char* kCoverSubfolders[] = {"", "32X", "MegaCD", "MasterSystem", "GameGear", "GameBoy", "GameBoyColor", "NES", "SNES", "PCEngine", "PCEngineCD", "WonderSwan", "WonderSwanColor", "Atari2600", "Atari7800", "AtariLynx", "NeoGeo", "GBA", "NeoGeoPocket", "NeoGeoPocketColor"};
 static_assert(std::size(kCoverSubfolders) == kSystemCount, "one subfolder per console");
 
 std::string lower(std::string s) {

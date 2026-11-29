@@ -20,6 +20,16 @@ releases.
 
 ## 0.0.6-alpha
 
+- **Neo Geo Pocket and Neo Geo Pocket Color.** A new core in `ngpocket/`: the TLCS-900/H
+  with its timers, interrupt controller and micro DMA, the K2GE (and the black and white
+  K1GE it can be), the T6W28 and its DACs, and the Mega Drive's own Z80 playing the sound.
+  There is no BIOS to bring: plumemu does what SNK's does for the games (its system calls,
+  its font, the clock) and starts them as it leaves the console. Games save to their
+  cartridge's flash as on the real one, kept beside the game's other saves. `.ngp`, `.ngc`
+  and `.npc` files, also in a `.zip`, under SNK in the library; a `.ngp` plays on the black
+  and white one, in greys. Japanese when the region is Japan, else English. The 3D shelf
+  has both consoles, and states, rewind, netplay and RAM cheats (`4A2B:09`) work as on the
+  other consoles.
 - **Game Boy Advance.** A new core in `nintendo/src/core/gba`, written from the hardware
   documentation: the ARM7TDMI (ARM and Thumb, with its prefetch pipeline), the memory
   with its waitstates, DMA, timers, the video (tiled, affine and bitmap backgrounds,

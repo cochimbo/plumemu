@@ -12,6 +12,7 @@
 #include "../../../wonderswan/src/headless/headless.h"
 #include "../../../atari/src/headless/headless.h"
 #include "../../../neogeo/src/headless/headless.h"
+#include "../../../ngpocket/src/headless/headless.h"
 #include "../../../sega/src/headless/headless.h"
 #include "../core/system.h"
 
@@ -56,6 +57,17 @@ plumemu::Family familyOf(int argc, char** argv) {
     return nintendoOption ? plumemu::Family::Nintendo : plumemu::Family::Sega;
 }
 
+// A Neo Geo Pocket game, or its runner's own options: the Neo Geo Pocket's runner (it is
+// in the Neo Geo's family, but a runner of its own).
+bool neoGeoPocket(int argc, char** argv) {
+    for (int i = 1; i < argc; ++i) {
+        const std::string a = argv[i];
+        if (a == "--ngp-mono" || a == "--ngp-color") return true;
+        if (a.compare(0, 2, "--") != 0 && plumemu::isNeoGeoPocketGame(a)) return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -64,7 +76,7 @@ int main(int argc, char** argv) {
                   "A Sega game (Mega Drive, 32X, Mega CD, Master System, Game Gear) takes the first\n"
                   "list of options, a Nintendo one (Game Boy, Game Boy Color, NES, Super Nintendo) the\n"
                   "second, a PC Engine one the third, a WonderSwan one the fourth, an Atari one the\n"
-                  "fifth, a Neo Geo one the sixth. --test-rom alone is\n"
+                  "fifth, a Neo Geo one the sixth, a Neo Geo Pocket one the seventh. --test-rom alone is\n"
                   "Sega's test program; with\n"
                   "--system, Nintendo's.\n\n"
                   "== Sega ==\n");
@@ -84,7 +96,14 @@ int main(int argc, char** argv) {
         plumatari::headlessMain(argc, argv);
         std::puts("\n== Neo Geo ==\n");
         std::fflush(stdout);
-        return plumneo::headlessMain(argc, argv);
+        plumneo::headlessMain(argc, argv);
+        std::puts("\n== Neo Geo Pocket ==\n");
+        std::fflush(stdout);
+        return plumngp::headlessMain(argc, argv);
+    }
+    if (neoGeoPocket(argc, argv)) {
+        plumemu::setFamily(plumemu::Family::NeoGeo);
+        return plumngp::headlessMain(argc, argv);
     }
     const plumemu::Family f = familyOf(argc, argv);
     plumemu::setFamily(f);

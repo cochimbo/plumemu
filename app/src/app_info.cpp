@@ -16,8 +16,8 @@ namespace plum {
 const AppInfo& appInfo() {
     static const AppInfo info{
         "plumemu", PLUM_VERSION, "plumemu", "plumemu", "plumemu.ini", "https://github.com/cochimbo/plumemu",
-        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.lnx, *.gba, *.zip, *.7z)",
-        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.lnx;*.lyx;*.gba;*.zip;*.7z",
+        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.lnx, *.gba, *.ngp, *.ngc, *.zip, *.7z)",
+        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.lnx;*.lyx;*.gba;*.ngp;*.ngc;*.npc;*.zip;*.7z",
         plumemu::isGameFile,
         "Game Genie, Action Replay o Pro Action Replay"};
     return info;
@@ -25,7 +25,7 @@ const AppInfo& appInfo() {
 
 // The consoles as the common code sees them (core/systems.h), by plumemu's numbers
 // (core/system.h): Sega's, then Nintendo's, then the PC Engine, then the WonderSwans, then
-// Atari's, the Neo Geo, then the Game Boy Advance.
+// Atari's, the Neo Geo, then the Game Boy Advance and the Neo Geo Pockets.
 namespace {
 const SystemInfo kSystems[] = {
     {"Mega Drive", "MegaDrive", 1, "Sega - Mega Drive - Genesis", "Sega - Mega Drive - Genesis"},
@@ -47,6 +47,8 @@ const SystemInfo kSystems[] = {
     {"Atari Lynx", "AtariLynx", 28, "Atari - Lynx", "Atari - Lynx"},
     {"Neo Geo", "NeoGeo", 142, nullptr, nullptr},
     {"Game Boy Advance", "GBA", 12, "Nintendo - Game Boy Advance", "Nintendo - Game Boy Advance"},
+    {"Neo Geo Pocket", "NeoGeoPocket", 25, "SNK - Neo Geo Pocket", "SNK - Neo Geo Pocket"},
+    {"Neo Geo Pocket Color", "NeoGeoPocketColor", 82, "SNK - Neo Geo Pocket Color", "SNK - Neo Geo Pocket Color"},
 };
 static_assert(std::size(kSystems) == plumemu::kSystemCount);
 }  // namespace
@@ -63,8 +65,9 @@ const PadButtons& padButtons() {
     static const PadButtons kNintendo = {&PadState::up, &PadState::down, &PadState::left, &PadState::right,
                                          &PadState::y,  &PadState::b,    &PadState::a,    &PadState::start,
                                          &PadState::l,  &PadState::x,    &PadState::r,    &PadState::select};
-    // The PC Engine's I and II, Select and Run, the WonderSwan's A, B and Start, and the
-    // 2600's fire and switches are where a Nintendo pad has them.
+    // The PC Engine's I and II, Select and Run, the WonderSwan's A, B and Start, the Neo
+    // Geo's and the Neo Geo Pocket's buttons and the 2600's fire and switches are where a
+    // Nintendo pad has them.
     return plumemu::family() == plumemu::Family::Sega ? kSega : kNintendo;
 }
 
