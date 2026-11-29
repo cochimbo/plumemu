@@ -79,6 +79,13 @@ struct SettingsBase {
     int libraryCoverWidth = 150;  // the width of the grid's covers, in pixels: smaller ones fit more to a row
     static constexpr int kLibrarySorts = 5;
     int librarySort = 0;          // what the games are sorted by: 0 title, 1 console, 2 year, 3 genre, 4 developer
+    // The library's background: a plain colour (0xRRGGBB) or, with libraryBackgroundImage set and
+    // libraryBackgroundIsImage, that picture over the colour at libraryBackgroundOpacity percent.
+    static constexpr unsigned kDefaultLibraryBackground = 0x050506;
+    unsigned libraryBackgroundColor = kDefaultLibraryBackground;
+    bool libraryBackgroundIsImage = false;
+    std::string libraryBackgroundImage;
+    int libraryBackgroundOpacity = 100;  // 0-100
     // Netplay: the UDP port to host on (and to join when the address has none), the
     // last host joined and the input delay in frames.
     static constexpr int kDefaultNetPort = 7845;

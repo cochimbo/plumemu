@@ -279,6 +279,15 @@ msgstr "Clic sur une page ou flèches : tourner les pages   Molette : zoom   Gli
 msgid "Clic o A: sacar la caja   Rueda o stick derecho: zoom   Arrastrar o flechas: moverse"
 msgstr "Clic ou A : sortir la boîte   Molette ou stick droit : zoom   Glisser ou flèches : se déplacer"
 
+msgid "Color"
+msgstr "Couleur"
+
+msgid "Color de fondo"
+msgstr "Couleur de fond"
+
+msgid "Color por defecto"
+msgstr "Couleur par défaut"
+
 msgid ""
 "Como si no hubiera nada enchufado en el segundo puerto. Algunos juegos lo miran: ESPN\n"
 "Sunday Night NFL pone entonces al ordenador de jugador 2 en vez de esperar al mando 2\n"
@@ -411,6 +420,9 @@ msgstr "Le Mega CD a besoin du BIOS de la console pour démarrer les disques, et
 msgid "El SoundFont del sintetizador"
 msgstr "La SoundFont du synthétiseur"
 
+msgid "El fondo de la biblioteca: un color o una imagen tuya."
+msgstr "Le fond de la bibliothèque : une couleur ou une image à vous."
+
 msgid "El histórico va del último juego al que has jugado al primero."
 msgstr "L'historique va du dernier jeu joué au premier."
 
@@ -435,6 +447,9 @@ msgstr "La taille des jaquettes : plus petites, il en tient plus par ligne."
 
 msgid "Elegir carpeta..."
 msgstr "Choisir un dossier..."
+
+msgid "Elegir imagen..."
+msgstr "Choisir une image..."
 
 msgid "Elegir instrumentos comparando el sonido"
 msgstr "Choisir les instruments en comparant le son"
@@ -564,6 +579,9 @@ msgid ""
 msgstr ""
 "Flèches ou croix : choisir   A ou Entrée : jouer   X, bouton droit ou touche menu : codes, options et instruments\n"
 "Échap : fermer   L / R ou Page préc. / Page suiv. : console   Select ou V : grille, liste ou boîtes 3D"
+
+msgid "Fondo..."
+msgstr "Fond..."
 
 msgid "Fuente: ScreenScraper"
 msgstr "Source : ScreenScraper"
@@ -930,6 +948,9 @@ msgstr "Ça ne ressemble pas à une System Card : %s"
 msgid "No se ha encontrado ninguna BIOS del Mega CD en esas carpetas."
 msgstr "Aucun BIOS du Mega CD n'a été trouvé dans ces dossiers."
 
+msgid "No se ha podido abrir esa imagen."
+msgstr "Impossible d'ouvrir cette image."
+
 msgid ""
 "No se pudo abrir %s:\n"
 "%s\n"
@@ -968,6 +989,9 @@ msgstr "Nom"
 
 msgid "Nombre (opcional)"
 msgstr "Nom (facultatif)"
+
+msgid "Opacidad"
+msgstr "Opacité"
 
 msgid "Opciones"
 msgstr "Options"
@@ -1092,6 +1116,9 @@ msgstr "Retirer des favoris"
 msgid "Quitar del histórico"
 msgstr "Retirer de l'historique"
 
+msgid "Quitar imagen"
+msgstr "Retirer l'image"
+
 msgid "Qué descargar..."
 msgstr "Que télécharger..."
 
@@ -1208,6 +1235,9 @@ msgstr "Ses sous-dossiers sont aussi parcourus, et vous pourrez ajouter d'autres
 
 msgid "Se han acabado las peticiones de hoy de tu cuenta de ScreenScraper."
 msgstr "Votre compte ScreenScraper a épuisé ses requêtes du jour."
+
+msgid "Se ve debajo de la imagen, más cuanto más transparente sea."
+msgstr "Elle se voit sous l'image, d'autant plus qu'elle est transparente."
 
 msgid "Silenciar"
 msgstr "Couper le son"
