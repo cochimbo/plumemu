@@ -83,32 +83,46 @@ Chip chipOf(const std::string& path) {
     std::string name = lower(path);
     const size_t slash = name.find_last_of("/\\");
     if (slash != std::string::npos) name = name.substr(slash + 1);
+    // A tag: the kind's letters, its number (one or two digits) and, in some dumps, a few
+    // letters or digits more that say which version it is (p1h, c1p, p1cr2, m1_decrypted).
     auto parse = [](const std::string& tag) -> Chip {
         size_t letters = 0;
         while (letters < tag.size() && std::isalpha(static_cast<unsigned char>(tag[letters]))) ++letters;
-        if (letters == 0 || letters == tag.size() || tag.size() - letters > 2) return {};
-        for (size_t i = letters; i < tag.size(); ++i)
-            if (!std::isdigit(static_cast<unsigned char>(tag[i]))) return {};
+        size_t digits = letters;
+        while (digits < tag.size() && digits - letters < 2 && std::isdigit(static_cast<unsigned char>(tag[digits]))) ++digits;
+        if (letters == 0 || digits == letters) return {};
+        const std::string rest = tag.substr(digits);
+        if (rest.size() > 4 || (!rest.empty() && !std::isalpha(static_cast<unsigned char>(rest[0])))) return {};
+        for (char ch : rest)
+            if (!std::isalnum(static_cast<unsigned char>(ch))) return {};
         const std::string kind = tag.substr(0, letters);
-        const int number = std::stoi(tag.substr(letters));
+        const int number = std::stoi(tag.substr(letters, digits - letters));
         if (number <= 0) return {};
-        if (kind == "p" || kind == "sp" || kind == "ep" || kind == "pg") return {'p', number};
-        if (kind == "s") return {'s', number};
-        if (kind == "m") return {'m', number};
-        if (kind == "v") return {'v', number};
-        if (kind == "c") return {'c', number};
+        static const struct {
+            const char* letters;
+            char kind;
+        } kKinds[] = {{"p", 'p'},  {"sp", 'p'}, {"ep", 'p'}, {"pg", 'p'}, {"hp", 'p'}, {"ph", 'p'}, {"pn", 'p'},
+                      {"s", 's'},  {"sg", 's'}, {"m", 'm'},  {"mg", 'm'}, {"v", 'v'},  {"c", 'c'}};
+        for (const auto& k : kKinds)
+            if (kind == k.letters) return {k.kind, number};
         return {};
     };
     const size_t dot = name.find_last_of('.');
-    if (dot != std::string::npos) {
-        const Chip c = parse(name.substr(dot + 1));
-        if (c.kind) return c;
-        // "201-p1.bin": the tag after the last '-' or '_' of the name.
-        const std::string stem = name.substr(0, dot);
-        const size_t sep = stem.find_last_of("-_");
-        if (sep != std::string::npos) return parse(stem.substr(sep + 1));
+    if (dot == std::string::npos) return {};
+    if (const Chip c = parse(name.substr(dot + 1)); c.kind) return c;
+    // "201-p1.bin", "kf2k1_c1.rom", "262-c1-08-e0.bin", "265-262_decrypted-m1.bin": the
+    // tag is one of the name's parts, between '-' and '_' (the last that is one).
+    const std::string stem = name.substr(0, dot);
+    Chip found;
+    size_t from = 0;
+    while (from <= stem.size()) {
+        size_t to = stem.find_first_of("-_", from);
+        if (to == std::string::npos) to = stem.size();
+        if (from > 0 || to < stem.size())  // a name without parts ("neogeo.rom") is no chip
+            if (const Chip c = parse(stem.substr(from, to - from)); c.kind) found = c;
+        from = to + 1;
     }
-    return {};
+    return found;
 }
 
 bool hasHeader(const std::vector<uint8_t>& p, size_t at) {
@@ -147,12 +161,42 @@ std::vector<std::string> zipNamesOf(const std::string& path) {
     return zip.names();
 }
 
-// A clone's parent: the set in the same folder whose name begins the clone's, the longest
-// such ("kof98" for kof98a); empty if there is none.
+// The clones whose names do not begin with their parent's, as MAME (and FinalBurn Neo,
+// for the "nd"/"n" sets, the decrypted ones) has them.
+constexpr const char* kParents[][2] = {
+    {"bngbeadn", "bangbead"}, {"burningh", "burningf"}, {"ct2k3sa", "cthd2003"},  {"ct2k3sp", "cthd2003"},
+    {"cthd2003", "kof2001"},  {"fatfursa", "fatfursp"}, {"fightfva", "fightfev"}, {"fswords", "samsho3"},
+    {"garoubl", "garou"},     {"garouo", "garou"},      {"garoup", "garou"},      {"gpilotsh", "gpilots"},
+    {"kf10thep", "kof10th"},  {"kf2k2mp", "kof2002"},   {"kf2k2mp2", "kof2002"},  {"kf2k2pla", "kof2002"},
+    {"kf2k2pls", "kof2002"},  {"kf2k3bl", "kof2003"},   {"kf2k3bla", "kof2003"},  {"kf2k3pl", "kof2003"},
+    {"kf2k3upl", "kof2003"},  {"kf2k5uni", "kof10th"},  {"kof2002b", "kof2002"},  {"kof2k1nd", "kof2001"},
+    {"kof2k2nd", "kof2002"},  {"kof2k3nd", "kof2003"},  {"kof2k4se", "kof2002"},  {"kof2knd", "kof2000"},
+    {"kof97pls", "kof97"},    {"kofse2k4", "kof2002"},  {"kog", "kof97"},         {"lans2004", "shocktr2"},
+    {"lastbldh", "lastblad"}, {"lastsold", "lastblad"}, {"matrimbl", "matrim"},   {"matrimnd", "matrim"},
+    {"ms4plus", "mslug4"},    {"ms5plus", "mslug5"},    {"mslug3b6", "mslug3"},   {"mslug3nd", "mslug3"},
+    {"nitdbl", "nitd"},       {"pbobblna", "pbobblen"}, {"preisl2n", "preisle2"}, {"puzzldpr", "puzzledp"},
+    {"rotdnd", "rotd"},       {"samsh5nd", "samsho5"},  {"samsh5sh", "samsh5sp"}, {"samsh5sn", "samsh5sp"},
+    {"samsho5b", "samsho5"},  {"sengokh", "sengoku"},   {"shocktra", "shocktro"}, {"sngoku3n", "sengoku3"},
+    {"socbrala", "socbrawl"}, {"ss5shnd", "samsh5sp"},  {"svcboot", "svc"},       {"svcnd", "svc"},
+    {"svcplus", "svc"},       {"svcplusa", "svc"},      {"svcsplus", "svc"},      {"tophunta", "tophuntr"},
+    {"zintrkcd", "zintrckb"},
+};
+
+// A clone's parent: the one MAME names (kParents) if it is in the same folder, or else
+// the set there whose name begins the clone's, the longest such ("kof98" for kof98a);
+// empty if there is none.
 std::string parentSet(const std::string& path) {
     std::error_code ec;
     const fs::path file = fs::absolute(fs::u8path(path), ec);
     const std::string name = lower(file.stem().u8string());
+    for (const auto& pair : kParents)
+        if (name == pair[0]) {
+            for (const char* ext : {".zip", ".ZIP"}) {
+                const fs::path parent = file.parent_path() / (std::string(pair[1]) + ext);
+                if (fs::is_regular_file(parent, ec)) return parent.u8string();
+            }
+            break;
+        }
     std::string best;
     size_t bestSize = 0;
     for (const auto& entry : fs::directory_iterator(file.parent_path(), ec)) {
@@ -166,21 +210,70 @@ std::string parentSet(const std::string& path) {
     return best;
 }
 
+// The kinds of chip a zip has (and its parents', up to two above it).
+struct Kinds {
+    bool p = false, c = false, m = false, s = false, v = false;
+};
+
+Kinds kindsOf(const std::string& path, int depth = 0) {
+    Kinds k;
+    for (const std::string& name : zipNamesOf(path)) {
+        switch (chipOf(name).kind) {
+            case 'p': k.p = true; break;
+            case 'c': k.c = true; break;
+            case 'm': k.m = true; break;
+            case 's': k.s = true; break;
+            case 'v': k.v = true; break;
+            default: break;
+        }
+    }
+    if (depth < 2 && !(k.p && k.c && k.m)) {
+        const std::string parent = parentSet(path);
+        if (!parent.empty()) {
+            const Kinds up = kindsOf(parent, depth + 1);
+            k.p |= up.p;
+            k.c |= up.c;
+            k.m |= up.m;
+            k.s |= up.s;
+            k.v |= up.v;
+        }
+    }
+    return k;
+}
+
 }  // namespace
 
 bool isGameFile(const std::string& path) {
-    bool p = false, other = false;
-    for (const std::string& name : zipNamesOf(path)) {
-        const Chip c = chipOf(name);
-        if (c.kind == 'p') p = true;
-        else if (c.kind == 'c' || c.kind == 'm' || c.kind == 's') other = true;
+    if (!isSetFile(path)) return false;
+    // A clone may have only some of its chips: it is a game with its parent's.
+    const Kinds k = kindsOf(path);
+    return k.p && k.c && k.m;
+}
+
+bool isSetFile(const std::string& path) {
+    // A set MAME knows by its name, whatever its files are called (kf2k2mp2's "k2k2m2p1.bin").
+    if (lower(fs::u8path(path).extension().u8string()) == ".zip") {
+        const std::string name = lower(fs::u8path(path).stem().u8string());
+        for (const auto& pair : kParents)
+            if (name == pair[0]) return true;
     }
-    // A clone may have only its P ROM: it is a game if its parent is.
-    if (p && !other) {
-        const std::string parent = parentSet(path);
-        return !parent.empty() && isGameFile(parent);
+    // Every file in it a chip of a set's (or a protection chip's, "253-sma.kf"), and one at
+    // least a program's or graphics' or sound's.
+    bool any = false;
+    for (const std::string& n : zipNamesOf(path)) {
+        const std::string name = lower(n);
+        if (chipOf(name).kind) {
+            any = true;
+            continue;
+        }
+        const size_t slash = name.find_last_of("/\\");
+        const std::string base = slash == std::string::npos ? name : name.substr(slash + 1);
+        if (base.find("sma") != std::string::npos || base.find("bios") != std::string::npos || base == "000-lo.lo" ||
+            base == "sfix.sfix")
+            continue;
+        return false;
     }
-    return p && other;
+    return any;
 }
 
 bool isBiosFile(const std::string& path) {
@@ -203,14 +296,28 @@ bool readRomSet(const std::string& path, RomSet& set, std::string* error) {
     set.name = lower(file.stem().u8string());
     // A clone's zip has only the chips it changes: the rest are its parent's, a set in the
     // same folder whose name begins its own (kof98a, kof98).
-    if (!hasKind(chips, 'p') || !hasKind(chips, 'c') || !hasKind(chips, 'm') || !hasKind(chips, 'v')) {
-        const std::string best = parentSet(path);
-        if (!best.empty()) {
-            Chips parent;
-            readChips(best, parent);
-            for (auto& c : parent)
-                if (!hasKind(chips, c.first.first)) chips.insert(std::move(c));
-        }
+    // By kind, but for the P ROMs: a clone whose own are smaller than its parent's takes
+    // those it lacks (sengokh: its P1, the parent's P2). And the parent's parent, for a
+    // hack of a clone (ct2k3sp, cthd2003, kof2001).
+    std::string from = path;
+    for (int depth = 0; depth < 2; ++depth) {
+        if (hasKind(chips, 'p') && hasKind(chips, 'c') && hasKind(chips, 'm') && hasKind(chips, 'v') && hasKind(chips, 's'))
+            break;
+        from = parentSet(from);
+        if (from.empty()) break;
+        Chips parent;
+        readChips(from, parent);
+        auto sizeOfP = [](const Chips& from) {
+            size_t n = 0;
+            for (const auto& c : from)
+                if (c.first.first == 'p') n += c.second.size();
+            return n;
+        };
+        const bool fewerP = hasKind(chips, 'p') && sizeOfP(chips) < sizeOfP(parent);
+        const Chips own = chips;
+        for (auto& c : parent)
+            if (!hasKind(own, c.first.first) || (fewerP && c.first.first == 'p' && !own.count(c.first)))
+                chips.insert(std::move(c));
     }
     if (!hasKind(chips, 'p')) {
         if (error) *error = plum::tr("el .zip no tiene el programa de un juego de Neo Geo (P ROM)");

@@ -55,7 +55,7 @@ Family familyOf(const std::string& path) {
     if (plumws::hasRomExtension(path)) return Family::WonderSwan;
     if (plumatari::hasRomExtension(path)) return Family::Atari;
     if (plumpce::isCdGame(path)) return Family::PcEngine;
-    if (plumneo::isGameFile(path)) return Family::NeoGeo;  // a .zip with a set's chips
+    if (plumneo::isSetFile(path)) return Family::NeoGeo;  // a .zip with a set's chips
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
     // A .bin (alone or zipped) is the Mega Drive's or the Master System's, unless a 2600 cartridge is in it.
     if (plumatari::is2600Bin(path)) return Family::Atari;
@@ -119,6 +119,9 @@ ConsoleSystem detectSystem(const std::string& path) {
 }
 
 bool isGameFile(const std::string& path) {
+    // A Neo Geo set's chips are no other console's game, even when the set cannot be played
+    // (a clone without its parent).
+    if (plumneo::isSetFile(path)) return plumneo::isGameFile(path);
     return plumsg::isGameFile(path) || plumnin::isGameFile(path) || plumpce::isGameFile(path) || plumws::isGameFile(path) ||
            plumatari::isGameFile(path) || plumneo::isGameFile(path);
 }
