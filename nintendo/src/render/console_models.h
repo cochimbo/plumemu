@@ -16,6 +16,7 @@ enum class ConsoleModel {
     GameBoyColor,  // 78 x 133.5 x 27.4 mm, standing up facing the viewer
     Nes,           // the front-loading NES: 254 x 203 x 85 mm
     Snes,          // the European and Japanese Super Nintendo: 200 x 242 x 72 mm
+    GameBoyAdvance,  // 144.5 x 82 x 24.5 mm, standing up facing the viewer
     Count
 };
 
@@ -42,6 +43,12 @@ struct ConsoleLayout {
     static constexpr float kSnesSlot[3] = {0.0f, 0.488f, -0.167f};
     static constexpr float kSnesLed[3] = {0.39f, 0.437f, 0.774f};
     static constexpr float kSnesHeight = 0.508f;
+    // Game Boy Advance: lying across, the slot along its top at the back, its screen in the
+    // middle of the front and the power light left of it.
+    static constexpr float kGbaSlot[3] = {0.0f, 0.607f, -0.03f};
+    static constexpr float kGbaScreen[4] = {0.0f, 0.33f, 0.452f, 0.302f};
+    static constexpr float kGbaFrontZ = 0.1f;
+    static constexpr float kGbaLed[3] = {-0.37f, 0.43f, 0.1f};
 };
 
 // Appends the model's triangles: per vertex its position, normal, texture coordinates

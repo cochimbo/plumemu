@@ -37,7 +37,7 @@ struct Settings : SettingsBase {
     static constexpr const char* kSystemKeys[kSystemCount] = {"megadrive", "32x",          "megacd", "mastersystem", "gamegear",
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
                                                               "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx",
-                                                              "neogeo"};
+                                                              "neogeo", "gba"};
     // [library] system: a maker's consoles together, by Family.
     static constexpr int kGroupCount = 6;
     static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari", "snk"};
@@ -46,7 +46,7 @@ struct Settings : SettingsBase {
         " opens without a game. system: the chosen tab (all, history, favorites, sega, nintendo, nec,\n"
         "# bandai, atari, snk, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
-        "# wonderswan, wonderswancolor, atari2600, atari7800, lynx or neogeo). view: grid, list or boxes.\n"
+        "# wonderswan, wonderswancolor, atari2600, atari7800, lynx, neogeo or gba). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's
@@ -75,6 +75,8 @@ struct Settings : SettingsBase {
     // its BIOS to use: a home console's (AES), an arcade board's (MVS) or the Universe BIOS.
     std::string neoGeoBios;
     plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
+    // The Game Boy Advance's BIOS (gba_bios.bin, 16 KB): its games start with its logo.
+    std::string gbaBios;
 
     // Reads the sections it knows from `path`, ignoring the rest.
     static Settings load(const std::string& path);

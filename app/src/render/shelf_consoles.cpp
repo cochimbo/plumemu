@@ -149,6 +149,7 @@ Led ledOf(ConsoleModel m) {
         case ConsoleModel::GameBoyColor: return {L::kGbcLed, 90.0f};
         case ConsoleModel::Nes: return {L::kNesLed, 90.0f};
         case ConsoleModel::Snes: return {L::kSnesLed, 25.0f};  // on the slope of its front
+        case ConsoleModel::GameBoyAdvance: return {L::kGbaLed, 90.0f};
         default: return {L::kGbLed, 90.0f};
     }
 }
@@ -680,12 +681,14 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             case ConsoleSystem::Snes:
                 return translate(L::kSnesSlot[0], kFloorY + L::kSnesSlot[1] + c.h / 2 - c.insert, kConsoleZ + L::kSnesSlot[2]);
             default: {
-                // A Game Boy's screen shows the game's cover once it is on.
-                const bool color = s == ConsoleSystem::GameBoyColor;
-                const float* sc = color ? L::kGbcScreen : L::kGbScreen;
-                const float* slot = color ? L::kGbcSlot : L::kGbSlot;
+                // A Game Boy's (and an Advance's) screen shows the game's cover once it is on.
+                const bool advance = s == ConsoleSystem::GameBoyAdvance;
+                const bool color = s == ConsoleSystem::GameBoyColor || advance;
+                const float* sc = advance ? L::kGbaScreen : color ? L::kGbcScreen : L::kGbScreen;
+                const float* slot = advance ? L::kGbaSlot : color ? L::kGbcSlot : L::kGbSlot;
+                const float frontZ = advance ? L::kGbaFrontZ : color ? L::kGbcFrontZ : L::kGbFrontZ;
                 Part screen;
-                screen.model = base * translate(sc[0], sc[1], (color ? L::kGbcFrontZ : L::kGbFrontZ) + 0.002f) * scale(sc[2], sc[3], 0.002f);
+                screen.model = base * translate(sc[0], sc[1], frontZ + 0.002f) * scale(sc[2], sc[3], 0.002f);
                 screen.colour = color ? Vec3{0.05f, 0.06f, 0.05f} : Vec3{0.42f, 0.47f, 0.2f};
                 screen.shine = 1.0f;
                 if (light > 0 && item.texture) {
@@ -924,7 +927,8 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
         // Into an NES on its back, its top end to the viewer; into a Game Boy with its label to
         // the back, the top of it showing.
         const float lay = nes ? -90.0f * smooth((t - 0.25f) / 0.45f) : 0.0f;
-        const bool handheld = system_ == ConsoleSystem::GameBoy || system_ == ConsoleSystem::GameBoyColor;
+        const bool handheld = system_ == ConsoleSystem::GameBoy || system_ == ConsoleSystem::GameBoyColor ||
+                              system_ == ConsoleSystem::GameBoyAdvance;
         const float spin = nes || handheld ? 180.0f * smooth((t - 0.25f) / 0.45f) : 0.0f;
         addCartridge(item, translate(p.x, p.y, p.z) * rotateY(spin) * rotation(cartTurn_) * rotateX(lay));
         return;
@@ -990,6 +994,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
             case ConsoleSystem::GameBoyColor: *eye = {0.15f, 0.5f, 4.2f}, *target = {0.0f, -0.1f, 1.6f}; break;
             case ConsoleSystem::Nes: *eye = {0.5f, 1.3f, 5.6f}, *target = {0.0f, -0.35f, 1.7f}; break;
             case ConsoleSystem::Snes: *eye = {0.35f, 1.1f, 5.1f}, *target = {0.0f, -0.35f, 1.5f}; break;
+            case ConsoleSystem::GameBoyAdvance: *eye = {0.2f, 0.45f, 4.4f}, *target = {0.0f, -0.25f, 1.6f}; break;
             default: break;
         }
         return;

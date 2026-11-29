@@ -43,13 +43,17 @@ namespace {
 
 // A console's BIOS kept with the games: by its name ("bios_CD_U.bin", "[BIOS] Mega-CD
 // (Japan).bin", "syscard3.pce", "Super CD-ROM2 System V3.00 (J).pce"), or, for the PC
-// Engine CD's System Cards, which have a game's extension, by what is in them.
+// Engine CD's System Cards, which have a game's extension, by what is in them; the Game
+// Boy Advance's gba.bin by its name and size.
 bool isBiosFile(const std::filesystem::path& path) {
     std::string name = path.filename().u8string();
     std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     for (const char* word : {"bios", "syscard", "system card", "cd-rom system", "cd-rom2 system", "cd-rom\xc2\xb2 system",
                              "cd rom system", "cd rom2 system", "cdrom system", "cdrom2 system", "games express"})
         if (name.find(word) != std::string::npos) return true;
+    // The Game Boy Advance's, by the other name it goes by: gba.bin, 16 KB.
+    std::error_code ec;
+    if (name == "gba.bin" && std::filesystem::file_size(path, ec) == 0x4000 && !ec) return true;
     return plumpce::isSystemCard(path.u8string()) || plumneo::isBiosFile(path.u8string());
 }
 
@@ -61,7 +65,7 @@ constexpr int kMaxDepth = 3;       // subfolders scanned below the library folde
 constexpr uint32_t kCacheVariant = 1u << 28 | static_cast<uint32_t>(kSleeveHeight) << 14 | static_cast<uint32_t>(kCoverHeight);
 
 // Each console's subfolder of the covers folder ("" for the Mega Drive's, as before).
-constexpr const char* kCoverSubfolders[] = {"", "32X", "MegaCD", "MasterSystem", "GameGear", "GameBoy", "GameBoyColor", "NES", "SNES", "PCEngine", "PCEngineCD", "WonderSwan", "WonderSwanColor", "Atari2600", "Atari7800", "AtariLynx", "NeoGeo"};
+constexpr const char* kCoverSubfolders[] = {"", "32X", "MegaCD", "MasterSystem", "GameGear", "GameBoy", "GameBoyColor", "NES", "SNES", "PCEngine", "PCEngineCD", "WonderSwan", "WonderSwanColor", "Atari2600", "Atari7800", "AtariLynx", "NeoGeo", "GBA"};
 static_assert(std::size(kCoverSubfolders) == kSystemCount, "one subfolder per console");
 
 std::string lower(std::string s) {

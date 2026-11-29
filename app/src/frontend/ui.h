@@ -347,6 +347,9 @@ private:
     void drawSystemCard(UiActions& out);
     void drawLynxBoot(UiActions& out);
     void drawNeoGeoBios(UiActions& out);
+    void drawGbaBios(UiActions& out);
+    void drawBiosFile(UiActions& out, const char* id, const char* label, std::string& path, int slot, uintmax_t size,
+                      const char* wrongSize, const char* problem);
     void drawNetplay(const UiState& state, UiActions& out);
     void rescanLibrary();
     bool handleLibrary(const SDL_Event& e);
@@ -461,12 +464,12 @@ private:
     enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage, LibraryBackground };
     BrowseFor browseFor_ = BrowseFor::Game;
     int biosSlot_ = 0;  // the region whose BIOS is being chosen, or the System Card's
-    static constexpr int kSystemCardSlot = 3, kLynxBootSlot = 4, kNeoGeoSlot = 5;
+    static constexpr int kSystemCardSlot = 3, kLynxBootSlot = 4, kNeoGeoSlot = 5, kGbaBiosSlot = 6;
     std::string coverImageFor_;  // the game (its path) whose cover image is being chosen
     CoverImage coverImageKind_ = CoverImage::Front;  // and what it is meant to be
     std::string biosStatus_;
     std::map<std::string, BiosInfo> biosChecked_;  // what each chosen file looks like, read once
-    std::map<std::string, std::string> lynxBootChecked_;
+    std::map<std::string, std::string> biosFileChecked_;  // the Lynx's boot ROM and the Advance's BIOS
     std::string neoGeoOptionsPath_;  // the game the Opciones de este juego window last looked at
     bool neoGeoOptionsGame_ = false;  // and whether it is a Neo Geo one
     std::map<std::string, std::string> neoGeoBiosChecked_;  // why each chosen neogeo.zip is not one

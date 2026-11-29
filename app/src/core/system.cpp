@@ -59,10 +59,12 @@ Family familyOf(const std::string& path) {
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
     // A .bin (alone or zipped) is the Mega Drive's or the Master System's, unless a 2600 cartridge is in it.
     if (plumatari::is2600Bin(path)) return Family::Atari;
-    // A .7z: only the Atari consoles read them for now.
+    // A .7z: Atari's or Nintendo's, as the first cartridge in it.
     if (isSevenZip(path))
-        for (const std::string& name : plumatari::zipNames(path))
+        for (const std::string& name : plumatari::zipNames(path)) {
             if (plumatari::hasRomExtension(name)) return Family::Atari;
+            if (plumnin::hasRomExtension(name)) return Family::Nintendo;
+        }
     if (plumnin::isGameFile(path))  // a .zip: Nintendo's, the PC Engine's, the WonderSwan's or Atari's if it has one of their games
         for (const std::string& name : zipNames(path)) {
             if (plumnin::hasRomExtension(name)) return Family::Nintendo;

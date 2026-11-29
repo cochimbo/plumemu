@@ -11,6 +11,7 @@
 #include <iterator>
 
 #include "core/i18n.h"
+#include "core/seven_zip.h"
 #include "miniz.h"
 
 namespace plumnin {
@@ -39,6 +40,8 @@ bool startsWith(const std::vector<uint8_t>& d, size_t at, const char* text, size
 // The start of the Nintendo logo every Game Boy cartridge carries at 0x104: the boot
 // ROM refuses to start one without it.
 const char kGbLogo[] = "\xCE\xED\x66\x66\xCC\x0D\x00\x0B";
+// And the start of the one of every Game Boy Advance cartridge, at 4.
+const char kGbaLogo[] = "\x24\xFF\xAE\x51\x69\x9A\xA2\x21";
 
 // A Game Boy header's CGB flag (0x143): 0x80 works on both, 0xC0 only on the Color.
 bool colorOnly(const std::vector<uint8_t>& d) { return d.size() > 0x143 && (d[0x143] & 0x80) != 0; }
@@ -83,6 +86,7 @@ const char* systemName(ConsoleSystem s) {
         case ConsoleSystem::GameBoyColor: return "Game Boy Color";
         case ConsoleSystem::Nes: return "NES";
         case ConsoleSystem::Snes: return "Super Nintendo";
+        case ConsoleSystem::GameBoyAdvance: return "Game Boy Advance";
         default: return "Game Boy";
     }
 }
@@ -92,19 +96,36 @@ const char* systemKey(ConsoleSystem s) {
         case ConsoleSystem::GameBoyColor: return "GameBoyColor";
         case ConsoleSystem::Nes: return "NES";
         case ConsoleSystem::Snes: return "SNES";
+        case ConsoleSystem::GameBoyAdvance: return "GBA";
         default: return "GameBoy";
     }
 }
 
 bool hasRomExtension(const std::string& path) {
     const std::string e = extensionOf(path);
-    return e == ".gb" || e == ".gbc" || e == ".cgb" || e == ".nes" || e == ".sfc" || e == ".smc";
+    return e == ".gb" || e == ".gbc" || e == ".cgb" || e == ".nes" || e == ".sfc" || e == ".smc" || e == ".gba";
 }
 
-bool isGameFile(const std::string& path) { return hasRomExtension(path) || extensionOf(path) == ".zip"; }
+bool isGameFile(const std::string& path) {
+    if (hasRomExtension(path) || extensionOf(path) == ".zip") return true;
+    // A .7z only when it holds one of these: other consoles' games come in them too.
+    if (extensionOf(path) != ".7z") return false;
+    std::vector<uint8_t> data;
+    if (!readWhole(path, data)) return false;
+    plum::SevenZip archive;
+    if (!archive.open(std::move(data))) return false;
+    for (const plum::SevenZip::Entry& e : archive.entries())
+        if (!e.directory && hasRomExtension(e.name)) return true;
+    return false;
+}
+
+bool looksGba(const std::vector<uint8_t>& d) {
+    return d.size() >= 0xC0 && startsWith(d, 4, kGbaLogo, sizeof kGbaLogo - 1) && d[0xB2] == 0x96;
+}
 
 ConsoleSystem detectSystemFromData(const std::vector<uint8_t>& d) {
     if (startsWith(d, 0, "NES\x1A", 4)) return ConsoleSystem::Nes;
+    if (looksGba(d)) return ConsoleSystem::GameBoyAdvance;
     if (startsWith(d, 0x104, kGbLogo, sizeof kGbLogo - 1))
         return colorOnly(d) ? ConsoleSystem::GameBoyColor : ConsoleSystem::GameBoy;
     return ConsoleSystem::Snes;
@@ -115,12 +136,14 @@ ConsoleSystem detectSystem(const std::string& path) {
     if (e == ".nes") return ConsoleSystem::Nes;
     if (e == ".sfc" || e == ".smc") return ConsoleSystem::Snes;
     if (e == ".gbc" || e == ".cgb") return ConsoleSystem::GameBoyColor;
+    if (e == ".gba") return ConsoleSystem::GameBoyAdvance;
     // A .gb can still be a Color game, and a .zip anything: look inside.
     std::vector<uint8_t> rom;
     std::string name, error;
     if (!readRomFile(path, rom, &name, &error)) return e == ".gb" ? ConsoleSystem::GameBoy : ConsoleSystem::Snes;
-    if (e == ".zip") {
+    if (e == ".zip" || e == ".7z") {
         const std::string inner = extensionOf(name);
+        if (inner == ".gba") return ConsoleSystem::GameBoyAdvance;
         if (inner == ".nes") return ConsoleSystem::Nes;
         if (inner == ".sfc" || inner == ".smc") return ConsoleSystem::Snes;
         if (inner == ".gbc" || inner == ".cgb") return ConsoleSystem::GameBoyColor;
@@ -134,6 +157,19 @@ bool readRomFile(const std::string& path, std::vector<uint8_t>& rom, std::string
         if (error) *error = trf("no se pudo leer %s", path.c_str());
         return false;
     }
+    if (extensionOf(path) == ".7z") {
+        plum::SevenZip archive;
+        if (!archive.open(std::move(data), error)) return false;
+        for (size_t i = 0; i < archive.entries().size(); ++i) {
+            const plum::SevenZip::Entry& en = archive.entries()[i];
+            if (en.directory || !hasRomExtension(en.name)) continue;
+            if (!archive.extract(i, rom, error)) return false;
+            if (name) *name = en.name;
+            return true;
+        }
+        if (error) *error = trf("el 7z no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc o .gba): %s", path.c_str());
+        return false;
+    }
     if (extensionOf(path) != ".zip") {
         rom = std::move(data);
         if (name) *name = fs::u8path(path).filename().u8string();
@@ -144,7 +180,7 @@ bool readRomFile(const std::string& path, std::vector<uint8_t>& rom, std::string
     if (unzipRom(data, rom, name, &damaged)) return true;
     if (error)
         *error = damaged ? trf("el zip está dañado: %s", path.c_str())
-                         : trf("el zip no contiene ninguna ROM (.gb, .gbc, .nes, .sfc o .smc): %s", path.c_str());
+                         : trf("el zip no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc o .gba): %s", path.c_str());
     return false;
 }
 

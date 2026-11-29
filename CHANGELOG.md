@@ -5,8 +5,20 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Unreleased
+## 0.0.6-alpha
 
+- **Game Boy Advance.** A new core in `nintendo/src/core/gba`, written from the hardware
+  documentation: the ARM7TDMI (ARM and Thumb, with its prefetch pipeline), the memory
+  with its waitstates, DMA, timers, the video (tiled, affine and bitmap backgrounds,
+  sprites, windows, mosaic, blending) and the sound (the Game Boy's channels plus the two
+  DirectSound FIFOs). Saves in SRAM, Flash or EEPROM, found by themselves, and the
+  cartridge clock. With the console's BIOS (`gba_bios.bin`, chosen in Console > BIOS)
+  games start with its logo; without it plumemu does what the BIOS would. `.gba` files,
+  in a `.zip` or a `.7z`, under Nintendo in the library; the 3D shelf has a Game Boy
+  Advance; states, rewind, netplay and RAM cheats (`02001234:0F`, or unencrypted
+  CodeBreaker) work as on the other consoles. Taking its music out is still to come.
+- **Super Nintendo covers from ScreenScraper**, which come as the whole sleeve (back,
+  spine and front, turned a quarter), are set upright and only the front is shown.
 - **Neo Geo (AES and MVS).** A new core in `neogeo/`, on the Mega Drive's own 68000 and
   Z80: the sprites with their shrinking and chains, the fix layer, the palettes, the timer
   and the MVS's calendar, and the YM2610 (ymfm's, as the Mega Drive's YM2612: FM, SSG and

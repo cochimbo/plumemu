@@ -8,7 +8,8 @@
 // console's number is its plumsg ConsoleSystem (0-4), its plumnin ConsoleSystem plus
 // kNintendoFirst (5-8), 9 and 10 for the PC Engine and the PC Engine CD, and 11 and 12 for
 // the WonderSwan and the WonderSwan Color, 13, 14 and 15 for the Atari 2600, 7800 and Lynx,
-// and 16 for the Neo Geo.
+// 16 for the Neo Geo. The Game Boy Advance, Nintendo's too, came later: 17 (plumnin's 4), so
+// that the numbers of the rest stay as they were (the library's folders are named by them).
 #include <cstdint>
 #include <string>
 
@@ -35,11 +36,14 @@ inline const char* familyName(Family f) {
 }
 
 constexpr int kNintendoFirst = plumsg::kSystemCount;
-constexpr int kPcEngineFirst = kNintendoFirst + plumnin::kSystemCount;
+// Nintendo's first four (plumnin's Game Boy Advance is apart, kGameBoyAdvance).
+constexpr int kNintendoCount = 4;
+constexpr int kPcEngineFirst = kNintendoFirst + kNintendoCount;
 constexpr int kWonderSwanFirst = kPcEngineFirst + 2;
 constexpr int kAtariFirst = kWonderSwanFirst + 2;
 constexpr int kNeoGeoFirst = kAtariFirst + 3;
-constexpr int kSystemCount = kNeoGeoFirst + 1;
+constexpr int kGameBoyAdvance = kNeoGeoFirst + 1;
+constexpr int kSystemCount = kGameBoyAdvance + 1;
 
 // plumemu's consoles, by those numbers.
 enum class ConsoleSystem : uint8_t {
@@ -48,7 +52,8 @@ enum class ConsoleSystem : uint8_t {
     PcEngine = 9, PcEngineCd = 10,
     WonderSwan = 11, WonderSwanColor = 12,
     Atari2600 = 13, Atari7800 = 14, Lynx = 15,
-    NeoGeo = 16
+    NeoGeo = 16,
+    GameBoyAdvance = 17
 };
 static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kPcEngineFirst - 1 &&
               static_cast<int>(ConsoleSystem::PcEngine) == kPcEngineFirst &&
@@ -56,7 +61,8 @@ static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && stat
               static_cast<int>(ConsoleSystem::WonderSwanColor) == kAtariFirst - 1 &&
               static_cast<int>(ConsoleSystem::Atari2600) == kAtariFirst &&
               static_cast<int>(ConsoleSystem::Lynx) == kNeoGeoFirst - 1 &&
-              static_cast<int>(ConsoleSystem::NeoGeo) == kSystemCount - 1);
+              static_cast<int>(ConsoleSystem::NeoGeo) == kGameBoyAdvance - 1 &&
+              static_cast<int>(ConsoleSystem::GameBoyAdvance) == kGameBoyAdvance && kSystemCount == kGameBoyAdvance + 1);
 
 // Which television the console is made for, as both cores number it.
 enum class Region : uint8_t { Auto = 0, JapanNtsc = 1, UsaNtsc = 2, EuropePal = 3 };
@@ -64,10 +70,14 @@ inline plumsg::Region segaRegion(Region r) { return static_cast<plumsg::Region>(
 inline plumnin::Region nintendoRegion(Region r) { return static_cast<plumnin::Region>(r); }
 
 inline ConsoleSystem fromSega(plumsg::ConsoleSystem s) { return static_cast<ConsoleSystem>(s); }
-inline ConsoleSystem fromNintendo(plumnin::ConsoleSystem s) { return static_cast<ConsoleSystem>(kNintendoFirst + static_cast<int>(s)); }
+inline ConsoleSystem fromNintendo(plumnin::ConsoleSystem s) {
+    if (s == plumnin::ConsoleSystem::GameBoyAdvance) return ConsoleSystem::GameBoyAdvance;
+    return static_cast<ConsoleSystem>(kNintendoFirst + static_cast<int>(s));
+}
 inline Family familyOf(ConsoleSystem s) {
     const int n = static_cast<int>(s);
-    return n >= kNeoGeoFirst ? Family::NeoGeo
+    return n == kGameBoyAdvance ? Family::Nintendo
+           : n >= kNeoGeoFirst ? Family::NeoGeo
            : n >= kAtariFirst ? Family::Atari
            : n >= kWonderSwanFirst ? Family::WonderSwan
            : n >= kPcEngineFirst ? Family::PcEngine
@@ -77,6 +87,7 @@ inline Family familyOf(ConsoleSystem s) {
 // The core's own number of a console of its family.
 inline plumsg::ConsoleSystem toSega(ConsoleSystem s) { return static_cast<plumsg::ConsoleSystem>(s); }
 inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
+    if (s == ConsoleSystem::GameBoyAdvance) return plumnin::ConsoleSystem::GameBoyAdvance;
     return static_cast<plumnin::ConsoleSystem>(static_cast<int>(s) - kNintendoFirst);
 }
 

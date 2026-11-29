@@ -41,6 +41,22 @@ public:
         for (int i = 0; i < 4; ++i) gains_[i] = (silent >> i) & 1 ? 0 : (full >> i) & 1 ? 100 : percent;
     }
 
+    // The Game Boy Advance's version of the chip: a wave RAM of two banks of 32 samples
+    // (one played, the other one written), the wave's 75% volume, the four channels' share
+    // of the mix (SOUNDCNT_H: 25, 50 or 100%) and the console's two channels of samples
+    // added to them (`left`, `right`: their sum, in the chip's units). Its 16.78 MHz clock
+    // is divided by four as it reaches run().
+    void resetGba();
+    void setGbaMix(int psgQuarters, int left, int right) {
+        psgQuarters_ = psgQuarters;
+        extL_ = left;
+        extR_ = right;
+    }
+    template <class Ar>
+    void gbaState(Ar& ar) {
+        ar(gbaWave_, waveBank_, waveDouble_, wave75_, psgQuarters_, extL_, extR_);
+    }
+
     template <class Ar>
     void state(Ar& ar) {
         for (auto& s : sq_)
@@ -119,6 +135,13 @@ private:
     std::vector<int16_t> samples_;
     uint32_t triggers_[4] = {};  // key ons, for the synthesizer
     int gains_[4] = {100, 100, 100, 100};
+    // The Game Boy Advance's (resetGba).
+    bool gba_ = false;
+    uint8_t gbaWave_[32] = {};
+    uint8_t waveBank_ = 0;
+    bool waveDouble_ = false, wave75_ = false;
+    int psgQuarters_ = 4, extL_ = 0, extR_ = 0;
+    double outGain_ = 60.0;
 };
 
 }  // namespace plumnin::gb
