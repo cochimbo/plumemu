@@ -137,7 +137,14 @@ void NeoGeo::setSaveData(const std::vector<uint8_t>& data) {
     std::copy_n(data.begin(), std::min(data.size(), kSramSize), sram_.begin());
 }
 
+namespace {
+// How long the watchdog waits for a kick: 3244030 of the 24 MHz clock (0.135 s, about eight
+// frames), as MAME has it.
+constexpr uint64_t kWatchdogClocks = 3244030;
+}  // namespace
+
 void NeoGeo::startUp() {
+    watchdog_ = cpuTime_ + kWatchdogClocks;
     biosVectors_ = true;
     z80Bios_ = mvs() && !bios_.sm1.empty();
     video_.setFixFromCartridge(!mvs());
@@ -326,7 +333,9 @@ uint16_t NeoGeo::ioRead(uint32_t a) {
 
 void NeoGeo::ioWrite(uint32_t a, uint16_t v, bool high, bool low) {
     switch ((a >> 16) & 0xE) {
-        case 0x0: return;  // 0x300001: the watchdog, kicked
+        case 0x0:  // 0x300001: the watchdog, kicked
+            watchdog_ = cpuTime_ + kWatchdogClocks;
+            return;
         case 0x2:          // 0x320000: a command for the Z80
             if (!high) return;
             syncZ80();
@@ -488,6 +497,7 @@ void NeoGeo::runUntil(uint64_t target) {
             vblankReload_ = 0;
             timerReload();
         }
+        if (!soundOnly_ && cpuTime_ >= watchdog_) startUp();  // not kicked in time: a reset
         syncZ80();
     }
 }
@@ -571,6 +581,7 @@ void NeoGeo::saveBlocks(StateBlocks& blocks) {
           nmiEnabled_, nmiPending_, z80Bank_, outputs_);
         calendar_.serialize(w);
     });
+    blocks.add("NGWD", [&](plum::StateWriter& w) { w(watchdog_); });  // after NGMM, which sets it for older states
 }
 
 bool NeoGeo::loadBlock(uint32_t id, plum::StateReader& r) {
@@ -590,11 +601,14 @@ bool NeoGeo::loadBlock(uint32_t id, plum::StateReader& r) {
         ym_.setClockPosition(clock);
     } else if (id == fourcc("NGYR")) {
         ym_.serializeRegs(r);
+    } else if (id == fourcc("NGWD")) {
+        r(watchdog_);
     } else if (id == fourcc("NGMM")) {
         r(ram_, z80Ram_, sram_, sramLocked_, cpuTime_, z80Time_, frameStart_, timerFire_, vblankReload_, timerCounter_,
           timerControl_, vblankIrq_, timerIrq_, resetIrq_, biosVectors_, z80Bios_, bank_, soundCommand_, soundReply_, nmiEnabled_,
           nmiPending_, z80Bank_, outputs_);
         calendar_.serialize(r);
+        watchdog_ = cpuTime_ + kWatchdogClocks;  // a state from before it was kept: kicked now
         updateIrq();
     }
     return r.ok();
