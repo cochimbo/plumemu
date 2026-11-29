@@ -1,6 +1,7 @@
 #include "huc6270.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 
 #include "huc6260.h"

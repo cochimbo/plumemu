@@ -1,6 +1,7 @@
 // The display chip's ports and its lines.
 #include "display.h"
 
+#include <cstddef>
 #include <cstring>
 
 namespace plumws {

@@ -1,5 +1,6 @@
 #include "cart7800.h"
 
+#include <cstddef>
 #include <cstring>
 
 #include "core/i18n.h"

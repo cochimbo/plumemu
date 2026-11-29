@@ -66,27 +66,31 @@ struct VideoFrame {
     // get the voxels' extrusion like a Mega Drive's plane A does.
     bool oneBackground = false;
 
-    // Row stride is always kMaxWidth.
-    std::array<uint32_t, kPixels> rgba{};  // final picture, 0xAARRGGBB
-    std::array<Pixel, kPixels> info{};     // where each final pixel came from
+    // Every pixel cleared. Out of line: the arrays are megabytes, and a compiler that
+    // builds their zeroing in every file that makes a frame can run out of memory.
+    VideoFrame();
 
-    std::array<uint32_t, kPixels> planeB{};
-    std::array<uint32_t, kPixels> planeA{};  // includes the window
-    std::array<uint32_t, kPixels> sprites{};
-    std::array<Pixel, kPixels> planeBInfo{};
-    std::array<Pixel, kPixels> planeAInfo{};
-    std::array<Pixel, kPixels> spriteInfo{};
-    std::array<uint32_t, kMaxHeight> backdrop{};  // backdrop colour of each line
+    // Row stride is always kMaxWidth.
+    std::array<uint32_t, kPixels> rgba;  // final picture, 0xAARRGGBB
+    std::array<Pixel, kPixels> info;     // where each final pixel came from
+
+    std::array<uint32_t, kPixels> planeB;
+    std::array<uint32_t, kPixels> planeA;  // includes the window
+    std::array<uint32_t, kPixels> sprites;
+    std::array<Pixel, kPixels> planeBInfo;
+    std::array<Pixel, kPixels> planeAInfo;
+    std::array<Pixel, kPixels> spriteInfo;
+    std::array<uint32_t, kMaxHeight> backdrop;  // backdrop colour of each line
     // The 32X's picture of each line (alpha 0 where it draws nothing), whether or not
     // it is in front of the Mega Drive's. Indexed by line, not by interlaced row. Only
     // plumsg fills it.
-    std::array<uint32_t, kPixels> mars{};
+    std::array<uint32_t, kPixels> mars;
 
     struct Line {
         int16_t hscrollA = 0, hscrollB = 0;
         bool displayEnabled = false;
     };
-    std::array<Line, kMaxHeight> lines{};
+    std::array<Line, kMaxHeight> lines;
 
     uint64_t frameNumber = 0;
 

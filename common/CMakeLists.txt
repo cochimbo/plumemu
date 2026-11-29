@@ -72,6 +72,7 @@ endif()
 
 add_library(plum_common STATIC
   src/core/console_base.cpp
+  src/core/video_frame.cpp
   src/core/vgm_format.cpp
   src/core/gm_sound.cpp
   src/core/mp3_encode.cpp

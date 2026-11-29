@@ -5,6 +5,7 @@
 // (plum::ConsoleBase): frames, sound, keys, savestates.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>

@@ -1,6 +1,7 @@
 #include "pc_engine.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 
 #include "core/i18n.h"
