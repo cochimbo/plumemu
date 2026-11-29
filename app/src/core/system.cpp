@@ -27,19 +27,48 @@ namespace plumemu {
 
 namespace {
 
-// The names of a zip's files, without unpacking them.
+// The names of a zip's files, without unpacking them: only its central directory is read
+// (at its end), not the whole file. Reading a Neo Geo set or a Game Boy Advance zip whole
+// just for its names made scanning a big library take many seconds.
 std::vector<std::string> zipNames(const std::string& path) {
-    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
-    const std::vector<char> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     std::vector<std::string> names;
+    std::error_code ec;
+    if (std::filesystem::is_directory(std::filesystem::u8path(path), ec)) return names;
+    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+    if (!in) return names;
+    in.seekg(0, std::ios::end);
+    const auto size = static_cast<mz_uint64>(in.tellg());
+    if (size == 0 || size == static_cast<mz_uint64>(-1)) return names;
     mz_zip_archive zip{};
-    if (data.empty() || !mz_zip_reader_init_mem(&zip, data.data(), data.size(), 0)) return names;
+    zip.m_pRead = [](void* opaque, mz_uint64 offset, void* buf, size_t n) -> size_t {
+        auto* file = static_cast<std::ifstream*>(opaque);
+        file->clear();
+        file->seekg(static_cast<std::streamoff>(offset));
+        file->read(static_cast<char*>(buf), static_cast<std::streamsize>(n));
+        return static_cast<size_t>(file->gcount());
+    };
+    zip.m_pIO_opaque = &in;
+    if (!mz_zip_reader_init(&zip, size, 0)) return names;
     for (mz_uint i = 0; i < mz_zip_reader_get_num_files(&zip); ++i) {
         mz_zip_archive_file_stat st;
         if (mz_zip_reader_file_stat(&zip, i, &st) && !st.m_is_directory) names.push_back(st.m_filename);
     }
     mz_zip_reader_end(&zip);
     return names;
+}
+
+bool isZip(const std::string& path) {
+    std::string e = std::filesystem::u8path(path).extension().u8string();
+    for (char& c : e) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return e == ".zip";
+}
+
+bool hasBinInside(const std::vector<std::string>& names) {
+    for (std::string n : names) {
+        for (char& c : n) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (n.size() >= 4 && n.compare(n.size() - 4, 4, ".bin") == 0) return true;
+    }
+    return false;
 }
 
 bool isSevenZip(const std::string& path) {
@@ -74,7 +103,8 @@ Family familyOf(const std::string& path) {
     if (plumneo::isSetFile(path)) return Family::NeoGeo;  // a .zip with a set's chips
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
     // A .bin (alone or zipped) is the Mega Drive's or the Master System's, unless a 2600 cartridge is in it.
-    if (plumatari::is2600Bin(path)) return Family::Atari;
+    // (It unpacks a zip to look: only when there is a .bin in it.)
+    if ((!isZip(path) || hasBinInside(zipNames(path))) && plumatari::is2600Bin(path)) return Family::Atari;
     // A .7z: Atari's or Nintendo's, as the first cartridge in it.
     if (isSevenZip(path))
         for (const std::string& name : plumatari::zipNames(path)) {
@@ -129,7 +159,22 @@ const char* systemKey(ConsoleSystem s) {
 
 ConsoleSystem detectSystem(const std::string& path) {
     switch (familyOf(path)) {
-        case Family::Nintendo: return fromNintendo(plumnin::detectSystem(path));
+        case Family::Nintendo:
+            // A zip's console by the name of its first cartridge, as plumnin::detectSystem
+            // decides it, but without unpacking it (a Game Boy Advance game is up to 32 MB);
+            // a .gb (maybe a Color game) is looked into.
+            if (isZip(path))
+                for (const std::string& name : zipNames(path)) {
+                    if (!plumnin::hasRomExtension(name)) continue;
+                    std::string e = std::filesystem::u8path(name).extension().u8string();
+                    for (char& c : e) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                    if (e == ".gba") return ConsoleSystem::GameBoyAdvance;
+                    if (e == ".nes") return ConsoleSystem::Nes;
+                    if (e == ".sfc" || e == ".smc") return ConsoleSystem::Snes;
+                    if (e == ".gbc" || e == ".cgb") return ConsoleSystem::GameBoyColor;
+                    break;
+                }
+            return fromNintendo(plumnin::detectSystem(path));
         case Family::PcEngine: return plumpce::isCdGame(path) ? ConsoleSystem::PcEngineCd : ConsoleSystem::PcEngine;
         case Family::WonderSwan: return plumws::isColorGame(path) ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
         case Family::Atari:

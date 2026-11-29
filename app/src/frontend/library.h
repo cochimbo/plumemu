@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "../core/system.h"
+#include "frontend/library_scan.h"
 #include "frontend/texture_cache.h"
 
 namespace plumemu {
@@ -58,13 +59,24 @@ public:
     // are looked for there too, last.
     void setMediaFolder(const std::string& folder) { mediaFolder_ = folder; }
     // Where the decoded covers are kept between runs (ending in a separator), see
-    // TextureCache. Set before scan().
-    void setCacheFolder(const std::string& folder) { cache_.setFolder(folder); }
-    // Lists the games of `folders` and starts looking for their covers. The .bin
-    // tracks a .cue points to are part of that disc, not games of their own.
+    // TextureCache; what the scans found goes beside it (cache/library.txt, see ScanCache).
+    // Set before scan().
+    void setCacheFolder(const std::string& folder);
+    // Starts listing the games of `folders` on a thread of its own (see scanGames): the
+    // games found replace games() in an update() once it is done, and their covers are
+    // looked for then. The .bin tracks a .cue points to are part of that disc, not games
+    // of their own.
     void scan(const std::vector<std::string>& folders);
+    // Waits for the scan under way, if any, and uses what it found (for what needs the
+    // whole library at once: the music batch, downloading the media of every game).
+    void finishScan();
     const std::vector<std::string>& folders() const { return folders_; }
     bool scanned() const { return scanned_; }
+    // While a scan is under way, and how many files it has looked at.
+    bool scanning() const { return scanner_.joinable(); }
+    int scanProgress() const { return scanProgress_.load(); }
+    // Goes up each time games() is replaced: indices into the old one mean nothing then.
+    unsigned changes() const { return changes_; }
     std::vector<Game>& games() { return games_; }
 
     // How many covers are still being looked for.
@@ -108,6 +120,10 @@ private:
     };
 
     void work();
+    // The scan's thread: the games of folders_ with their names, in title order.
+    void scanWork(std::vector<std::string> folders);
+    // Main thread: the finished scan's games become games() (and its thread is joined).
+    void takeScan();
     // Reads and decodes the image at `path`, from the cache if it is there; *key is
     // its key in the cache (0 if it has none).
     bool loadImage(const std::string& path, std::vector<uint32_t>& pixels, int* width, int* height, uint64_t* key) const;
@@ -137,6 +153,15 @@ private:
     bool stop_ = false;
     std::vector<std::thread> workers_;
     TextureCache cache_;
+    std::thread scanner_;
+    std::atomic<bool> scanStop_{false};
+    std::atomic<bool> scanDone_{false};
+    std::atomic<int> scanProgress_{0};
+    std::vector<Game> scannedGames_;  // the scan's, once scanDone_
+    ScanCache scanCache_;             // the scan thread's
+    bool scanCacheLoaded_ = false;
+    std::string scanCacheFile_;
+    unsigned changes_ = 0;
     // The cache's images this scan used: once all its covers are in, the rest are deleted.
     std::vector<uint64_t> usedKeys_;
     bool pruned_ = true;

@@ -200,6 +200,14 @@ UiActions Ui::frame(const UiState& state) {
     if (showGameOptions_) drawGameOptions(state, out);
     // With no game running, the covers can take more of each frame.
     library_.update(state.romLoaded && !state.paused ? 3 : 10);
+    // A scan's games, once it is done (it runs on a thread of its own): from the first one.
+    if (library_.changes() != libraryChanges_) {
+        libraryChanges_ = library_.changes();
+        libraryView_.selected = 0;
+        coversFirstFor_ = -1;
+        libraryView_.scroll = true;
+        if (shelf_) shelf_->reset();
+    }
     gameInfo_.update();
     scraper_.update();
     // A round of downloads that stops on an error says so wherever the user is.
@@ -555,6 +563,7 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             if (go) {
                 showLibrary_ = true;
                 if (!library_.scanned() || library_.folders() != settings_.libraryFolders) rescanLibrary();
+                library_.finishScan();  // every game's
                 scrapeLibrary(all ? 1 : 0);
             }
         }
@@ -1472,6 +1481,7 @@ void Ui::drawOverlays(const UiState& state) {
 
 void Ui::startMusicBatch() {
     if (!library_.scanned() || library_.folders() != settings_.libraryFolders) rescanLibrary();
+    library_.finishScan();  // the whole library
     std::vector<MusicBatch::Game> games;
     for (const Library::Game& g : library_.games()) {
         if (familyOf(g.system) == Family::Nintendo) {
@@ -1994,7 +2004,9 @@ void Ui::drawLibrary(UiActions& out) {
     }
     if (libraryView_.selected >= 0 && libraryView_.selected < static_cast<int>(visible.size()))
         libraryView_.selectedGame = visible[static_cast<size_t>(libraryView_.selected)];
-    if (library_.pending() > 0) ImGui::Text(tr("%d juegos. Buscando carátulas, quedan %d..."), static_cast<int>(visible.size()), library_.pending());
+    if (library_.scanning() && library_.games().empty())
+        ImGui::Text(tr("Buscando juegos en las carpetas de la biblioteca (%d archivos mirados)..."), library_.scanProgress());
+    else if (library_.pending() > 0) ImGui::Text(tr("%d juegos. Buscando carátulas, quedan %d..."), static_cast<int>(visible.size()), library_.pending());
     else ImGui::Text(tr("%d juegos."), static_cast<int>(visible.size()));
     // Games still without a cover: one click away from ScreenScraper.
     if (library_.pending() == 0 && scraper_.batchLeft() == 0 && !scraper_.batchFailed()) {
@@ -2042,7 +2054,11 @@ void Ui::drawLibrary(UiActions& out) {
                          "Esc: cerrar   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D"));
     ImGui::Separator();
 
-    if (games.empty()) ImGui::TextDisabled("%s", tr("No hay juegos (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) en estas carpetas."));
+    if (games.empty()) {
+        // (While they are being looked for, the line above says so.)
+        if (!library_.scanning())
+            ImGui::TextDisabled("%s", tr("No hay juegos (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) en estas carpetas."));
+    }
     else if (visible.empty() && libraryView_.search[0]) ImGui::TextDisabled("%s", tr("Ningún juego coincide con la búsqueda."));
     else if (visible.empty() && historyTab)
         ImGui::TextDisabled("%s", tr("Aún no has jugado a ningún juego de la biblioteca: los que abras aparecerán aquí, el último el primero."));

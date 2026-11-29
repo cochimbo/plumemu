@@ -9,7 +9,6 @@
 #include <system_error>
 
 #include "core/i18n.h"
-#include "../../../pcengine/src/core/game_file.h"
 #include "../../../neogeo/src/core/game_file.h"
 #include "render/box_shelf.h"
 #include "render/gl.h"
@@ -41,25 +40,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// A console's BIOS kept with the games: by its name ("bios_CD_U.bin", "[BIOS] Mega-CD
-// (Japan).bin", "syscard3.pce", "Super CD-ROM2 System V3.00 (J).pce"), or, for the PC
-// Engine CD's System Cards, which have a game's extension, by what is in them; the Game
-// Boy Advance's gba.bin by its name and size.
-bool isBiosFile(const std::filesystem::path& path) {
-    std::string name = path.filename().u8string();
-    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    for (const char* word : {"bios", "syscard", "system card", "cd-rom system", "cd-rom2 system", "cd-rom\xc2\xb2 system",
-                             "cd rom system", "cd rom2 system", "cdrom system", "cdrom2 system", "games express"})
-        if (name.find(word) != std::string::npos) return true;
-    // The Game Boy Advance's, by the other name it goes by: gba.bin, 16 KB.
-    std::error_code ec;
-    if (name == "gba.bin" && std::filesystem::file_size(path, ec) == 0x4000 && !ec) return true;
-    return plumpce::isSystemCard(path.u8string()) || plumneo::isBiosFile(path.u8string());
-}
-
 constexpr int kCoverHeight = 280;  // covers are shrunk to this many pixels tall
 constexpr int kSleeveHeight = 720;  // but a whole sleeve (back, spine and front) to this, for the 3D boxes
-constexpr int kMaxDepth = 3;       // subfolders scanned below the library folder
 // What decides how an image in the cache was shrunk: a change to decode() changes it, and
 // the images cached before are not used (and are deleted by the next prune).
 constexpr uint32_t kCacheVariant = 1u << 28 | static_cast<uint32_t>(kSleeveHeight) << 14 | static_cast<uint32_t>(kCoverHeight);
@@ -139,6 +121,10 @@ Library::Library() {
 }
 
 Library::~Library() {
+    if (scanner_.joinable()) {
+        scanStop_ = true;
+        scanner_.join();
+    }
     {
         std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
@@ -148,9 +134,85 @@ Library::~Library() {
     for (std::thread& t : workers_) t.join();
 }
 
+void Library::setCacheFolder(const std::string& folder) {
+    cache_.setFolder(folder);
+    fs::path covers = fs::u8path(folder);
+    if (!covers.has_filename()) covers = covers.parent_path();  // (it ends in a separator)
+    scanCacheFile_ = folder.empty() ? std::string() : (covers.parent_path() / "library.txt").u8string();
+}
+
 void Library::scan(const std::vector<std::string>& folders) {
+    // A scan under way is of folders no longer wanted.
+    if (scanner_.joinable()) {
+        scanStop_ = true;
+        scanner_.join();
+    }
+    scanStop_ = false;
+    scanDone_ = false;
+    scanProgress_ = 0;
+    folders_ = folders;
+    scanned_ = true;
+    // The games found before stay on screen (and their covers) until the new list is in.
+    scanner_ = std::thread([this, folders] { scanWork(folders); });
+}
+
+void Library::finishScan() {
+    if (!scanner_.joinable()) return;
+    scanner_.join();
+    takeScan();
+}
+
+void Library::scanWork(std::vector<std::string> folders) {
+    if (!scanCacheLoaded_ && !scanCacheFile_.empty()) {
+        scanCache_.load(scanCacheFile_);
+        scanCacheLoaded_ = true;
+    }
+    const std::vector<ScannedGame> found = scanGames(folders, &scanCache_, &scanStop_, &scanProgress_);
+    if (scanStop_) return;
+    if (!scanCacheFile_.empty()) scanCache_.save(scanCacheFile_);
+    std::vector<Game> games;
+    games.reserve(found.size());
+    for (const ScannedGame& s : found) {
+        const fs::path p = fs::u8path(s.path);
+        Game g;
+        g.path = s.path;
+        g.stem = p.stem().u8string();
+        g.system = s.system;
+        // A Neo Geo set is named as MAME names it (mslug): its title is looked up.
+        g.title = g.system == ConsoleSystem::NeoGeo ? plumneo::setTitle(g.stem) : gameTitle(g.stem);
+        g.tags = gameTags(g.stem);
+        g.key = searchKey(g.title + " " + g.tags + " " + g.stem);
+        games.push_back(std::move(g));
+    }
+    // In title order, with "The Lion King" among the L's.
+    auto order = [](const Game& g) {
+        std::string k = searchKey(g.title);
+        return k.compare(0, 4, "the ") == 0 ? k.substr(4) : k;
+    };
+    std::vector<std::string> keys(games.size());
+    std::vector<size_t> index(games.size());
+    for (size_t i = 0; i < games.size(); ++i) {
+        keys[i] = order(games[i]);
+        index[i] = i;
+    }
+    std::sort(index.begin(), index.end(), [&](size_t a, size_t b) {
+        if (keys[a] != keys[b]) return keys[a] < keys[b];
+        if (games[a].system != games[b].system) return games[a].system < games[b].system;
+        return games[a].stem < games[b].stem;
+    });
+    scannedGames_.clear();
+    scannedGames_.reserve(games.size());
+    for (size_t i : index) scannedGames_.push_back(std::move(games[i]));
+    scanDone_ = true;
+}
+
+void Library::takeScan() {
+    if (scanner_.joinable()) scanner_.join();
+    scanDone_ = false;
     clearTextures();
-    games_.clear();
+    games_ = std::move(scannedGames_);
+    scannedGames_.clear();
+    ++changes_;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         ++generation_;
@@ -160,57 +222,6 @@ void Library::scan(const std::vector<std::string>& folders) {
         usedKeys_.clear();
     }
     pruned_ = false;
-    folders_ = folders;
-    scanned_ = true;
-    std::vector<fs::path> files;
-    std::vector<std::string> tracks;  // files that .cue sheets point to, in canonical form
-    std::error_code ec;
-    for (const std::string& folder : folders) {
-        const fs::path root = fs::u8path(folder);
-        if (folder.empty() || !fs::is_directory(root, ec)) continue;
-        for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
-             !ec && it != end; it.increment(ec)) {
-            if (it.depth() >= kMaxDepth) it.disable_recursion_pending();
-            if (!it->is_regular_file(ec) || !isGameFile(it->path().u8string())) continue;
-            if (isBiosFile(it->path())) continue;  // a BIOS is not a game
-            files.push_back(it->path());
-            if (lower(it->path().extension().u8string()) == ".cue")
-                for (const std::string& t : plumsg::cueFiles(it->path().u8string()))
-                    tracks.push_back(lower(fs::weakly_canonical(fs::u8path(t), ec).u8string()));
-            // An MSU-MD cartridge's .cue is its music, not a game of its own.
-            else if (const std::string cue = plumsg::msuMdCue(it->path().u8string()); !cue.empty())
-                tracks.push_back(lower(fs::weakly_canonical(fs::u8path(cue), ec).u8string()));
-        }
-        ec.clear();
-    }
-    std::sort(tracks.begin(), tracks.end());
-    std::vector<std::string> seen;  // the same folder listed twice, or one inside another
-    for (const fs::path& p : files) {
-        const std::string canonical = lower(fs::weakly_canonical(p, ec).u8string());
-        if (std::binary_search(tracks.begin(), tracks.end(), canonical)) continue;
-        if (std::find(seen.begin(), seen.end(), canonical) != seen.end()) continue;
-        seen.push_back(canonical);
-        Game g;
-        g.path = p.u8string();
-        g.stem = p.stem().u8string();
-        g.system = detectSystem(g.path);
-        // A Neo Geo set is named as MAME names it (mslug): its title is looked up.
-        g.title = g.system == ConsoleSystem::NeoGeo ? plumneo::setTitle(g.stem) : gameTitle(g.stem);
-        g.tags = gameTags(g.stem);
-        g.key = searchKey(g.title + " " + g.tags + " " + g.stem);
-        games_.push_back(std::move(g));
-    }
-    // In title order, with "The Lion King" among the L's.
-    auto order = [](const Game& g) {
-        std::string k = searchKey(g.title);
-        return k.compare(0, 4, "the ") == 0 ? k.substr(4) : k;
-    };
-    std::sort(games_.begin(), games_.end(), [&](const Game& a, const Game& b) {
-        const std::string ka = order(a), kb = order(b);
-        if (ka != kb) return ka < kb;
-        if (a.system != b.system) return a.system < b.system;
-        return a.stem < b.stem;
-    });
     for (size_t i = 0; i < games_.size(); ++i) {
         games_[i].cover = Cover::Pending;
         queue({i, generation_, games_[i].path, games_[i].stem, games_[i].system});
@@ -335,13 +346,14 @@ void Library::update(int budgetMs) {
     // Each upload is quick, but dozens of sleeves at once would stutter the game.
     using Clock = std::chrono::steady_clock;
     const Clock::time_point start = Clock::now();
+    if (scanDone_) takeScan();
     for (int n = 0; n == 0 || Clock::now() - start < std::chrono::milliseconds(budgetMs); ++n) {
         Result r;
         {
             std::lock_guard<std::mutex> lock(mutex_);
             if (results_.empty()) {
                 // Every cover of this scan is in: what else is in the cache is of no use.
-                if (!pruned_ && pending_ == 0 && scanned_) {
+                if (!pruned_ && pending_ == 0 && scanned_ && !scanner_.joinable()) {
                     pruned_ = true;
                     std::vector<uint64_t> keep = usedKeys_;
                     std::sort(keep.begin(), keep.end());
