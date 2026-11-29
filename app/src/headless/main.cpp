@@ -28,14 +28,18 @@ bool endsWith(const std::string& s, const char* end) {
 // Nintendo's runner for its options (--system for its test pattern, --synth...), a
 // Nintendo cartridge, or a .vgm, .vgz or .spc to play (Sega's plays one with --play-vgm);
 // the PC Engine's for a HuCard or its options; the WonderSwan's for a .ws or .wsc or its
-// options; Atari's for a .a26; the Neo Geo's for a MAME set; else Sega's.
+// options; Atari's for a .a26; the Neo Geo's for a MAME set or --vgm-wav; else Sega's.
 plumemu::Family familyOf(int argc, char** argv) {
     static const char* const kNintendoOnly[] = {"--system",    "--firmware", "--synth",  "--synth-chip",
                                                  "--rip-songs", "--spc",      "--zapper", "--super-scope"};
+    // A Nintendo option goes to Nintendo's runner unless a game says otherwise (--rip-songs is
+    // the Neo Geo's too).
+    bool nintendoOption = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         for (const char* o : kNintendoOnly)
-            if (a == o) return plumemu::Family::Nintendo;
+            if (a == o) nintendoOption = true;
+        if (a == "--vgm-wav") return plumemu::Family::NeoGeo;
         if (a == "--turbografx" || a == "--multitap" || a == "--system-card") return plumemu::Family::PcEngine;
         if (a == "--mono" || a == "--color") return plumemu::Family::WonderSwan;
         if (a == "--aes" || a == "--mvs" || a == "--unibios") return plumemu::Family::NeoGeo;
@@ -49,7 +53,7 @@ plumemu::Family familyOf(int argc, char** argv) {
         const plumemu::Family f = plumemu::familyOf(a);
         if (f != plumemu::Family::Sega) return f;
     }
-    return plumemu::Family::Sega;
+    return nintendoOption ? plumemu::Family::Nintendo : plumemu::Family::Sega;
 }
 
 }  // namespace

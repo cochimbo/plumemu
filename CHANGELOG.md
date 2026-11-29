@@ -28,6 +28,12 @@ releases.
   library. The library shows the games under SNK with their titles, the 3D shelf has an
   AES, and states, rewind, netplay and cheats (`10XXXX:YY`) work as on the other consoles.
   The sets with encrypted chips (the later ones, from 1999) do not play yet.
+- **Neo Geo music to VGM.** Sound > "Sacar las canciones de este juego" (and the music
+  batch of the library) asks the game's sound program for every song number in turn, with
+  the 68000 stopped, and writes each song it plays as a `.vgz` (the YM2610's writes and
+  only the samples of the V ROMs it plays, as vgmrips.net keeps them), leaving out the
+  effects and the repeats. A song whose loop is found loops; the rest are recorded until
+  they end or for five minutes. `plumemu-headless --rip-songs DIR` does the same.
 
 ## 0.0.5-alpha
 

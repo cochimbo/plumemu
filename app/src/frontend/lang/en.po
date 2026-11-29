@@ -8,6 +8,9 @@ msgstr ""
 msgid "%d / %d px"
 msgstr "%d / %d px"
 
+msgid "%d canciones sacadas en %s"
+msgstr "%d songs taken out into %s"
+
 msgid "%d carpetas"
 msgstr "%d folders"
 
@@ -1005,6 +1008,9 @@ msgstr "Could not save to %s"
 msgid "No se pudo guardar la carátula en %s"
 msgstr "The cover could not be saved to %s"
 
+msgid "No se sacó ninguna canción: %s"
+msgstr "No song was taken out: %s"
+
 msgid "No vale"
 msgstr "Not valid"
 
@@ -1059,6 +1065,9 @@ msgstr "Stop ScreenScraper"
 msgid "Parar de sacar la música de todos los juegos"
 msgstr "Stop getting the music of all games"
 
+msgid "Parar de sacar las canciones de este juego"
+msgstr "Stop taking out this game's songs"
+
 msgid "Parar emulación"
 msgstr "Stop emulation"
 
@@ -1067,6 +1076,13 @@ msgstr "Stop downloading"
 
 msgid "Parece de otra región"
 msgstr "Looks like another region's"
+
+msgid ""
+"Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
+"(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás."
+msgstr ""
+"Asks the game's sound program for each song, one by one, and records it to a .vgz\n"
+"(a minute or two, in the background). They go in the sound folder's tracks folder, with the others."
 
 msgid "Pidiendo los datos del juego..."
 msgstr "Asking for the game's data..."
@@ -1185,6 +1201,9 @@ msgstr "Backspace or left trigger (hold)  rewind"
 msgid "Run-ahead"
 msgstr "Run-ahead"
 
+msgid "Sacando canciones: %d"
+msgstr "Taking out songs: %d"
+
 msgid ""
 "Sacar canciones con cada juego de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
 "por detrás: se para mientras juegas y sigue al volver. Las canciones quedan en el Editor de\n"
@@ -1196,6 +1215,9 @@ msgstr ""
 
 msgid "Sacar la música de todos los juegos"
 msgstr "Get the music of all games"
+
+msgid "Sacar las canciones de este juego"
+msgstr "Take out this game's songs"
 
 msgid "Salir"
 msgstr "Quit"

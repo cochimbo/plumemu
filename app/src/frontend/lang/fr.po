@@ -8,6 +8,9 @@ msgstr ""
 msgid "%d / %d px"
 msgstr "%d / %d px"
 
+msgid "%d canciones sacadas en %s"
+msgstr "%d morceaux extraits dans %s"
+
 msgid "%d carpetas"
 msgstr "%d dossiers"
 
@@ -1005,6 +1008,9 @@ msgstr "Impossible d'enregistrer dans %s"
 msgid "No se pudo guardar la carátula en %s"
 msgstr "Impossible d'enregistrer la jaquette dans %s"
 
+msgid "No se sacó ninguna canción: %s"
+msgstr "Aucun morceau n'a été extrait : %s"
+
 msgid "No vale"
 msgstr "Non valide"
 
@@ -1059,6 +1065,9 @@ msgstr "Arrêter ScreenScraper"
 msgid "Parar de sacar la música de todos los juegos"
 msgstr "Arrêter d'extraire la musique de tous les jeux"
 
+msgid "Parar de sacar las canciones de este juego"
+msgstr "Arrêter d'extraire les morceaux de ce jeu"
+
 msgid "Parar emulación"
 msgstr "Arrêter l'émulation"
 
@@ -1067,6 +1076,13 @@ msgstr "Arrêter le téléchargement"
 
 msgid "Parece de otra región"
 msgstr "Semble d'une autre région"
+
+msgid ""
+"Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
+"(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás."
+msgstr ""
+"Demande au programme sonore du jeu chaque morceau, un par un, et l'enregistre dans un .vgz\n"
+"(une minute ou deux, en arrière-plan). Ils vont dans le dossier tracks du son, avec les autres."
 
 msgid "Pidiendo los datos del juego..."
 msgstr "Demande des données du jeu..."
@@ -1185,6 +1201,9 @@ msgstr "Retour arrière ou gâchette gauche (maintenir)  rembobiner"
 msgid "Run-ahead"
 msgstr "Run-ahead"
 
+msgid "Sacando canciones: %d"
+msgstr "Extraction des morceaux : %d"
+
 msgid ""
 "Sacar canciones con cada juego de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
 "por detrás: se para mientras juegas y sigue al volver. Las canciones quedan en el Editor de\n"
@@ -1196,6 +1215,9 @@ msgstr ""
 
 msgid "Sacar la música de todos los juegos"
 msgstr "Extraire la musique de tous les jeux"
+
+msgid "Sacar las canciones de este juego"
+msgstr "Extraire les morceaux de ce jeu"
 
 msgid "Salir"
 msgstr "Quitter"

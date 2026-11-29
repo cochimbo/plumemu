@@ -1,5 +1,6 @@
 #pragma once
 
+#include "frontend/neogeo_music.h"
 #include <SDL.h>
 
 #include <map>
@@ -412,6 +413,7 @@ private:
     GameInfo gameInfo_;
     ScreenScraper scraper_;
     MusicBatch musicBatch_;  // Sacar la música de todos los juegos
+    NeoGeoSongJob neoGeoSongs_;  // Sacar las canciones de este juego, for the Neo Geo
     void startMusicBatch();
     void drawMusicBatch();  // its progress, small, at the bottom right
     bool musicBatchRunning_ = false;

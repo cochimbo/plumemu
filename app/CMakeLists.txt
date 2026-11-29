@@ -62,6 +62,7 @@ include(FetchContent)
 add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/main.cpp
   src/frontend/app_main.cpp
+  src/frontend/neogeo_music.cpp
   src/core/game_console.cpp
   ${PLUM_COMMON_DIR}/src/frontend/crash.cpp
   ${PLUM_COMMON_DIR}/src/frontend/input.cpp

@@ -2,6 +2,8 @@
 // the tests' own (programs/, assembled into programs/programs.h) run on the machine, and
 // their sets are written as zips the way MAME keeps them.
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -13,6 +15,9 @@
 #include "miniz.h"
 #include "neogeo.h"
 #include "programs/programs.h"
+#include "songs.h"
+#include "vgm.h"
+#include "ym2610.h"
 
 using namespace plumneo;
 namespace fs = std::filesystem;
@@ -294,12 +299,64 @@ void testCalendar() {
           "and date: Sunday 29/11/26");
 }
 
+int peakOf(const std::vector<int16_t>& s, size_t from, size_t to) {
+    int peak = 0;
+    for (size_t i = from; i < to && i < s.size(); ++i) peak = std::max(peak, std::abs(static_cast<int>(s[i])));
+    return peak;
+}
+
+// The music to VGM: what the recorder writes plays back the same, and the ripper finds the
+// tests' sound program's one tune.
+void testMusic() {
+    Ym2610 ym;
+    VgmRecorder rec;
+    ym.onWrite = [&](int port, uint8_t reg, uint8_t value) { rec.write(port, reg, value, ym.clockPosition()); };
+    auto set = [&](int port, uint8_t reg, uint8_t value) {
+        ym.write(port * 2, reg);
+        ym.write(port * 2 + 1, value);
+    };
+    set(0, 0x00, 64);  // the SSG's channel A, a square wave
+    set(0, 0x01, 1);
+    set(0, 0x07, 62);
+    set(0, 0x08, 15);
+    rec.begin(ym);  // the tone as the file's start
+    ym.runUntil(8000000);
+    set(0, 0x08, 0);  // a second in, quiet
+    ym.runUntil(16000000);
+    const std::vector<uint8_t> vgz = rec.finish({"t", "g", "n"}, 16000000, 0, {}, {});
+    check(vgz.size() > 2 && vgz[0] == 0x1F && vgz[1] == 0x8B, "the VGM is gzipped (.vgz)");
+    std::vector<int16_t> pcm;
+    std::string error;
+    check(renderVgm(vgz, 0, 44100, &pcm, &error), "and plays: " + error);
+    check(pcm.size() + 16 >= 2 * 88200 && pcm.size() <= 2 * 88200 + 16, "for its two seconds (" + std::to_string(pcm.size()) + ")");
+    check(peakOf(pcm, 2000, 80000) > 1000, "the tone it started with is heard");
+    check(peakOf(pcm, 2 * 46000, pcm.size()) < 100, "and stops when the volume went to 0, a second in");
+    check(!renderVgm({1, 2, 3}, 0, 44100, &pcm, &error), "what is not a VGM is not played");
+
+    SongRipper::Options o;
+    o.bootSeconds = 1;
+    o.minSeconds = 1;
+    o.maxSeconds = 6;
+    o.first = 0x10;
+    o.last = 0x11;
+    std::vector<SongRipper::Song> songs;
+    std::string report;
+    error.clear();
+    check(SongRipper::run(testSet(), testBios(), o, nullptr, &songs, &error, &report), "the ripper finds a song: " + error);
+    check(songs.size() == 1, "one: the second number's is the same (" + std::to_string(songs.size()) + ")");
+    if (songs.empty()) return;
+    check(songs[0].number == 0x10 && songs[0].loopSeconds == 0, "the first number's, without a loop");
+    check(std::abs(songs[0].seconds - 6) < 0.6, "recorded for as long as it may (" + std::to_string(songs[0].seconds) + " s)");
+    check(renderVgm(songs[0].vgz, 0, 44100, &pcm, &error) && peakOf(pcm, 0, pcm.size()) > 1000, "its VGM plays the tone");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-sets") return writeSets(fs::u8path(argv[2])) ? 0 : 1;
     testMachine();
     testVideo();
+    testMusic();
     const fs::path dir = fs::temp_directory_path() / "plumneo_tests";
     std::error_code ec;
     fs::create_directories(dir, ec);
