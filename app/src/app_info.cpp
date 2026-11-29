@@ -25,7 +25,7 @@ const AppInfo& appInfo() {
 
 // The consoles as the common code sees them (core/systems.h), by plumemu's numbers
 // (core/system.h): Sega's, then Nintendo's, then the PC Engine, then the WonderSwans, then
-// Atari's.
+// Atari's, then the Neo Geo.
 namespace {
 const SystemInfo kSystems[] = {
     {"Mega Drive", "MegaDrive", 1, "Sega - Mega Drive - Genesis", "Sega - Mega Drive - Genesis"},
@@ -45,6 +45,7 @@ const SystemInfo kSystems[] = {
     {"Atari 2600", "Atari2600", 26, "Atari - 2600", "Atari - 2600"},
     {"Atari 7800", "Atari7800", 41, "Atari - 7800", "Atari - 7800"},
     {"Atari Lynx", "AtariLynx", 28, "Atari - Lynx", "Atari - Lynx"},
+    {"Neo Geo", "NeoGeo", 142, nullptr, nullptr},
 };
 static_assert(std::size(kSystems) == plumemu::kSystemCount);
 }  // namespace

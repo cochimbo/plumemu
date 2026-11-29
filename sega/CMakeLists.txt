@@ -107,10 +107,12 @@ if(NOT plumsg_version)
 endif()
 set_source_files_properties(src/app_info.cpp PROPERTIES COMPILE_DEFINITIONS "PLUM_VERSION=\"${plumsg_version}\"")
 
+# The 68000 and the Z80, also the Neo Geo's (neogeo/).
+add_library(plumsg_cpus STATIC src/core/m68k.cpp src/core/z80.cpp)
+target_include_directories(plumsg_cpus PUBLIC src/core)
+
 # Emulator core: no SDL, no OS dependencies.
 add_library(plumsg_core STATIC
-  src/core/m68k.cpp
-  src/core/z80.cpp
   src/core/vdp_md.cpp
   src/core/cartridge.cpp
   src/core/io.cpp
@@ -138,7 +140,7 @@ add_library(plumsg_core STATIC
 )
 # stb_image_write (public domain / MIT, vendored) encodes the JPEG frames of the AVI recordings.
 target_include_directories(plumsg_core PUBLIC src src/core PRIVATE ${PLUM_ROOT}/third_party/tsf ${PLUM_ROOT}/third_party/stb)
-target_link_libraries(plumsg_core PUBLIC plum_common plum_miniz Threads::Threads PRIVATE plumsg_ymfm plum_cd plumsg_decoders)
+target_link_libraries(plumsg_core PUBLIC plumsg_cpus plum_common plum_miniz Threads::Threads PRIVATE plumsg_ymfm plum_cd plumsg_decoders)
 
 # What plumsg tells the common code about itself (its name, its consoles, its pad's buttons:
 # src/app_info.cpp), built into each of plumsg's programs and tests rather than into the core,

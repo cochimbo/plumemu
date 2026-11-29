@@ -3,7 +3,9 @@
 namespace plumemu {
 
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
-    if (atariModel(model))
+    if (neoGeoModel(model))
+        plumneo::buildConsoleModel(static_cast<plumneo::ConsoleModel>(static_cast<int>(model) - kNeoGeoModelFirst), out);
+    else if (atariModel(model))
         plumatari::buildConsoleModel(static_cast<plumatari::ConsoleModel>(static_cast<int>(model) - kAtariModelFirst), out);
     else if (wonderSwanModel(model))
         plumws::buildConsoleModel(static_cast<plumws::ConsoleModel>(static_cast<int>(model) - kWonderSwanModelFirst), out);
@@ -22,6 +24,7 @@ ConsoleModel consoleModelOf(ConsoleSystem s) {
     if (s == ConsoleSystem::Atari2600) return ConsoleModel::Atari2600;
     if (s == ConsoleSystem::Atari7800) return ConsoleModel::Atari7800;
     if (s == ConsoleSystem::Lynx) return ConsoleModel::Lynx;
+    if (s == ConsoleSystem::NeoGeo) return ConsoleModel::NeoGeoAes;
     return fromNintendo(plumnin::consoleModelOf(toNintendo(s)));
 }
 
@@ -33,6 +36,10 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
     }
     if (familyOf(s) == Family::WonderSwan) {
         const plumws::CartridgeShape c = plumws::cartridgeShape();
+        return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
+    }
+    if (familyOf(s) == Family::NeoGeo) {
+        const plumneo::CartridgeShape c = plumneo::cartridgeShape();
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
     if (familyOf(s) == Family::Atari) {
@@ -48,6 +55,7 @@ void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
     if (familyOf(s) == Family::Sega) plumsg::buildCartridgeModel(toSega(s), out);
     else if (familyOf(s) == Family::PcEngine) plumpce::buildHuCardModel(out);
     else if (familyOf(s) == Family::WonderSwan) plumws::buildCartridgeModel(s == ConsoleSystem::WonderSwanColor, out);
+    else if (familyOf(s) == Family::NeoGeo) plumneo::buildCartridgeModel(out);
     else if (s == ConsoleSystem::Lynx) plumatari::buildLynxCartridgeModel(out);
     else if (familyOf(s) == Family::Atari) plumatari::buildCartridgeModel(out, s == ConsoleSystem::Atari7800);
     else plumnin::buildCartridgeModel(toNintendo(s), out);

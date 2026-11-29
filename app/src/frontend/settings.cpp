@@ -92,6 +92,11 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             if (key == kBiosKeys[i]) s.cdBios[static_cast<size_t>(i)] = value;
         if (key == "pcengine_system_card") s.pceSystemCard = value;
         if (key == "lynx_boot") s.lynxBoot = value;
+        if (key == "neogeo") s.neoGeoBios = value;
+        if (key == "neogeo_bios") {
+            const std::string v = lower(value);
+            s.neoGeoBiosKind = v == "mvs" ? plumneo::BiosKind::Mvs : v == "unibios" ? plumneo::BiosKind::Unibios : plumneo::BiosKind::Aes;
+        }
     }
 }
 
@@ -139,11 +144,15 @@ void Settings::writeConsole(std::ostream& out) const {
 
 void Settings::writeAfterLibrary(std::ostream& out) const {
     out << "\n[bios]\n"
-        << "# The Mega CD BIOS for each region, the PC Engine CD's System Card and the Lynx's boot ROM (they do\n"
-        << "# not come with plumemu).\n";
+        << "# The Mega CD BIOS for each region, the PC Engine CD's System Card, the Lynx's boot ROM and the Neo\n"
+        << "# Geo's BIOS set, MAME's neogeo.zip (they do not come with plumemu; empty neogeo: the one beside each\n"
+        << "# game). neogeo_bios: aes (a home console's), mvs (an arcade board's: coins) or unibios.\n";
     for (int i = 0; i < 3; ++i) out << kBiosKeys[i] << " = " << cdBios[static_cast<size_t>(i)] << "\n";
     out << "pcengine_system_card = " << pceSystemCard << "\n";
     out << "lynx_boot = " << lynxBoot << "\n";
+    out << "neogeo = " << neoGeoBios << "\n";
+    out << "neogeo_bios = "
+        << (neoGeoBiosKind == plumneo::BiosKind::Mvs ? "mvs" : neoGeoBiosKind == plumneo::BiosKind::Unibios ? "unibios" : "aes") << "\n";
 }
 
 std::vector<GameOption> soundGameOptions() {
@@ -166,6 +175,9 @@ std::vector<GameOption> consoleGameOptions() {
              t.nintendoPad2 = f.nintendoPad2;
          }},
         {"overclock", N_("Overclock"), N_("Consola"), [](const Settings& f, Settings& t) { t.overclock = f.overclock; }},
+        // Only a Neo Geo game's window shows it: whether it runs on the home console or the arcade board.
+        {"neogeo_bios", N_("Neo Geo: AES o MVS"), N_("Consola"),
+         [](const Settings& f, Settings& t) { t.neoGeoBiosKind = f.neoGeoBiosKind; }},
     };
 }
 

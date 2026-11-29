@@ -30,6 +30,7 @@
 #include "core/i18n.h"
 #include "../core/system.h"
 #include "../../../atari/src/core/lynx.h"
+#include "../../../neogeo/src/core/game_file.h"
 #include "../../../pcengine/src/core/game_file.h"
 #include "net/udp.h"
 #include "render/box_shelf.h"
@@ -296,6 +297,7 @@ UiActions Ui::frame(const UiState& state) {
             case BrowseFor::CdBios: {
                 (biosSlot_ == kSystemCardSlot  ? settings_.pceSystemCard
                  : biosSlot_ == kLynxBootSlot ? settings_.lynxBoot
+                 : biosSlot_ == kNeoGeoSlot   ? settings_.neoGeoBios
                                               : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
@@ -2679,6 +2681,7 @@ void Ui::drawBios(UiActions& out) {
         biosChecked_.clear();
         systemCardChecked_.clear();
         lynxBootChecked_.clear();
+        neoGeoBiosChecked_.clear();
     }
     ImGui::TextWrapped("%s", tr("El Mega CD necesita la BIOS de la consola para arrancar los discos, y plumemu no la "
                        "incluye. Indica dónde tienes la de cada región (un archivo de 128 KB, como "
@@ -2769,6 +2772,7 @@ void Ui::drawBios(UiActions& out) {
     }
     drawSystemCard(out);
     drawLynxBoot(out);
+    drawNeoGeoBios(out);
     ImGui::End();
 }
 
@@ -2881,6 +2885,76 @@ void Ui::drawLynxBoot(UiActions& out) {
             path.clear();
             out.settingsChanged = true;
         }
+    }
+    ImGui::PopID();
+}
+
+// The Neo Geo's: MAME's BIOS set, neogeo.zip, and which of its BIOS the games start with.
+void Ui::drawNeoGeoBios(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("Neo Geo"));
+    ImGui::TextWrapped("%s", tr("Los juegos de Neo Geo (los .zip de MAME) arrancan con la BIOS de la consola, el "
+                       "neogeo.zip de MAME, que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego."));
+    std::string& path = settings_.neoGeoBios;
+    ImGui::PushID("neogeo");
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(tr("BIOS"));
+    ImGui::SameLine();
+    if (path.empty()) {
+        ImGui::TextDisabled("%s", tr("Sin elegir (la de junto al juego)"));
+    } else {
+        ImGui::TextUnformatted(fileName(path).c_str());
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
+        auto checked = neoGeoBiosChecked_.find(path);
+        if (checked == neoGeoBiosChecked_.end()) {
+            plumneo::Bios bios;
+            std::string why;
+            if (!plumneo::readBios(path, settings_.neoGeoBiosKind, bios, &why)) checked = neoGeoBiosChecked_.emplace(path, why).first;
+            else checked = neoGeoBiosChecked_.emplace(path, std::string()).first;
+        }
+        ImGui::SameLine();
+        if (!checked->second.empty())
+            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), tr("No parece la BIOS: %s"), checked->second.c_str());
+        else
+            ImGui::TextColored(ImVec4(0.5f, 0.9f, 0.5f, 1.0f), "%s", tr("Correcta"));
+    }
+    if (ImGui::Button(tr("Elegir..."))) {
+        biosSlot_ = kNeoGeoSlot;
+        browseFor_ = BrowseFor::CdBios;
+        std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
+                                         : path.substr(0, path.find_last_of("/\\"));
+        std::string chosen;
+        const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+        switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
+            case DialogResult::Chosen:
+                path = chosen;
+                out.settingsChanged = true;
+                break;
+            case DialogResult::Cancelled: break;
+            case DialogResult::Unavailable: browser_.open(start, Pick::AnyFile); break;
+        }
+    }
+    if (!path.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Quitar"))) {
+            path.clear();
+            out.settingsChanged = true;
+        }
+    }
+    // Which BIOS: a home console's, an arcade board's (with coins: Select) or the Universe BIOS.
+    int kind = static_cast<int>(settings_.neoGeoBiosKind);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(tr("Consola"));
+    ImGui::SameLine();
+    bool changed = ImGui::RadioButton(tr("AES (doméstica)"), &kind, 0);
+    ImGui::SameLine();
+    changed |= ImGui::RadioButton(tr("MVS (recreativa: Select echa monedas)"), &kind, 1);
+    ImGui::SameLine();
+    changed |= ImGui::RadioButton("Universe BIOS", &kind, 2);
+    if (changed) {
+        settings_.neoGeoBiosKind = static_cast<plumneo::BiosKind>(kind);
+        neoGeoBiosChecked_.clear();
+        out.settingsChanged = true;
     }
     ImGui::PopID();
 }
@@ -3092,8 +3166,14 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
     Settings& s = *v.values;
     std::set<std::string>& own = *v.own;
     std::string group;
+    // The Neo Geo's BIOS only for its games (a set is told by its chips, so only when looked at once).
+    if (neoGeoOptionsPath_ != v.path) {
+        neoGeoOptionsPath_ = v.path;
+        neoGeoOptionsGame_ = !v.path.empty() && familyOf(v.path) == Family::NeoGeo;
+    }
     for (const GameOption& opt : gameOptions()) {
         const std::string key = opt.key;
+        if (key == "neogeo_bios" && !neoGeoOptionsGame_) continue;
         if (group != opt.group) {
             group = opt.group;
             ImGui::SeparatorText(tr(opt.group));
@@ -3220,6 +3300,15 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
                 edited = true;
             }
             if (ImGui::IsItemHovered() && kNintendoPad2Tips[n]) ImGui::SetTooltip("%s", tr(kNintendoPad2Tips[n]));
+        } else if (key == "neogeo_bios") {
+            static const char* names[] = {N_("AES (doméstica)"), N_("MVS (recreativa: Select echa monedas)"), N_("Universe BIOS")};
+            int i = static_cast<int>(s.neoGeoBiosKind);
+            if (comboTr(tr(opt.label), &i, names, 3)) {
+                s.neoGeoBiosKind = static_cast<plumneo::BiosKind>(i);
+                edited = true;
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s", tr("Si el neogeo.zip no tiene esa BIOS, se usa otra de las que tenga. Cambiarla reinicia el juego."));
         } else if (key == "overclock") {
             edited |= overclockCombo(tr(opt.label), s.overclock);
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kOverclockTip));
@@ -3243,7 +3332,8 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
         ImGui::PopID();
         if (!edited) continue;
         out.gameOptionsChanged = true;
-        if (v.loaded && (key == "region" || key == "pads")) out.consoleChanged = true;
+        if (v.loaded && (key == "region" || key == "pads" || key == "neogeo_bios")) out.consoleChanged = true;
+        if (v.loaded && key == "neogeo_bios") out.neoGeoBiosChanged = true;
         if (v.loaded && key == "rewind_seconds") out.rewindChanged = true;
         if (v.loaded && std::string(opt.group) == "Sonido") out.soundChanged = true;
     }

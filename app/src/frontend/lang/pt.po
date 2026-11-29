@@ -94,6 +94,9 @@ msgstr "A: sair"
 msgid "A: salir del juego"
 msgstr "A: sair do jogo"
 
+msgid "AES (doméstica)"
+msgstr "AES (doméstica)"
+
 msgid "Abajo"
 msgstr "Baixo"
 
@@ -841,6 +844,9 @@ msgstr ""
 "Os fotogramas por segundo do jogo e quanto demora cada um a emular,\n"
 "com um gráfico dos últimos 10 segundos."
 
+msgid "Los juegos de Neo Geo (los .zip de MAME) arrancan con la BIOS de la consola, el neogeo.zip de MAME, que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego."
+msgstr "Os jogos de Neo Geo (os .zip do MAME) arrancam com a BIOS do console, o neogeo.zip do MAME, que o plumemu também não inclui. Sem escolher, usa-se a que estiver junto ao jogo."
+
 msgid ""
 "Los lados de arriba se guardan para %s y se recuperan al abrirlo.\n"
 "Al desmarcarlo, el juego vuelve a usar los generales."
@@ -860,6 +866,9 @@ msgstr ""
 
 msgid "M  silenciar el sonido"
 msgstr "M  silenciar o som"
+
+msgid "MVS (recreativa: Select echa monedas)"
+msgstr "MVS (arcade: Select insere moedas)"
 
 msgid "Mando (teclado)"
 msgstr "Controle (teclado)"
@@ -915,6 +924,12 @@ msgstr "Música extraída: %d canção, no Editor de instrumentos."
 msgid "Música sacada: %d de %d juegos tienen canciones."
 msgstr "Música extraída: %d de %d jogos têm canções."
 
+msgid "Neo Geo"
+msgstr "Neo Geo"
+
+msgid "Neo Geo: AES o MVS"
+msgstr "Neo Geo: AES ou MVS"
+
 msgid "Ninguno"
 msgstr "Nenhum"
 
@@ -936,6 +951,9 @@ msgstr "Não há jogos deste console nas suas pastas."
 msgid "No hay juegos en la biblioteca de los que sacar la música."
 msgstr "Não há jogos na biblioteca dos quais extrair a música."
 
+msgid "No parece la BIOS: %s"
+msgstr "Não parece a BIOS: %s"
+
 msgid "No parece la ROM de arranque: %s"
 msgstr "Não parece a ROM de inicialização: %s"
 
@@ -955,12 +973,12 @@ msgid ""
 "No se pudo abrir %s:\n"
 "%s\n"
 "\n"
-"plumemu abre cartuchos de Mega Drive, 32X, Master System, Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine y discos de Mega CD y de PC Engine CD. Si el archivo es uno de ellos, puede estar incompleto o dañado: prueba a copiarlo otra vez."
+"plumemu abre cartuchos de Mega Drive, 32X, Master System, Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine, discos de Mega CD y de PC Engine CD y juegos de Neo Geo. Si el archivo es uno de ellos, puede estar incompleto o dañado: prueba a copiarlo otra vez."
 msgstr ""
 "Não foi possível abrir %s:\n"
 "%s\n"
 "\n"
-"O plumemu abre cartuchos de Mega Drive, 32X, Master System, Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan Color, Atari 2600, Atari 7800 e Atari Lynx, HuCards de PC Engine e discos de Mega CD e de PC Engine CD. Se o arquivo for um deles, pode estar incompleto ou danificado: experimente copiá-lo outra vez."
+"O plumemu abre cartuchos de Mega Drive, 32X, Master System, Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, WonderSwan, WonderSwan Color, Atari 2600, Atari 7800 e Atari Lynx, HuCards de PC Engine, discos de Mega CD e de PC Engine CD e jogos de Neo Geo. Se o arquivo for um deles, pode estar incompleto ou danificado: experimente copiá-lo outra vez."
 
 msgid ""
 "No se pudo abrir el SoundFont %s.\n"
@@ -1239,6 +1257,9 @@ msgstr "A sua conta do ScreenScraper esgotou os pedidos de hoje."
 msgid "Se ve debajo de la imagen, más cuanto más transparente sea."
 msgstr "Vê-se por baixo da imagem, tanto mais quanto mais transparente for."
 
+msgid "Si el neogeo.zip no tiene esa BIOS, se usa otra de las que tenga. Cambiarla reinicia el juego."
+msgstr "Se o neogeo.zip não tiver essa BIOS, usa-se outra das que tiver. Mudá-la reinicia o jogo."
+
 msgid "Silenciar"
 msgstr "Silenciar"
 
@@ -1247,6 +1268,9 @@ msgstr "Sem capa"
 
 msgid "Sin elegir"
 msgstr "Não escolhida"
+
+msgid "Sin elegir (la de junto al juego)"
+msgstr "Sem escolher (a que está junto ao jogo)"
 
 msgid "Sin límite de sprites (sin parpadeo)"
 msgstr "Sem limite de sprites (sem cintilação)"
@@ -1336,6 +1360,9 @@ msgstr ""
 "já a têm na porta 2 se lá houver um comando.\n"
 "Só os jogos de Mega Drive e Mega CD; numa partida em rede liga-se um comando."
 
+msgid "Universe BIOS"
+msgstr "Universe BIOS"
+
 msgid "Usa el valor general"
 msgstr "Usa o valor geral"
 
@@ -1399,7 +1426,7 @@ msgid ""
 "                         Game Boy Color, NES o Super Nintendo (.gb .gbc .nes .sfc .smc), HuCard de\n"
 "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
 "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600, 7800 o Lynx\n"
-"                         (.a26 .a78 .lnx), o un .zip\n"
+"                         (.a26 .a78 .lnx), juego de Neo Geo (un .zip como los de MAME), o un .zip\n"
 "  --fullscreen           abrir a pantalla completa\n"
 "  --windowed             abrir en ventana\n"
 "  --console-mode         para jugar con mando (Steam Deck, ROG Ally...): pantalla completa,\n"
@@ -1413,7 +1440,7 @@ msgid ""
 "  --host                 alojar una partida en red con el juego (puerto del menú Red)\n"
 "  --join direccion       unirse a la partida en red de ese anfitrión (IP:puerto)\n"
 "  --library carpeta      abrir la biblioteca de esa carpeta (se puede repetir)\n"
-"  --bios                 abrir la ventana de las BIOS (Mega CD, PC Engine CD y Lynx)\n"
+"  --bios                 abrir la ventana de las BIOS (Mega CD, PC Engine CD, Lynx y Neo Geo)\n"
 "  --list                 con --library: verla como lista en vez de cuadrícula\n"
 "  --boxes                con --library: verla como cajas 3D\n"
 "  --cheats               abrir los trucos del juego, con sus listas de internet\n"
@@ -1440,7 +1467,7 @@ msgstr ""
 "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
 "                         WonderSwan ou WonderSwan Color (.ws .wsc), cartucho de Atari 2600, 7800 ou Lynx\n"
 "                         (.a26 .a78 .lnx),\n"
-"                         ou um .zip\n"
+"                         jogo de Neo Geo (um .zip como os do MAME) ou um .zip\n"
 "  --fullscreen           abrir em tela cheia\n"
 "  --windowed             abrir em janela\n"
 "  --console-mode         para jogar com controle (Steam Deck, ROG Ally...): tela cheia,\n"
@@ -1454,7 +1481,7 @@ msgstr ""
 "  --host                 hospedar uma partida em rede com o jogo (porta do menu Rede)\n"
 "  --join endereço        entrar na partida em rede desse anfitrião (IP:porta)\n"
 "  --library pasta        abrir a biblioteca dessa pasta (pode ser repetido)\n"
-"  --bios                 abrir a janela das BIOS (Mega CD, PC Engine CD e Lynx)\n"
+"  --bios                 abrir a janela das BIOS (Mega CD, PC Engine CD, Lynx e Neo Geo)\n"
 "  --list                 com --library: vê-la como lista em vez de grade\n"
 "  --boxes                com --library: vê-la como caixas 3D\n"
 "  --cheats               abrir os truques do jogo, com suas listas da internet\n"
@@ -1481,6 +1508,9 @@ msgstr ""
 
 msgid "una dirección de la RAM y su byte (0310:09)"
 msgstr "um endereço da RAM e o seu byte (0310:09)"
+
+msgid "una dirección de la RAM y su byte (10FD80:09)"
+msgstr "um endereço da RAM e o seu byte (10FD80:09)"
 
 msgid "una dirección de la RAM y su byte (1805:09)"
 msgstr "um endereço da RAM e seu byte (1805:09)"

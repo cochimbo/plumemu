@@ -4,10 +4,11 @@
 // the 32X, the Mega CD, the Master System and the Game Gear), one of Nintendo's (the
 // nintendo/ core's Console: Game Boy, Game Boy Color, NES or Super Nintendo), the PC Engine
 // (the pcengine/ core's PcEngine), the WonderSwan (the wonderswan/ core's WonderSwan, also
-// the Color) or Atari's (the atari/ core's Atari2600, Atari7800 and Lynx). The common main loop
+// the Color), Atari's (the atari/ core's Atari2600, Atari7800 and Lynx) or the Neo Geo (the
+// neogeo/ core's NeoGeo). The common main loop
 // (common/src/frontend/main.cpp) sees it as one console;
 // what only one family has is reached through sega(), nintendo(), pcEngine(), wonderSwan()
-// atari2600(), atari7800() and lynx().
+// atari2600(), atari7800(), lynx() and neoGeo().
 #include <memory>
 #include <string>
 #include <vector>
@@ -19,6 +20,7 @@
 #include "../../../atari/src/core/atari2600.h"
 #include "../../../atari/src/core/atari7800.h"
 #include "../../../atari/src/core/lynx.h"
+#include "../../../neogeo/src/core/neogeo.h"
 #include "core/cheat_list.h"
 #include "system.h"
 
@@ -33,9 +35,10 @@ public:
     explicit GameConsole(std::unique_ptr<plumatari::Atari2600> vcs) : vcs_(std::move(vcs)) {}
     explicit GameConsole(std::unique_ptr<plumatari::Atari7800> a) : a78_(std::move(a)) {}
     explicit GameConsole(std::unique_ptr<plumatari::Lynx> l) : lynx_(std::move(l)) {}
+    explicit GameConsole(std::unique_ptr<plumneo::NeoGeo> n) : neo_(std::move(n)) {}
 
     Family family() const {
-        return md_ ? Family::Sega : nin_ ? Family::Nintendo : pce_ ? Family::PcEngine : ws_ ? Family::WonderSwan : Family::Atari;
+        return md_ ? Family::Sega : nin_ ? Family::Nintendo : pce_ ? Family::PcEngine : ws_ ? Family::WonderSwan : neo_ ? Family::NeoGeo : Family::Atari;
     }
     // The console of each family; null when it is another one.
     plumsg::MegaDrive* sega() const { return md_.get(); }
@@ -45,6 +48,7 @@ public:
     plumatari::Atari2600* atari2600() const { return vcs_.get(); }
     plumatari::Atari7800* atari7800() const { return a78_.get(); }
     plumatari::Lynx* lynx() const { return lynx_.get(); }
+    plumneo::NeoGeo* neoGeo() const { return neo_.get(); }
     plum::ConsoleBase& base() const;
     operator plum::ConsoleBase&() const { return base(); }
     // The console the game is for (a Mega Drive's while it has none).
@@ -78,6 +82,7 @@ private:
     std::unique_ptr<plumatari::Atari2600> vcs_;
     std::unique_ptr<plumatari::Atari7800> a78_;
     std::unique_ptr<plumatari::Lynx> lynx_;
+    std::unique_ptr<plumneo::NeoGeo> neo_;
 };
 
 }  // namespace plumemu

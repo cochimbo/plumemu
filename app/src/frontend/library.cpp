@@ -10,6 +10,7 @@
 
 #include "core/i18n.h"
 #include "../../../pcengine/src/core/game_file.h"
+#include "../../../neogeo/src/core/game_file.h"
 #include "render/box_shelf.h"
 #include "render/gl.h"
 #include "frontend/library_names.h"
@@ -49,7 +50,7 @@ bool isBiosFile(const std::filesystem::path& path) {
     for (const char* word : {"bios", "syscard", "system card", "cd-rom system", "cd-rom2 system", "cd-rom\xc2\xb2 system",
                              "cd rom system", "cd rom2 system", "cdrom system", "cdrom2 system", "games express"})
         if (name.find(word) != std::string::npos) return true;
-    return plumpce::isSystemCard(path.u8string());
+    return plumpce::isSystemCard(path.u8string()) || plumneo::isBiosFile(path.u8string());
 }
 
 constexpr int kCoverHeight = 280;  // covers are shrunk to this many pixels tall
@@ -60,7 +61,7 @@ constexpr int kMaxDepth = 3;       // subfolders scanned below the library folde
 constexpr uint32_t kCacheVariant = 1u << 28 | static_cast<uint32_t>(kSleeveHeight) << 14 | static_cast<uint32_t>(kCoverHeight);
 
 // Each console's subfolder of the covers folder ("" for the Mega Drive's, as before).
-constexpr const char* kCoverSubfolders[] = {"", "32X", "MegaCD", "MasterSystem", "GameGear", "GameBoy", "GameBoyColor", "NES", "SNES", "PCEngine", "PCEngineCD", "WonderSwan", "WonderSwanColor", "Atari2600", "Atari7800", "AtariLynx"};
+constexpr const char* kCoverSubfolders[] = {"", "32X", "MegaCD", "MasterSystem", "GameGear", "GameBoy", "GameBoyColor", "NES", "SNES", "PCEngine", "PCEngineCD", "WonderSwan", "WonderSwanColor", "Atari2600", "Atari7800", "AtariLynx", "NeoGeo"};
 static_assert(std::size(kCoverSubfolders) == kSystemCount, "one subfolder per console");
 
 std::string lower(std::string s) {
@@ -188,10 +189,11 @@ void Library::scan(const std::vector<std::string>& folders) {
         Game g;
         g.path = p.u8string();
         g.stem = p.stem().u8string();
-        g.title = gameTitle(g.stem);
+        g.system = detectSystem(g.path);
+        // A Neo Geo set is named as MAME names it (mslug): its title is looked up.
+        g.title = g.system == ConsoleSystem::NeoGeo ? plumneo::setTitle(g.stem) : gameTitle(g.stem);
         g.tags = gameTags(g.stem);
         g.key = searchKey(g.title + " " + g.tags + " " + g.stem);
-        g.system = detectSystem(g.path);
         games_.push_back(std::move(g));
     }
     // In title order, with "The Lion King" among the L's.

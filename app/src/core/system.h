@@ -3,10 +3,12 @@
 // plumemu's consoles: Sega's (the sega/ core, namespace plumsg), Nintendo's (the
 // nintendo/ core, namespace plumnin), the PC Engine (the pcengine/ core, namespace
 // plumpce), the WonderSwan (the wonderswan/ core, namespace plumws) and Atari's (the atari/
-// core, namespace plumatari: the 2600, the 7800 and the Lynx), in one list. A
+// core, namespace plumatari: the 2600, the 7800 and the Lynx) and the Neo Geo (the neogeo/
+// core, namespace plumneo), in one list. A
 // console's number is its plumsg ConsoleSystem (0-4), its plumnin ConsoleSystem plus
 // kNintendoFirst (5-8), 9 and 10 for the PC Engine and the PC Engine CD, and 11 and 12 for
-// the WonderSwan and the WonderSwan Color, and 13, 14 and 15 for the Atari 2600, 7800 and Lynx.
+// the WonderSwan and the WonderSwan Color, 13, 14 and 15 for the Atari 2600, 7800 and Lynx,
+// and 16 for the Neo Geo.
 #include <cstdint>
 #include <string>
 
@@ -17,9 +19,9 @@
 namespace plumemu {
 
 // Which core runs a game.
-enum class Family { Sega, Nintendo, PcEngine, WonderSwan, Atari };
-constexpr int kFamilyCount = 5;
-// Who made the family's consoles, for the library's tabs: "Sega", "Nintendo", "NEC", "Bandai", "Atari".
+enum class Family { Sega, Nintendo, PcEngine, WonderSwan, Atari, NeoGeo };
+constexpr int kFamilyCount = 6;
+// Who made the family's consoles, for the library's tabs: "Sega", "Nintendo", "NEC", "Bandai", "Atari", "SNK".
 inline const char* familyName(Family f) {
     switch (f) {
         case Family::Sega: return "Sega";
@@ -27,6 +29,7 @@ inline const char* familyName(Family f) {
         case Family::PcEngine: return "NEC";
         case Family::WonderSwan: return "Bandai";
         case Family::Atari: return "Atari";
+        case Family::NeoGeo: return "SNK";
     }
     return "";
 }
@@ -35,7 +38,8 @@ constexpr int kNintendoFirst = plumsg::kSystemCount;
 constexpr int kPcEngineFirst = kNintendoFirst + plumnin::kSystemCount;
 constexpr int kWonderSwanFirst = kPcEngineFirst + 2;
 constexpr int kAtariFirst = kWonderSwanFirst + 2;
-constexpr int kSystemCount = kAtariFirst + 3;
+constexpr int kNeoGeoFirst = kAtariFirst + 3;
+constexpr int kSystemCount = kNeoGeoFirst + 1;
 
 // plumemu's consoles, by those numbers.
 enum class ConsoleSystem : uint8_t {
@@ -43,14 +47,16 @@ enum class ConsoleSystem : uint8_t {
     GameBoy = 5, GameBoyColor = 6, Nes = 7, Snes = 8,
     PcEngine = 9, PcEngineCd = 10,
     WonderSwan = 11, WonderSwanColor = 12,
-    Atari2600 = 13, Atari7800 = 14, Lynx = 15
+    Atari2600 = 13, Atari7800 = 14, Lynx = 15,
+    NeoGeo = 16
 };
 static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kPcEngineFirst - 1 &&
               static_cast<int>(ConsoleSystem::PcEngine) == kPcEngineFirst &&
               static_cast<int>(ConsoleSystem::PcEngineCd) == kWonderSwanFirst - 1 &&
               static_cast<int>(ConsoleSystem::WonderSwanColor) == kAtariFirst - 1 &&
               static_cast<int>(ConsoleSystem::Atari2600) == kAtariFirst &&
-              static_cast<int>(ConsoleSystem::Lynx) == kSystemCount - 1);
+              static_cast<int>(ConsoleSystem::Lynx) == kNeoGeoFirst - 1 &&
+              static_cast<int>(ConsoleSystem::NeoGeo) == kSystemCount - 1);
 
 // Which television the console is made for, as both cores number it.
 enum class Region : uint8_t { Auto = 0, JapanNtsc = 1, UsaNtsc = 2, EuropePal = 3 };
@@ -61,7 +67,8 @@ inline ConsoleSystem fromSega(plumsg::ConsoleSystem s) { return static_cast<Cons
 inline ConsoleSystem fromNintendo(plumnin::ConsoleSystem s) { return static_cast<ConsoleSystem>(kNintendoFirst + static_cast<int>(s)); }
 inline Family familyOf(ConsoleSystem s) {
     const int n = static_cast<int>(s);
-    return n >= kAtariFirst ? Family::Atari
+    return n >= kNeoGeoFirst ? Family::NeoGeo
+           : n >= kAtariFirst ? Family::Atari
            : n >= kWonderSwanFirst ? Family::WonderSwan
            : n >= kPcEngineFirst ? Family::PcEngine
            : n >= kNintendoFirst ? Family::Nintendo
@@ -75,7 +82,7 @@ inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
 
 // "Mega Drive", "32X", "Mega CD", "Master System", "Game Gear", "Game Boy", "Game Boy Color",
 // "NES", "Super Nintendo", "PC Engine", "PC Engine CD", "WonderSwan", "WonderSwan Color",
-// "Atari 2600", "Atari 7800", "Atari Lynx".
+// "Atari 2600", "Atari 7800", "Atari Lynx", "Neo Geo".
 const char* systemName(ConsoleSystem s);
 // The same without spaces, for file and folder names: "MegaDrive"... "SNES".
 const char* systemKey(ConsoleSystem s);
@@ -86,7 +93,7 @@ ConsoleSystem detectSystem(const std::string& path);
 // (.gb .gbc .cgb .nes .sfc .smc, or a .zip with one inside) is Nintendo's, a HuCard
 // (.pce, or a .zip with one) or a PC Engine CD (a .cue or .chd that says so) the PC
 // Engine's, a .ws or .wsc (or a .zip with one) the WonderSwan's, a .a26 or .a78 (or a .zip
-// with one) Atari's, anything else Sega's
+// with one) Atari's, a MAME set of a Neo Geo game (a .zip) the Neo Geo's, anything else Sega's
 // (which says so if it cannot open it either).
 Family familyOf(const std::string& path);
 // A file either core opens.
