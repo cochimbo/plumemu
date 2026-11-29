@@ -52,6 +52,9 @@ public:
     void setShadow(bool on);
     void setFixFromCartridge(bool cart) { fixCart_ = cart; }
     bool fixFromCartridge() const { return fixCart_; }
+    // How the cartridge banks its fix tiles: 0 not at all, 1 by rows (Garou), 2 by tiles
+    // (King of Fighters 2000 and 2003, SNK vs. Capcom, Matrimelee).
+    void setFixBankType(int type) { fixBankType_ = type; }
 
     // Draws line `line` (0-263; 16-239 are shown) into the frame.
     void renderLine(int line, plum::VideoFrame& frame);
@@ -92,6 +95,7 @@ private:
     int32_t paletteBank_ = 0;
     bool shadow_ = false;
     bool fixCart_ = false;
+    int fixBankType_ = 0;
 };
 
 }  // namespace plumneo

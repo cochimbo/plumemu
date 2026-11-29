@@ -259,9 +259,37 @@ void Video::renderLine(int line, plum::VideoFrame& f) {
     if (fixRom && !fixRom->empty()) {
         static constexpr int kOffsets[4] = {0x10, 0x18, 0x00, 0x08};
         const size_t size = fixRom->size();
+        const int tileRow = line >> 3;
+        // The later cartridges' chips give the fix layer up to four banks of 4096 tiles,
+        // chosen by words the game keeps in an unseen corner of its map ($7500~$75DF), with
+        // the bank's two bits turned over (11 is bank 0).
+        const bool banked = fixCart_ && fixBankType_ != 0 && size > 0x20000;
+        int rowBank = 0;
+        if (banked && fixBankType_ == 1) {
+            // Per row of tiles: a flag ($0200) and the bank for each pair of rows, the
+            // bank kept until a row changes it.
+            int bank = 0, y = 0;
+            for (int k = 0; y <= tileRow && k < 0x40; k += 2) {
+                if (vram_[0x7500 + static_cast<size_t>(k)] == 0x0200 && (vram_[0x7580 + static_cast<size_t>(k)] & 0xFF00) == 0xFF00) {
+                    bank = vram_[0x7580 + static_cast<size_t>(k)] & 3;
+                    if (y++ == tileRow) break;
+                }
+                if (y++ == tileRow) break;
+            }
+            rowBank = bank ^ 3;
+        }
         for (int col = 0; col < 40; ++col) {
-            const uint16_t m = vram_[0x7000 + static_cast<size_t>(col) * 32 + static_cast<size_t>(line >> 3)];
-            const uint16_t code = m & 0x0FFF;
+            const uint16_t m = vram_[0x7000 + static_cast<size_t>(col) * 32 + static_cast<size_t>(tileRow)];
+            uint32_t code = m & 0x0FFF;
+            if (banked) {
+                if (fixBankType_ == 1) {
+                    code += 0x1000u * static_cast<uint32_t>(rowBank);
+                } else if (tileRow > 0) {
+                    // Per tile: a word for six columns of a row, two bits a column.
+                    const uint16_t w = vram_[0x7500 + static_cast<size_t>(tileRow - 1) + 0x20 * static_cast<size_t>(col / 6)];
+                    code += 0x1000u * static_cast<uint32_t>(((w >> ((5 - col % 6) * 2)) & 3) ^ 3);
+                }
+            }
             const uint32_t* charPens = pens + (m >> 12) * 16;
             const size_t base = (static_cast<size_t>(code) << 5) | static_cast<size_t>(line & 7);
             for (int k = 0; k < 4; ++k) {
@@ -270,11 +298,11 @@ void Video::renderLine(int line, plum::VideoFrame& f) {
                 const uint8_t lo = data & 0x0F, hi = data >> 4;
                 if (lo) {
                     fix[px] = charPens[lo];
-                    fixInfo[px] = Pixel{static_cast<uint8_t>((m >> 12) << 4 | lo), Layer::Window, true, Shade::Normal, code};
+                    fixInfo[px] = Pixel{static_cast<uint8_t>((m >> 12) << 4 | lo), Layer::Window, true, Shade::Normal, static_cast<uint16_t>(code)};
                 }
                 if (hi) {
                     fix[px + 1] = charPens[hi];
-                    fixInfo[px + 1] = Pixel{static_cast<uint8_t>((m >> 12) << 4 | hi), Layer::Window, true, Shade::Normal, code};
+                    fixInfo[px + 1] = Pixel{static_cast<uint8_t>((m >> 12) << 4 | hi), Layer::Window, true, Shade::Normal, static_cast<uint16_t>(code)};
                 }
             }
         }

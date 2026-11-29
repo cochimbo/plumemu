@@ -122,6 +122,11 @@ bool NeoGeo::loadGame(RomSet set, std::string* error) {
         return false;
     }
     set_ = std::move(set);
+    protection_.setup(Protection::detect(set_.p));
+    {
+        const uint16_t n = ngh();
+        video_.setFixBankType(n == 0x0253 ? 1 : n == 0x0257 || n == 0x0266 || n == 0x0269 || n == 0x0271 ? 2 : 0);
+    }
     video_.setRoms(&set_.c, &set_.s, &bios_.sfix, &bios_.lo);
     ym_.setSampleRoms(&set_.vA, &set_.vB);
     forgetLoadedThumbnail();
@@ -149,6 +154,7 @@ void NeoGeo::startUp() {
     z80Bios_ = mvs() && !bios_.sm1.empty();
     video_.setFixFromCartridge(!mvs());
     bank_ = set_.p.size() > 0x100000 ? 0x100000 : 0;
+    protection_.reset();
     soundCommand_ = soundReply_ = 0;
     nmiEnabled_ = nmiPending_ = false;
     z80Bank_[0] = 0x1E * 0x800u;
@@ -204,12 +210,16 @@ uint16_t NeoGeo::romWord(const std::vector<uint8_t>& rom, uint32_t offset) const
 
 uint16_t NeoGeo::read16(uint32_t a) {
     a &= 0xFFFFFE;
+    uint16_t v = 0;
     switch (a >> 20) {
         case 0x0:
             if (a < 0x80 && biosVectors_) return romWord(bios_.rom, a);
+            if (protection_.kind() != Protection::Kind::None && protection_.read16(a, v, set_.p, ram_)) return v;
             return romWord(set_.p, a & 0xFFFFF);
         case 0x1: return static_cast<uint16_t>(ram_[a & 0xFFFF] << 8 | ram_[(a & 0xFFFF) + 1]);
-        case 0x2: return romWord(set_.p, bank_ + (a & 0xFFFFF));
+        case 0x2:
+            if (protection_.kind() != Protection::Kind::None && protection_.read16(a, v, set_.p, ram_)) return v;
+            return romWord(set_.p, bank_ + (a & 0xFFFFF));
         case 0x3: return ioRead(a);
         case 0x4: case 0x5: case 0x6: case 0x7: return video_.paletteRead(a >> 1);
         case 0xC: return romWord(bios_.rom, a & 0x1FFFF);
@@ -225,7 +235,9 @@ uint8_t NeoGeo::read8(uint32_t a) {
     return static_cast<uint8_t>((a & 1) ? w : w >> 8);
 }
 
-void NeoGeo::write16(uint32_t a, uint16_t v) {
+void NeoGeo::write16(uint32_t a, uint16_t v) { writeWord(a, v, 0xFFFF); }
+
+void NeoGeo::writeWord(uint32_t a, uint16_t v, uint16_t mask) {
     a &= 0xFFFFFE;
     switch (a >> 20) {
         case 0x1:
@@ -233,6 +245,10 @@ void NeoGeo::write16(uint32_t a, uint16_t v) {
             ram_[(a & 0xFFFF) + 1] = static_cast<uint8_t>(v);
             return;
         case 0x2:
+            // A protection chip's registers, and the bank it chooses.
+            if (protection_.kind() != Protection::Kind::None &&
+                protection_.write16(a, v, mask, bank_, static_cast<uint32_t>(set_.p.size())))
+                return;
             // The P ROM's bank, chosen by a write near the end of its window.
             if (a >= 0x2FFFF0 && set_.p.size() > 0x100000) {
                 uint32_t bank = ((v & 7) + 1) * 0x100000u;
@@ -257,7 +273,7 @@ void NeoGeo::write8(uint32_t a, uint8_t v) {
     const bool odd = (a & 1) != 0;
     switch (a >> 20) {
         case 0x1: ram_[a & 0xFFFF] = v; return;
-        case 0x2: write16(a & ~1u, v); return;
+        case 0x2: writeWord(a & ~1u, odd ? v : static_cast<uint16_t>(v << 8 | v), odd ? 0x00FF : 0xFF00); return;
         case 0x3:
             // The video chip sees a byte on both halves of the bus; the rest only on its half.
             if (((a >> 16) & 0xE) == 0xC) lspcWrite((a >> 1) & 7, static_cast<uint16_t>(v << 8 | v));
@@ -582,6 +598,7 @@ void NeoGeo::saveBlocks(StateBlocks& blocks) {
         calendar_.serialize(w);
     });
     blocks.add("NGWD", [&](plum::StateWriter& w) { w(watchdog_); });  // after NGMM, which sets it for older states
+    if (protection_.kind() != Protection::Kind::None) blocks.add("NGPR", [&](plum::StateWriter& w) { protection_.serialize(w); });
 }
 
 bool NeoGeo::loadBlock(uint32_t id, plum::StateReader& r) {
@@ -601,6 +618,8 @@ bool NeoGeo::loadBlock(uint32_t id, plum::StateReader& r) {
         ym_.setClockPosition(clock);
     } else if (id == fourcc("NGYR")) {
         ym_.serializeRegs(r);
+    } else if (id == fourcc("NGPR")) {
+        protection_.serialize(r);
     } else if (id == fourcc("NGWD")) {
         r(watchdog_);
     } else if (id == fourcc("NGMM")) {

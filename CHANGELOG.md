@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Neo Geo: the protected cartridges play.** Metal Slug 3, The King of Fighters '99 and
+  2000 and Garou (their NEO-SMA chip: its banks, its random numbers), Metal Slug 5, SNK vs.
+  Capcom and The King of Fighters 2003 (the NEO-PVC: its colours and banks), Metal Slug X
+  and The King of Fighters '98 work from their decrypted programs (a .neo). The fix layer's
+  banks of King of Fighters 2000 and 2003, SNK vs. Capcom and Garou too: their text and
+  life bars were garbled.
 - **Neo Geo: the games that stopped at the WARNING screen start.** Metal Slug 2, The King of
   Fighters '96, Samurai Shodown III, Pulstar and others test the board's watchdog at boot
   (a copy without one gets the WARNING); the watchdog is now there: a program that does not
