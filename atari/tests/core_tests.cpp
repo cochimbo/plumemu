@@ -2,6 +2,7 @@
 // a bus of plain memory, and the 2600 and the 7800 run cartridges made here that draw known
 // frames.
 // (The 6502's every instruction is checked against SingleStepTests' by atari-single-step.)
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
