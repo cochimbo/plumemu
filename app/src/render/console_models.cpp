@@ -20,6 +20,7 @@ ConsoleModel consoleModelOf(ConsoleSystem s) {
     if (s == ConsoleSystem::WonderSwan) return ConsoleModel::WonderSwan;
     if (s == ConsoleSystem::WonderSwanColor) return ConsoleModel::WonderSwanColor;
     if (s == ConsoleSystem::Atari2600) return ConsoleModel::Atari2600;
+    if (s == ConsoleSystem::Atari7800) return ConsoleModel::Atari7800;
     return fromNintendo(plumnin::consoleModelOf(toNintendo(s)));
 }
 
@@ -34,7 +35,7 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
     if (familyOf(s) == Family::Atari) {
-        const plumatari::CartridgeShape c = plumatari::cartridgeShape();
+        const plumatari::CartridgeShape c = plumatari::cartridgeShape(s == ConsoleSystem::Atari7800);
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
     const plumnin::CartridgeShape c = plumnin::cartridgeShape(toNintendo(s));
@@ -45,7 +46,7 @@ void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
     if (familyOf(s) == Family::Sega) plumsg::buildCartridgeModel(toSega(s), out);
     else if (familyOf(s) == Family::PcEngine) plumpce::buildHuCardModel(out);
     else if (familyOf(s) == Family::WonderSwan) plumws::buildCartridgeModel(s == ConsoleSystem::WonderSwanColor, out);
-    else if (familyOf(s) == Family::Atari) plumatari::buildCartridgeModel(out);
+    else if (familyOf(s) == Family::Atari) plumatari::buildCartridgeModel(out, s == ConsoleSystem::Atari7800);
     else plumnin::buildCartridgeModel(toNintendo(s), out);
 }
 

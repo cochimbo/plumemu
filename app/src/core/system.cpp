@@ -13,6 +13,7 @@
 #include "../../../wonderswan/src/core/game_file.h"
 #include "../../../wonderswan/src/core/wonderswan.h"
 #include "../../../atari/src/core/atari2600.h"
+#include "../../../atari/src/core/atari7800.h"
 #include "../../../atari/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 
@@ -60,7 +61,7 @@ const char* systemName(ConsoleSystem s) {
         case Family::Nintendo: return plumnin::systemName(toNintendo(s));
         case Family::PcEngine: return s == ConsoleSystem::PcEngineCd ? plumpce::kCdSystemName : plumpce::kSystemName;
         case Family::WonderSwan: return s == ConsoleSystem::WonderSwanColor ? plumws::kColorSystemName : plumws::kSystemName;
-        case Family::Atari: return plumatari::kSystemName;
+        case Family::Atari: return s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemName : plumatari::kSystemName;
         default: return plumsg::systemName(toSega(s));
     }
 }
@@ -71,7 +72,7 @@ const char* systemKey(ConsoleSystem s) {
         case Family::Nintendo: return plumnin::systemKey(toNintendo(s));
         case Family::PcEngine: return s == ConsoleSystem::PcEngineCd ? plumpce::kCdSystemKey : plumpce::kSystemKey;
         case Family::WonderSwan: return s == ConsoleSystem::WonderSwanColor ? plumws::kColorSystemKey : plumws::kSystemKey;
-        case Family::Atari: return plumatari::kSystemKey;
+        case Family::Atari: return s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemKey : plumatari::kSystemKey;
         default: return kKeys[static_cast<int>(s)];
     }
 }
@@ -81,7 +82,7 @@ ConsoleSystem detectSystem(const std::string& path) {
         case Family::Nintendo: return fromNintendo(plumnin::detectSystem(path));
         case Family::PcEngine: return plumpce::isCdGame(path) ? ConsoleSystem::PcEngineCd : ConsoleSystem::PcEngine;
         case Family::WonderSwan: return plumws::isColorGame(path) ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
-        case Family::Atari: return ConsoleSystem::Atari2600;
+        case Family::Atari: return plumatari::is7800Game(path) ? ConsoleSystem::Atari7800 : ConsoleSystem::Atari2600;
         default: return fromSega(plumsg::detectSystem(path));
     }
 }
@@ -94,6 +95,7 @@ bool isGameFile(const std::string& path) {
 plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return plumpce::decodeCheat;
     if (familyOf(s) == Family::WonderSwan) return plumws::decodeCheat;
+    if (s == ConsoleSystem::Atari7800) return plumatari::decodeCheat7800;
     if (familyOf(s) == Family::Atari) return plumatari::decodeCheat;
     if (familyOf(s) == Family::Nintendo) return plumnin::cheatDecoderFor(toNintendo(s));
     const bool sms = s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear;
@@ -105,6 +107,7 @@ plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
 const char* cheatFormatsFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return N_("una dirección de la RAM y su byte (F80123:09)");
     if (familyOf(s) == Family::WonderSwan) return N_("una dirección de la RAM y su byte (1A2B:09)");
+    if (s == ConsoleSystem::Atari7800) return N_("una dirección de la RAM y su byte (1805:09)");
     if (familyOf(s) == Family::Atari) return N_("una dirección de la RAM y su byte (85:09)");
     if (familyOf(s) == Family::Nintendo) return plumnin::cheatFormatsFor(toNintendo(s));
     if (s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear)

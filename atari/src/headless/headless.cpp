@@ -1,5 +1,5 @@
-// plumemu-headless with a Atari 2600 cartridge: the shared runner (common/src/headless)
-// around the 2600. Run it with --help for the options.
+// plumemu-headless with an Atari 2600 or 7800 cartridge: the shared runner
+// (common/src/headless) around the console. Run it with --help for the options.
 #include "headless.h"
 
 #include <cstdio>
@@ -8,6 +8,7 @@
 
 #include "../core/game_file.h"
 #include "../core/atari2600.h"
+#include "../core/atari7800.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
 
@@ -17,18 +18,19 @@ using namespace plum::headless;
 
 namespace {
 
-const char* kUsage = R"(usage: plumemu-headless <game.a26> [options]
+const char* kUsage = R"(usage: plumemu-headless <game.a26|game.a78> [options]
 
-  game                  a cartridge (.a26, or inside a .zip)
+  game                  a 2600 cartridge (.a26) or a 7800 one (.a78), or inside a .zip
 
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
   --load-state FILE     start from this savestate (after loading the game)
 
 Input
-  --input FILE          input script (the buttons: up down left right a (fire), start
-                        (the Reset switch), select; l and r flip the difficulty
-                        switches; p2.* for the second joystick)
+  --input FILE          input script (the buttons: up down left right a (fire; the
+                        7800's right button) b (the 7800's left one), start (the Reset
+                        switch), select, x (the 7800's Pause); l and r flip the
+                        difficulty switches; p2.* for the second joystick)
   --do "LINE"           one script line given on the command line (can repeat)
 
 Netplay, output and checks as for the other consoles: --netplay-host, --netplay-join,
@@ -46,6 +48,18 @@ public:
     std::string title() override { return {}; }
     std::string system() override { return kSystemKey; }
     bool pal() override { return vcs.pal(); }
+};
+
+class Atari7800Game : public RunGame {
+public:
+    Atari7800 a;
+
+    plum::ConsoleBase& console() override { return a; }
+    const std::vector<int16_t>& samples() override { return a.audioSamples(); }
+    bool writeRam(const std::string& path) override { return writeFile(path, a.ram(), Atari7800::kRamSize); }
+    std::string title() override { return a.cartridge().title(); }
+    std::string system() override { return k7800SystemKey; }
+    bool pal() override { return a.pal(); }
 };
 
 }  // namespace
@@ -80,28 +94,38 @@ int headlessMain(int argc, char** argv) {
     }
     if (const int code = o.loadInput(); code >= 0) return code;
 
-    AtariGame run;
-    Atari2600& vcs = run.vcs;
     std::vector<uint8_t> rom;
     std::string error;
-    if (!readGameFile(o.game, rom, &error) || !vcs.loadRom(std::move(rom), &error)) {
+    if (!readGameFile(o.game, rom, &error)) {
         std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.c_str());
         return 1;
     }
+    const bool is7800 = is7800Game(o.game);
     std::vector<plum::CheatPatch> cheats;
     for (const std::string& code : o.cheats) {
         plum::CheatPatch p;
-        if (!decodeCheat(code, &p, &error)) {
+        if (!(is7800 ? decodeCheat7800(code, &p, &error) : decodeCheat(code, &p, &error))) {
             std::fprintf(stderr, "--cheat %s: %s\n", code.c_str(), error.c_str());
             return 2;
         }
         cheats.push_back(p);
     }
-    vcs.setCheats(cheats);
-    if (!o.stateIn.empty() && !loadStateFile(vcs, o.stateIn)) return 1;
-    vcs.setSampleRate(44100);
-    vcs.clearAudio();
-    return plum::headless::run(run, o);
+    auto start = [&](auto& run, auto& console) {
+        if (!console.loadRom(std::move(rom), &error)) {
+            std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.c_str());
+            return 1;
+        }
+        console.setCheats(cheats);
+        if (!o.stateIn.empty() && !loadStateFile(console, o.stateIn)) return 1;
+        console.setSampleRate(44100);
+        console.clearAudio();
+        return plum::headless::run(run, o);
+    };
+    if (is7800) {
+        Atari7800Game run;
+        return start(run, run.a);
+    }
+    AtariGame run;
+    return start(run, run.vcs);
 }
-
 }  // namespace plumatari

@@ -4,10 +4,10 @@
 // the 32X, the Mega CD, the Master System and the Game Gear), one of Nintendo's (the
 // nintendo/ core's Console: Game Boy, Game Boy Color, NES or Super Nintendo), the PC Engine
 // (the pcengine/ core's PcEngine), the WonderSwan (the wonderswan/ core's WonderSwan, also
-// the Color) or the Atari 2600 (the atari/ core's Atari2600). The common main loop
+// the Color) or Atari's (the atari/ core's Atari2600 and Atari7800). The common main loop
 // (common/src/frontend/main.cpp) sees it as one console;
 // what only one family has is reached through sega(), nintendo(), pcEngine(), wonderSwan()
-// and atari2600().
+// atari2600() and atari7800().
 #include <memory>
 #include <string>
 #include <vector>
@@ -17,6 +17,7 @@
 #include "../../../sega/src/core/megadrive.h"
 #include "../../../wonderswan/src/core/wonderswan.h"
 #include "../../../atari/src/core/atari2600.h"
+#include "../../../atari/src/core/atari7800.h"
 #include "core/cheat_list.h"
 #include "system.h"
 
@@ -29,6 +30,7 @@ public:
     explicit GameConsole(std::unique_ptr<plumpce::PcEngine> pce) : pce_(std::move(pce)) {}
     explicit GameConsole(std::unique_ptr<plumws::WonderSwan> ws) : ws_(std::move(ws)) {}
     explicit GameConsole(std::unique_ptr<plumatari::Atari2600> vcs) : vcs_(std::move(vcs)) {}
+    explicit GameConsole(std::unique_ptr<plumatari::Atari7800> a) : a78_(std::move(a)) {}
 
     Family family() const {
         return md_ ? Family::Sega : nin_ ? Family::Nintendo : pce_ ? Family::PcEngine : ws_ ? Family::WonderSwan : Family::Atari;
@@ -39,6 +41,7 @@ public:
     plumpce::PcEngine* pcEngine() const { return pce_.get(); }
     plumws::WonderSwan* wonderSwan() const { return ws_.get(); }
     plumatari::Atari2600* atari2600() const { return vcs_.get(); }
+    plumatari::Atari7800* atari7800() const { return a78_.get(); }
     plum::ConsoleBase& base() const;
     operator plum::ConsoleBase&() const { return base(); }
     // The console the game is for (a Mega Drive's while it has none).
@@ -70,6 +73,7 @@ private:
     std::unique_ptr<plumpce::PcEngine> pce_;
     std::unique_ptr<plumws::WonderSwan> ws_;
     std::unique_ptr<plumatari::Atari2600> vcs_;
+    std::unique_ptr<plumatari::Atari7800> a78_;
 };
 
 }  // namespace plumemu
