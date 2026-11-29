@@ -2280,16 +2280,15 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
         const ImVec2 box(pos.x + 6, pos.y + 6);
         if (g.texture && g.height > 0) {
             // Of a whole sleeve (back, spine and front), only the front.
-            const bool european = maybeEuropean(g.tags);
-            const float u0 = BoxShelf::coverFront(g.width, g.height, g.system, european);
-            const float aspect = BoxShelf::coverAspect(g.width, g.height, g.system, european);
+            const std::array<float, 4> r = BoxShelf::coverFrontRect(g.width, g.height, g.system);
+            const float aspect = static_cast<float>(g.width) * (r[2] - r[0]) / (static_cast<float>(g.height) * (r[3] - r[1]));
             float w = coverW, h = coverW / aspect;
             if (h > coverH) {
                 h = coverH;
                 w = coverH * aspect;
             }
             const ImVec2 a(box.x + (coverW - w) * 0.5f, box.y + (coverH - h));
-            draw->AddImage(static_cast<ImTextureID>(g.texture), a, ImVec2(a.x + w, a.y + h), ImVec2(u0, 0), ImVec2(1, 1));
+            draw->AddImage(static_cast<ImTextureID>(g.texture), a, ImVec2(a.x + w, a.y + h), ImVec2(r[0], r[1]), ImVec2(r[2], r[3]));
         } else {
             draw->AddRectFilled(box, ImVec2(box.x + coverW, box.y + coverH), IM_COL32(0x15, 0x15, 0x17, 255));
             draw->AddRect(box, ImVec2(box.x + coverW, box.y + coverH), IM_COL32(0x44, 0x44, 0x4B, 255));
@@ -2372,7 +2371,7 @@ void Ui::drawLibraryBoxes(const std::vector<size_t>& visible) {
     items.reserve(visible.size());
     for (size_t i : visible) {
         const Library::Game& g = games[i];
-        items.push_back({g.texture, g.width, g.height, g.system, g.label, g.labelWidth, g.labelHeight, false, maybeEuropean(g.tags)});
+        items.push_back({g.texture, g.width, g.height, g.system, g.label, g.labelWidth, g.labelHeight, false});
     }
     // The chosen game's manual, from what ScreenScraper downloaded of it.
     const int chosen = libraryView_.selected;
@@ -2507,22 +2506,20 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
 
     // An image fitted into the panel's width and at most `maxH` tall, centred.
     // From `u0` across: a whole sleeve shows only its front.
-    // `aspect` (if not 0) the width / height to show it at.
-    auto image = [&](unsigned int texture, int w, int h, float maxH, float u0 = 0, float aspect = 0) {
-        if (aspect <= 0) aspect = static_cast<float>(w) * (1 - u0) / static_cast<float>(h);
+    // `r` the part of it shown (u0, v0, u1, v1).
+    auto image = [&](unsigned int texture, int w, int h, float maxH, std::array<float, 4> r = {0, 0, 1, 1}) {
+        const float aspect = static_cast<float>(w) * (r[2] - r[0]) / (static_cast<float>(h) * (r[3] - r[1]));
         float iw = width, ih = width / aspect;
         if (ih > maxH) {
             ih = maxH;
             iw = maxH * aspect;
         }
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - iw) * 0.5f);
-        ImGui::Image(static_cast<ImTextureID>(texture), ImVec2(iw, ih), ImVec2(u0, 0), ImVec2(1, 1));
+        ImGui::Image(static_cast<ImTextureID>(texture), ImVec2(iw, ih), ImVec2(r[0], r[1]), ImVec2(r[2], r[3]));
     };
     ImGui::Spacing();
     if (g.texture && g.width > 0 && g.height > 0) {
-        const bool european = maybeEuropean(g.tags);
-        image(g.texture, g.width, g.height, coverMax, BoxShelf::coverFront(g.width, g.height, g.system, european),
-              BoxShelf::coverAspect(g.width, g.height, g.system, european));
+        image(g.texture, g.width, g.height, coverMax, BoxShelf::coverFrontRect(g.width, g.height, g.system));
     } else {
         const ImVec2 a = ImGui::GetCursorScreenPos();
         const float h = std::min(width * 1.4f, coverMax);
@@ -2663,7 +2660,8 @@ void Ui::useCoverImage(const std::string& file) {
                 std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
                 const std::vector<unsigned char> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
                 if (stbi_info_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &channels) &&
-                    BoxShelf::coverFront(w, h, games[i].system, maybeEuropean(games[i].tags)) <= 0)
+                    BoxShelf::coverFront(w, h, games[i].system) <= 0 &&
+                    !BoxShelf::coverTurned(w, h, games[i].system))
                     notify(tr("Esa imagen no es una portada completa (contraportada, lomo y portada): se usa como portada."));
             }
             break;

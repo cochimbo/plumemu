@@ -15,10 +15,6 @@ namespace plum {
 std::string gameTitle(const std::string& fileStem);
 // The tags in brackets, e.g. "USA, Europe · Rev A"; empty if there are none.
 std::string gameTags(const std::string& fileStem);
-// Whether the game may be a European one, by the regions its tags name: false only when
-// they name some (USA, Japan...) and none of Europe's. A European Super Nintendo box stands
-// up, the others lie down, so a cover's shape alone does not always tell which it is.
-bool maybeEuropean(const std::string& tags);
 // For searching: lower case letters and digits only, words separated by one space.
 std::string searchKey(const std::string& text);
 

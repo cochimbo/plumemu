@@ -77,28 +77,6 @@ std::string gameTags(const std::string& fileStem) {
     return out;
 }
 
-bool maybeEuropean(const std::string& tags) {
-    std::string low;
-    for (unsigned char c : tags) low += static_cast<char>(std::tolower(c));
-    // (A word of its own: "usa" is not in "Russia", nor "uk" in "Ukraine".)
-    const auto names = [&](const char* word) {
-        const size_t n = std::strlen(word);
-        for (size_t at = low.find(word); at != std::string::npos; at = low.find(word, at + 1)) {
-            const bool before = at == 0 || !std::isalpha(static_cast<unsigned char>(low[at - 1]));
-            const bool after = at + n >= low.size() || !std::isalpha(static_cast<unsigned char>(low[at + n]));
-            if (before && after) return true;
-        }
-        return false;
-    };
-    for (const char* r : {"europe", "world", "france", "germany", "spain", "italy", "uk", "united kingdom", "netherlands",
-                          "sweden", "scandinavia", "denmark", "finland", "norway", "portugal", "australia", "pal", "eur"})
-        if (names(r)) return true;
-    for (const char* r : {"usa", "us", "japan", "jpn", "jp", "korea", "canada", "brazil", "asia", "china", "taiwan", "ntsc",
-                          "ntsc-u", "ntsc-j"})
-        if (names(r)) return false;
-    return true;
-}
-
 std::string searchKey(const std::string& text) {
     std::string out;
     bool space = false;
