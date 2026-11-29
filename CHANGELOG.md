@@ -5,6 +5,13 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## 0.0.4-alpha
+
+- **PC Engine: the games that check the console's region start.** The pad port's region
+  bit was the wrong way round: a Japanese card saw a TurboGrafx-16 (and a TurboGrafx-16
+  card a Japanese console), and the games that check it stopped before their first
+  screen. The pad also reads its four lines low while CLR is held, as the real one does.
+
 ## 0.0.3-alpha
 
 Six new consoles (sixteen in all), and fixes:

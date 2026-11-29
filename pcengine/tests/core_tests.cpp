@@ -685,9 +685,11 @@ void testPads() {
     check((pads.read() & 0x0F) == 0x0E, "pad: Up held reads bit 0 low");
     pads.write(0);  // the buttons
     check((pads.read() & 0x0F) == 0x07, "pad: Run held reads bit 3 low");
-    check((pads.read() & 0xF0) == 0xF0, "pad: a Japanese PC Engine without a CD");
+    check((pads.read() & 0xF0) == 0xB0, "pad: a Japanese PC Engine without a CD (bit 6 low)");
     pads.setJapanese(false);
-    check((pads.read() & 0x40) == 0, "pad: a TurboGrafx-16 reads bit 6 low");
+    check((pads.read() & 0x40) == 0x40, "pad: a TurboGrafx-16 reads bit 6 high");
+    pads.write(2);
+    check((pads.read() & 0x0F) == 0, "pad: with CLR held its four lines read low");
 
     // The multitap: CLR back to pad 1, then each rise of SEL to the next.
     pads.setMultitap(true);

@@ -12,10 +12,13 @@ void Pads::write(uint8_t value) {
 }
 
 uint8_t Pads::read() const {
-    // Bit 7: no CD (the CD-ROM², when there is one, holds it low); bits 4 and 5 high.
-    uint8_t v = static_cast<uint8_t>(0x80 | 0x30 | (japanese_ ? 0x40 : 0));
+    // Bit 7: no CD (the CD-ROM², when there is one, holds it low); bit 6 the region, low on
+    // a Japanese PC Engine and high on a TurboGrafx-16 (the games that check it refuse to
+    // start on the other one); bits 4 and 5 high.
+    uint8_t v = static_cast<uint8_t>(0x80 | 0x30 | (japanese_ ? 0 : 0x40));
     const int port = multitap_ ? st_.port : 0;
-    if (port >= kPorts || (st_.output & 2)) return static_cast<uint8_t>(v | 0x0F);  // past the fifth pad, or CLR held: all released
+    if (port >= kPorts) return static_cast<uint8_t>(v | 0x0F);  // past the fifth pad: nothing there
+    if (st_.output & 2) return v;  // CLR held: a pad's 74HC157 is off and its four lines read low
     const plum::PadState& p = pads_[port];
     uint8_t held = 0;
     if (st_.output & 1) {
