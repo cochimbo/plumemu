@@ -24,6 +24,7 @@ add_library(plumatari_core STATIC
   src/core/pokey.cpp
   src/core/cart7800.cpp
   src/core/atari7800.cpp
+  src/core/c65sc02.cpp
   src/core/game_file.cpp)
 target_include_directories(plumatari_core PUBLIC src/core)
 target_link_libraries(plumatari_core PUBLIC plum_common)
