@@ -12,6 +12,10 @@ releases.
   `.bin` (alone or in a `.zip`) is now looked at: a 2600 cartridge's size and reset
   vectors, and no Sega header, make it the 2600's.
 
+- **Atari: games inside a `.7z`.** plumemu reads .7z archives itself (its own reader of
+  the 7z container and of LZMA and LZMA2, no library), so the Atari consoles' games in
+  them show in the library and open. The other consoles still take `.zip` only.
+
 ## 0.0.4-alpha
 
 - **PC Engine: the games that check the console's region start.** The pad port's region
