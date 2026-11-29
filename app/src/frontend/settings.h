@@ -35,12 +35,12 @@ struct Settings : SettingsBase {
     // [library] system: the tabs of the consoles, by ConsoleSystem.
     static constexpr const char* kSystemKeys[kSystemCount] = {"megadrive", "32x",          "megacd", "mastersystem", "gamegear",
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
-                                                              "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800"};
+                                                              "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx"};
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
         " opens without a game. system: the chosen tab (all, history, favorites, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
-        "# wonderswan, wonderswancolor, atari2600 or atari7800). view: grid, list or boxes.\n"
+        "# wonderswan, wonderswancolor, atari2600, atari7800 or lynx). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's
@@ -63,6 +63,8 @@ struct Settings : SettingsBase {
     std::array<std::string, 3> cdBios;
     // The PC Engine CD's: a System Card (a HuCard image), which its discs boot from.
     std::string pceSystemCard;
+    // The Lynx's boot ROM (lynxboot.img, 512 bytes), which its cartridges start with.
+    std::string lynxBoot;
 
     // Reads the sections it knows from `path`, ignoring the rest.
     static Settings load(const std::string& path);

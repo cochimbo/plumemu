@@ -48,6 +48,18 @@ releases.
   the POKEY's (at 4000 or 450, as the header says); the SuperGame banks (with RAM or a bank
   at 4000, and the 144K ones), Absolute's and Activision's. It starts without the BIOS, as
   the BIOS leaves it. The right and left joystick buttons are A and B, Pause is X.
+- **The Atari Lynx.** Cartridges (`.lnx`, headerless `.lyx`, or inside a `.zip`) and BLL
+  programs open with their own library tab, savestates, rewind, netplay, RAM cheat codes
+  (`0310:09`), RetroAchievements and `plumemu-headless` (`--bios`). New code in `atari/`: the
+  65SC02 (passing all of SingleStepTests' 65C02 tests), Mikey with its timers, interrupts,
+  display, palette and four sound channels, Suzy with its sprite engine (packed and literal
+  sprites, scaling, stretch, tilt, the sprite types and collisions), its multiplier and
+  divider, and the cartridge's two banks. Cartridges boot from the Lynx's boot ROM
+  (lynxboot.img), which the user supplies in Console > BIOS; BLL programs run without it.
+  Games held sideways show turned, with the cross turned with them. A and B are its
+  buttons, L and R Option 1 and 2, Start is Pause.
+- **The Atari Lynx on the 3D shelf**: a black Lynx II standing on its edge, the card going
+  into the top of its right grip and the game's cover on its screen.
 - **The Atari 7800 on the 3D shelf**: a ProSystem with its silver band and the cartridge in
   the slot on its top.
 - **The Atari 2600 on the 3D shelf**: a woodgrain four-switch console with the cartridge in

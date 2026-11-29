@@ -8,14 +8,17 @@ msgstr ""
 msgid "el .zip está dañado"
 msgstr "the .zip is damaged"
 
-msgid "el .zip no tiene ningún cartucho de Atari (.a26, .a78)"
-msgstr "the .zip has no Atari cartridge (.a26, .a78) in it"
+msgid "el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx)"
+msgstr "the .zip has no Atari cartridge (.a26, .a78, .lnx) in it"
 
 msgid "el archivo no es un estado de Atari 2600"
 msgstr "the file is not an Atari 2600 state"
 
 msgid "el archivo no es un estado de Atari 7800"
 msgstr "the file is not an Atari 7800 state"
+
+msgid "el archivo no es un estado de Lynx"
+msgstr "the file is not a Lynx savestate"
 
 msgid "el estado es de otro cartucho"
 msgstr "the state is from another cartridge"
@@ -25,6 +28,9 @@ msgstr "the state is from a newer version of plumemu"
 
 msgid "el estado está dañado"
 msgstr "the state is damaged"
+
+msgid "falta la BIOS de la Lynx (lynxboot.img): elígela en Consola > BIOS"
+msgstr "the Lynx BIOS (lynxboot.img) is missing: choose it in Console > BIOS"
 
 msgid "la dirección no es de la RAM (1800-27FF)"
 msgstr "the address is not in RAM (1800-27FF)"
@@ -38,6 +44,9 @@ msgstr "it is not an Atari 2600 cartridge"
 msgid "no es un cartucho de Atari 7800"
 msgstr "it is not an Atari 7800 cartridge"
 
+msgid "no es un cartucho de Lynx"
+msgstr "it is not a Lynx cartridge"
+
 msgid "no se pudo leer el archivo"
 msgstr "the file could not be read"
 
@@ -46,3 +55,6 @@ msgstr "an Atari 2600 code is a RAM address and its byte: XX:YY"
 
 msgid "un código de Atari 7800 es una dirección de la RAM y su byte: XXXX:YY"
 msgstr "an Atari 7800 code is a RAM address and its byte: XXXX:YY"
+
+msgid "un código de Lynx es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "a Lynx code is a RAM address and its byte: XXXX:YY"

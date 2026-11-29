@@ -591,6 +591,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::WonderSwanColor: lidColour = {0.3f, 0.42f, 0.62f}; break;
         case ConsoleSystem::Atari2600: lidColour = {0.36f, 0.2f, 0.09f}; break;
         case ConsoleSystem::Atari7800: lidColour = {0.55f, 0.56f, 0.58f}; break;
+        case ConsoleSystem::Lynx: lidColour = {0.1f, 0.1f, 0.11f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -770,6 +771,27 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             const Vec3 slot = slotOf(ConsoleModel::Atari7800, A::kSlot[0], A::kSlot[1], A::kSlot[2]);
             return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
         }
+        case ConsoleSystem::Lynx: {
+            // Standing on its bottom edge like a WonderSwan: the card goes into the top of
+            // its right grip from above, its label to the back, and the screen shows the
+            // game's cover once it is on.
+            using X = plumatari::ConsoleLayoutLynx;
+            mesh(ConsoleModel::Lynx, identity());
+            if (!custom_[static_cast<int>(ConsoleModel::Lynx)].vao) led(X::kLed, true);
+            Part screen;
+            screen.model = base * translate(X::kScreen[0], X::kScreen[1], X::kDepth / 2 + 0.006f) * scale(X::kScreen[2], X::kScreen[3], 0.002f);
+            screen.colour = {0.04f, 0.05f, 0.05f};
+            screen.shine = 1.0f;
+            if (light > 0 && item.texture) {
+                screen.texture = item.texture;
+                screen.texFaces = 1 << 4;
+                screen.texRect = sleeve(item.width, item.height, item.system).front;
+                screen.colour = {1, 1, 1};
+                screen.glow = 0.6f;
+            }
+            parts_.push_back(screen);
+            return translate(X::kSlot[0], kFloorY + X::kSlot[1] + c.h / 2 - c.insert, kConsoleZ + X::kSlot[2]);
+        }
         case ConsoleSystem::GameGear: {
             mesh(ConsoleModel::GameGear, identity());
             // Its own model's screen and slot, or the built-in's.
@@ -924,8 +946,8 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
     }
     const float turn = cdDisc(system_) ? -90.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
     // A Game Gear's cartridge goes in with its label to the back, the top of it showing, and
-    // a WonderSwan's into the back, its label outwards.
-    const bool back = system_ == ConsoleSystem::GameGear || wonderSwan(system_);
+    // a WonderSwan's and a Lynx's into the back, their labels outwards.
+    const bool back = system_ == ConsoleSystem::GameGear || wonderSwan(system_) || system_ == ConsoleSystem::Lynx;
     const float spin = back ? 180.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
     addCartridge(item, translate(p.x, p.y, p.z) * rotateY(spin) * rotation(cartTurn_) * rotateX(turn));
 }
@@ -955,6 +977,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::WonderSwanColor: *eye = {0.4f, 0.4f, 3.9f}, *target = {0.0f, -0.4f, 1.6f}; break;
         case ConsoleSystem::Atari2600: *eye = {0.4f, 1.4f, 5.8f}, *target = {0.0f, -0.3f, 1.5f}; break;
         case ConsoleSystem::Atari7800: *eye = {0.4f, 1.3f, 5.5f}, *target = {0.0f, -0.3f, 1.5f}; break;
+        case ConsoleSystem::Lynx: *eye = {0.4f, 0.4f, 4.1f}, *target = {0.0f, -0.4f, 1.6f}; break;
         default: break;
     }
 }
