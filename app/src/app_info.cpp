@@ -16,8 +16,8 @@ namespace plum {
 const AppInfo& appInfo() {
     static const AppInfo info{
         "plumemu", PLUM_VERSION, "plumemu", "plumemu", "plumemu.ini", "https://github.com/cochimbo/plumemu",
-        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.lnx, *.gba, *.ngp, *.ngc, *.zip, *.7z)",
-        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.lnx;*.lyx;*.gba;*.ngp;*.ngc;*.npc;*.zip;*.7z",
+        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.lnx, *.gba, *.ngp, *.ngc, *.neo, *.zip, *.7z)",
+        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.lnx;*.lyx;*.gba;*.ngp;*.ngc;*.npc;*.neo;*.zip;*.7z",
         plumemu::isGameFile,
         "Game Genie, Action Replay o Pro Action Replay"};
     return info;

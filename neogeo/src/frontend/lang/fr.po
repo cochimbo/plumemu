@@ -59,6 +59,9 @@ msgstr "aucun morceau n'a été trouvé"
 msgid "no se pudo guardar el estado del juego"
 msgstr "impossible d'enregistrer l'état du jeu"
 
+msgid "no se pudo leer el .neo"
+msgstr "impossible de lire le .neo"
+
 msgid "no se pudo leer el .zip"
 msgstr "impossible de lire le .zip"
 

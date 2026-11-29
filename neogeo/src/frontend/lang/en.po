@@ -59,6 +59,9 @@ msgstr "no song was found"
 msgid "no se pudo guardar el estado del juego"
 msgstr "the game's state could not be saved"
 
+msgid "no se pudo leer el .neo"
+msgstr "the .neo could not be read"
+
 msgid "no se pudo leer el .zip"
 msgstr "the .zip could not be read"
 
