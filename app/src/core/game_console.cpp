@@ -7,6 +7,7 @@ plum::ConsoleBase& GameConsole::base() const {
     if (nin_) return *nin_;
     if (pce_) return *pce_;
     if (ws_) return *ws_;
+    if (a78_) return *a78_;
     return *vcs_;
 }
 
@@ -15,6 +16,7 @@ ConsoleSystem GameConsole::system() const {
     if (pce_) return pce_->cdMode() ? ConsoleSystem::PcEngineCd : ConsoleSystem::PcEngine;
     if (ws_) return ws_->color() ? ConsoleSystem::WonderSwanColor : ConsoleSystem::WonderSwan;
     if (vcs_) return ConsoleSystem::Atari2600;
+    if (a78_) return ConsoleSystem::Atari7800;
     const plumsg::MegaDrive& md = *md_;
     if (md.isGameGear()) return ConsoleSystem::GameGear;
     if (md.isMasterSystem()) return ConsoleSystem::MasterSystem;
@@ -28,6 +30,7 @@ void GameConsole::setCheats(const std::vector<plum::CheatPatch>& cheats) {
     else if (nin_) nin_->setCheats(cheats);
     else if (pce_) pce_->setCheats(cheats);
     else if (ws_) ws_->setCheats(cheats);
+    else if (a78_) a78_->setCheats(cheats);
     else vcs_->setCheats(cheats);
 }
 
@@ -38,7 +41,7 @@ void GameConsole::setRegion(Region r) {
     // console of its own), on Auto as the card is.
     else if (pce_) pce_->setJapanese(r == Region::Auto ? !pce_->turboGrafxCard() : r == Region::JapanNtsc);
     // The WonderSwan was sold in Japan only: it has no region. A 2600 is NTSC or PAL as the
-    // game's frames are.
+    // game's frames are, a 7800 as its cartridge's header says.
 }
 
 const std::vector<int16_t>& GameConsole::samples() const {
@@ -46,6 +49,7 @@ const std::vector<int16_t>& GameConsole::samples() const {
     if (nin_) return nin_->audio().samples();
     if (pce_) return pce_->audioSamples();
     if (ws_) return ws_->audioSamples();
+    if (a78_) return a78_->audioSamples();
     return vcs_->audioSamples();
 }
 
@@ -54,6 +58,7 @@ void GameConsole::clearSamples() {
     else if (nin_) nin_->audio().clearSamples();
     else if (pce_) pce_->clearAudio();
     else if (ws_) ws_->clearAudio();
+    else if (a78_) a78_->clearAudio();
     else vcs_->clearAudio();
 }
 
@@ -62,7 +67,8 @@ bool GameConsole::stateThumbnail(const std::vector<uint8_t>& state, std::vector<
            plumnin::Console::stateThumbnail(state, pixels, width, height) ||
            plumpce::PcEngine::stateThumbnail(state, pixels, width, height) ||
            plumws::WonderSwan::stateThumbnail(state, pixels, width, height) ||
-           plumatari::Atari2600::stateThumbnail(state, pixels, width, height);
+           plumatari::Atari2600::stateThumbnail(state, pixels, width, height) ||
+           plumatari::Atari7800::stateThumbnail(state, pixels, width, height);
 }
 
 }  // namespace plumemu

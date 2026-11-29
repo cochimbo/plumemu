@@ -8,11 +8,14 @@ msgstr ""
 msgid "el .zip está dañado"
 msgstr "o .zip está danificado"
 
-msgid "el .zip no tiene ningún cartucho de Atari 2600 (.a26)"
-msgstr "o .zip não tem nenhum cartucho de Atari 2600 (.a26)"
+msgid "el .zip no tiene ningún cartucho de Atari (.a26, .a78)"
+msgstr "o .zip não tem nenhum cartucho de Atari (.a26, .a78)"
 
 msgid "el archivo no es un estado de Atari 2600"
 msgstr "o arquivo não é um estado de Atari 2600"
+
+msgid "el archivo no es un estado de Atari 7800"
+msgstr "o arquivo não é um estado de Atari 7800"
 
 msgid "el estado es de otro cartucho"
 msgstr "o estado é de outro cartucho"
@@ -23,14 +26,23 @@ msgstr "o estado é de uma versão mais nova do plumemu"
 msgid "el estado está dañado"
 msgstr "o estado está danificado"
 
+msgid "la dirección no es de la RAM (1800-27FF)"
+msgstr "o endereço não é da RAM (1800-27FF)"
+
 msgid "la dirección no es de la RAM (80-FF)"
 msgstr "o endereço não é da RAM (80-FF)"
 
 msgid "no es un cartucho de Atari 2600"
 msgstr "não é um cartucho de Atari 2600"
 
+msgid "no es un cartucho de Atari 7800"
+msgstr "não é um cartucho de Atari 7800"
+
 msgid "no se pudo leer el archivo"
 msgstr "não foi possível ler o arquivo"
 
 msgid "un código de Atari 2600 es una dirección de la RAM y su byte: XX:YY"
 msgstr "um código de Atari 2600 é um endereço da RAM e o seu byte: XX:YY"
+
+msgid "un código de Atari 7800 es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "um código de Atari 7800 é um endereço da RAM e seu byte: XXXX:YY"

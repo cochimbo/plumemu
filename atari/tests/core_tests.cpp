@@ -1,5 +1,6 @@
 // The Atari core's tests. No game is needed: the 6502 runs short programs written here, on
-// a bus of plain memory, and the 2600 runs a cartridge made here that draws a known frame.
+// a bus of plain memory, and the 2600 and the 7800 run cartridges made here that draw known
+// frames.
 // (The 6502's every instruction is checked against SingleStepTests' by atari-single-step.)
 #include <cstdint>
 #include <cstdio>
@@ -7,6 +8,10 @@
 #include <vector>
 
 #include "atari2600.h"
+#include "atari7800.h"
+#include "cart7800.h"
+#include "palette.h"
+#include "pokey.h"
 #include "cartridge.h"
 #include "core/video_frame.h"
 #include "m6502.h"
@@ -279,11 +284,164 @@ void testCheats() {
     check(!decodeCheat("185:09", &p, &error), "cheats: only the RAM's addresses");
 }
 
+
+// ---- The 7800.
+
+// A 7800 cartridge (16K at C000, with its .a78 header) that counts the frames by MSTAT's
+// vertical blank in 1801, shows the count as the background, counts its display list
+// interrupts (one a frame, the fifth zone's) in 1802, plays a TIA tone and draws an object
+// of four 160A bytes in its fourth zone, at 40. Its display list list has 16 zones of 16
+// lines.
+std::vector<uint8_t> test7800Cartridge(bool pokey = false) {
+    std::vector<uint8_t> rom(0x4000, 0);
+    auto at = [&](int address) -> uint8_t& { return rom[static_cast<size_t>(address - 0xC000)]; };
+    const std::vector<uint8_t> code = {
+        0x78, 0xD8, 0xA2, 0xFF, 0x9A,  // SEI CLD LDX #FF TXS
+        0xA9, 0x1F, 0x85, 0x21, 0xA9, 0x46, 0x85, 0x22, 0xA9, 0x84, 0x85, 0x23,  // P0C1-3
+        0xA9, 0x04, 0x85, 0x15, 0xA9, 0x10, 0x85, 0x17, 0xA9, 0x08, 0x85, 0x19,  // AUDC0 AUDF0 AUDV0
+        0xA9, 0xE0, 0x85, 0x2C, 0xA9, 0x00, 0x85, 0x30,  // DPPH DPPL: E000
+        0xA9, 0x40, 0x85, 0x3C,                          // CTRL: DMA on, 160A
+        // C029: wait for the blank, count, wait for its end
+        0x24, 0x28, 0x10, 0xFC,        // BIT MSTAT; BPL
+        0xEE, 0x01, 0x18,              // INC 1801
+        0xAD, 0x01, 0x18, 0x85, 0x20,  // LDA 1801; STA BACKGRND
+        0x24, 0x28, 0x30, 0xFC,        // BIT MSTAT; BMI
+        0x4C, 0x29, 0xC0,              // JMP C029
+    };
+    std::copy(code.begin(), code.end(), rom.begin());
+    // The interrupt: C100: INC 1802; RTI.
+    const uint8_t nmi[] = {0xEE, 0x02, 0x18, 0x40};
+    std::copy(std::begin(nmi), std::end(nmi), rom.begin() + 0x100);
+    // The display list list at E000: 16 zones of 16 lines, the fourth with the object's
+    // list (E100), the fifth with an interrupt, the rest an empty list (E1F0).
+    for (int z = 0; z < 16; ++z) {
+        const int dl = z == 3 ? 0xE100 : 0xE1F0;
+        at(0xE000 + 3 * z) = static_cast<uint8_t>(0x0F | (z == 4 ? 0x80 : 0));
+        at(0xE000 + 3 * z + 1) = static_cast<uint8_t>(dl >> 8);
+        at(0xE000 + 3 * z + 2) = static_cast<uint8_t>(dl);
+    }
+    // The object: its graphics at D000 + the line's offset, four bytes wide, palette 0, at 40.
+    const uint8_t header[] = {0x00, 0x1C, 0xD0, 40, 0x00, 0x00};
+    std::copy(std::begin(header), std::end(header), rom.begin() + 0x2100);
+    for (int page = 0; page < 16; ++page) {
+        const uint8_t bytes[] = {0x1B, 0xFF, 0xAA, 0x55};
+        std::copy(std::begin(bytes), std::end(bytes), rom.begin() + 0x1000 + page * 0x100);
+    }
+    at(0xFFFA) = 0x00, at(0xFFFB) = 0xC1;  // NMI
+    at(0xFFFC) = 0x00, at(0xFFFD) = 0xC0;  // reset
+    at(0xFFFE) = 0x00, at(0xFFFF) = 0xC1;
+    std::vector<uint8_t> file(128, 0);
+    const char sig[] = "ATARI7800";
+    std::copy(sig, sig + 9, file.begin() + 1);
+    const char title[] = "plumemu test";
+    std::copy(title, title + 12, file.begin() + 17);
+    file[49 + 2] = 0x40;  // 16K
+    if (pokey) file[54] = 0x40;  // a POKEY at 450
+    file.insert(file.end(), rom.begin(), rom.end());
+    return file;
+}
+
+void test7800Frame() {
+    Atari7800 a;
+    std::string error;
+    check(a.loadRom(test7800Cartridge(), &error), "7800: the test cartridge loads (" + error + ")");
+    check(a.cartridge().title() == "plumemu test" && !a.pal() && a.cartridge().scheme() == Cart7800::Scheme::Flat,
+          "7800: its header read");
+    for (int i = 0; i < 10; ++i) a.runFrame();
+    check(a.ram()[1] >= 9 && a.ram()[1] <= 10, "7800: the frames counted by MSTAT (" + std::to_string(a.ram()[1]) + ")");
+    check(a.ram()[2] >= 9 && a.ram()[2] <= 10, "7800: a display list interrupt a frame (" + std::to_string(a.ram()[2]) + ")");
+    const plum::VideoFrame& f = a.frame();
+    check(f.width == 320 && f.height == Atari7800::kNtscHeight, "7800: the frame's size");
+    const uint32_t back = 0xFF000000u | mariaColor(a.mariaRegister(0), false);
+    // The fourth zone (rows 48-63): 0x1B at x 40: background, then colours 1, 2 and 3.
+    const int y = 50;
+    check(f.pixel(80, y) == back && f.pixel(81, y) == back, "7800: 160A's colour 0 shows the background");
+    check(f.pixel(82, y) == (0xFF000000u | mariaColor(0x1F, false)) && f.pixel(84, y) == (0xFF000000u | mariaColor(0x46, false)) &&
+              f.pixel(86, y) == (0xFF000000u | mariaColor(0x84, false)),
+          "7800: 160A's colours 1, 2 and 3, each two pixels wide");
+    check(f.pixel(88, y) == (0xFF000000u | mariaColor(0x84, false)) && f.pixel(103, y) == (0xFF000000u | mariaColor(0x46, false)),
+          "7800: the object's other bytes");
+    check(f.pixel(82, 47) == back && f.pixel(82, 64) == back, "7800: the object only in its zone");
+    check(!a.audioSamples().empty(), "7800: the TIA's sound");
+}
+
+void test7800Cartridges() {
+    Cart7800 c;
+    std::string error;
+    std::vector<uint8_t> rom(0x20000);
+    for (size_t i = 0; i < rom.size(); ++i) rom[i] = static_cast<uint8_t>(i / 0x4000);
+    check(c.load(rom, &error) && c.scheme() == Cart7800::Scheme::SuperGame, "7800 SuperGame: 128K without a header");
+    check(c.read(0xC000) == 7 && c.read(0x8000) == 0, "7800 SuperGame: the last bank fixed, the first switched in");
+    c.write(0x8000, 5);
+    check(c.read(0x8000) == 5 && c.read(0xBFFF) == 5, "7800 SuperGame: a bank switched");
+    std::vector<uint8_t> big(0x24000);
+    for (size_t i = 0; i < big.size(); ++i) big[i] = static_cast<uint8_t>(i / 0x4000);
+    c.load(big, &error);
+    c.write(0x8000, 2);
+    check(c.read(0x4000) == 0 && c.read(0x8000) == 3 && c.read(0xC000) == 8, "7800 SuperGame 144K: the first bank at 4000");
+    std::vector<uint8_t> flat(0x8000, 0x42);
+    check(c.load(flat, &error) && c.scheme() == Cart7800::Scheme::Flat && c.read(0x8000) == 0x42 && c.read(0x7FFF) == 0,
+          "7800: 32K at 8000");
+}
+
+void testPokey() {
+    Pokey p;
+    p.write(0x08, 0x00);  // AUDCTL: 64 kHz
+    p.write(0x00, 0x00);  // AUDF1: the fastest
+    p.write(0x01, 0xA8);  // AUDC1: pure tone, volume 8
+    int changes = 0, last = p.output();
+    for (int i = 0; i < 28 * 20; ++i) {
+        p.tick();
+        if (p.output() != last) ++changes, last = p.output();
+    }
+    check(changes >= 15 && changes <= 25, "POKEY: a pure tone toggles at its divider (" + std::to_string(changes) + ")");
+    p.write(0x01, 0x18);  // volume only
+    p.tick();
+    check(p.output() == 8, "POKEY: volume only");
+    Atari7800 a;
+    std::string error;
+    a.loadRom(test7800Cartridge(true), &error);
+    check(a.cartridge().pokeyAt450(), "7800: a POKEY at 450 from the header");
+}
+
+void test7800Savestate() {
+    Atari7800 a;
+    std::string error;
+    a.loadRom(test7800Cartridge(), &error);
+    for (int i = 0; i < 5; ++i) a.runFrame();
+    std::vector<uint8_t> state;
+    check(a.saveState(state), "7800 savestate: saved");
+    for (int i = 0; i < 3; ++i) a.runFrame();
+    const uint8_t frames = a.ram()[1];
+    const uint32_t pixel = a.frame().pixel(0, 100);
+    check(a.loadState(state, &error), "7800 savestate: loaded");
+    for (int i = 0; i < 3; ++i) a.runFrame();
+    check(a.ram()[1] == frames && a.frame().pixel(0, 100) == pixel, "7800 savestate: the same frames after it");
+    Atari2600 vcs;
+    vcs.loadRom(testCartridge(), &error);
+    check(!vcs.loadState(state, &error), "7800 savestate: not a 2600's");
+}
+
+void test7800Cheats() {
+    plum::CheatPatch p;
+    std::string error;
+    check(decodeCheat7800("1805:09", &p, &error) && p.address == 5 && p.value == 9, "7800 cheats: 1800-27FF");
+    check(decodeCheat7800("0045:01", &p, &error) && p.address == 0x845, "7800 cheats: the zero page's RAM is 2040's");
+    check(!decodeCheat7800("4000:01", &p, &error), "7800 cheats: only RAM");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-cartridge") {
         const std::vector<uint8_t> rom = testCartridge();
+        FILE* f = std::fopen(argv[2], "wb");
+        const bool ok = f && std::fwrite(rom.data(), 1, rom.size(), f) == rom.size();
+        if (f) std::fclose(f);
+        return ok ? 0 : 1;
+    }
+    if (argc == 3 && std::string(argv[1]) == "--write-7800-cartridge") {
+        const std::vector<uint8_t> rom = test7800Cartridge();
         FILE* f = std::fopen(argv[2], "wb");
         const bool ok = f && std::fwrite(rom.data(), 1, rom.size(), f) == rom.size();
         if (f) std::fclose(f);
@@ -296,6 +454,11 @@ int main(int argc, char** argv) {
     testCartridges();
     testSavestate();
     testCheats();
+    test7800Frame();
+    test7800Cartridges();
+    testPokey();
+    test7800Savestate();
+    test7800Cheats();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

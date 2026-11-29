@@ -35,12 +35,12 @@ struct Settings : SettingsBase {
     // [library] system: the tabs of the consoles, by ConsoleSystem.
     static constexpr const char* kSystemKeys[kSystemCount] = {"megadrive", "32x",          "megacd", "mastersystem", "gamegear",
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
-                                                              "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600"};
+                                                              "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800"};
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
         " opens without a game. system: the chosen tab (all, history, favorites, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
-        "# wonderswan, wonderswancolor or atari2600). view: grid, list or boxes.\n"
+        "# wonderswan, wonderswancolor, atari2600 or atari7800). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's

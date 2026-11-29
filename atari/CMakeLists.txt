@@ -20,6 +20,10 @@ add_library(plumatari_core STATIC
   src/core/tia.cpp
   src/core/cartridge.cpp
   src/core/atari2600.cpp
+  src/core/palette.cpp
+  src/core/pokey.cpp
+  src/core/cart7800.cpp
+  src/core/atari7800.cpp
   src/core/game_file.cpp)
 target_include_directories(plumatari_core PUBLIC src/core)
 target_link_libraries(plumatari_core PUBLIC plum_common)

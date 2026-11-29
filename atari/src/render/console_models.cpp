@@ -24,6 +24,7 @@ constexpr Colour kSilver{0.62f, 0.62f, 0.6f};
 constexpr Colour kHole{0.008f, 0.008f, 0.01f};
 constexpr Colour kGroove{0.02f, 0.02f, 0.024f};
 constexpr Colour kCart{0.075f, 0.075f, 0.08f};
+constexpr Colour kChrome{0.55f, 0.56f, 0.58f};
 
 // Writes triangles in a frame that is either the world's (y up) or one turned to face
 // the viewer, where the builder's y is the world's z (towards the viewer) and the
@@ -225,17 +226,50 @@ void atari2600(Builder& b) {
     b.top(L::kSlot[0], L::kSlot[2], h + mm(2), mm(86), mm(25), mm(1), 0.0008f, kHole);
 }
 
+// An Atari 7800: a black wedge, its front sloping up to a flat top, a brushed silver band
+// across the slope, the cartridge slot in the middle of the top, the four buttons (Power,
+// Pause, Select, Reset) at its right and the joystick ports in the front.
+void atari7800(Builder& b) {
+    using L = ConsoleLayout7800;
+    const float w = L::kWidth, hd = L::kDepth / 2, h = L::kHeight;
+    const float slopeZ = hd - mm(70), lowY = mm(30);
+    b.prismX(-w / 2, w / 2, {{-hd, 0}, {hd, 0}, {hd, lowY}, {slopeZ, h}, {-hd, h}}, kBlack);
+    // The silver band, a little proud of the slope's middle.
+    auto onSlope = [&](float t, float out) {
+        const float z = hd + (slopeZ - hd) * t, y = lowY + (h - lowY) * t;
+        const float nz = (h - lowY), ny = (hd - slopeZ), l = std::sqrt(nz * nz + ny * ny);
+        return std::pair<float, float>{z + nz / l * out, y + ny / l * out};
+    };
+    b.prismX(-w / 2 + mm(6), w / 2 - mm(6), {onSlope(0.3f, 0), onSlope(0.7f, 0), onSlope(0.7f, mm(0.8f)), onSlope(0.3f, mm(0.8f))}, kChrome);
+    // Ribs on the slope under the band.
+    for (int i = 1; i < 4; ++i) {
+        const float t = 0.07f * static_cast<float>(i);
+        b.prismX(-w / 2 + mm(10), w / 2 - mm(10), {onSlope(t, 0), onSlope(t + 0.025f, 0), onSlope(t + 0.025f, mm(0.6f)), onSlope(t, mm(0.6f))}, kRib);
+    }
+    // The slot: a raised surround, the opening.
+    b.top(L::kSlot[0], L::kSlot[2], h, mm(104), mm(40), mm(4), mm(2), kBlack);
+    b.top(L::kSlot[0], L::kSlot[2], h + mm(2), mm(88), mm(26), mm(1), 0.0008f, kHole);
+    // The four buttons at the right of the top, near its front.
+    for (int i = 0; i < 4; ++i) {
+        const float x = mm(68) + mm(17) * static_cast<float>(i);
+        b.top(x, slopeZ - mm(16), h, mm(12), mm(9), mm(2), mm(2.5f), i == 0 ? kGroove : kChrome);
+    }
+    // The joystick ports in the front, at the left.
+    for (const float x : {mm(-110), mm(-80)}) b.front(x, lowY / 2, hd, mm(20), mm(11), mm(3), 0.0012f, kHole);
+}
+
 }  // namespace
 
-CartridgeShape cartridgeShape() {
-    // 81 x 104 x 22 mm, its label over the upper part of its front; it goes into the console
-    // up to under the label.
+CartridgeShape cartridgeShape(bool is7800) {
+    // 81 x 104 x 22 mm (a 7800's 116 mm tall), its label over the upper part of its front; it
+    // goes into the console up to under the label.
+    if (is7800) return {mm(81), mm(116), mm(22), mm(70), mm(52), mm(26), mm(58), mm(86)};
     return {mm(81), mm(104), mm(22), mm(70), mm(46), mm(24), mm(54), mm(86)};
 }
 
-void buildCartridgeModel(std::vector<float>& out) {
+void buildCartridgeModel(std::vector<float>& out, bool is7800) {
     Builder b(out);
-    const CartridgeShape c = cartridgeShape();
+    const CartridgeShape c = cartridgeShape(is7800);
     const float t = c.d / 2, hw = c.w / 2, hh = c.h / 2, r = mm(5);
     // The body, its top corners rounded off and its bottom a little narrower.
     b.prismZ(-t, t, {{-hw + mm(2), -hh}, {hw - mm(2), -hh}, {hw, -hh + mm(40)}, {hw, hh - r}, {hw - r * 0.3f, hh - r * 0.3f},
@@ -254,9 +288,10 @@ void buildCartridgeModel(std::vector<float>& out) {
     b.slab(-c.labelW / 2 - e, c.labelY - c.labelH / 2 - e, c.labelW / 2 + e, c.labelY + c.labelH / 2 + e, t, t + mm(0.1f), kGroove);
 }
 
-void buildConsoleModel(ConsoleModel, std::vector<float>& out) {
+void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
     Builder b(out);
-    atari2600(b);
+    if (model == ConsoleModel::Atari7800) atari7800(b);
+    else atari2600(b);
 }
 
 }  // namespace plumatari

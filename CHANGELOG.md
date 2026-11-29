@@ -40,6 +40,16 @@ releases.
   the RIOT and the cartridges' bank schemes (F8, F6, F4, FA, E0, E7, FE, 3F, 3E, UA, EF and
   their Superchip versions). NTSC or PAL is told from the game's frames. The L, R and X
   buttons flip the difficulty and colour switches.
+- **The Atari 7800.** Cartridges (`.a78`, with or without their header, or inside a `.zip`)
+  open with their own library tab, savestates, rewind, netplay, RAM cheat codes
+  (`1805:09`), RetroAchievements and `plumemu-headless`. New code in `atari/`: MARIA with its
+  display lists, character maps, the 160A/B and 320A/B/C/D modes, holey DMA, kangaroo mode
+  and display list interrupts, the processor held while MARIA reads; the TIA's sound and
+  the POKEY's (at 4000 or 450, as the header says); the SuperGame banks (with RAM or a bank
+  at 4000, and the 144K ones), Absolute's and Activision's. It starts without the BIOS, as
+  the BIOS leaves it. The right and left joystick buttons are A and B, Pause is X.
+- **The Atari 7800 on the 3D shelf**: a ProSystem with its silver band and the cartridge in
+  the slot on its top.
 - **The Atari 2600 on the 3D shelf**: a woodgrain four-switch console with the cartridge in
   the slot on its deck, and the games' boxes.
 - **Rounded parts of the built-in 3D consoles** no longer show small spikes at their corners.

@@ -1,7 +1,7 @@
 #pragma once
 
 // The consoles of the library's 3D view, Sega's, Nintendo's, the PC Engine, the WonderSwans
-// and the Atari 2600 in one list: each core's own models (sega/, nintendo/, pcengine/,
+// and Atari's in one list: each core's own models (sega/, nintendo/, pcengine/,
 // wonderswan/ and atari/src/render, 13.5 cm = 1 in all), numbered one after the other.
 #include <vector>
 
@@ -19,7 +19,7 @@ enum class ConsoleModel {
     GameBoy, GameBoyColor, Nes, Snes,                                // plumnin::ConsoleModel's
     PcEngine,                                                        // plumpce::ConsoleModel's
     WonderSwan, WonderSwanColor,                                     // plumws::ConsoleModel's
-    Atari2600,                                                       // plumatari::ConsoleModel's
+    Atari2600, Atari7800,                                            // plumatari::ConsoleModel's
     Count
 };
 constexpr int kNintendoModelFirst = static_cast<int>(plumsg::ConsoleModel::Count);
@@ -48,7 +48,7 @@ inline ConsoleModel fromNintendo(plumnin::ConsoleModel m) {
 constexpr int kConsoleVertexFloats = plumsg::kConsoleVertexFloats;
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out);
 
-// The console a Nintendo game goes into (plumnin::consoleModelOf), the PC Engine, a WonderSwan or the Atari 2600.
+// The console a Nintendo game goes into (plumnin::consoleModelOf), the PC Engine, a WonderSwan or an Atari.
 ConsoleModel consoleModelOf(ConsoleSystem s);
 
 // The cores measure their cartridges the same way.
