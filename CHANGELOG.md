@@ -5,7 +5,7 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Next
+## 0.0.5-alpha
 
 - **The library's tabs by maker.** Sixteen consoles no longer fit in one row of tabs:
   after Todos, Histórico and Favoritos come Sega, Nintendo, NEC, Bandai and Atari (only
@@ -19,10 +19,11 @@ releases.
   Mega Drive's; plumemu took them for Sega games and they did not show as the 2600's. A
   `.bin` (alone or in a `.zip`) is now looked at: a 2600 cartridge's size and reset
   vectors, and no Sega header, make it the 2600's.
-
 - **Atari: games inside a `.7z`.** plumemu reads .7z archives itself (its own reader of
   the 7z container and of LZMA and LZMA2, no library), so the Atari consoles' games in
   them show in the library and open. The other consoles still take `.zip` only.
+- **The library's background.** The Master System grid behind the covers is gone: a
+  plain colour or an image of your choice instead.
 
 ## 0.0.4-alpha
 
