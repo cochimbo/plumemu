@@ -33,6 +33,15 @@ releases.
   the four-channel sound with its voice and sweep, the EEPROMs and the cartridge's banks.
 - **The WonderSwans on the 3D shelf**: the white WonderSwan and the pearl blue Color, held
   horizontally, their cartridge going into the back from above, and the games' boxes.
+- **The Atari 2600.** Cartridges (`.a26`, or inside a `.zip`) open with their own library
+  tab, savestates, rewind, netplay, RAM cheat codes (`85:09`), RetroAchievements and
+  `plumemu-headless`. The console is new code in `atari/`: the 6507 processor (passing all of
+  SingleStepTests' 6502 tests), the TIA drawing colour clock by colour clock with its sound,
+  the RIOT and the cartridges' bank schemes (F8, F6, F4, FA, E0, E7, FE, 3F, 3E, UA, EF and
+  their Superchip versions). NTSC or PAL is told from the game's frames. The L, R and X
+  buttons flip the difficulty and colour switches.
+- **The Atari 2600 on the 3D shelf**: a woodgrain four-switch console with the cartridge in
+  the slot on its deck, and the games' boxes.
 - **Rounded parts of the built-in 3D consoles** no longer show small spikes at their corners.
 
 ## 0.0.2-alpha

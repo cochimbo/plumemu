@@ -212,6 +212,8 @@ namespace {
 bool nintendo(ConsoleSystem s) { return familyOf(s) == Family::Nintendo; }
 bool pcEngine(ConsoleSystem s) { return familyOf(s) == Family::PcEngine; }
 bool wonderSwan(ConsoleSystem s) { return familyOf(s) == Family::WonderSwan; }
+// An Atari 2600 game's box: a cardboard one standing up, 14 x 19 x 3.8 cm.
+constexpr float kVcsBoxW = 14.0f / 13.5f, kVcsBoxH = 19.0f / 13.5f, kVcsBoxD = 3.8f / 13.5f;
 // A game on a disc: the Mega CD's and the PC Engine CD's.
 bool cdDisc(ConsoleSystem s) { return s == ConsoleSystem::MegaCD || s == ConsoleSystem::PcEngineCd; }
 // A WonderSwan game's box: a cardboard one standing up, 10.2 x 13.3 x 2.3 cm.
@@ -320,6 +322,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         return s;
     }
     if (wonderSwan(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
+    if (item.system == ConsoleSystem::Atari2600) return {kVcsBoxW, kVcsBoxH, kVcsBoxD};
     if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
@@ -432,6 +435,7 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
     }
     if (width < height * 6 / 5) return 0;
     if (wonderSwan(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
+    if (system == ConsoleSystem::Atari2600) return std::clamp(1 - kVcsBoxW / kVcsBoxH * h / w, 0.0f, 0.9f);
     return std::clamp(1 - kBoxW / kBoxH * h / w, 0.0f, 0.9f);
 }
 
@@ -585,6 +589,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::PcEngineCd: lidColour = {0.12f, 0.12f, 0.13f}; break;
         case ConsoleSystem::WonderSwan: lidColour = {0.85f, 0.85f, 0.83f}; break;
         case ConsoleSystem::WonderSwanColor: lidColour = {0.3f, 0.42f, 0.62f}; break;
+        case ConsoleSystem::Atari2600: lidColour = {0.36f, 0.2f, 0.09f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -750,6 +755,13 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             }
             parts_.push_back(screen);
             return translate(W::kSlot[0], kFloorY + W::kSlot[1] + c.h / 2 - c.insert, kConsoleZ + W::kSlot[2]);
+        }
+        case ConsoleSystem::Atari2600: {
+            // The cartridge goes into the slot in the middle of its deck, its label to the front.
+            using A = plumatari::ConsoleLayout;
+            mesh(ConsoleModel::Atari2600, identity());
+            const Vec3 slot = slotOf(ConsoleModel::Atari2600, A::kSlot[0], A::kSlot[1], A::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
         }
         case ConsoleSystem::GameGear: {
             mesh(ConsoleModel::GameGear, identity());
@@ -934,6 +946,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::PcEngineCd: *eye = {0.4f, 1.0f, 5.2f}, *target = {0.1f, -0.45f, 1.6f}; break;
         case ConsoleSystem::WonderSwan:
         case ConsoleSystem::WonderSwanColor: *eye = {0.4f, 0.4f, 3.9f}, *target = {0.0f, -0.4f, 1.6f}; break;
+        case ConsoleSystem::Atari2600: *eye = {0.4f, 1.4f, 5.8f}, *target = {0.0f, -0.3f, 1.5f}; break;
         default: break;
     }
 }

@@ -1,7 +1,7 @@
 // plumemu-headless: the emulator without a window, for tests, CI and reproducing bugs,
 // for a game of any of plumemu's consoles. A Sega game runs as plumsg-headless ran it, a
-// Nintendo one as plumnin-headless did, with the same options, and a PC Engine HuCard with
-// the options they share (--help lists them all).
+// Nintendo one as plumnin-headless did, with the same options, and a PC Engine, WonderSwan
+// or Atari 2600 game with the options they share (--help lists them all).
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -10,6 +10,7 @@
 #include "../../../nintendo/src/headless/headless.h"
 #include "../../../pcengine/src/headless/headless.h"
 #include "../../../wonderswan/src/headless/headless.h"
+#include "../../../atari/src/headless/headless.h"
 #include "../../../sega/src/headless/headless.h"
 #include "../core/system.h"
 
@@ -26,7 +27,7 @@ bool endsWith(const std::string& s, const char* end) {
 // Nintendo's runner for its options (--system for its test pattern, --synth...), a
 // Nintendo cartridge, or a .vgm, .vgz or .spc to play (Sega's plays one with --play-vgm);
 // the PC Engine's for a HuCard or its options; the WonderSwan's for a .ws or .wsc or its
-// options; else Sega's.
+// options; Atari's for a .a26; else Sega's.
 plumemu::Family familyOf(int argc, char** argv) {
     static const char* const kNintendoOnly[] = {"--system",    "--firmware", "--synth",  "--synth-chip",
                                                  "--rip-songs", "--spc",      "--zapper", "--super-scope"};
@@ -56,7 +57,8 @@ int main(int argc, char** argv) {
         std::puts("usage: plumemu-headless <game> [options]\n\n"
                   "A Sega game (Mega Drive, 32X, Mega CD, Master System, Game Gear) takes the first\n"
                   "list of options, a Nintendo one (Game Boy, Game Boy Color, NES, Super Nintendo) the\n"
-                  "second, a PC Engine one the third, a WonderSwan one the fourth. --test-rom alone is\n"
+                  "second, a PC Engine one the third, a WonderSwan one the fourth, an Atari 2600 one the\n"
+                  "fifth. --test-rom alone is\n"
                   "Sega's test program; with\n"
                   "--system, Nintendo's.\n\n"
                   "== Sega ==\n");
@@ -70,7 +72,10 @@ int main(int argc, char** argv) {
         plumpce::headlessMain(argc, argv);
         std::puts("\n== WonderSwan ==\n");
         std::fflush(stdout);
-        return plumws::headlessMain(argc, argv);
+        plumws::headlessMain(argc, argv);
+        std::puts("\n== Atari 2600 ==\n");
+        std::fflush(stdout);
+        return plumatari::headlessMain(argc, argv);
     }
     const plumemu::Family f = familyOf(argc, argv);
     plumemu::setFamily(f);
@@ -78,6 +83,7 @@ int main(int argc, char** argv) {
         case plumemu::Family::Nintendo: return plumnin::headlessMain(argc, argv);
         case plumemu::Family::PcEngine: return plumpce::headlessMain(argc, argv);
         case plumemu::Family::WonderSwan: return plumws::headlessMain(argc, argv);
+        case plumemu::Family::Atari: return plumatari::headlessMain(argc, argv);
         default: return plumsg::headlessMain(argc, argv);
     }
 }

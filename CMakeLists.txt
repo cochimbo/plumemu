@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.16)
 #   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests,
 #   build/wonderswan/core_tests, build/atari/core_tests (each core's tests)
 #   build/tests/common/common_tests (the shared code's)
-# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO, PLUM_BUILD_PCENGINE or PLUM_BUILD_WONDERSWAN off builds the others with
+# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO, PLUM_BUILD_PCENGINE, PLUM_BUILD_WONDERSWAN or PLUM_BUILD_ATARI off builds the others with
 # their tests (no plumemu).
 project(plumemu LANGUAGES C CXX)
 
@@ -60,7 +60,7 @@ if(PLUM_BUILD_ATARI)
   add_subdirectory(atari)
 endif()
 # plumemu, the one program with every core (app/), when they are all built.
-if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE AND PLUM_BUILD_WONDERSWAN)
+if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE AND PLUM_BUILD_WONDERSWAN AND PLUM_BUILD_ATARI)
   set(PLUM_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
   set(PLUM_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
   add_subdirectory(app)

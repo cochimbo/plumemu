@@ -2,10 +2,11 @@
 
 // plumemu's consoles: Sega's (the sega/ core, namespace plumsg), Nintendo's (the
 // nintendo/ core, namespace plumnin), the PC Engine (the pcengine/ core, namespace
-// plumpce) and the WonderSwan (the wonderswan/ core, namespace plumws), in one list. A
+// plumpce), the WonderSwan (the wonderswan/ core, namespace plumws) and Atari's (the atari/
+// core, namespace plumatari), in one list. A
 // console's number is its plumsg ConsoleSystem (0-4), its plumnin ConsoleSystem plus
 // kNintendoFirst (5-8), 9 and 10 for the PC Engine and the PC Engine CD, and 11 and 12 for
-// the WonderSwan and the WonderSwan Color.
+// the WonderSwan and the WonderSwan Color, and 13 for the Atari 2600.
 #include <cstdint>
 #include <string>
 
@@ -16,24 +17,27 @@
 namespace plumemu {
 
 // Which core runs a game.
-enum class Family { Sega, Nintendo, PcEngine, WonderSwan };
+enum class Family { Sega, Nintendo, PcEngine, WonderSwan, Atari };
 
 constexpr int kNintendoFirst = plumsg::kSystemCount;
 constexpr int kPcEngineFirst = kNintendoFirst + plumnin::kSystemCount;
 constexpr int kWonderSwanFirst = kPcEngineFirst + 2;
-constexpr int kSystemCount = kWonderSwanFirst + 2;
+constexpr int kAtariFirst = kWonderSwanFirst + 2;
+constexpr int kSystemCount = kAtariFirst + 1;
 
 // plumemu's consoles, by those numbers.
 enum class ConsoleSystem : uint8_t {
     MegaDrive = 0, Mega32X = 1, MegaCD = 2, MasterSystem = 3, GameGear = 4,
     GameBoy = 5, GameBoyColor = 6, Nes = 7, Snes = 8,
     PcEngine = 9, PcEngineCd = 10,
-    WonderSwan = 11, WonderSwanColor = 12
+    WonderSwan = 11, WonderSwanColor = 12,
+    Atari2600 = 13
 };
 static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kPcEngineFirst - 1 &&
               static_cast<int>(ConsoleSystem::PcEngine) == kPcEngineFirst &&
               static_cast<int>(ConsoleSystem::PcEngineCd) == kWonderSwanFirst - 1 &&
-              static_cast<int>(ConsoleSystem::WonderSwanColor) == kSystemCount - 1);
+              static_cast<int>(ConsoleSystem::WonderSwanColor) == kAtariFirst - 1 &&
+              static_cast<int>(ConsoleSystem::Atari2600) == kSystemCount - 1);
 
 // Which television the console is made for, as both cores number it.
 enum class Region : uint8_t { Auto = 0, JapanNtsc = 1, UsaNtsc = 2, EuropePal = 3 };
@@ -44,7 +48,8 @@ inline ConsoleSystem fromSega(plumsg::ConsoleSystem s) { return static_cast<Cons
 inline ConsoleSystem fromNintendo(plumnin::ConsoleSystem s) { return static_cast<ConsoleSystem>(kNintendoFirst + static_cast<int>(s)); }
 inline Family familyOf(ConsoleSystem s) {
     const int n = static_cast<int>(s);
-    return n >= kWonderSwanFirst ? Family::WonderSwan
+    return n >= kAtariFirst ? Family::Atari
+           : n >= kWonderSwanFirst ? Family::WonderSwan
            : n >= kPcEngineFirst ? Family::PcEngine
            : n >= kNintendoFirst ? Family::Nintendo
                                  : Family::Sega;
@@ -56,7 +61,8 @@ inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
 }
 
 // "Mega Drive", "32X", "Mega CD", "Master System", "Game Gear", "Game Boy", "Game Boy Color",
-// "NES", "Super Nintendo", "PC Engine", "PC Engine CD", "WonderSwan", "WonderSwan Color".
+// "NES", "Super Nintendo", "PC Engine", "PC Engine CD", "WonderSwan", "WonderSwan Color",
+// "Atari 2600".
 const char* systemName(ConsoleSystem s);
 // The same without spaces, for file and folder names: "MegaDrive"... "SNES".
 const char* systemKey(ConsoleSystem s);
@@ -66,7 +72,8 @@ ConsoleSystem detectSystem(const std::string& path);
 // The core that opens `path`, by its name: a Game Boy, NES or Super Nintendo cartridge
 // (.gb .gbc .cgb .nes .sfc .smc, or a .zip with one inside) is Nintendo's, a HuCard
 // (.pce, or a .zip with one) or a PC Engine CD (a .cue or .chd that says so) the PC
-// Engine's, a .ws or .wsc (or a .zip with one) the WonderSwan's, anything else Sega's
+// Engine's, a .ws or .wsc (or a .zip with one) the WonderSwan's, a .a26 (or a .zip with
+// one) Atari's, anything else Sega's
 // (which says so if it cannot open it either).
 Family familyOf(const std::string& path);
 // A file either core opens.
