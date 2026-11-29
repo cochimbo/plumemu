@@ -297,11 +297,12 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
             case ConsoleSystem::Snes: s = {18.0f / 13.5f, 12.7f / 13.5f, 3.8f / 13.5f}; break;
             default: s = {12.7f / 13.5f, 12.7f / 13.5f, 2.5f / 13.5f}; break;  // square, 5 x 5 inches
         }
-        // A Super Nintendo cover taller than wide (a European one standing up) gets a box to match.
+        // A Super Nintendo cover taller than wide (a European one standing up) gets a box to
+        // match; not a sleeve of a game of America or Japan, squeezed across.
         if (item.system == ConsoleSystem::Snes && item.texture && item.width > 0 && item.height > 0) {
             const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
             const float f = coverFront(item.width, item.height, item.system, item.european);
-            if ((f > 0 ? w * (1 - f) : w) < h) std::swap(s.w, s.h);
+            if ((item.european || f <= 0) && (f > 0 ? w * (1 - f) : w) < h) std::swap(s.w, s.h);
         }
         return s;
     }
@@ -420,10 +421,12 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system, bool eur
         const float aspect = frontAspect(system);
         if (w >= h * aspect * 1.6f) return std::clamp(1 - aspect * h / w, 0.0f, 0.9f);
         // A European Super Nintendo one, its front standing up: about 1.6 times as wide as
-        // tall, where a front lying down alone is 1.42. Not of a game of America or Japan:
-        // its front scanned with a bit of the spine, or its box opened out, is as wide, and
-        // was taken for one standing up, cut to a strip of it.
+        // tall, where a front lying down alone is 1.42.
         if (system == ConsoleSystem::Snes && european && w >= h * 1.55f) return std::clamp(1 - (12.7f / 18.0f) * h / w, 0.0f, 0.9f);
+        // One of a game of America or Japan as wide is a whole sleeve too, squeezed across
+        // (ScreenScraper's): its front is the right 45%, the back and the spine the rest. Its
+        // front lies down all the same (see coverAspect).
+        if (system == ConsoleSystem::Snes && w >= h * 1.55f) return 0.55f;
         return 0;
     }
     using namespace sega_parts;
@@ -439,6 +442,14 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system, bool eur
     if (wonderSwan(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
     if (familyOf(system) == Family::Atari) return std::clamp(1 - kVcsBoxW / kVcsBoxH * h / w, 0.0f, 0.9f);
     return std::clamp(1 - kBoxW / kBoxH * h / w, 0.0f, 0.9f);
+}
+
+float BoxShelf::coverAspect(int width, int height, ConsoleSystem system, bool european) {
+    if (width <= 0 || height <= 0) return 1;
+    const float f = coverFront(width, height, system, european);
+    // A Super Nintendo box of America or Japan lies down, whatever its sleeve's shape.
+    if (nintendo(system) && system == ConsoleSystem::Snes && !european && f > 0) return 18.0f / 12.7f;
+    return static_cast<float>(width) * (1 - f) / static_cast<float>(height);
 }
 
 BoxShelf::Vec3 BoxShelf::boxColour(ConsoleSystem s) {
