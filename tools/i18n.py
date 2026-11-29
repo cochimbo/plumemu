@@ -3,22 +3,24 @@
 
 The texts are written in Spanish in the code, inside tr("..."), trf("...", ...) or
 N_("..."). Each .po has one entry per text, sorted, with its translation in msgstr.
-There are five sets of them:
+There are seven sets of them:
 
   common    common/src/frontend/lang: the texts of common/src
   sega      sega/src/frontend/lang: the Sega windows' own (the texts of sega/src not in common)
   nintendo  nintendo/src/frontend/lang: the Nintendo windows' own
   pcengine  pcengine/src/frontend/lang: the PC Engine core's own
+  wonderswan wonderswan/src/frontend/lang: the WonderSwan core's own
+  atari     atari/src/frontend/lang: the Atari core's own
   app       app/src/frontend/lang: plumemu's own (the texts of app/src in none of the others)
 
-plumemu is built with the five, one after the other, in one file per language.
+plumemu is built with them all, one after the other, in one file per language.
 
   tools/i18n.py --update [SET...]   adds the new texts (with an empty msgstr) and drops the gone ones
   tools/i18n.py --check [SET...]    fails if a text is missing, untranslated, or its %-specifiers
                                     differ from the Spanish (what CI runs, as the ctest "i18n")
   tools/i18n.py --missing [SET...]  prints, per language, the texts still to translate
 
-Without SET, all five.
+Without SET, all of them.
 """
 
 import argparse
@@ -34,6 +36,7 @@ SETS = {
     "nintendo": ("nintendo/src", "nintendo/src/frontend/lang", "plumemu (Nintendo's texts)"),
     "pcengine": ("pcengine/src", "pcengine/src/frontend/lang", "plumemu (the PC Engine's texts)"),
     "wonderswan": ("wonderswan/src", "wonderswan/src/frontend/lang", "plumemu (the WonderSwan's texts)"),
+    "atari": ("atari/src", "atari/src/frontend/lang", "plumemu (the Atari consoles' texts)"),
     "app": ("app/src", "app/src/frontend/lang", "plumemu"),
 }
 LANGUAGES = {"en": "English", "fr": "French", "pt": "Portuguese"}
@@ -168,11 +171,11 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--missing", action="store_true")
-    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine or app (default: all)")
+    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine, wonderswan, atari or app (default: all)")
     args = ap.parse_args()
     for which in args.sets:
         if which not in SETS:
-            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan or app)" % which)
+            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan, atari or app)" % which)
     common = texts_in_code(SETS["common"][0])
     problems = 0
     total = 0
@@ -182,7 +185,8 @@ def main():
             code_texts = common
         elif which == "app":
             cores = {**texts_in_code(SETS["sega"][0]), **texts_in_code(SETS["nintendo"][0]),
-                     **texts_in_code(SETS["pcengine"][0]), **texts_in_code(SETS["wonderswan"][0]), **common}
+                     **texts_in_code(SETS["pcengine"][0]), **texts_in_code(SETS["wonderswan"][0]),
+                     **texts_in_code(SETS["atari"][0]), **common}
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in cores}
         else:
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in common}
