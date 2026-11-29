@@ -113,6 +113,13 @@ std::string ssGameFolder(const std::string& root, int system, const std::string&
 // The media of `kind` that `game` has, in the best region; null if none.
 const SsMedia* ssPickMedia(const SsGame& game, const SsKind& kind, const std::vector<std::string>& regions);
 
+// Each console's own media, from systemesListe.php: its id (ScreenScraper's) and its
+// media ("icon", "wheel", "logo-monochrome", "photo"...). Empty if the answer is not it.
+std::vector<std::pair<int, std::vector<SsMedia>>> parseSsSystems(int httpStatus, const std::string& body);
+// The console's small icon for the library's tabs: its "icon", else its "minicon", else
+// its logo; in the best of `regions`. Null if it has none (or none in PNG).
+const SsMedia* ssPickSystemIcon(const std::vector<SsMedia>& medias, const std::vector<std::string>& regions);
+
 // The accounts of a request.
 struct SsCredentials {
     std::string devId, devPassword, softName;  // the program's

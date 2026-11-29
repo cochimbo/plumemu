@@ -191,6 +191,63 @@ std::vector<std::string> ScreenScraper::missingKinds(const Rom& rom, bool* known
     return out;
 }
 
+std::string ScreenScraper::consoleIcon(ConsoleSystem s) const {
+    if (folder_.empty()) return {};
+    return folder_ + "_consolas" + static_cast<char>(fs::path::preferred_separator) + systemKey(s) + ".png";
+}
+
+void ScreenScraper::queueConsoleIcons(std::vector<ConsoleSystem> systems) {
+    std::sort(systems.begin(), systems.end());
+    systems.erase(std::unique(systems.begin(), systems.end()), systems.end());
+    std::error_code ec;
+    systems.erase(std::remove_if(systems.begin(), systems.end(),
+                                 [&](ConsoleSystem s) {
+                                     const std::string file = consoleIcon(s);
+                                     return file.empty() || screenScraperSystem(static_cast<int>(s)) == 0 ||
+                                            fs::is_regular_file(fs::u8path(file), ec);
+                                 }),
+                  systems.end());
+    if (systems.empty() || !credentials().usable()) return;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const Task& t : tasks_)
+            if (t.kind == Task::Consoles) return;  // one at a time is enough: it asks for those still missing
+    }
+    Task t;
+    t.kind = Task::Consoles;
+    t.systems = std::move(systems);
+    queue(std::move(t), false);
+}
+
+int ScreenScraper::fetchConsoleIcons(const std::vector<ConsoleSystem>& systems) {
+    std::string body;
+    int status = 0;
+    const SsAnswer a = ask("systemesListe.php", "", &body, &status);
+    if (a.result != SsAnswer::Ok && a.result != SsAnswer::NotFound) return 0;  // no game in it: NotFound
+    const auto list = parseSsSystems(status, body);
+    const SsCredentials c = credentials();
+    const std::vector<std::string> regions = {"wor", "eu", "us", "jp", "ss"};
+    std::error_code ec;
+    int got = 0;
+    for (const ConsoleSystem s : systems) {
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (stop_) return got;
+        }
+        const int id = screenScraperSystem(static_cast<int>(s));
+        const auto it = std::find_if(list.begin(), list.end(), [id](const auto& e) { return e.first == id; });
+        if (it == list.end()) continue;
+        const SsMedia* m = ssPickSystemIcon(it->second, regions);
+        if (!m) continue;
+        std::vector<uint8_t> file;
+        if (httpRequest(ssWithCredentials(m->url, c), {}, "plumemu", file) != 200 || !isImage(file)) continue;
+        const fs::path to = fs::u8path(consoleIcon(s));
+        fs::create_directories(to.parent_path(), ec);
+        if (writeAll(to, file.data(), file.size())) ++got;
+    }
+    return got;
+}
+
 std::string ScreenScraper::gameFolder(const Rom& rom) const {
     return ssGameFolder(folder_, static_cast<int>(rom.system), rom.stem);
 }
@@ -244,11 +301,13 @@ void ScreenScraper::download(const Rom& rom, int gameId, std::vector<std::string
     t.kinds = std::move(kinds);
     t.overwrite = overwrite_;
     // After the Show already queued, ahead of a round of downloads.
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::mutex> lock(mutex_);
     auto at = tasks_.begin();
     while (at != tasks_.end() && at->kind == Task::Show) ++at;
     tasks_.insert(at, std::move(t));
     wake_.notify_one();
+    lock.unlock();
+    queueConsoleIcons({rom.system});
 }
 
 void ScreenScraper::search(const std::string& text, ConsoleSystem s) {
@@ -305,6 +364,12 @@ void ScreenScraper::downloadAll(const std::vector<Rom>& roms, bool overwrite) {
         t.rom = r;
         t.overwrite = overwrite;
         add.push_back(std::move(t));
+    }
+    // The consoles' icons too, for the library's tabs (ahead of the games, after anything already queued).
+    {
+        std::vector<ConsoleSystem> systems;
+        for (const Rom& r : roms) systems.push_back(r.system);
+        queueConsoleIcons(std::move(systems));
     }
     std::lock_guard<std::mutex> lock(mutex_);
     batchError_.clear();
@@ -378,6 +443,10 @@ void ScreenScraper::update() {
             checking_ = false;
             checkOk_ = r.ok;
             checkStatus_ = r.status;
+            continue;
+        }
+        if (r.kind == Task::Consoles) {
+            if (r.ok) ++consoleIconsSerial_;
             continue;
         }
         if (r.kind == Task::Search) {
@@ -462,7 +531,7 @@ void ScreenScraper::readFolder(const Rom& rom, Reply& reply) const {
     }
 }
 
-SsAnswer ScreenScraper::ask(const std::string& endpoint, const std::string& params) {
+SsAnswer ScreenScraper::ask(const std::string& endpoint, const std::string& params, std::string* raw, int* httpStatus) {
     SsAnswer a;
     for (int attempt = 0; attempt <= kBusyRetries; ++attempt) {
         SsCredentials c;
@@ -491,6 +560,8 @@ SsAnswer ScreenScraper::ask(const std::string& endpoint, const std::string& para
             lastRequest_ = nowMs();
         }
         a = parseSsAnswer(status, std::string(body.begin(), body.end()));
+        if (raw) raw->assign(body.begin(), body.end());
+        if (httpStatus) *httpStatus = status;
         if (a.result != SsAnswer::Busy) break;
     }
     return a;
@@ -717,6 +788,7 @@ void ScreenScraper::work() {
                 else r.status = tr("Conectado (sin cuenta tuya: menos peticiones al día).");
                 break;
             }
+            case Task::Consoles: r.ok = fetchConsoleIcons(task.systems) > 0; break;
             case Task::Preview: {
                 r.previewId = task.gameId;
                 std::vector<uint8_t> body;
