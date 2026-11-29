@@ -12,6 +12,7 @@
 #include "../../../wonderswan/src/core/game_file.h"
 #include "../../../atari/src/core/game_file.h"
 #include "../../../neogeo/src/core/game_file.h"
+#include "../../../ngpocket/src/core/game_file.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
@@ -144,6 +145,18 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         setFamily(Family::WonderSwan);
         return true;
     }
+    if (test < 0 && familyOf(path) == Family::NeoGeo && isNeoGeoPocketGame(path)) {
+        std::vector<uint8_t> rom;
+        auto next = std::make_unique<plumngp::NeoGeoPocket>();
+        if (!plumngp::readGameFile(path, rom, error)) return false;
+        // A .ngp on a black and white Neo Geo Pocket, a .ngc on the Color; a game whose header
+        // asks for the Color goes on one whatever its name.
+        next->setColor(plumngp::isColorGame(path) || plumngp::readCartridgeInfo(rom).color);
+        if (!next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::NeoGeo);
+        return true;
+    }
     if (test < 0 && familyOf(path) == Family::NeoGeo) {
         // Its BIOS first: the one chosen, else neogeo.zip beside the game (as MAME keeps it).
         const std::string biosPath = !neoGeoBios.empty() ? neoGeoBios : plumneo::findBiosBeside(path);
@@ -225,6 +238,7 @@ std::string consoleTitle(GameConsole& console) {
     if (plumatari::Atari7800* a = console.atari7800()) return a->cartridge().title();  // a .a78's header
     if (plumatari::Lynx* l = console.lynx()) return l->title();                         // a .lnx's
     if (plumneo::NeoGeo* n = console.neoGeo()) return plumneo::setTitle(n->game().name);  // a set's, by its name
+    if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) return p->info().name;  // its header's
     return {};  // a HuCard, a WonderSwan cartridge or a 2600 one has no name in it
 }
 
@@ -253,6 +267,10 @@ void saveBattery(GameConsole& console, const std::string& path) {
     }
     if (plumpce::PcEngine* pce = console.pcEngine()) {  // HuCards keep nothing; CD games, the BRAM
         if (pce->hasSave() && pce->saveChanged() && writeFile(path, pce->saveData())) pce->clearSaveChanged();
+        return;
+    }
+    if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) {  // what it wrote to its flash
+        if (p->saveChanged() && writeFile(path, p->saveData())) p->clearSaveChanged();
         return;
     }
     if (plumws::WonderSwan* ws = console.wonderSwan()) {
@@ -286,6 +304,12 @@ void loadBattery(GameConsole& console, const std::string& path) {
         std::vector<uint8_t> data;
         if (pce->hasSave() && readFile(path, data)) pce->setSaveData(data);
         pce->clearSaveChanged();
+        return;
+    }
+    if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) {
+        std::vector<uint8_t> data;
+        if (readFile(path, data)) p->setSaveData(data);
+        p->clearSaveChanged();
         return;
     }
     if (plumws::WonderSwan* ws = console.wonderSwan()) {
@@ -386,9 +410,10 @@ void AppMain::applyConsole() {
     } else if (plumpce::PcEngine* pce = console.pcEngine()) {
         // The multitap, so that the second pad is there for the games that take two.
         pce->setMultitap(true);
-    } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.lynx() || console.neoGeo()) {
-        // A WonderSwan and a Lynx have one player; Atari's two joysticks and the Neo Geo's, always
-        // there: nothing to set.
+    } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.lynx() || console.neoGeo() ||
+               console.neoGeoPocket()) {
+        // A WonderSwan, a Lynx and a Neo Geo Pocket have one player; Atari's two joysticks and
+        // the Neo Geo's, always there: nothing to set.
     } else {
         // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
         // the other consoles the port has a pad.

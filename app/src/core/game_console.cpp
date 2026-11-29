@@ -10,6 +10,7 @@ plum::ConsoleBase& GameConsole::base() const {
     if (a78_) return *a78_;
     if (lynx_) return *lynx_;
     if (neo_) return *neo_;
+    if (ngp_) return *ngp_;
     return *vcs_;
 }
 
@@ -21,6 +22,7 @@ ConsoleSystem GameConsole::system() const {
     if (a78_) return ConsoleSystem::Atari7800;
     if (lynx_) return ConsoleSystem::Lynx;
     if (neo_) return ConsoleSystem::NeoGeo;
+    if (ngp_) return ngp_->color() ? ConsoleSystem::NeoGeoPocketColor : ConsoleSystem::NeoGeoPocket;
     const plumsg::MegaDrive& md = *md_;
     if (md.isGameGear()) return ConsoleSystem::GameGear;
     if (md.isMasterSystem()) return ConsoleSystem::MasterSystem;
@@ -37,6 +39,7 @@ void GameConsole::setCheats(const std::vector<plum::CheatPatch>& cheats) {
     else if (a78_) a78_->setCheats(cheats);
     else if (lynx_) lynx_->setCheats(cheats);
     else if (neo_) neo_->setCheats(cheats);
+    else if (ngp_) ngp_->setCheats(cheats);
     else vcs_->setCheats(cheats);
 }
 
@@ -48,7 +51,9 @@ void GameConsole::setRegion(Region r) {
     else if (pce_) pce_->setJapanese(r == Region::Auto ? !pce_->turboGrafxCard() : r == Region::JapanNtsc);
     // The WonderSwan was sold in Japan only: it has no region. A 2600 is NTSC or PAL as the
     // game's frames are, a 7800 as its cartridge's header says; the Lynx has none. The Neo
-    // Geo's is in its BIOS.
+    // Geo's is in its BIOS. The Neo Geo Pocket's BIOS speaks Japanese in Japan, English
+    // elsewhere (Auto: English).
+    else if (ngp_) ngp_->setJapanese(r == Region::JapanNtsc);
 }
 
 const std::vector<int16_t>& GameConsole::samples() const {
@@ -59,6 +64,7 @@ const std::vector<int16_t>& GameConsole::samples() const {
     if (a78_) return a78_->audioSamples();
     if (lynx_) return lynx_->audioSamples();
     if (neo_) return neo_->audioSamples();
+    if (ngp_) return ngp_->audioSamples();
     return vcs_->audioSamples();
 }
 
@@ -70,6 +76,7 @@ void GameConsole::clearSamples() {
     else if (a78_) a78_->clearAudio();
     else if (lynx_) lynx_->clearAudio();
     else if (neo_) neo_->clearAudio();
+    else if (ngp_) ngp_->clearAudio();
     else vcs_->clearAudio();
 }
 
@@ -81,7 +88,8 @@ bool GameConsole::stateThumbnail(const std::vector<uint8_t>& state, std::vector<
            plumatari::Atari2600::stateThumbnail(state, pixels, width, height) ||
            plumatari::Atari7800::stateThumbnail(state, pixels, width, height) ||
            plumatari::Lynx::stateThumbnail(state, pixels, width, height) ||
-           plumneo::NeoGeo::stateThumbnail(state, pixels, width, height);
+           plumneo::NeoGeo::stateThumbnail(state, pixels, width, height) ||
+           plumngp::NeoGeoPocket::stateThumbnail(state, pixels, width, height);
 }
 
 }  // namespace plumemu

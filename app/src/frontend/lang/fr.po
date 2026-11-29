@@ -1553,6 +1553,9 @@ msgstr "une adresse de la RAM et son octet (1805:09)"
 msgid "una dirección de la RAM y su byte (1A2B:09)"
 msgstr "une adresse de la RAM et son octet (1A2B:09)"
 
+msgid "una dirección de la RAM y su byte (4A2B:09)"
+msgstr "une adresse de la RAM et son octet (4A2B:09)"
+
 msgid "una dirección de la RAM y su byte (85:09)"
 msgstr "une adresse de la RAM et son octet (85:09)"
 

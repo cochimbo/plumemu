@@ -213,6 +213,8 @@ namespace {
 bool nintendo(ConsoleSystem s) { return familyOf(s) == Family::Nintendo; }
 bool pcEngine(ConsoleSystem s) { return familyOf(s) == Family::PcEngine; }
 bool wonderSwan(ConsoleSystem s) { return familyOf(s) == Family::WonderSwan; }
+// A Neo Geo Pocket game's box is a small cardboard one, as a WonderSwan game's.
+bool smallBox(ConsoleSystem s) { return wonderSwan(s) || isNeoGeoPocket(s); }
 // An Atari 2600 or 7800 game's box: a cardboard one standing up, 14 x 19 x 3.8 cm.
 constexpr float kVcsBoxW = 14.0f / 13.5f, kVcsBoxH = 19.0f / 13.5f, kVcsBoxD = 3.8f / 13.5f;
 // A game on a disc: the Mega CD's and the PC Engine CD's.
@@ -323,7 +325,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         s.d = 1.4f / 13.5f;
         return s;
     }
-    if (wonderSwan(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
+    if (smallBox(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
     if (familyOf(item.system) == Family::Atari) return {kVcsBoxW, kVcsBoxH, kVcsBoxD};
     if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
@@ -436,7 +438,7 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
         return std::clamp(1 - (w - 0.12f * h) / 2 / w, 0.0f, 0.9f);
     }
     if (width < height * 6 / 5) return 0;
-    if (wonderSwan(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
+    if (smallBox(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
     if (familyOf(system) == Family::Atari) return std::clamp(1 - kVcsBoxW / kVcsBoxH * h / w, 0.0f, 0.9f);
     return std::clamp(1 - kBoxW / kBoxH * h / w, 0.0f, 0.9f);
 }
@@ -615,6 +617,8 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::Atari7800: lidColour = {0.55f, 0.56f, 0.58f}; break;
         case ConsoleSystem::Lynx: lidColour = {0.1f, 0.1f, 0.11f}; break;
         case ConsoleSystem::NeoGeo: lidColour = {0.09f, 0.09f, 0.1f}; break;
+        case ConsoleSystem::NeoGeoPocket: lidColour = {0.16f, 0.16f, 0.18f}; break;
+        case ConsoleSystem::NeoGeoPocketColor: lidColour = {0.62f, 0.63f, 0.66f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -790,6 +794,29 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             if (!custom_[static_cast<int>(ConsoleModel::NeoGeoAes)].vao) led(N::kLed, true);
             const Vec3 slot = slotOf(ConsoleModel::NeoGeoAes, N::kSlot[0], N::kSlot[1], N::kSlot[2]);
             return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
+        }
+        case ConsoleSystem::NeoGeoPocket:
+        case ConsoleSystem::NeoGeoPocketColor: {
+            // Standing on its bottom edge like a WonderSwan: the cartridge goes into the
+            // recess at its back from above, its label to the back, and the screen shows the
+            // game's cover once it is on.
+            using G = plumngp::ConsoleLayout;
+            const ConsoleModel m = s == ConsoleSystem::NeoGeoPocketColor ? ConsoleModel::NeoGeoPocketColor : ConsoleModel::NeoGeoPocket;
+            mesh(m, identity());
+            if (!custom_[static_cast<int>(m)].vao) led(G::kLed, true);
+            Part screen;
+            screen.model = base * translate(G::kScreen[0], G::kScreen[1], G::kDepth / 2 + 0.003f) * scale(G::kScreen[2], G::kScreen[3], 0.002f);
+            screen.colour = s == ConsoleSystem::NeoGeoPocketColor ? Vec3{0.05f, 0.06f, 0.07f} : Vec3{0.5f, 0.53f, 0.47f};
+            screen.shine = 1.0f;
+            if (light > 0 && item.texture) {
+                screen.texture = item.texture;
+                screen.texFaces = 1 << 4;
+                screen.texRect = sleeve(item.width, item.height, item.system).front;
+                screen.colour = {1, 1, 1};
+                screen.glow = 0.6f;
+            }
+            parts_.push_back(screen);
+            return translate(G::kSlot[0], kFloorY + G::kSlot[1] + c.h / 2 - c.insert, kConsoleZ + G::kSlot[2]);
         }
         case ConsoleSystem::Atari2600: {
             // The cartridge goes into the slot in the middle of its deck, its label to the front.
@@ -980,8 +1007,8 @@ void BoxShelf::addInsertion(const Item& item, float light, float rise, float t) 
     }
     const float turn = cdDisc(system_) ? -90.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
     // A Game Gear's cartridge goes in with its label to the back, the top of it showing, and
-    // a WonderSwan's and a Lynx's into the back, their labels outwards.
-    const bool back = system_ == ConsoleSystem::GameGear || wonderSwan(system_) || system_ == ConsoleSystem::Lynx;
+    // a WonderSwan's, a Neo Geo Pocket's and a Lynx's into the back, their labels outwards.
+    const bool back = system_ == ConsoleSystem::GameGear || smallBox(system_) || system_ == ConsoleSystem::Lynx;
     const float spin = back ? 180.0f * smooth((t - 0.25f) / 0.5f) : 0.0f;
     addCartridge(item, translate(p.x, p.y, p.z) * rotateY(spin) * rotation(cartTurn_) * rotateX(turn));
 }
@@ -1014,6 +1041,8 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::Atari7800: *eye = {0.4f, 1.3f, 5.5f}, *target = {0.0f, -0.3f, 1.5f}; break;
         case ConsoleSystem::Lynx: *eye = {0.4f, 0.4f, 4.1f}, *target = {0.0f, -0.4f, 1.6f}; break;
         case ConsoleSystem::NeoGeo: *eye = {0.4f, 1.4f, 6.0f}, *target = {0.0f, -0.25f, 1.5f}; break;
+        case ConsoleSystem::NeoGeoPocket:
+        case ConsoleSystem::NeoGeoPocketColor: *eye = {0.4f, 0.45f, 4.0f}, *target = {0.0f, -0.4f, 1.6f}; break;
         default: break;
     }
 }

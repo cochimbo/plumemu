@@ -3,7 +3,7 @@
 
 The texts are written in Spanish in the code, inside tr("..."), trf("...", ...) or
 N_("..."). Each .po has one entry per text, sorted, with its translation in msgstr.
-There are eight sets of them:
+There are nine sets of them:
 
   common    common/src/frontend/lang: the texts of common/src
   sega      sega/src/frontend/lang: the Sega windows' own (the texts of sega/src not in common)
@@ -12,6 +12,7 @@ There are eight sets of them:
   wonderswan wonderswan/src/frontend/lang: the WonderSwan core's own
   atari     atari/src/frontend/lang: the Atari core's own
   neogeo    neogeo/src/frontend/lang: the Neo Geo core's own
+  ngpocket  ngpocket/src/frontend/lang: the Neo Geo Pocket core's own
   app       app/src/frontend/lang: plumemu's own (the texts of app/src in none of the others)
 
 plumemu is built with them all, one after the other, in one file per language.
@@ -39,6 +40,7 @@ SETS = {
     "wonderswan": ("wonderswan/src", "wonderswan/src/frontend/lang", "plumemu (the WonderSwan's texts)"),
     "atari": ("atari/src", "atari/src/frontend/lang", "plumemu (the Atari consoles' texts)"),
     "neogeo": ("neogeo/src", "neogeo/src/frontend/lang", "plumemu (the Neo Geo's texts)"),
+    "ngpocket": ("ngpocket/src", "ngpocket/src/frontend/lang", "plumemu (the Neo Geo Pocket's texts)"),
     "app": ("app/src", "app/src/frontend/lang", "plumemu"),
 }
 LANGUAGES = {"en": "English", "fr": "French", "pt": "Portuguese"}
@@ -173,11 +175,11 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--missing", action="store_true")
-    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine, wonderswan, atari, neogeo or app (default: all)")
+    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket or app (default: all)")
     args = ap.parse_args()
     for which in args.sets:
         if which not in SETS:
-            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan, atari, neogeo or app)" % which)
+            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket or app)" % which)
     common = texts_in_code(SETS["common"][0])
     problems = 0
     total = 0
@@ -188,7 +190,8 @@ def main():
         elif which == "app":
             cores = {**texts_in_code(SETS["sega"][0]), **texts_in_code(SETS["nintendo"][0]),
                      **texts_in_code(SETS["pcengine"][0]), **texts_in_code(SETS["wonderswan"][0]),
-                     **texts_in_code(SETS["atari"][0]), **texts_in_code(SETS["neogeo"][0]), **common}
+                     **texts_in_code(SETS["atari"][0]), **texts_in_code(SETS["neogeo"][0]),
+                     **texts_in_code(SETS["ngpocket"][0]), **common}
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in cores}
         else:
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in common}

@@ -19,6 +19,8 @@
 #include "../../../atari/src/core/game_file.h"
 #include "../../../neogeo/src/core/game_file.h"
 #include "../../../neogeo/src/core/neogeo.h"
+#include "../../../ngpocket/src/core/game_file.h"
+#include "../../../ngpocket/src/core/ngpocket.h"
 #include "../../../sega/src/core/cheats.h"
 
 namespace plumemu {
@@ -50,8 +52,22 @@ Family current = Family::Sega;
 
 }  // namespace
 
+bool isNeoGeoPocketGame(const std::string& path) {
+    if (plumngp::hasRomExtension(path)) return true;
+    // A .zip whose first cartridge is the Neo Geo Pocket's.
+    if (!plumnin::isGameFile(path)) return false;
+    for (const std::string& name : zipNames(path)) {
+        if (plumngp::hasRomExtension(name)) return true;
+        if (plumnin::hasRomExtension(name) || plumpce::hasRomExtension(name) || plumws::hasRomExtension(name) ||
+            plumatari::hasRomExtension(name))
+            return false;
+    }
+    return false;
+}
+
 Family familyOf(const std::string& path) {
     if (plumpce::hasRomExtension(path)) return Family::PcEngine;
+    if (plumngp::hasRomExtension(path)) return Family::NeoGeo;
     if (plumws::hasRomExtension(path)) return Family::WonderSwan;
     if (plumatari::hasRomExtension(path)) return Family::Atari;
     if (plumpce::isCdGame(path)) return Family::PcEngine;
@@ -71,6 +87,7 @@ Family familyOf(const std::string& path) {
             if (plumpce::hasRomExtension(name)) return Family::PcEngine;
             if (plumws::hasRomExtension(name)) return Family::WonderSwan;
             if (plumatari::hasRomExtension(name)) return Family::Atari;
+            if (plumngp::hasRomExtension(name)) return Family::NeoGeo;
         }
     return Family::Sega;
 }
@@ -84,7 +101,10 @@ const char* systemName(ConsoleSystem s) {
             return s == ConsoleSystem::Lynx        ? plumatari::kLynxSystemName
                    : s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemName
                                                    : plumatari::kSystemName;
-        case Family::NeoGeo: return plumneo::kSystemName;
+        case Family::NeoGeo:
+            return s == ConsoleSystem::NeoGeoPocketColor ? plumngp::kColorSystemName
+                   : s == ConsoleSystem::NeoGeoPocket    ? plumngp::kSystemName
+                                                         : plumneo::kSystemName;
         default: return plumsg::systemName(toSega(s));
     }
 }
@@ -99,7 +119,10 @@ const char* systemKey(ConsoleSystem s) {
             return s == ConsoleSystem::Lynx        ? plumatari::kLynxSystemKey
                    : s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemKey
                                                    : plumatari::kSystemKey;
-        case Family::NeoGeo: return plumneo::kSystemKey;
+        case Family::NeoGeo:
+            return s == ConsoleSystem::NeoGeoPocketColor ? plumngp::kColorSystemKey
+                   : s == ConsoleSystem::NeoGeoPocket    ? plumngp::kSystemKey
+                                                         : plumneo::kSystemKey;
         default: return kKeys[static_cast<int>(s)];
     }
 }
@@ -113,18 +136,21 @@ ConsoleSystem detectSystem(const std::string& path) {
             return plumatari::isLynxGame(path)   ? ConsoleSystem::Lynx
                    : plumatari::is7800Game(path) ? ConsoleSystem::Atari7800
                                                  : ConsoleSystem::Atari2600;
-        case Family::NeoGeo: return ConsoleSystem::NeoGeo;
+        case Family::NeoGeo:
+            if (!isNeoGeoPocketGame(path)) return ConsoleSystem::NeoGeo;
+            return plumngp::isColorGame(path) ? ConsoleSystem::NeoGeoPocketColor : ConsoleSystem::NeoGeoPocket;
         default: return fromSega(plumsg::detectSystem(path));
     }
 }
 
 bool isGameFile(const std::string& path) {
     return plumsg::isGameFile(path) || plumnin::isGameFile(path) || plumpce::isGameFile(path) || plumws::isGameFile(path) ||
-           plumatari::isGameFile(path) || plumneo::isGameFile(path);
+           plumatari::isGameFile(path) || plumneo::isGameFile(path) || plumngp::isGameFile(path);
 }
 
 plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return plumpce::decodeCheat;
+    if (isNeoGeoPocket(s)) return plumngp::decodeCheat;
     if (familyOf(s) == Family::NeoGeo) return plumneo::decodeCheat;
     if (familyOf(s) == Family::WonderSwan) return plumws::decodeCheat;
     if (s == ConsoleSystem::Lynx) return plumatari::decodeCheatLynx;
@@ -139,6 +165,7 @@ plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
 
 const char* cheatFormatsFor(ConsoleSystem s) {
     if (familyOf(s) == Family::PcEngine) return N_("una dirección de la RAM y su byte (F80123:09)");
+    if (isNeoGeoPocket(s)) return N_("una dirección de la RAM y su byte (4A2B:09)");
     if (familyOf(s) == Family::NeoGeo) return N_("una dirección de la RAM y su byte (10FD80:09)");
     if (familyOf(s) == Family::WonderSwan) return N_("una dirección de la RAM y su byte (1A2B:09)");
     if (s == ConsoleSystem::Lynx) return N_("una dirección de la RAM y su byte (0310:09)");

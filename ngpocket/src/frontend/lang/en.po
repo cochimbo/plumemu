@@ -1,0 +1,42 @@
+# plumemu (the Neo Geo Pocket's texts) in English. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "el .zip está dañado"
+msgstr "the .zip is damaged"
+
+msgid "el .zip no tiene ningún cartucho de Neo Geo Pocket (.ngp, .ngc)"
+msgstr "the .zip has no Neo Geo Pocket cartridge (.ngp, .ngc) in it"
+
+msgid "el archivo no es un estado de Neo Geo Pocket"
+msgstr "the file is not a Neo Geo Pocket state"
+
+msgid "el estado es de otro cartucho"
+msgstr "the state is from another cartridge"
+
+msgid "el estado es de una Neo Geo Pocket Color, no de una Neo Geo Pocket"
+msgstr "the state is from a Neo Geo Pocket Color, not a Neo Geo Pocket"
+
+msgid "el estado es de una Neo Geo Pocket, no de una Neo Geo Pocket Color"
+msgstr "the state is from a Neo Geo Pocket, not a Neo Geo Pocket Color"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "the state is from a newer version of plumemu"
+
+msgid "el estado está dañado"
+msgstr "the state is damaged"
+
+msgid "la dirección no es de la RAM (4000-7FFF)"
+msgstr "the address is not in RAM (4000-7FFF)"
+
+msgid "no es un cartucho de Neo Geo Pocket"
+msgstr "it is not a Neo Geo Pocket cartridge"
+
+msgid "no se pudo leer el archivo"
+msgstr "the file could not be read"
+
+msgid "un código de Neo Geo Pocket es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "a Neo Geo Pocket code is a RAM address and its byte: XXXX:YY"
