@@ -2227,6 +2227,24 @@ void testScreenScraper() {
     }
     check(a.requestsToday == 12 && a.maxRequests == 20000, "screenscraper: the day's requests");
 
+    // systemesListe.php: each console's media, and the icon for the library's tabs.
+    const auto systems = parseSsSystems(200,
+        "{\"response\":{\"systemes\":[{\"id\":\"1\",\"medias\":["
+        "{\"type\":\"wheel\",\"region\":\"wor\",\"format\":\"png\",\"url\":\"https://x/mediaSysteme.php?devid=a&media=wheel\"},"
+        "{\"type\":\"icon\",\"region\":\"jp\",\"format\":\"png\",\"url\":\"https://x/i-jp\"},"
+        "{\"type\":\"icon\",\"region\":\"eu\",\"format\":\"png\",\"url\":\"https://x/i-eu\"}]},"
+        "{\"id\":\"2\",\"medias\":[{\"type\":\"wheel\",\"format\":\"png\",\"url\":\"https://x/w\"}]},{}]}}");
+    check(systems.size() == 2 && systems[0].first == 1 && systems[0].second.size() == 3 && systems[1].first == 2,
+          "screenscraper: the consoles of systemesListe");
+    if (systems.size() == 2) {
+        const SsMedia* icon = ssPickSystemIcon(systems[0].second, {"eu", "wor"});
+        check(icon && icon->url == "https://x/i-eu", "screenscraper: a console's icon, in the best region");
+        const SsMedia* logo = ssPickSystemIcon(systems[1].second, {"eu"});
+        check(logo && logo->type == "wheel", "screenscraper: a console without an icon, its logo");
+        check(systems[0].second[0].url.find("devid") == std::string::npos, "screenscraper: a console's media without the accounts");
+    }
+    check(parseSsSystems(200, "Erreur").empty() && parseSsSystems(500, "{}").empty(), "screenscraper: not a list of consoles");
+
     const SsAnswer search = parseSsAnswer(200, "{\"response\":{\"jeux\":[{\"id\":\"3\",\"noms\":[{\"region\":\"wor\",\"text\":\"A\"}]},"
                                                "{\"id\":\"5\",\"noms\":[{\"region\":\"wor\",\"text\":\"B\"}]}]}}");
     check(search.result == SsAnswer::Ok && search.games.size() == 2 && search.games[1].id == 5, "screenscraper: a search's games");

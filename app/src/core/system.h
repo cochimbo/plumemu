@@ -18,6 +18,18 @@ namespace plumemu {
 
 // Which core runs a game.
 enum class Family { Sega, Nintendo, PcEngine, WonderSwan, Atari };
+constexpr int kFamilyCount = 5;
+// Who made the family's consoles, for the library's tabs: "Sega", "Nintendo", "NEC", "Bandai", "Atari".
+inline const char* familyName(Family f) {
+    switch (f) {
+        case Family::Sega: return "Sega";
+        case Family::Nintendo: return "Nintendo";
+        case Family::PcEngine: return "NEC";
+        case Family::WonderSwan: return "Bandai";
+        case Family::Atari: return "Atari";
+    }
+    return "";
+}
 
 constexpr int kNintendoFirst = plumsg::kSystemCount;
 constexpr int kPcEngineFirst = kNintendoFirst + plumnin::kSystemCount;
