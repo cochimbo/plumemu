@@ -201,6 +201,8 @@ void Settings::parse(std::istream& in, Settings& s) {
                 else if (v == "favorites") s.librarySystem = kTabFavorites;
                 for (int i = 0; i < kSystemCount; ++i)
                     if (v == kSystemKeys[i]) s.librarySystem = i;
+                for (int i = 0; i < Settings::kGroupCount; ++i)
+                    if (v == Settings::kGroupKeys[i]) s.librarySystem = groupTab(i);
             }
         } else if (section == "network") {
             if (key == "port") s.netPort = std::clamp(std::atoi(value.c_str()), 1, 65535);
@@ -311,6 +313,7 @@ void Settings::write(std::ostream& out) const {
         << (librarySystem >= 0 && librarySystem < kSystemCount ? kSystemKeys[librarySystem]
             : librarySystem == kTabHistory                    ? "history"
             : librarySystem == kTabFavorites                  ? "favorites"
+            : tabGroup(librarySystem) >= 0 && tabGroup(librarySystem) < kGroupCount ? kGroupKeys[tabGroup(librarySystem)]
                                                               : "all")
         << "\n"
         << "view = " << (libraryBoxes ? "boxes" : libraryList ? "list" : "grid") << "\n"

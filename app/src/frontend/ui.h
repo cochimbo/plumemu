@@ -336,6 +336,26 @@ private:
     void rescanLibrary();
     bool handleLibrary(const SDL_Event& e);
     std::vector<size_t> visibleGames();
+    // How many games the library's tabs have.
+    struct LibraryCounts {
+        int all = 0, played = 0, favorites = 0;
+        int system[kSystemCount] = {};
+        int group[kFamilyCount] = {};  // by Family
+    };
+    LibraryCounts libraryCounts();
+    // The tabs the pad goes through: all, history, favourites, then each maker with games
+    // and, if it has more than one, its consoles with games.
+    std::vector<int> shownLibraryTabs(const LibraryCounts& n) const;
+    void drawLibraryConsoles(int group, const LibraryCounts& n);
+    // The consoles' icons ScreenScraper gave, as textures (again when more arrive).
+    void loadConsoleIcons();
+    struct ConsoleIcon {
+        unsigned int texture = 0;
+        int width = 0, height = 0;
+    };
+    ConsoleIcon consoleIcons_[kSystemCount];
+    unsigned consoleIconsFor_ = ~0u;
+    std::string consoleIconsFolder_;
     // Whether the game is one of the favourites (settings_.favorites, by pathKey).
     bool isFavorite(const Library::Game& g);
     std::vector<std::string> favoriteKeysFor_;

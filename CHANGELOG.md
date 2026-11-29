@@ -7,6 +7,14 @@ releases.
 
 ## Next
 
+- **The library's tabs by maker.** Sixteen consoles no longer fit in one row of tabs:
+  after Todos, Histórico and Favoritos come Sega, Nintendo, NEC, Bandai and Atari (only
+  those with games), and under each one a row with all of its consoles together and each
+  console with games. `system =` in plumemu.ini takes `sega`, `nintendo`, `nec`, `bandai`
+  and `atari` too. L/R and Page Up/Down go through the makers and their consoles.
+- **The consoles' icons from ScreenScraper.** Downloading from ScreenScraper also brings
+  the icon of each console of those games (once, into `screenscraper/_consolas/`), and the
+  library's row of consoles shows it.
 - **Atari 2600: the `.bin` cartridges.** Many collections name 2600 games `.bin`, as the
   Mega Drive's; plumemu took them for Sega games and they did not show as the 2600's. A
   `.bin` (alone or in a `.zip`) is now looked at: a 2600 cartridge's size and reset

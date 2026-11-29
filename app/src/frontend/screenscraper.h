@@ -104,6 +104,12 @@ public:
 
     bool takeForLibrary(ForLibrary& out);
 
+    // The consoles' own icons, for the library's tabs: downloaded with the games (any
+    // download asks for those of its consoles that are not there yet) into
+    // <folder>/_consolas/<SystemKey>.png. consoleIconsSerial() goes up each time some arrive.
+    std::string consoleIcon(ConsoleSystem s) const;
+    unsigned consoleIconsSerial() const { return consoleIconsSerial_; }
+
     // "Probar la conexión": asks ScreenScraper about the accounts in use (the user's, if
     // there is one: its requests today), and keeps what it said.
     void check();
@@ -119,7 +125,7 @@ public:
 
 private:
     struct Task {
-        enum Kind { Show, Download, Search, Preview, Batch, Check } kind = Show;
+        enum Kind { Show, Download, Search, Preview, Batch, Check, Consoles } kind = Show;
         unsigned serial = 0;
         Rom rom;
         int gameId = 0;
@@ -128,6 +134,7 @@ private:
         std::string text;
         ConsoleSystem system = ConsoleSystem::MegaDrive;
         std::string url;  // a preview's
+        std::vector<ConsoleSystem> systems;  // Consoles': whose icons
     };
     struct Image {
         std::string kind, file;
@@ -152,7 +159,7 @@ private:
     void post(Reply reply);
     void setProgress(const std::string& text);
     // The API, throttled and retried while the server is busy.
-    SsAnswer ask(const std::string& endpoint, const std::string& params);
+    SsAnswer ask(const std::string& endpoint, const std::string& params, std::string* raw = nullptr, int* status = nullptr);
     // Identifies and downloads one game; false with *error if it could not.
     bool fetchGame(const Task& task, std::string* error, bool batch);
     void readFolder(const Rom& rom, Reply& reply) const;
@@ -160,6 +167,10 @@ private:
     // The chosen kinds the game's folder has not got and its ficha.json says ScreenScraper
     // has (all of them if there is no ficha.json); `known` says whether there was one.
     std::vector<std::string> missingKinds(const Rom& rom, bool* known) const;
+    // Queues the icons of `systems` that are not downloaded yet.
+    void queueConsoleIcons(std::vector<ConsoleSystem> systems);
+    // Worker: one systemesListe.php and the icons; how many it saved.
+    int fetchConsoleIcons(const std::vector<ConsoleSystem>& systems);
 
     std::string folder_;
     std::string language_ = "es";
@@ -170,6 +181,7 @@ private:
     Search search_;
     int batchTotal_ = 0;
     bool checking_ = false, checkOk_ = false;  // main thread
+    unsigned consoleIconsSerial_ = 0;          // main thread
     std::string checkStatus_;
 
     mutable std::mutex mutex_;

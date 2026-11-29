@@ -36,9 +36,13 @@ struct Settings : SettingsBase {
     static constexpr const char* kSystemKeys[kSystemCount] = {"megadrive", "32x",          "megacd", "mastersystem", "gamegear",
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
                                                               "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx"};
+    // [library] system: a maker's consoles together, by Family.
+    static constexpr int kGroupCount = 5;
+    static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari"};
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
-        " opens without a game. system: the chosen tab (all, history, favorites, megadrive, 32x,\n"
+        " opens without a game. system: the chosen tab (all, history, favorites, sega, nintendo, nec,\n"
+        "# bandai, atari, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
         "# wonderswan, wonderswancolor, atari2600, atari7800 or lynx). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";

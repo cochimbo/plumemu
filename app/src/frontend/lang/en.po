@@ -1264,6 +1264,9 @@ msgstr "Interface size"
 msgid "Tamaño:"
 msgstr "Size:"
 
+msgid "Todas"
+msgstr "All"
+
 msgid "Todos"
 msgstr "All"
 
