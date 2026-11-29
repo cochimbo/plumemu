@@ -1,0 +1,36 @@
+# plumemu (the Atari consoles' texts) in English. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "el .zip está dañado"
+msgstr "the .zip is damaged"
+
+msgid "el .zip no tiene ningún cartucho de Atari 2600 (.a26)"
+msgstr "the .zip has no Atari 2600 cartridge (.a26) in it"
+
+msgid "el archivo no es un estado de Atari 2600"
+msgstr "the file is not an Atari 2600 state"
+
+msgid "el estado es de otro cartucho"
+msgstr "the state is from another cartridge"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "the state is from a newer version of plumemu"
+
+msgid "el estado está dañado"
+msgstr "the state is damaged"
+
+msgid "la dirección no es de la RAM (80-FF)"
+msgstr "the address is not in the RAM (80-FF)"
+
+msgid "no es un cartucho de Atari 2600"
+msgstr "it is not an Atari 2600 cartridge"
+
+msgid "no se pudo leer el archivo"
+msgstr "the file could not be read"
+
+msgid "un código de Atari 2600 es una dirección de la RAM y su byte: XX:YY"
+msgstr "an Atari 2600 code is a RAM address and its byte: XX:YY"
