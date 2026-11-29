@@ -24,6 +24,13 @@ releases.
   them show in the library and open. The other consoles still take `.zip` only.
 - **The library's background.** The Master System grid behind the covers is gone: a
   plain colour or an image of your choice instead.
+- **The library leaves out the BIOS that have a game's extension**: the PC Engine CD's
+  System Cards (found by what is in them, whatever their name) and files named like a
+  BIOS ("syscard3.pce", "Super CD-ROM2 System V3.00 (J).pce", "[BIOS] ...").
+- **Cheats from libretro's lists on the PC Engine (HuCards and CD) and the WonderSwan.**
+  Their codes write the PC Engine's RAM as 1F0000-1F1FFF and the WonderSwan's with six
+  digits (001E24); both are read now, so their cheats switch on. (libretro's Atari lists
+  have names but no codes.)
 
 ## 0.0.4-alpha
 

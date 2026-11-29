@@ -344,10 +344,13 @@ bool decodeCheat(const std::string& code, plum::CheatPatch* out, std::string* er
         return false;
     }
     uint32_t offset = 0;
+    // F8XXXX: bank and offset; 1FXXXX: the physical address, as libretro's lists write
+    // it (banks F8-FB from 1F0000); XXXX: the logical one, with the RAM in page 1.
     if (colon == 6 && address >= 0xF80000 && address < 0xFC0000) offset = address & 0x1FFF;
+    else if (colon == 6 && address >= 0x1F0000 && address < 0x1F8000) offset = address & 0x1FFF;
     else if (colon == 4 && address >= 0x2000 && address < 0x4000) offset = address & 0x1FFF;
     else {
-        if (error) *error = plum::tr("la dirección no es de la RAM (F80000-F81FFF, o 2000-3FFF)");
+        if (error) *error = plum::tr("la dirección no es de la RAM (F80000-F81FFF, 1F0000-1F1FFF o 2000-3FFF)");
         return false;
     }
     out->address = offset;

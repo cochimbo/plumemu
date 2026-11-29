@@ -21,6 +21,11 @@ constexpr const char* kCdSystemKey = "PCEngineCD";
 bool hasRomExtension(const std::string& path);
 // A .pce, or a .zip with one inside (it looks).
 bool isGameFile(const std::string& path);
+// A PC Engine CD System Card (or the Games Express card): the CD's BIOS, a HuCard that
+// holds the mark it looks for on discs. Not a game of its own.
+bool isSystemCard(const std::vector<uint8_t>& rom);
+// The same for a .pce file, alone or in a .zip (it reads only files of a card's size).
+bool isSystemCard(const std::string& path);
 // The names of the files in a zip, without unpacking them (empty if it is not one).
 std::vector<std::string> zipNames(const std::string& path);
 // The HuCard in a file: the file itself, or the first .pce of a zip. False, with why.
