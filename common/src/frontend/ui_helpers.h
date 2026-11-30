@@ -96,6 +96,20 @@ inline void drawCheatIcon(ImDrawList* draw, ImVec2 at, float size, ImU32 colour)
 }
 constexpr ImU32 kCheatColour = IM_COL32(110, 230, 150, 255);
 
+// A folded map in a `size` square at `at`, the mark of a game whose levels plumemu can
+// read (Mapas de niveles): three panels, the middle one darker, and a route across.
+inline void drawMapIcon(ImDrawList* draw, ImVec2 at, float size, ImU32 colour) {
+    auto p = [&](float x, float y) { return ImVec2(at.x + x * size, at.y + y * size); };
+    const ImU32 dark = (colour & 0x00FFFFFF) | 0xA0000000;
+    draw->AddQuadFilled(p(0.04f, 0.18f), p(0.35f, 0.06f), p(0.35f, 0.82f), p(0.04f, 0.94f), colour);
+    draw->AddQuadFilled(p(0.35f, 0.06f), p(0.65f, 0.18f), p(0.65f, 0.94f), p(0.35f, 0.82f), dark);
+    draw->AddQuadFilled(p(0.65f, 0.18f), p(0.96f, 0.06f), p(0.96f, 0.82f), p(0.65f, 0.94f), colour);
+    const float w = std::max(1.0f, size * 0.07f);
+    draw->AddLine(p(0.14f, 0.72f), p(0.45f, 0.42f), IM_COL32(200, 60, 60, 255), w);
+    draw->AddLine(p(0.45f, 0.42f), p(0.84f, 0.36f), IM_COL32(200, 60, 60, 255), w);
+}
+constexpr ImU32 kMapColour = IM_COL32(120, 190, 255, 255);
+
 // A five-pointed star in a `size` square at `at`, the mark of a favourite: a fan of
 // triangles from its centre (the star is not convex).
 inline void drawStar(ImDrawList* draw, ImVec2 at, float size, ImU32 colour) {

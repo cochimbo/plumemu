@@ -27,6 +27,16 @@ public:
         if (read) readPending_ = true;
     }
     bool isOpen() const { return open_; }
+    // Over the game: the window with only the map, on the player, reading the level from
+    // the game as soon as there is one (when the game has a reader).
+    void openOverlay() {
+        open_ = mapOnly_ = follow_ = zoomToCamera_ = true;
+        readPending_ = true;
+        if (!reader_) extracting_ = true;  // a game it cannot read: made while played
+        pendingFrames_ = 0;
+    }
+    bool overlayShown() const { return open_ && mapOnly_; }
+    void closeOverlay() { open_ = false; }
     // Taking the frames into the maps (the window's Extraer).
     bool extracting() const { return extracting_; }
 

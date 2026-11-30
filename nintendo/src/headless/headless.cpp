@@ -26,6 +26,8 @@
 
 #include "core/cheat_list.h"
 #include "../core/console.h"
+#include "../core/level_reader.h"
+#include "../core/nes/nes.h"
 #include "../core/gba/m4a.h"
 #include "../core/songs.h"
 #include "../core/song_export.h"
@@ -92,6 +94,8 @@ Netplay (two plumemu over UDP, as the window's Red menu does)
 Output
   --png FILE            the last frame as PNG
   --layers PREFIX       also PREFIX_planeB.png, PREFIX_planeA.png, PREFIX_sprites.png
+  --read-level PREFIX   the level being played after the last frame, read from the game
+                        (Super Mario Bros.): PREFIX_level.png
   --map PREFIX          the level's map, built from the frames run: PREFIX_scene01.png...
   --png-every N         a PNG every N frames, as frame_000123.png in --out-dir
   --out-dir DIR         where screenshots without a name go (default: .)
@@ -180,7 +184,7 @@ public:
     std::unique_ptr<Console> console_;
     SynthMusic synth;
     VgmWriter vgm;
-    std::string vgmOut, spcOut, synthFont;
+    std::string vgmOut, spcOut, synthFont, readLevelOut;
 
     ConsoleBase& console() override { return *console_; }
     const std::vector<int16_t>& samples() override { return console_->audio().samples(); }
@@ -191,6 +195,22 @@ public:
     }
     bool writeOutputs() override {
         bool ok = true;
+        if (!readLevelOut.empty()) {
+            // --read-level: the level being played, read from the game (Super Mario Bros.).
+            Nes* nes = dynamic_cast<Nes*>(console_.get());
+            std::vector<plum::LevelMap::Scene> scenes;
+            if (!nes || !readLevel(*nes, scenes)) {
+                std::fprintf(stderr, "no level to read (%s)\n",
+                             !nes || levelReaderFor(*nes).empty() ? "the game has no level reader" : "not in a level now");
+                ok = false;
+            }
+            for (const plum::LevelMap::Scene& s : scenes) {
+                std::vector<uint8_t> png;
+                const std::string path = readLevelOut + "_level.png";
+                if (!plum::LevelMap::encodePng(s, plum::LevelMap::Look{}, png) || !writeFile(path, png.data(), png.size())) ok = false;
+                else std::printf("level %s: %dx%d\n", s.name.c_str(), s.width, s.height);
+            }
+        }
         if (!vgmOut.empty()) {
             console_->recordMusic(nullptr);
             const std::vector<uint8_t> file = vgm.finish({});
@@ -232,7 +252,7 @@ int headlessMain(int argc, char** argv) {
     ConsoleSystem testSystem = ConsoleSystem::Nes;
     PadType gun = PadType::Pad;  // --zapper or --super-scope
     long synthChip = 0;
-    std::string synthFont, ripDir, spcOut, effectsFile;
+    std::string synthFont, ripDir, spcOut, effectsFile, readLevelOut;
     int wideLeft = 0, wideRight = 0;
     Region region = Region::Auto;
 
@@ -275,6 +295,7 @@ int headlessMain(int argc, char** argv) {
         else if (a == "--effects") effectsFile = args.value();
         else if (a == "--rip-songs") ripDir = args.value();
         else if (a == "--spc") spcOut = args.value();
+        else if (a == "--read-level") readLevelOut = args.value();
         else if (a.size() > 2 && a.compare(0, 2, "--") == 0 && a != "--test-rom") {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
             return 2;
@@ -428,6 +449,7 @@ int headlessMain(int argc, char** argv) {
     NintendoGame run;
     run.vgmOut = o.vgmOut;
     run.spcOut = spcOut;
+    run.readLevelOut = readLevelOut;
     run.synthFont = synthFont;
     std::unique_ptr<Console>& console = run.console_;
     if (game == "--test-rom") {

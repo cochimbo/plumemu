@@ -111,6 +111,7 @@ add_library(plumnin_core STATIC
   src/core/synth_music.cpp
   src/core/vgm.cpp
   src/core/songs.cpp
+  src/core/level_reader.cpp
   src/core/songs_snes.cpp
   src/core/song_export.cpp
 )

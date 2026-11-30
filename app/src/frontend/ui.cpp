@@ -55,8 +55,8 @@ const char* const ui_helpers::kRowNames[ui_helpers::kRows] = {
     "Z / R", "Mode / Select",
     N_("Efecto 3D"), N_("Guardar estado"), N_("Cargar estado"), N_("Ranura anterior"), N_("Ranura siguiente"),
     N_("Menú de estados"), N_("Rebobinar (mantener)"), N_("Avance rápido (mantener)"), N_("Cámara lenta"),
-    N_("Biblioteca"), N_("Parar emulación"), N_("Contador de FPS")};
-static_assert(InputConfig::kButtons == 12 && InputConfig::kHotkeys == 12, "update kRowNames");
+    N_("Biblioteca"), N_("Parar emulación"), N_("Contador de FPS"), N_("Mapa de niveles sobre el juego")};
+static_assert(InputConfig::kButtons == 12 && InputConfig::kHotkeys == 13, "update kRowNames");
 
 namespace {
 
@@ -431,10 +431,15 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
                               "Vuelve a pulsarlo para parar."));
         if (ImGui::MenuItem(tr("Abrir la carpeta de grabaciones"))) out.openRecordings = true;
         ImGui::SeparatorText(tr("Mapas"));
-        if (ImGui::MenuItem(tr("Mapas de niveles..."), nullptr, levelMaps_.isOpen())) levelMaps_.open();
+        if (ImGui::MenuItem(tr("Mapas de niveles..."), nullptr, levelMaps_.isOpen() && !levelMaps_.overlayShown())) levelMaps_.open();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
                               "las pantallas por las que pasas en una imagen que puedes recorrer y guardar."));
+        if (ImGui::MenuItem(tr("Mapa sobre el juego"), "N", levelMaps_.overlayShown(), state.romLoaded))
+            toggleLevelMap();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", tr("Solo el mapa, encima de la partida y centrado en ti. En los juegos que plumemu\n"
+                              "sabe leer (los del icono del mapa en la biblioteca) sale el nivel entero."));
         ImGui::SeparatorText(tr("Velocidad"));
         if (ImGui::MenuItem(tr("Cámara lenta"), "F9", state.slowMotion, solo && !state.hardcore)) out.toggleSlowMotion = true;
         if (state.hardcore) ImGui::TextDisabled("%s", tr("Modo hardcore: sin trucos, cámara lenta ni rebobinado"));
@@ -1273,6 +1278,8 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
                            },
                            kSave | kRewind});
         options.push_back(toggle(N_("Contador de FPS (F)"), settings_.fpsCounter));
+        options.push_back({tr("Mapa sobre el juego (N)"), onOff(levelMaps_.overlayShown()), state.romLoaded,
+                           [this](int) { toggleLevelMap(); }, 0});
         options.push_back(choice(N_("Posición del contador"), settings_.fpsCorner, kFpsCornerNames, Settings::kFpsCorners,
                                  [this](int v) { settings_.fpsCorner = v; }, kSave, settings_.fpsCounter));
         if (state.hardcore) ImGui::TextDisabled("%s", tr("Modo hardcore: sin trucos, cámara lenta ni rebobinado"));
@@ -2166,14 +2173,15 @@ void Ui::drawLibrary(UiActions& out) {
             ImGui::TextDisabled("%s", g.title.c_str());
             ImGui::Separator();
             // What each item does: the place in `items`, then the favourite and the history.
-            enum { Favorite = 100, Unplayed };
+            enum { Favorite = 100, Unplayed, WithMap };
             static const char* items[] = {N_("Jugar"), N_("Trucos..."), N_("Opciones de este juego..."),
                                           N_("Editor de instrumentos..."), N_("Buscar en ScreenScraper por nombre..."),
                                           N_("Carátula desde imagen..."), N_("Portada completa..."),
                                           N_("Etiqueta del cartucho..."), N_("Medios de ScreenScraper...")};
             const bool favorite = isFavorite(g);
-            std::vector<std::pair<int, const char*>> entries = {{0, tr(items[0])},
-                                                                {Favorite, favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos")}};
+            std::vector<std::pair<int, const char*>> entries = {{0, tr(items[0])}};
+            if (hasLevelMaps(g.system, g.title)) entries.push_back({WithMap, tr("Jugar con el mapa")});
+            entries.push_back({Favorite, favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos")});
             if (historyTab) entries.push_back({Unplayed, tr("Quitar del histórico")});
             for (int i = 1; i < static_cast<int>(std::size(items)); ++i) entries.push_back({i, tr(items[i])});
             libraryView_.menuItems = static_cast<int>(entries.size());
@@ -2203,6 +2211,10 @@ void Ui::drawLibrary(UiActions& out) {
                     out.settingsChanged = true;
                     break;
                 case 0: libraryView_.load = n; break;
+                case WithMap:
+                    libraryView_.load = n;
+                    libraryView_.loadWithMap = true;
+                    break;
                 case 1: out.cheatsFor = g.path; showCheats_ = true; break;
                 case 2: out.optionsFor = g.path; showGameOptions_ = true; break;
                 case 3:
@@ -2236,8 +2248,10 @@ void Ui::drawLibrary(UiActions& out) {
     if (libraryView_.load >= 0 && libraryView_.load < static_cast<int>(visible.size())) {
         out.load = games[visible[static_cast<size_t>(libraryView_.load)]].path;
         showLibrary_ = false;
+        if (libraryView_.loadWithMap) levelMaps_.openOverlay();
     }
     libraryView_.load = -1;
+    libraryView_.loadWithMap = false;
     ImGui::End();
 }
 
@@ -2378,6 +2392,16 @@ void Ui::drawLibraryBackgroundMenu(UiActions& out) {
     ImGui::EndPopup();
 }
 
+void Ui::toggleLevelMap() {
+    if (levelMaps_.overlayShown()) {
+        levelMaps_.closeOverlay();
+        notify(tr("Mapa oculto"));
+    } else {
+        levelMaps_.openOverlay();
+        notify(tr("Mapa sobre el juego"));
+    }
+}
+
 void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
     const auto& games = library_.games();
     const float coverW = static_cast<float>(settings_.libraryCoverWidth), coverH = std::round(coverW * 1.4f);
@@ -2438,6 +2462,16 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
             drawCheatIcon(draw, ImVec2(b0.x + s * 0.12f, b0.y + s * 0.1f), s * 0.8f, kCheatColour);
             if (ImGui::IsMouseHoveringRect(b0, ImVec2(b0.x + s, b0.y + s)))
                 ImGui::SetTooltip("%s", trf(c->second == 1 ? N_("%d truco activo") : N_("%d trucos activos"), c->second).c_str());
+        }
+        // A map after them: plumemu can read its levels (Mapas de niveles).
+        if (hasLevelMaps(g.system, g.title)) {
+            const float s = std::clamp(coverW * 0.16f, 16.0f, 26.0f);
+            const int before = (withMusic.count(g.stem) ? 1 : 0) + (withCheats.count(g.stem) ? 1 : 0);
+            const ImVec2 b0(box.x + 4 + before * (s + 4), box.y + 4);
+            draw->AddRectFilled(b0, ImVec2(b0.x + s, b0.y + s), IM_COL32(20, 20, 24, 210), 4.0f);
+            drawMapIcon(draw, ImVec2(b0.x + s * 0.1f, b0.y + s * 0.1f), s * 0.8f, kMapColour);
+            if (ImGui::IsMouseHoveringRect(b0, ImVec2(b0.x + s, b0.y + s)))
+                ImGui::SetTooltip("%s", tr("Mapa de niveles: plumemu lee sus niveles enteros del juego"));
         }
         // A star in the cover's bottom right corner: one of the favourites.
         if (isFavorite(g)) {
@@ -2680,6 +2714,21 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         drawStar(draw, ImVec2(at.x + (starW - s) * 0.5f, at.y + (h - s) * 0.5f), s,
                  favorite ? kFavoriteColour : IM_COL32(120, 120, 130, 255));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos"));
+    }
+    if (hasLevelMaps(g.system, g.title)) {
+        // Under the button, a map and a button to play with it over the game.
+        const float s = ImGui::GetTextLineHeight();
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        drawMapIcon(draw, ImVec2(at.x, at.y + (ImGui::GetFrameHeight() - s) * 0.5f), s, kMapColour);
+        ImGui::Dummy(ImVec2(s, ImGui::GetFrameHeight()));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Jugar con el mapa"))) {
+            libraryView_.load = n;
+            libraryView_.loadWithMap = true;
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("plumemu lee sus niveles enteros del juego: lo abre con el mapa encima,\n"
+                                       "centrado en ti. Se muestra u oculta con N o en el menú Juego."));
     }
     if (const auto c = gamesWithCheats().find(g.stem); c != gamesWithCheats().end()) {
         // Under the button, a bolt and how many.
