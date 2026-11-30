@@ -7,6 +7,15 @@ releases.
 
 ## Unreleased
 
+- **Encrypted Neo Geo sets.** MAME's sets of the later cartridges, whose sprites (with the
+  fix layer at their end), Z80 program and samples are encrypted by the NEO-CMC (CMC42,
+  CMC50) and NEO-PCM2 chips, are now decrypted as they load, as MAME does: Zupapa!, Ganryu,
+  Strikers 1945 Plus, Prehistoric Isle 2, Bang Bead, Nightmare in the Dark, Sengoku 3, The
+  King of Fighters 2001 and 2000 (its unencrypted-program set), Metal Slug 3 and 4, Rage of
+  the Dragons, Pochi and Nyaa, Jockey Grand Prix and the other sets whose program is not
+  encrypted too. The games whose program the NEO-SMA, the KOF 2002 board or the NEO-PVC
+  also encrypt (King of Fighters '99, 2002, 2003, Garou, Metal Slug 5, SNK vs. Capcom, Samurai
+  Shodown V...) still need a decrypted set or a .neo.
 - **The level map follows the player into the next level.** Over the game, entering another
   act or area reads that one from the game too (or goes back to it if already read), instead
   of staying on the first. Jugar con el mapa no longer also captures frames for games it can

@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "cmc.h"
 #include "game_file.h"
 #include "miniz.h"
 #include "neogeo.h"
@@ -583,6 +584,54 @@ void testScores() {
     const size_t eop = p + 4 * 38;
     check(sf2[eop + 24] == 4 && sf2[eop + 25] == 0, "and the last record after the last zone");
 }
+
+// The CMC and PCM2 encryptions undone as MAME does: known answers from MAME's own code
+// (prot_cmc.cpp, prot_pcm2.cpp) on the same bytes.
+uint32_t fnv(const std::vector<uint8_t>& v) {
+    uint32_t h = 2166136261u;
+    for (uint8_t b : v) h = (h ^ b) * 16777619u;
+    return h;
+}
+std::vector<uint8_t> pattern(size_t n) {
+    std::vector<uint8_t> v(n);
+    for (size_t i = 0; i < n; ++i) v[i] = static_cast<uint8_t>((i * 31 + 7) ^ (i >> 8) ^ (i >> 16));
+    return v;
+}
+void testDecryption() {
+    std::vector<uint8_t> c = pattern(0x100000);
+    cmc::decryptSprites(c, false, 0xAD);
+    check(fnv(c) == 0xEA829145, "CMC42's sprites decrypt as MAME's");
+    check(fnv(cmc::fixFromSprites(c, 0x20000)) == 0xC0099119, "and its fix layer comes from their end");
+    c = pattern(0x100000);
+    cmc::decryptSprites(c, true, 0x1E);
+    check(fnv(c) == 0x5F7421B5, "CMC50's sprites too");
+    std::vector<uint8_t> m = pattern(0x80000);
+    cmc::decryptM1(m);
+    check(fnv(m) == 0xEC0AC035, "CMC50's M1");
+    std::vector<uint8_t> v = pattern(0x100000);
+    cmc::pcm2Decrypt(v, 8);
+    check(fnv(v) == 0x06B29DC5, "NEO-PCM2's samples");
+    v = pattern(0x1000000);
+    cmc::pcm2Swap(v, 2);
+    check(fnv(v) == 0x0528F9C5, "and the later PCM2's");
+
+    RomSet set;
+    set.name = "mslug4h";
+    set.c = pattern(0x100000);
+    set.m = pattern(0x80000);
+    set.vA = pattern(0x1000);
+    RomSet other = set;
+    other.name = "notagame";
+    check(!cmc::decryptSet(other, ""), "a set MAME does not know as encrypted is left alone");
+    check(other.s.empty() && other.c == pattern(0x100000), "as it was");
+    check(cmc::decryptSet(set, "mslug4"), "Metal Slug 4 (a clone, by its name) is decrypted");
+    check(set.s.size() == 0x80000 && fnv(set.m) == 0xEC0AC035, "with its 512 KB fix layer and its M1");
+    RomSet byNgh = other;
+    byNgh.p.assign(0x200, 0);
+    byNgh.p[0x108] = 0x02;
+    byNgh.p[0x109] = 0x62;  // The King of Fighters 2001
+    check(cmc::decryptSet(byNgh, "") && byNgh.s.size() == 0x20000, "and a set renamed, by its program's NGH number");
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -592,6 +641,7 @@ int main(int argc, char** argv) {
     testMusic();
     testNoteLoop();
     testScores();
+    testDecryption();
     const fs::path dir = fs::temp_directory_path() / "plumneo_tests";
     std::error_code ec;
     fs::create_directories(dir, ec);
