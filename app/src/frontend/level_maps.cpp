@@ -293,6 +293,20 @@ void LevelMapsWindow::drawViewer() {
     };
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->PushClipRect(origin, ImVec2(origin.x + size.x, origin.y + size.y), true);
+    // What was never on screen is transparent in the map: a checkerboard behind tells it
+    // from what was seen empty.
+    {
+        const ImVec2 a = toScreen(0, 0), b = toScreen(static_cast<float>(w), static_cast<float>(h));
+        const float x0 = std::max(a.x, origin.x), y0 = std::max(a.y, origin.y);
+        const float x1 = std::min(b.x, origin.x + size.x), y1 = std::min(b.y, origin.y + size.y);
+        constexpr float kSquare = 12;
+        draw->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(70, 70, 76, 255));
+        for (float y = y0 - std::fmod(y0 - a.y, kSquare); y < y1; y += kSquare)
+            for (float x = x0 - std::fmod(x0 - a.x, kSquare); x < x1; x += kSquare)
+                if ((static_cast<int>(std::floor((x - a.x) / kSquare)) + static_cast<int>(std::floor((y - a.y) / kSquare))) & 1)
+                    draw->AddRectFilled(ImVec2(std::max(x, x0), std::max(y, y0)),
+                                        ImVec2(std::min(x + kSquare, x1), std::min(y + kSquare, y1)), IM_COL32(100, 100, 108, 255));
+    }
     draw->AddImage(static_cast<ImTextureID>(view_.id), toScreen(0, 0), toScreen(static_cast<float>(w), static_cast<float>(h)));
     if (live) draw->AddRect(toScreen(static_cast<float>(camX), static_cast<float>(camY)),
                             toScreen(static_cast<float>(camX + camW), static_cast<float>(camY + camH)),

@@ -29,8 +29,11 @@ public:
         // The playfield (the front plane; both planes of a console with one background) and
         // the back plane, 0xAARRGGBB with 0 where nothing was seen. Row stride is width.
         std::vector<uint32_t> front, back;
-        // The screen row each pixel was taken from (to take out a score bar found later).
-        std::vector<uint16_t> frontRow, backRow;
+        // The screen row each pixel was last seen on (to take out a score bar found later),
+        // kUnseen where it never was on screen: there the picture shows nothing.
+        std::vector<uint16_t> row;
+        static constexpr uint16_t kUnseen = 0xFFFF;
+        bool seen(size_t i) const { return row[i] != kUnseen; }
         int minX = 0, minY = 0, maxX = -1, maxY = -1;  // painted bounds, inclusive
         uint32_t backdrop = 0xFF000000;                 // the console's background colour
         uint32_t frames = 0;                            // frames laid on it
@@ -44,8 +47,12 @@ public:
 
     // How a scene is turned into a picture.
     struct Look {
-        bool backPlane = true;     // the back plane behind the playfield (a parallax one looks out of place)
-        bool transparent = false;  // nothing behind; else the backdrop colour
+        // The back plane behind the playfield. Off by default: a parallax one moves at other
+        // speeds (line by line, often) and looks warped laid at the playfield's.
+        bool backPlane = false;
+        // What was seen with nothing on it: transparent, or the backdrop colour. What never
+        // was on screen is always transparent (the viewer shows it as a checkerboard).
+        bool transparent = false;
         int scale = 1;             // 1 to 4, each pixel as a block
     };
 
@@ -69,7 +76,8 @@ public:
         return true;
     }
 
-    // The painted part of a scene as one picture, 0xAARRGGBB (alpha 0 where nothing is).
+    // The painted part of a scene as one picture, 0xAARRGGBB (alpha 0 where nothing is or
+    // nothing was seen).
     static bool picture(const Scene& s, const Look& look, std::vector<uint32_t>& out, int* width, int* height);
     // That picture as a PNG file's bytes.
     static bool encodePng(const Scene& s, const Look& look, std::vector<uint8_t>& png);

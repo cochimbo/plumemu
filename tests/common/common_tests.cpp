@@ -413,7 +413,7 @@ void testLevelMap() {
     look.scale = 2;
     std::vector<uint32_t> picture;
     int pw = 0, ph = 0;
-    check(plum::LevelMap::picture(map.scenes()[0], look, picture, &pw, &ph) && pw == s.paintedWidth() * 2 &&
+    check(plum::LevelMap::picture(map.scenes()[0], look, picture, &pw, &ph) && pw == map.scenes()[0].paintedWidth() * 2 &&
               plum::LevelMap::encodePng(map.scenes()[0], look, png) && png.size() > 8 && png[1] == 'P',
           "level map: its picture, twice as large, and as a PNG");
 }

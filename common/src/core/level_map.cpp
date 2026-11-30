@@ -196,8 +196,7 @@ void LevelMap::learnFixedRows(int dx, int dy) {
 
 void LevelMap::eraseFixedRows(Scene& s) {
     for (size_t i = 0; i < s.front.size(); ++i) {
-        if (s.front[i] && s.frontRow[i] < hud_.size() && hud_[s.frontRow[i]]) s.front[i] = 0;
-        if (s.back[i] && s.backRow[i] < hud_.size() && hud_[s.backRow[i]]) s.back[i] = 0;
+        if (s.row[i] < hud_.size() && hud_[s.row[i]]) s.front[i] = s.back[i] = 0, s.row[i] = Scene::kUnseen;
     }
     s.version = ++changes_;
 }
@@ -231,18 +230,16 @@ bool LevelMap::fit(Scene& s, int left, int top, int right, int bottom) {
     const int h = std::max(s.height + addTop, bottom + addTop + (bottom > s.height ? kGrowth : 0));
     if (static_cast<int64_t>(w) * h > kMaxArea) return false;
     std::vector<uint32_t> front(static_cast<size_t>(w) * h, 0), back(front.size(), 0);
-    std::vector<uint16_t> frontRow(front.size(), 0), backRow(front.size(), 0);
+    std::vector<uint16_t> row(front.size(), Scene::kUnseen);
     for (int y = 0; y < s.height; ++y) {
         const size_t from = static_cast<size_t>(y) * s.width, to = static_cast<size_t>(y + addTop) * w + addLeft;
         std::copy_n(s.front.begin() + from, s.width, front.begin() + to);
         std::copy_n(s.back.begin() + from, s.width, back.begin() + to);
-        std::copy_n(s.frontRow.begin() + from, s.width, frontRow.begin() + to);
-        std::copy_n(s.backRow.begin() + from, s.width, backRow.begin() + to);
+        std::copy_n(s.row.begin() + from, s.width, row.begin() + to);
     }
     s.front.swap(front);
     s.back.swap(back);
-    s.frontRow.swap(frontRow);
-    s.backRow.swap(backRow);
+    s.row.swap(row);
     s.width = w;
     s.height = h;
     if (s.maxX >= s.minX) {
@@ -294,7 +291,7 @@ void LevelMap::stamp(const VideoFrame& f) {
             const size_t o = static_cast<size_t>(top + y) * s.width + left + x;
             s.front[o] = play ? play | 0xFF000000u : 0;
             s.back[o] = other ? other | 0xFF000000u : 0;
-            s.frontRow[o] = s.backRow[o] = static_cast<uint16_t>(y);
+            s.row[o] = static_cast<uint16_t>(y);
         }
     }
     if (x0 < x1 && y0 < y1) {
@@ -399,7 +396,7 @@ bool LevelMap::picture(const Scene& s, const Look& look, std::vector<uint32_t>& 
             const size_t i = static_cast<size_t>(s.minY + y) * s.width + s.minX + x;
             uint32_t p = s.front[i];
             if (!p && look.backPlane) p = s.back[i];
-            if (!p && !look.transparent) p = s.backdrop;
+            if (!p && !look.transparent && s.seen(i)) p = s.backdrop;
             for (int sy = 0; sy < scale; ++sy)
                 std::fill_n(out.begin() + static_cast<size_t>(y * scale + sy) * *width + static_cast<size_t>(x) * scale, scale, p);
         }
