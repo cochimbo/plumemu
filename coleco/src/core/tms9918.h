@@ -5,6 +5,7 @@
 // pixels; the frame's interrupt at the end of them.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include "core/video_frame.h"
