@@ -146,6 +146,11 @@ bool isNeoGeoPocketGame(const std::string& path);
 // A file either core opens.
 bool isGameFile(const std::string& path);
 
+// Whether plumemu takes out the songs of that console's games (Sacar canciones, the
+// instrument editor): not those of the oldest consoles (a few crude tones), nor the discs'
+// (`disc`: a Mega CD or PC Engine CD disc or an MSU-MD cartridge), whose music is CD audio.
+bool songsSupported(ConsoleSystem s, bool disc = false);
+
 // How that console's cheat codes are read, for the Trucos window even when no game of it
 // is running, and their kinds, to show ("Game Genie (...) o Action Replay (...)").
 plum::CheatDecoder cheatDecoderFor(ConsoleSystem s);

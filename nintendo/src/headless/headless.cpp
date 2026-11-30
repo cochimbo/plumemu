@@ -25,6 +25,7 @@
 
 #include "core/cheat_list.h"
 #include "../core/console.h"
+#include "../core/gba/m4a.h"
 #include "../core/songs.h"
 #include "../core/song_export.h"
 #include "miniz.h"
@@ -100,7 +101,9 @@ Output
   --effects FILE        the sound effects' instruments (the effects.txt of --rip-songs):
                         they keep the chip's sound under --synth
   --rip-songs DIR       Sacar canciones: every song of the game (Game Boy, Color and NES,
-                        each to DIR as a .vgz with its loop; Super Nintendo as a .spc), then exit
+                        each to DIR as a .vgz with its loop; Super Nintendo as a .spc;
+                        Game Boy Advance, with Nintendo's m4a driver, as a .mid and an
+                        .mp3, with the instruments in instruments.sf2), then exit
   --vgm FILE            the run's music as a VGM (gzip-compressed, .vgz), as the
                         instrument editor records it (Game Boy, Color and NES)
   --spc FILE            the music as it is after the last frame, as an SPC (Super Nintendo)
@@ -348,6 +351,37 @@ int headlessMain(int argc, char** argv) {
         if (!readRomFile(game, rom, &name, &error)) {
             std::fprintf(stderr, "cannot load %s: %s\n", game.c_str(), error.c_str());
             return 1;
+        }
+        if (looksGba(rom)) {
+            // The Advance's songs are scores (Nintendo's m4a driver): a MIDI, an MP3 and the
+            // instruments' SoundFont.
+            std::vector<m4a::Song> songs;
+            if (!m4a::findSongs(rom, &songs, &error)) {
+                std::fprintf(stderr, "%s\n", error.c_str());
+                return 1;
+            }
+            std::filesystem::create_directories(ripDir);
+            const std::vector<uint8_t> font = m4a::soundFont(rom, songs, name);
+            if (!writeFile(ripDir + "/instruments.sf2", font.data(), font.size())) return 1;
+            const std::vector<uint32_t> groups = m4a::voiceGroups(songs);
+            for (const m4a::Song& s : songs) {
+                char file[64];
+                std::snprintf(file, sizeof file, "/song %03d", s.number);
+                const int bank = static_cast<int>(std::find(groups.begin(), groups.end(), s.voiceGroup) - groups.begin());
+                const std::vector<uint8_t> mid = m4a::songMidi(rom, s, bank, file + 1);
+                std::vector<int16_t> pcm;
+                m4a::renderSong(rom, s, {}, &pcm);
+                const std::vector<uint8_t> mp3 = encodeMp3(pcm, 44100, 192, {file + 1, name, "", 0});
+                if (!writeFile(ripDir + file + ".mid", mid.data(), mid.size()) ||
+                    !writeFile(ripDir + file + ".mp3", mp3.data(), mp3.size()))
+                    return 1;
+                uint32_t sum = 0;
+                for (int16_t v : pcm) sum = sum * 31 + static_cast<uint16_t>(v);
+                std::printf("%d: %d tracks, %.1f s%s, audio %08x\n", s.number, s.tracks, s.seconds,
+                            s.loopSeconds > 0 ? (", loop from " + std::to_string(s.loopStart) + " s").c_str() : ", ends", sum);
+            }
+            std::printf("%zu songs, %zu instrument banks\n", songs.size(), groups.size());
+            return 0;
         }
         SongRipper::Options options;
         SongRipper::Progress progress;

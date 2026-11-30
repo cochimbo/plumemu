@@ -699,6 +699,9 @@ msgstr "Inclinaison"
 msgid "Inclinar la cámara"
 msgstr "Incliner la caméra"
 
+msgid "Instrumentos"
+msgstr "Instruments"
+
 msgid "Intro  Start;  Mayús derecha  Mode"
 msgstr "Entrée  Start ;  Maj droite  Mode"
 
@@ -805,6 +808,15 @@ msgstr ""
 
 msgid "Latencia"
 msgstr "Latence"
+
+msgid ""
+"Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
+"queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
+"que suenan los MIDI. Quedan en la carpeta tracks del sonido."
+msgstr ""
+"Lit les partitions du pilote sonore du jeu (le m4a de Nintendo) : chaque morceau\n"
+"est enregistré en MIDI et en MP3, et ses instruments dans une SoundFont (Instruments.sf2)\n"
+"avec laquelle jouent les MIDI. Ils vont dans le dossier tracks du son."
 
 msgid "Light Phaser (Master System)"
 msgstr "Light Phaser (Master System)"
