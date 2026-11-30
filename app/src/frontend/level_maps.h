@@ -38,9 +38,17 @@ public:
     // The game's level reader (Sonic...): its game's name and what reads the level being
     // played (false when there is none now). An empty name: the game has none.
     using Reader = std::function<bool(std::vector<plum::LevelMap::Scene>&)>;
-    void setReader(std::string game, Reader read) {
+    // Where the screen is in the level being played (the level's name, as its scenes are
+    // named, and the screen's rectangle in its pixels): false when not in one.
+    struct Camera {
+        std::string level;
+        int x = 0, y = 0, width = 0, height = 0;
+    };
+    using CameraReader = std::function<bool(Camera&)>;
+    void setReader(std::string game, Reader read, CameraReader camera) {
         readerGame_ = std::move(game);
         reader_ = std::move(read);
+        camera_ = std::move(camera);
     }
 
     void draw();
@@ -80,7 +88,10 @@ private:
     std::string message_;  // what the last export did
     std::string readerGame_;
     Reader reader_;
+    CameraReader camera_;
+    float opacity_ = 1;  // of the window and the map in it, to play with it over the game
     bool readPending_ = false;
+    int pendingFrames_ = 0;  // draws in a level while a read is pending
     bool readFromGame();
     std::string sceneName(int index) const;
 };

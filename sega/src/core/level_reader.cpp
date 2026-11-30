@@ -148,7 +148,7 @@ bool readSonic1(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
                     }
             }
         LevelMap::Scene s = LevelMap::sceneOf(std::move(pixels), width, height, art.colors[static_cast<size_t>(md.vdp().reg(7) & 63)]);
-        s.name = std::string(kSonic1Zones[zone]) + " " + std::to_string(act + 1);
+        s.name = levelName(md);
         s.fromGame = true;
         s.background = plane == 1;
         scenes.push_back(std::move(s));
@@ -192,7 +192,7 @@ bool readSonic2(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
         if (rows == 0) continue;
         LevelMap::Scene s = drawChunks128(art, ram, rows, columns, 0x1800, art.colors[static_cast<size_t>(md.vdp().reg(7) & 63)], chunkAt);
         // Metropolis's third act is a zone of its own number.
-        s.name = std::string(name) + " " + std::to_string(zone == 0x05 ? 3 : act + 1);
+        s.name = levelName(md);
         s.fromGame = true;
         s.background = plane == 1;
         scenes.push_back(std::move(s));
@@ -223,7 +223,7 @@ bool readSonic3(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
             return (at & 0xF000) == 0x8000 ? ram[static_cast<size_t>(at + column) & 0xFFFF] : 0;
         };
         LevelMap::Scene s = drawChunks128(art, ram, rows, columns, 0x1800, art.colors[static_cast<size_t>(md.vdp().reg(7) & 63)], chunkAt);
-        s.name = std::string(kSonic3Zones[zone]) + " " + std::to_string(act + 1);
+        s.name = levelName(md);
         s.fromGame = true;
         s.background = plane == 1;
         scenes.push_back(std::move(s));
@@ -238,6 +238,32 @@ std::string levelReaderFor(const MegaDrive& md) {
     if (isSonic2(md)) return "Sonic the Hedgehog 2";
     if (isSonic3(md)) return "Sonic 3 / Sonic & Knuckles";
     return {};
+}
+
+std::string levelName(const MegaDrive& md) {
+    const std::array<uint8_t, 0x10000>& ram = md.workRam();
+    const int zone = ram[0xFE10], act = ram[0xFE11];
+    if (!inLevel(ram)) return {};
+    if (isSonic1(md) && zone <= 5 && act <= 3) return std::string(kSonic1Zones[zone]) + " " + std::to_string(act + 1);
+    if (isSonic2(md) && sonic2Zone(zone) && act <= 2)
+        // Metropolis's third act is a zone of its own number.
+        return std::string(sonic2Zone(zone)) + " " + std::to_string(zone == 0x05 ? 3 : act + 1);
+    if (isSonic3(md) && zone < static_cast<int>(std::size(kSonic3Zones)) && act <= 1)
+        return std::string(kSonic3Zones[zone]) + " " + std::to_string(act + 1);
+    return {};
+}
+
+bool readCamera(MegaDrive& md, LevelCamera& camera) {
+    camera.level = levelName(md);
+    if (camera.level.empty()) return false;
+    const std::array<uint8_t, 0x10000>& ram = md.workRam();
+    // The screen's top left corner in the level, in pixels (the high word of a long in 2 and 3).
+    const size_t at = isSonic1(md) ? 0xF700 : isSonic2(md) ? 0xEE00 : 0xEE78;
+    camera.x = ram[at] << 8 | ram[at + 1];
+    camera.y = ram[at + 4] << 8 | ram[at + 5];
+    camera.width = (md.vdp().reg(12) & 1) ? 320 : 256;
+    camera.height = (md.vdp().reg(1) & 8) ? 240 : 224;
+    return true;
 }
 
 bool readLevel(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {

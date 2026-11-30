@@ -35,4 +35,14 @@ std::string levelReaderFor(const MegaDrive& md);
 // the title screen, a level still loading).
 bool readLevel(MegaDrive& md, std::vector<plum::LevelMap::Scene>& scenes);
 
+// The level being played's name (as its scenes are named), empty when there is none now.
+std::string levelName(const MegaDrive& md);
+
+// Where the screen is in the level being played, in the level's pixels.
+struct LevelCamera {
+    std::string level;  // its name, as readLevel names its scenes
+    int x = 0, y = 0, width = 0, height = 0;
+};
+bool readCamera(MegaDrive& md, LevelCamera& camera);
+
 }  // namespace plumsg

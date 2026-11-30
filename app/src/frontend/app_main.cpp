@@ -721,11 +721,20 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
     // The games whose levels plumemu can read whole (Sonic...).
     std::string reader;
     if (MegaDrive* md = m_->app.romLoaded ? sega() : nullptr) reader = plumsg::levelReaderFor(*md);
-    if (reader.empty()) maps.setReader({}, {});
-    else maps.setReader(reader, [this](std::vector<plum::LevelMap::Scene>& scenes) {
-        MegaDrive* md = sega();
-        return md && plumsg::readLevel(*md, scenes);
-    });
+    if (reader.empty()) maps.setReader({}, {}, {});
+    else maps.setReader(
+        reader,
+        [this](std::vector<plum::LevelMap::Scene>& scenes) {
+            MegaDrive* md = sega();
+            return md && plumsg::readLevel(*md, scenes);
+        },
+        [this](LevelMapsWindow::Camera& camera) {
+            MegaDrive* md = sega();
+            plumsg::LevelCamera c;
+            if (!md || !plumsg::readCamera(*md, c)) return false;
+            camera = {c.level, c.x, c.y, c.width, c.height};
+            return true;
+        });
     if (m_->app.romLoaded && maps.extracting()) maps.frameDrawn(m_->app.console->frame());
 }
 

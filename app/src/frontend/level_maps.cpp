@@ -162,6 +162,7 @@ void LevelMapsWindow::draw() {
     ImGui::SetNextWindowSize(ImVec2(std::min(900.0f, display.x * 0.92f), std::min(560.0f, display.y * 0.85f)),
                              ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowPos(ImVec2(display.x / 2, display.y / 2), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
+    if (opacity_ < 1) ImGui::SetNextWindowBgAlpha(opacity_ * 0.6f);
     if (!ImGui::Begin(tr("Mapas de niveles"), &open_)) {
         ImGui::End();
         return;
@@ -172,7 +173,12 @@ void LevelMapsWindow::draw() {
         ImGui::End();
         return;
     }
-    if (readPending_ && reader_ && readFromGame()) readPending_ = false;
+    if (readPending_ && reader_) {
+        // A second into the level, once the game has faded its palette in.
+        Camera now;
+        pendingFrames_ = camera_ && camera_(now) ? pendingFrames_ + 1 : 0;
+        if (pendingFrames_ >= 60 && readFromGame()) readPending_ = false;
+    }
     const bool wasExtracting = extracting_;
     if (wasExtracting) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.2f, 0.2f, 1));
     if (ImGui::Button(extracting_ ? tr("Parar") : tr("Extraer"))) {
@@ -203,7 +209,8 @@ void LevelMapsWindow::draw() {
         if (reader_)
             ImGui::SetTooltip("%s", trf("plumemu sabe leer los niveles de %s: dibuja entero el nivel en el que\n"
                                         "estás con los datos del propio juego, sin tener que recorrerlo.\n"
-                                        "Los objetos (anillos, enemigos, puentes, plataformas) no salen.",
+                                        "Los objetos (anillos, enemigos, puentes, plataformas) no salen.\n"
+                                        "Mientras juegas, el recuadro rojo marca lo que se ve en pantalla.",
                                         readerGame_.c_str()).c_str());
         else
             ImGui::SetTooltip("%s", tr("plumemu no sabe leer los niveles de este juego: usa Extraer y recórrelo.\n"
@@ -212,6 +219,13 @@ void LevelMapsWindow::draw() {
     ImGui::SameLine();
     if (extracting_) ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", tr("Extrayendo..."));
     else ImGui::TextDisabled("%s", tr("Parado"));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(110);
+    float percent = opacity_ * 100;
+    if (ImGui::SliderFloat(tr("Opacidad"), &percent, 20, 100, "%.0f%%")) opacity_ = percent / 100;
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("Con menos opacidad, la ventana y el mapa dejan ver el juego detrás:\n"
+                                   "ponla encima de la partida para jugar con el mapa a la vista."));
 
     // The scenes, with their thumbnails, on the left; the chosen one on the right.
     const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.5f;
@@ -331,11 +345,16 @@ void LevelMapsWindow::drawViewer() {
     }
     // The screen on the scene growing, framed, and followed unless the map was dragged.
     int camX = 0, camY = 0, camW = 0, camH = 0;
-    const bool live = index == map_.current() && map_.camera(&camX, &camY, &camW, &camH);
+    bool live = index == map_.current() && map_.camera(&camX, &camY, &camW, &camH);
+    // A level read from the game: where the screen is in it now, read from the game too.
+    Camera game;
+    const bool inRead = !live && s.fromGame && !s.background && camera_ && camera_(game) && game.level == s.name;
+    if (inRead) camX = game.x, camY = game.y, camW = game.width, camH = game.height;
+    live = live || inRead;
     if (live) {
         camX -= s.minX;
         camY -= s.minY;
-        if (follow_ && extracting_) {
+        if (follow_ && (extracting_ || inRead)) {
             // Only when the screen goes near the view's edge, so the map does not shake.
             const float halfW = size.x / 2 / zoom_, halfH = size.y / 2 / zoom_;
             const float cx = camX + camW / 2.0f, cy = camY + camH / 2.0f;
@@ -355,14 +374,16 @@ void LevelMapsWindow::drawViewer() {
         const float x0 = std::max(a.x, origin.x), y0 = std::max(a.y, origin.y);
         const float x1 = std::min(b.x, origin.x + size.x), y1 = std::min(b.y, origin.y + size.y);
         constexpr float kSquare = 12;
-        draw->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(70, 70, 76, 255));
+        const int alpha = static_cast<int>(255 * opacity_);
+        draw->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(70, 70, 76, alpha));
         for (float y = y0 - std::fmod(y0 - a.y, kSquare); y < y1; y += kSquare)
             for (float x = x0 - std::fmod(x0 - a.x, kSquare); x < x1; x += kSquare)
                 if ((static_cast<int>(std::floor((x - a.x) / kSquare)) + static_cast<int>(std::floor((y - a.y) / kSquare))) & 1)
                     draw->AddRectFilled(ImVec2(std::max(x, x0), std::max(y, y0)),
-                                        ImVec2(std::min(x + kSquare, x1), std::min(y + kSquare, y1)), IM_COL32(100, 100, 108, 255));
+                                        ImVec2(std::min(x + kSquare, x1), std::min(y + kSquare, y1)), IM_COL32(100, 100, 108, alpha));
     }
-    draw->AddImage(static_cast<ImTextureID>(view_.id), toScreen(0, 0), toScreen(static_cast<float>(w), static_cast<float>(h)));
+    draw->AddImage(static_cast<ImTextureID>(view_.id), toScreen(0, 0), toScreen(static_cast<float>(w), static_cast<float>(h)),
+                   ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, static_cast<int>(255 * opacity_)));
     if (live) draw->AddRect(toScreen(static_cast<float>(camX), static_cast<float>(camY)),
                             toScreen(static_cast<float>(camX + camW), static_cast<float>(camY + camH)),
                             IM_COL32(255, 80, 80, 220), 0, 0, 2);
