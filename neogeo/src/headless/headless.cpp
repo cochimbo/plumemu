@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -159,6 +160,8 @@ int headlessMain(int argc, char** argv) {
         std::vector<SongRipper::Song> songs;
         std::string report;
         const bool ok = SongRipper::run(set, bios, ripOptions, nullptr, &songs, &error, &report);
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::u8path(ripDir), ec);
         std::fputs(report.c_str(), stdout);
         if (!ok) {
             std::fprintf(stderr, "--rip-songs: %s\n", error.c_str());

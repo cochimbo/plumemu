@@ -515,6 +515,10 @@ void NeoGeo::runUntil(uint64_t target) {
         }
         if (!soundOnly_ && cpuTime_ >= watchdog_) startUp();  // not kicked in time: a reset
         syncZ80();
+        // The YM2610 kept up too, not only when the Z80 touches it: its timers interrupt the
+        // Z80 when they run out, which is the sound program's tempo (a Z80 waiting in a loop
+        // that does not read the chip would otherwise hear them late, or two as one).
+        ym_.runUntil(z80Time_ / 3);
     }
 }
 
