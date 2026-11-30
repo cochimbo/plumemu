@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -96,6 +97,14 @@ public:
     ArcadeCard& arcadeCard() { return arcade_; }
     uint8_t* ram() { return ram_; }
 
+    // The master clocks the sound has run so far (with those still to run), and each write
+    // to the PSG as it comes, with its register (0-15) and the clock then: what Sacar
+    // canciones records.
+    uint64_t soundClock() const { return soundClock_ + static_cast<uint64_t>(psgClocks_); }
+    std::function<void(uint8_t reg, uint8_t value, uint64_t clock)> onPsgWrite;
+    // Each read and write of the RAM (its offset, 0-0x1FFF), for Sacar canciones.
+    std::function<void(uint16_t index, uint8_t value, bool write)> onRam;
+
     // The physical bus as the processor sees it (the debugger's and the tests' way in).
     uint8_t busRead(uint32_t address) { return read(address); }
     void busWrite(uint32_t address, uint8_t value) { write(address, value); }
@@ -116,6 +125,7 @@ private:
     uint8_t romRead(uint32_t address) const;
     void flushPsg() {
         psg_.run(psgClocks_);
+        soundClock_ += static_cast<uint64_t>(psgClocks_);
         psgClocks_ = 0;
     }
 
@@ -133,6 +143,7 @@ private:
     uint8_t sf2Bank_ = 0;
     int64_t lineClocks_ = 0;  // master clocks the processor is ahead of (or behind) the line
     int64_t psgClocks_ = 0;   // master clocks the PSG has not run yet
+    uint64_t soundClock_ = 0;  // and those it has
     std::unique_ptr<plum::VideoFrame> frame_;
     std::vector<plum::CheatPatch> cheats_;
     // The CD.

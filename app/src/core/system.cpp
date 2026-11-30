@@ -267,7 +267,8 @@ bool songsSupported(ConsoleSystem s, bool disc) {
     case ConsoleSystem::Nes:
     case ConsoleSystem::Snes:
     case ConsoleSystem::NeoGeo:
-    case ConsoleSystem::GameBoyAdvance: return true;
+    case ConsoleSystem::GameBoyAdvance:
+    case ConsoleSystem::PcEngine: return true;
     default: return false;
     }
 }

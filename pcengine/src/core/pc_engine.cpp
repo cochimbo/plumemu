@@ -110,7 +110,10 @@ uint8_t PcEngine::read(uint32_t address) {
         if (bank == 0xF7) return cd_.bramEnabled() ? cd_.bram()[address & 0x7FF] : 0xFF;
     }
     if (bank < 0x80) return romRead(address);
-    if (bank >= 0xF8 && bank <= 0xFB) return ram_[address & 0x1FFF];
+    if (bank >= 0xF8 && bank <= 0xFB) {
+        if (onRam) onRam(static_cast<uint16_t>(address & 0x1FFF), ram_[address & 0x1FFF], false);
+        return ram_[address & 0x1FFF];
+    }
     if (bank == 0xFF) {
         const uint32_t offset = address & 0x1FFF;
         if (offset < 0x0400) return vdc_.read(offset);
@@ -159,6 +162,7 @@ void PcEngine::write(uint32_t address, uint8_t value) {
     }
     if (bank >= 0xF8 && bank <= 0xFB) {
         ram_[address & 0x1FFF] = value;
+        if (onRam) onRam(static_cast<uint16_t>(address & 0x1FFF), value, true);
         return;
     }
     if (bank == 0xFF) {
@@ -168,6 +172,7 @@ void PcEngine::write(uint32_t address, uint8_t value) {
         else if (offset < 0x0C00) {
             flushPsg();
             psg_.write(offset, value);
+            if (onPsgWrite) onPsgWrite(static_cast<uint8_t>(offset & 0x0F), value, soundClock_);
         } else if (offset >= 0x1000 && offset < 0x1400) pads_.write(value);
     }
 }

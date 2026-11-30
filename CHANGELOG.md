@@ -7,6 +7,17 @@ releases.
 
 ## Unreleased
 
+- **PC Engine music.** Sonido > Sacar las canciones de este juego, with a HuCard, takes
+  out every song of the game: the game runs for a while (Run pressed now and then) while
+  plumemu watches how its main program asks its sound program for music (a routine called
+  with the song's number, or a byte of RAM the interrupt reads), then asks for every number
+  in turn with only the interrupts running and records what sounds, until the sound
+  program's memory repeats (the loop) or it falls silent. Each song is saved as
+  `Canción 01.vgz` (the PSG's writes, with its loop, as vgmrips.net keeps the PC Engine's
+  music) and `Canción 01.mp3` (twice round its loop and faded out); sound effects and
+  repeats are left out. Sacar la música de todos los juegos does the library's HuCards too,
+  and `plumemu-headless --rip-songs` takes them out. Not the CD games: their music is CD
+  audio.
 - **Game Boy Advance music.** Sonido > Sacar las canciones de este juego, with a Game Boy
   Advance game that plays its music with Nintendo's sound driver (m4a, "Sappy": most of
   them), reads its scores straight from the cartridge, without running the game: each song
@@ -20,8 +31,9 @@ releases.
   Golden Sun's and Pokémon FireRed's songs come out with the same notes and tempo.
 - **The Sound menu** only shows the instrument editor and the options to take music out
   with the consoles whose music plumemu takes out (for now Sega's cartridges, Nintendo's
-  consoles and the Neo Geo): never with the oldest (Atari 2600, 5200, ColecoVision, MSX) nor
-  with the discs (Mega CD, PC Engine CD, MSU-MD), whose music is CD audio.
+  consoles, the Neo Geo and the PC Engine's HuCards): never with the oldest (Atari 2600,
+  5200, ColecoVision, MSX) nor with the discs (Mega CD, PC Engine CD, MSU-MD), whose music
+  is CD audio.
 - **Atari 5200.** In the Atari core: the 6502 at 1.79 MHz, ANTIC (the display list with its
   character and map modes, scrolling, the players' and missiles' graphics and its
   interrupts, the cycles it takes from the processor, WSYNC), the GTIA (colours, players and

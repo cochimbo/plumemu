@@ -20,6 +20,8 @@ add_library(plumpce_core STATIC
   src/core/huc6260.cpp
   src/core/huc6270.cpp
   src/core/psg.cpp
+  src/core/songs.cpp
+  src/core/vgm.cpp
   src/core/pads.cpp
   src/core/pc_engine.cpp
   src/core/game_file.cpp
