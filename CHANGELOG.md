@@ -5,7 +5,21 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Unreleased
+## 0.0.11-alpha
+
+- **Level maps.** Juego > Mapas de niveles makes a map of each level while it is played:
+  the background of every screen passed through, laid where the camera was (followed by
+  matching each frame against the last), without the player, the enemies or the score bar,
+  and with a new scene at each cut. Each scene has a thumbnail; the map can be dragged,
+  zoomed, and saved as PNG (with or without the back plane, transparent, at x1 to x4).
+  For Sonic the Hedgehog 1, 2 and 3, Sonic & Knuckles and Super Mario Bros. the whole level
+  is read from the game itself instead (Leer el nivel del juego): the Sonics' layouts, chunks
+  and blocks from work RAM with the VDP's tiles; Super Mario Bros.' areas laid by the game's
+  own routines, column by column, from a savestate it goes back to. Those games carry a
+  map icon in the library and a Jugar con el mapa entry. While playing, N (or the F4 menu,
+  or Juego) shows only the map over the game, translucent if wanted and centred on the
+  player, with the screen framed on it. `--maps` and `--maps read` open it from the command
+  line, and `plumemu-headless --map` / `--read-level` save maps without a window.
 
 - **WonderSwan music.** Sonido > Sacar las canciones de este juego, with a WonderSwan or
   WonderSwan Color game, takes out its songs the way the PC Engine's are: each as
