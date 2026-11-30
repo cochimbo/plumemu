@@ -70,7 +70,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
   letra grande (Steam Deck, ROG Ally...).
 
 La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 5200, 7800 y Lynx, la Neo Geo, las Neo Geo Pocket, la ColecoVision y el MSX son las últimas en llegar: todavía no tienen las funciones de
-música (el sonido Roland, el sintetizador y la Partitura; de la Neo Geo sí se sacan sus canciones a VGM). Los juegos de la WonderSwan y de la Lynx que se juegan con la consola girada salen en
+música (el sonido Roland, el sintetizador y la Partitura; de la Neo Geo sí se sacan sus canciones a VGM y MP3). Los juegos de la WonderSwan y de la Lynx que se juegan con la consola girada salen en
 vertical.
 
 ## Descargar

@@ -438,6 +438,8 @@ void testMusic() {
     check(songs[0].number == 0x10 && songs[0].loopSeconds == 0, "the first number's, without a loop");
     check(std::abs(songs[0].seconds - 6) < 0.6, "recorded for as long as it may (" + std::to_string(songs[0].seconds) + " s)");
     check(renderVgm(songs[0].vgz, 0, 44100, &pcm, &error) && peakOf(pcm, 0, pcm.size()) > 1000, "its VGM plays the tone");
+    pcm = SongRipper::render(songs[0]);
+    check(pcm.size() / 2 > 44100 * 5 && peakOf(pcm, 0, pcm.size()) > 1000, "and its MP3's sound, once through (it ends)");
 }
 
 

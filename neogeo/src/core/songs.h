@@ -84,6 +84,9 @@ public:
     // and how, for the curious.
     static bool run(const RomSet& set, const Bios& bios, const Options& options, Progress* progress,
                     std::vector<Song>* songs, std::string* error, std::string* report = nullptr);
+    // The song as the console plays it, for an MP3: twice round its loop and then faded out
+    // over `fadeSeconds` (or once through, if it ends), as interleaved stereo at `rate`.
+    static std::vector<int16_t> render(const Song& song, int rate = 44100, double fadeSeconds = 8);
 };
 
 }  // namespace plumneo
