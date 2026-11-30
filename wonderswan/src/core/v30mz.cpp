@@ -18,6 +18,7 @@ void V30MZ::reset() {
     const uint64_t cycles = st_.cycles;
     st_ = State{};
     st_.cycles = cycles;
+    depth_ = 0;
     st_.seg[CS] = 0xFFFF;
     st_.ip = 0;
     st_.flags = kFixedFlags;
@@ -33,6 +34,8 @@ int64_t V30MZ::run(int64_t cycles) {
 }
 
 void V30MZ::interrupt(uint8_t vector) {
+    ++depth_;
+    if (tracer_) tracer_->interrupt(vector);
     push(static_cast<uint16_t>(st_.flags | kFixedFlags));
     setFlag(IF, false);
     setFlag(TF, false);
@@ -52,14 +55,16 @@ int V30MZ::step() {
             st_.cycles += 10;
             return 10;
         }
-        if (st_.irqLine && flag(IF)) {
+        // (Out of the interrupts with only them running, the game's CLI no longer holds
+        // them off: its program is not running to set IF again.)
+        if (st_.irqLine && (flag(IF) || (interruptsOnly_ && depth_ == 0))) {
             interrupt(st_.irqVector);
             st_.cycles += 10;
             return 10;
         }
     }
     interruptsHeld_ = false;
-    if (st_.halted) {
+    if (st_.halted || (interruptsOnly_ && depth_ == 0)) {
         st_.cycles += 1;
         return 1;
     }
@@ -768,6 +773,7 @@ void V30MZ::execute(uint8_t op) {
             push(st_.ip);
             st_.seg[CS] = cs;
             st_.ip = ip;
+            traceCall(true);
             cycles_ += 10;
             return;
         }
@@ -859,6 +865,8 @@ void V30MZ::execute(uint8_t op) {
             else cycles_ += 6;
             return;
         case 0xCF:  // IRET
+            if (depth_ > 0) --depth_;
+            if (tracer_) tracer_->returned();
             st_.ip = pop();
             st_.seg[CS] = pop();
             setFlags(pop());
@@ -924,6 +932,7 @@ void V30MZ::execute(uint8_t op) {
             const uint16_t rel = fetch16();
             push(st_.ip);
             st_.ip = static_cast<uint16_t>(st_.ip + rel);
+            traceCall(false);
             cycles_ += 5;
             return;
         }
@@ -982,6 +991,7 @@ void V30MZ::execute(uint8_t op) {
                     const uint16_t to = getRM16(m);
                     push(st_.ip);
                     st_.ip = to;
+                    traceCall(false);
                     cycles_ += m.mod == 3 ? 5 : 6;
                     break;
                 }
@@ -991,6 +1001,7 @@ void V30MZ::execute(uint8_t op) {
                     push(st_.ip);
                     st_.ip = ip;
                     st_.seg[CS] = cs;
+                    traceCall(true);
                     cycles_ += 12;
                     break;
                 }

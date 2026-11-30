@@ -302,6 +302,9 @@ msgstr "Clochette"
 msgid "Cancelar"
 msgstr "Annuler"
 
+msgid "Canción %02d"
+msgstr "Morceau %02d"
+
 msgid "Captura"
 msgstr "Capture"
 
@@ -1628,6 +1631,12 @@ msgstr "les temps de la feuille .cue reculent"
 
 msgid "no es un .7z"
 msgstr "ce n'est pas un .7z"
+
+msgid "no se encontró cómo pide el juego sus canciones"
+msgstr "impossible de trouver comment le jeu demande ses morceaux"
+
+msgid "no se encontró ninguna canción"
+msgstr "aucun morceau n'a été trouvé"
 
 msgid "no se encuentra %s, que la hoja .cue necesita"
 msgstr "%s, dont la feuille .cue a besoin, est introuvable"

@@ -302,6 +302,9 @@ msgstr "Sininho"
 msgid "Cancelar"
 msgstr "Cancelar"
 
+msgid "Canción %02d"
+msgstr "Música %02d"
+
 msgid "Captura"
 msgstr "Captura"
 
@@ -1628,6 +1631,12 @@ msgstr "os tempos da folha .cue andam para trás"
 
 msgid "no es un .7z"
 msgstr "não é um .7z"
+
+msgid "no se encontró cómo pide el juego sus canciones"
+msgstr "não se encontrou como o jogo pede as suas músicas"
+
+msgid "no se encontró ninguna canción"
+msgstr "não se encontrou nenhuma música"
 
 msgid "no se encuentra %s, que la hoja .cue necesita"
 msgstr "não foi encontrado %s, que a folha .cue precisa"

@@ -19,6 +19,8 @@ add_library(plumws_core STATIC
   src/core/v30mz.cpp
   src/core/display.cpp
   src/core/sound.cpp
+  src/core/songs.cpp
+  src/core/vgm.cpp
   src/core/eeprom.cpp
   src/core/wonderswan.cpp
   src/core/game_file.cpp)

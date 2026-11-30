@@ -7,6 +7,18 @@ releases.
 
 ## Unreleased
 
+- **WonderSwan music.** Sonido > Sacar las canciones de este juego, with a WonderSwan or
+  WonderSwan Color game, takes out its songs the way the PC Engine's are: each as
+  `Canción 01.vgz` (the sound chip's ports and its waveforms in RAM, as VGM players play
+  them) and `Canción 01.mp3`. The hunt for how a game asks for its songs is now one for
+  every console whose music plays from an interrupt. Sacar la música de todos los juegos
+  does the library's WonderSwan games too, and `plumemu-headless --rip-songs` takes them
+  out. The hunt also got better at real games: it tries first the bytes the sound program
+  takes its number from and clears, it only counts a way that makes songs (sounds on two
+  voices or more), it keeps apart what plays without asking for anything, it finds loops in
+  songs played over a stream of samples, and the interrupts keep running when the game had
+  them held off. Bonk's Adventure gives 36 songs and Soldier Blade 23; of the WonderSwan
+  Color games tried, Final Fantasy gives 15, while Golden Axe and Mr. Driller give none yet.
 - **PC Engine music.** Sonido > Sacar las canciones de este juego, with a HuCard, takes
   out every song of the game: the game runs for a while (Run pressed now and then) while
   plumemu watches how its main program asks its sound program for music (a routine called
@@ -31,9 +43,9 @@ releases.
   Golden Sun's and Pokémon FireRed's songs come out with the same notes and tempo.
 - **The Sound menu** only shows the instrument editor and the options to take music out
   with the consoles whose music plumemu takes out (for now Sega's cartridges, Nintendo's
-  consoles, the Neo Geo and the PC Engine's HuCards): never with the oldest (Atari 2600,
-  5200, ColecoVision, MSX) nor with the discs (Mega CD, PC Engine CD, MSU-MD), whose music
-  is CD audio.
+  consoles, the Neo Geo, the PC Engine's HuCards and the WonderSwan): never with the
+  oldest (Atari 2600, 5200, ColecoVision, MSX) nor with the discs (Mega CD, PC Engine CD,
+  MSU-MD), whose music is CD audio.
 - **Atari 5200.** In the Atari core: the 6502 at 1.79 MHz, ANTIC (the display list with its
   character and map modes, scrolling, the players' and missiles' graphics and its
   interrupts, the cycles it takes from the processor, WSYNC), the GTIA (colours, players and

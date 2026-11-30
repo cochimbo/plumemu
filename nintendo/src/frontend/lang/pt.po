@@ -73,9 +73,6 @@ msgstr "Canais"
 msgid "Cancelado."
 msgstr "Cancelado."
 
-msgid "Canción %02d"
-msgstr "Música %02d"
-
 msgid "Carga un juego, o ábrelo desde su menú en la biblioteca: aquí saldrán sus canciones y sus instrumentos."
 msgstr "Carregue um jogo, ou abra isto pelo menu dele na biblioteca: aqui aparecerão as suas músicas e os seus instrumentos."
 

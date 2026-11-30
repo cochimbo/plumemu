@@ -171,6 +171,7 @@ uint8_t WonderSwan::read(uint32_t address) {
     address &= 0xFFFFF;
     if (address < 0x10000) {
         if (!color_ && address >= 0x4000) return 0x90;
+        if (onRam) onRam(static_cast<uint16_t>(address), ram_[address], false);
         return ram_[address];
     }
     if (address < 0x20000) {
@@ -188,6 +189,7 @@ void WonderSwan::write(uint32_t address, uint8_t value) {
     if (address < 0x10000) {
         if (!color_ && address >= 0x4000) return;
         ram_[address] = value;
+        if (onRam) onRam(static_cast<uint16_t>(address), value, true);
     } else if (address < 0x20000 && !sram_.empty()) {
         sram_[((static_cast<uint32_t>(port_[kSramBank]) << 16) | (address & 0xFFFF)) % sram_.size()] = value;
         sramChanged_ = true;
@@ -262,7 +264,7 @@ void WonderSwan::out(uint16_t p16, uint8_t v) {
         return;
     }
     if (p >= 0x80 && p < 0xA0) {
-        sound_.write(p, v);
+        soundWrite(p, v);
         return;
     }
     switch (p) {
@@ -336,7 +338,7 @@ void WonderSwan::soundDma(int cycles) {
         soundDmaCycles_ -= period;
         uint32_t src = (port_[0x4A] | (port_[0x4B] << 8) | (port_[0x4C] << 16)) & 0xFFFFF;
         uint32_t len = (port_[0x4E] | (port_[0x4F] << 8) | (port_[0x50] << 16)) & 0xFFFFF;
-        sound_.write(0x89, read(src));
+        soundWrite(0x89, read(src));
         src = (port_[0x52] & 0x40) ? src - 1 : src + 1;
         if (len) --len;
         if (!len) port_[0x52] &= 0x7F;

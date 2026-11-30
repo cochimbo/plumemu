@@ -3,14 +3,12 @@
 #include "headless.h"
 
 #include <cstdio>
-#include <filesystem>
 #include <string>
 #include <vector>
 
 #include "../core/game_file.h"
 #include "../core/pc_engine.h"
 #include "../core/songs.h"
-#include "core/mp3_encode.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
 
@@ -98,34 +96,17 @@ int headlessMain(int argc, char** argv) {
 
     if (!ripDir.empty()) {
         std::vector<uint8_t> rom;
-        std::string error, report;
+        std::string error;
         if (isCdGame(o.game) || !readGameFile(o.game, rom, &error)) {
             std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.empty() ? "a disc's music is CD audio" : error.c_str());
             return 1;
         }
-        SongRipper::Options options;
-        options.game = std::filesystem::u8path(o.game).stem().u8string();
-        std::vector<SongRipper::Song> songs;
-        const bool ok = SongRipper::run(rom, options, nullptr, &songs, &error, &report);
-        if (!o.quiet) std::fputs(report.c_str(), stdout);
-        if (!ok) {
-            std::fprintf(stderr, "%s\n", error.c_str());
-            return 1;
-        }
-        std::filesystem::create_directories(std::filesystem::u8path(ripDir));
-        for (const SongRipper::Song& s : songs) {
-            char file[64];
-            std::snprintf(file, sizeof file, "/song %03d", s.number);
-            const std::vector<int16_t> pcm = SongRipper::render(s);
-            const std::vector<uint8_t> mp3 = plum::encodeMp3(pcm, 44100, 192, {file + 1, options.game, "", 0});
-            if (!writeFile(ripDir + file + ".vgz", s.vgz.data(), s.vgz.size()) ||
-                !writeFile(ripDir + file + ".mp3", mp3.data(), mp3.size()))
-                return 1;
-            std::printf("%d: %.1f s%s\n", s.number, s.seconds,
-                        s.loopSeconds > 0 ? (", loop " + std::to_string(s.loopSeconds) + " s").c_str() : ", ends");
-        }
-        std::printf("%zu songs\n", songs.size());
-        return 0;
+        return ripHuntedSongs(
+            o.game, ripDir, o.quiet,
+            [&rom](const SongRipper::Options& options, std::vector<SongRipper::Song>* songs, std::string* e, std::string* report) {
+                return SongRipper::run(rom, options, nullptr, songs, e, report);
+            },
+            [](const SongRipper::Song& s) { return SongRipper::render(s); });
     }
 
     PceGame run;

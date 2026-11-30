@@ -4,11 +4,13 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
 #include <sstream>
 
+#include "core/mp3_encode.h"
 #include "miniz.h"
 
 namespace plum {
@@ -223,6 +225,40 @@ bool readLog(const std::string& path, std::vector<LogLine>& log) {
         log.push_back(l);
     }
     return true;
+}
+
+int ripHuntedSongs(const std::string& game, const std::string& dir, bool quiet,
+                   const std::function<bool(const SongHunt::Options&, std::vector<SongHunt::Song>*, std::string* error,
+                                            std::string* report)>& run,
+                   const std::function<std::vector<int16_t>(const SongHunt::Song&)>& render) {
+    SongHunt::Options options;
+    options.game = std::filesystem::u8path(game).stem().u8string();
+    if (!quiet)
+        options.onReport = [](const std::string& line) {
+            std::fputs(line.c_str(), stderr);
+            std::fflush(stderr);
+        };
+    std::vector<SongHunt::Song> songs;
+    std::string error, report;
+    const bool ok = run(options, &songs, &error, &report);
+    if (!ok) {
+        std::fprintf(stderr, "%s\n", error.c_str());
+        return 1;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(dir), ec);
+    for (const SongHunt::Song& s : songs) {
+        char file[64];
+        std::snprintf(file, sizeof file, "/song %03d", s.number);
+        const std::vector<uint8_t> mp3 = encodeMp3(render(s), 44100, 192, {file + 1, options.game, "", 0});
+        if (!writeFile(dir + file + ".vgz", s.vgz.data(), s.vgz.size()) || !writeFile(dir + file + ".mp3", mp3.data(), mp3.size()))
+            return 1;
+        if (!quiet)
+            std::printf("%d: %.1f s%s\n", s.number, s.seconds,
+                        s.loopSeconds > 0 ? (", loop " + std::to_string(s.loopSeconds) + " s").c_str() : ", ends");
+    }
+    std::printf("%zu songs\n", songs.size());
+    return 0;
 }
 
 }  // namespace headless

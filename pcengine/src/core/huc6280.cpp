@@ -136,7 +136,9 @@ int HuC6280::step() {
     if (st_.nmi) {
         st_.nmi = 0;
         interrupt(kVectorNmi);
-    } else if (waiting && !(st_.p & I)) {
+    } else if (waiting && (!(st_.p & I) || (interruptsOnly_ && depth_ == 0))) {
+        // (Out of the interrupts with only them running, the game's own SEI no longer
+        // holds them off: its program is not running to clear it.)
         interrupt((waiting & TimerIrq) ? kVectorTimer : (waiting & Irq1) ? kVectorIrq1 : kVectorIrq2);
     } else if (interruptsOnly_ && depth_ == 0) {
         cycles_ = 2;  // waiting, out of the interrupts

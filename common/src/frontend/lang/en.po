@@ -302,6 +302,9 @@ msgstr "Tinkle bell"
 msgid "Cancelar"
 msgstr "Cancel"
 
+msgid "Canción %02d"
+msgstr "Song %02d"
+
 msgid "Captura"
 msgstr "Screenshot"
 
@@ -1628,6 +1631,12 @@ msgstr "the .cue sheet's times go backwards"
 
 msgid "no es un .7z"
 msgstr "it is not a .7z"
+
+msgid "no se encontró cómo pide el juego sus canciones"
+msgstr "could not find how the game asks for its songs"
+
+msgid "no se encontró ninguna canción"
+msgstr "no song was found"
 
 msgid "no se encuentra %s, que la hoja .cue necesita"
 msgstr "%s, which the .cue sheet needs, cannot be found"

@@ -5,9 +5,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: fr\n"
 
-msgid "Canción %02d"
-msgstr "Morceau %02d"
-
 msgid "a la BIOS de Neo Geo le falta la ROM L0 (000-lo.lo)"
 msgstr "il manque au BIOS Neo Geo la ROM L0 (000-lo.lo)"
 
@@ -52,9 +49,6 @@ msgstr "les graphismes du jeu sont chiffrés : ce jeu ne peut pas encore être j
 
 msgid "los juegos de Neo Geo necesitan su BIOS (neogeo.zip): indícala en Consola > BIOS"
 msgstr "les jeux Neo Geo ont besoin de son BIOS (neogeo.zip) : indiquez-le dans Console > BIOS"
-
-msgid "no se encontró ninguna canción"
-msgstr "aucun morceau n'a été trouvé"
 
 msgid "no se pudo guardar el estado del juego"
 msgstr "impossible d'enregistrer l'état du jeu"
