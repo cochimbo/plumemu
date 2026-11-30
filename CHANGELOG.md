@@ -5,7 +5,7 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Unreleased
+## 0.0.10-alpha
 
 - **ColecoVision.** A new core in `coleco/`: the Z80 (the Mega Drive's), the TMS9918A, the
   SN76489 and the two controllers with their keypads, whose keys go on the pad's other
