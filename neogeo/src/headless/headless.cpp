@@ -12,6 +12,7 @@
 #include "../core/neogeo.h"
 #include "../core/songs.h"
 #include "../core/vgm.h"
+#include "core/mp3_encode.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
 
@@ -41,7 +42,8 @@ Input
 
 Music
   --rip-songs DIR       Sacar canciones: every song of the game, each to DIR as a .vgz
-                        (song01.vgz...), and what it found to standard output
+                        with its loop and as an .mp3 (twice round it, faded out), as
+                        song01.vgz/.mp3..., and what it found to standard output
   --rip-range A-B       only the sound commands A to B (hex; default 04-FF)
   --rip-max S           the longest a song is recorded, in seconds (default 300)
   --vgm-wav IN OUT [--seconds S]
@@ -171,7 +173,10 @@ int headlessMain(int argc, char** argv) {
             char name[32];
             std::snprintf(name, sizeof name, "song%02d.vgz", static_cast<int>(i + 1));
             const std::string path = ripDir + "/" + name;
-            if (!writeFile(path, songs[i].vgz.data(), songs[i].vgz.size())) {
+            const std::vector<uint8_t> mp3 =
+                plum::encodeMp3(SongRipper::render(songs[i]), 44100, 192, {name, set.name, "", static_cast<int>(i + 1)});
+            const std::string mp3Path = path.substr(0, path.size() - 4) + ".mp3";
+            if (!writeFile(path, songs[i].vgz.data(), songs[i].vgz.size()) || !writeFile(mp3Path, mp3.data(), mp3.size())) {
                 std::fprintf(stderr, "cannot write %s\n", path.c_str());
                 return 1;
             }

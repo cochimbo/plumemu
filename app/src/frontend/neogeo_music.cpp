@@ -41,12 +41,22 @@ int ripNeoGeoSongs(const std::string& soundFolder, const std::string& game, cons
     std::error_code ec;
     fs::create_directories(fs::u8path(dir), ec);
     // Those of an earlier time go: the ones found now replace them.
-    for (int n = 1; n < 1000; ++n) fs::remove(fs::u8path(dir + trf("Canción %02d", n) + ".vgz"), ec);
+    for (int n = 1; n < 1000; ++n)
+        for (const char* ext : {".vgz", ".mp3"}) fs::remove(fs::u8path(dir + trf("Canción %02d", n) + ext), ec);
+    const std::string stem = fs::u8path(game).stem().u8string();
+    auto write = [](const std::string& path, const std::vector<uint8_t>& bytes) {
+        std::ofstream out(fs::u8path(path), std::ios::binary);
+        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        return static_cast<bool>(out);
+    };
     int saved = 0;
     for (size_t i = 0; i < songs.size(); ++i) {
-        std::ofstream out(fs::u8path(dir + trf("Canción %02d", static_cast<int>(i + 1)) + ".vgz"), std::ios::binary);
-        out.write(reinterpret_cast<const char*>(songs[i].vgz.data()), static_cast<std::streamsize>(songs[i].vgz.size()));
-        if (out) ++saved;
+        if (progress && progress->cancel) break;
+        const std::string title = trf("Canción %02d", static_cast<int>(i + 1));
+        if (write(dir + title + ".vgz", songs[i].vgz)) ++saved;
+        // And as the console plays it, an MP3.
+        write(dir + title + ".mp3",
+              plum::encodeMp3(plumneo::SongRipper::render(songs[i]), 44100, 192, {title, stem, "", static_cast<int>(i + 1)}));
     }
     return saved;
 }

@@ -17,6 +17,9 @@ releases.
 - **The map in its own window.** En otra ventana (in the map's menu or the window's buttons)
   takes the map out to a window of the system's own, to put on another screen; closing it
   closes the map. `--maps window` opens it so.
+- **Neo Geo songs as MP3 too.** Sacar las canciones de este juego (and the library's batch
+  and `plumemu-headless --rip-songs`) saves each Neo Geo song as an MP3 next to its .vgz, as
+  with the other consoles: twice round its loop and faded out, or once through if it ends.
 - **Neo Geo song loops.** Songs whose sound program never comes back to the same memory
   (Metal Slug's gives each note the next free channel, and its tempo is not a whole number
   of the chip's timer ticks) now get their loop, found from their notes: the FM, ADPCM-A and

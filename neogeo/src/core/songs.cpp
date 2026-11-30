@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 #include "core/i18n.h"
+#include "core/song_hunt.h"
 #include "neogeo.h"
 #include "vgm.h"
 
@@ -303,6 +304,16 @@ bool SongRipper::run(const RomSet& set, const Bios& bios, const Options& options
         return false;
     }
     return true;
+}
+
+std::vector<int16_t> SongRipper::render(const Song& song, int rate, double fadeSeconds) {
+    const bool loops = song.loopSeconds > 0;
+    const double seconds = loops ? song.seconds + song.loopSeconds + fadeSeconds : song.seconds;
+    std::vector<int16_t> pcm;
+    std::string error;
+    if (!renderVgm(song.vgz, seconds, rate, &pcm, &error)) return {};
+    if (loops) plum::SongHunt::fadeOut(&pcm, rate, fadeSeconds);
+    return pcm;
 }
 
 }  // namespace plumneo
