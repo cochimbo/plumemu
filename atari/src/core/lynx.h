@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -72,6 +73,22 @@ public:
     uint8_t busRead(uint16_t address) { return read(address); }
     void busWrite(uint16_t address, uint8_t value) { write(address, value); }
     int linesThisFrame() const { return lastLines_; }
+
+    // For Sacar canciones: the RAM as the processor reads and writes it, and the writes to
+    // Mikey's sound registers (FD20-FD50) with the system's ticks then.
+    std::function<void(uint16_t address, uint8_t value, bool write)> onRam;
+    std::function<void(uint8_t reg, uint8_t value, uint64_t ticks)> onSoundWrite;
+    // The system's ticks (16 MHz) since the machine was made: a savestate does not take it
+    // back.
+    uint64_t ticks() const { return ticks_; }
+    // Mikey's sound alone, for a VGM's player: a write to one of its sound registers, and
+    // time run for it (the timers that clock nothing else stopped).
+    void soundWrite(uint8_t reg, uint8_t value) {
+        if (reg >= 0x20 && reg <= 0x50) mikeyWrite(reg, value);
+    }
+    void runSound(int ticks) { advance(ticks); }
+    // The sound registers as they are (FD20-FD50), for a recording's start.
+    uint8_t soundRegister(uint8_t reg) { return mikeyRead(reg); }
 
 protected:
     static const StateFormat kStateFormat;
@@ -144,6 +161,7 @@ private:
     uint8_t green_[16] = {}, bluered_[16] = {};
     int lineCount_ = 0, lastLines_ = 0;
     uint32_t us_ = 0;
+    uint64_t ticks_ = 0;
     int subTick_ = 0;
     bool sleeping_ = false;
     // Suzy: its address registers (FC00-FC2F), the maths, the sprite controls.

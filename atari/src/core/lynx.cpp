@@ -166,6 +166,7 @@ uint8_t Lynx::read(uint16_t a) {
             if (!(mapctl_ & 0x08) && hasBios_) return bios_[a - 0xFE00];
         }
     }
+    if (onRam) onRam(a, ram_[a], false);
     return ram_[a];
 }
 
@@ -176,8 +177,14 @@ void Lynx::write(uint16_t a, uint8_t v) {
             return;
         }
         if (a < 0xFD00 && !(mapctl_ & 0x01)) return suzyWrite(static_cast<uint8_t>(a), v);
-        if (a >= 0xFD00 && a < 0xFE00 && !(mapctl_ & 0x02)) return mikeyWrite(static_cast<uint8_t>(a), v);
+        if (a >= 0xFD00 && a < 0xFE00 && !(mapctl_ & 0x02)) {
+            const uint8_t r = static_cast<uint8_t>(a);
+            mikeyWrite(r, v);
+            if (onSoundWrite && r >= 0x20 && r <= 0x50) onSoundWrite(r, v, ticks_);
+            return;
+        }
     }
+    if (onRam) onRam(a, v, true);
     ram_[a] = v;
 }
 
@@ -320,6 +327,7 @@ void Lynx::mikeyWrite(uint8_t r, uint8_t v) {
 // ---- Time.
 
 void Lynx::advance(int ticks) {
+    ticks_ += static_cast<uint64_t>(ticks);
     subTick_ += ticks;
     while (subTick_ >= 16) {
         subTick_ -= 16;

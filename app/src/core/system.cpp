@@ -270,7 +270,8 @@ bool songsSupported(ConsoleSystem s, bool disc) {
     case ConsoleSystem::GameBoyAdvance:
     case ConsoleSystem::PcEngine:
     case ConsoleSystem::WonderSwan:
-    case ConsoleSystem::WonderSwanColor: return true;
+    case ConsoleSystem::WonderSwanColor:
+    case ConsoleSystem::Lynx: return true;
     default: return false;
     }
 }

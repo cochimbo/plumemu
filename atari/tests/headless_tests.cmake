@@ -96,6 +96,25 @@ run(0 "${lnx}" --bios "${WORK}/boot.img" --frames 120 --quiet)
 run(0 "${lynx}" --frames 5 --cheat 0310:05 --quiet)
 run(2 "${lynx}" --frames 5 --cheat 10000:05)
 
+# Sacar canciones: the core tests' music program, its three songs (as VGM and MP3), none
+# of what it plays past them.
+execute_process(COMMAND "${CORE_TESTS}" --write-lynx-music "${WORK}/music.lnx" RESULT_VARIABLE code)
+if(NOT code EQUAL 0)
+  message(FATAL_ERROR "core_tests --write-lynx-music failed")
+endif()
+run(0 "${WORK}/music.lnx" --rip-songs "${WORK}/songs")
+if(NOT output MATCHES "3 songs")
+  message(FATAL_ERROR "--rip-songs did not find the program's three songs:\n${output}")
+endif()
+foreach(n 001 002 003)
+  foreach(ext vgz mp3)
+    if(NOT EXISTS "${WORK}/songs/song ${n}.${ext}")
+      message(FATAL_ERROR "--rip-songs wrote no song ${n}.${ext}:\n${output}")
+    endif()
+  endforeach()
+endforeach()
+run(2 "${cart}" --rip-songs "${WORK}/songs2600")
+
 # The 5200: the core tests' cartridge for it (8K, with plumemu's BIOS), the same checks.
 set(cart52 "${WORK}/cart.a52")
 execute_process(COMMAND "${CORE_TESTS}" --write-5200-cartridge "${cart52}" RESULT_VARIABLE code)

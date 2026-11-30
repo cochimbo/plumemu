@@ -8,9 +8,12 @@ void C65SC02::reset() {
     s_.nmiPending = false;
     s_.sp = static_cast<uint8_t>(s_.sp - 3);
     s_.pc = read16(0xFFFC);
+    depth_ = 0;
 }
 
 int C65SC02::interrupt(uint16_t vector, bool brk) {
+    ++depth_;  // (a BRK too: it returns by RTI)
+    if (tracer_) tracer_->interrupt(vector);
     push(static_cast<uint8_t>(s_.pc >> 8));
     push(static_cast<uint8_t>(s_.pc));
     push(static_cast<uint8_t>(s_.p | U | (brk ? B : 0)));
@@ -75,7 +78,10 @@ int C65SC02::step() {
         s_.nmiPending = false;
         return interrupt(0xFFFA, false);
     }
-    if (s_.irqLine && !(s_.p & I)) return interrupt(0xFFFE, false);
+    // (Out of the interrupts with only them running, the game's SEI no longer holds them
+    // off: its program is not running to clear it.)
+    if (s_.irqLine && (!(s_.p & I) || (interruptsOnly_ && depth_ == 0))) return interrupt(0xFFFE, false);
+    if (interruptsOnly_ && depth_ == 0) return 2;  // waiting, out of the interrupts
     extra_ = 0;
     const uint8_t op = fetch();
     // The addresses of the modes; the indexed ones count a crossed page.
@@ -248,6 +254,7 @@ int C65SC02::step() {
         case 0x7C: s_.pc = read16(static_cast<uint16_t>(fetch16() + s_.x)); return 6;
         case 0x20: {
             const uint16_t target = fetch16();
+            if (tracer_) tracer_->call(target, s_.a, s_.x, s_.y);
             --s_.pc;
             push(static_cast<uint8_t>(s_.pc >> 8));
             push(static_cast<uint8_t>(s_.pc));
@@ -260,6 +267,8 @@ int C65SC02::step() {
             return 6;
         }
         case 0x40: {
+            if (depth_ > 0) --depth_;
+            if (tracer_) tracer_->returned();
             s_.p = static_cast<uint8_t>((pop() | U) & ~B);
             const uint8_t lo = pop();
             s_.pc = static_cast<uint16_t>(lo | pop() << 8);
