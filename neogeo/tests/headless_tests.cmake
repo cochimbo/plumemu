@@ -64,11 +64,14 @@ file(MAKE_DIRECTORY "${WORK}/alone/games")
 file(COPY "${game}" DESTINATION "${WORK}/alone/games")
 run(1 "${WORK}/alone/games/test.zip" --frames 1 --quiet)
 
-# Sacar canciones: the test game's one tune, as a .vgz and an .mp3, in a folder it makes.
+# Sacar canciones: the test game's one tune, as a .vgz, an .mp3 and a MIDI with its
+# instruments, in a folder it makes.
 run(0 "${game}" --rip-songs "${WORK}/songs/new" --rip-range 10-11 --rip-max 8)
-if(NOT EXISTS "${WORK}/songs/new/song01.vgz" OR NOT EXISTS "${WORK}/songs/new/song01.mp3")
-  message(FATAL_ERROR "--rip-songs wrote no song01.vgz and .mp3:\n${output}")
-endif()
+foreach(f song01.vgz song01.mp3 song01.mid instruments.sf2)
+  if(NOT EXISTS "${WORK}/songs/new/${f}")
+    message(FATAL_ERROR "--rip-songs wrote no ${f}:\n${output}")
+  endif()
+endforeach()
 file(SIZE "${WORK}/songs/new/song01.mp3" mp3size)
 if(mp3size LESS 50000)
   message(FATAL_ERROR "--rip-songs: song01.mp3 is too short (${mp3size} bytes)")

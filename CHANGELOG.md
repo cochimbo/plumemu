@@ -17,6 +17,15 @@ releases.
 - **The map in its own window.** En otra ventana (in the map's menu or the window's buttons)
   takes the map out to a window of the system's own, to put on another screen; closing it
   closes the map. `--maps window` opens it so.
+- **Neo Geo instruments.** Sacar las canciones de este juego, with a Neo Geo game, also
+  writes each song as a MIDI (`Canción 01.mid`) and the game's instruments as
+  `Instrumentos.sf2`, the SoundFont the MIDIs play with, as for the Game Boy Advance: the
+  four FM channels' notes with each FM patch an instrument sampled from the chip, the SSG's
+  squares, the ADPCM-B samples at the pitch they are played at and the ADPCM-A samples as a
+  drum kit on the tenth channel, with the song's loop between the markers `loopStart` and
+  `loopEnd`. `plumemu-headless --rip-songs` writes them too (`song01.mid`, `instruments.sf2`).
+- The SoundFonts written for the Game Boy Advance's songs end their preset list as the
+  format asks: some players read past the last instrument before.
 - **Neo Geo songs as MP3 too.** Sacar las canciones de este juego (and the library's batch
   and `plumemu-headless --rip-songs`) saves each Neo Geo song as an MP3 next to its .vgz, as
   with the other consoles: twice round its loop and faded out, or once through if it ends.

@@ -1,5 +1,6 @@
 // Sacar canciones for a Neo Geo game, as the instrument editors do for Sega's and
-// Nintendo's: its songs into sound/tracks/<game>/, "Canción 01.vgz" and on. And for a Game
+// Nintendo's: its songs into sound/tracks/<game>/, "Canción 01.vgz", .mp3 and .mid and on,
+// with the instruments the MIDIs play with in "Instrumentos.sf2". And for a Game
 // Boy Advance one, whose songs are scores: each a MIDI and an MP3, with its instruments; and
 // for a PC Engine HuCard, a WonderSwan cartridge or a Lynx one, a .vgz and an MP3 each.
 #pragma once
@@ -16,7 +17,8 @@
 namespace plumemu {
 
 // `soundFolder` is sound/, ending in a separator; the BIOS is the one chosen (`bios`, empty:
-// the one beside the game) of that kind. The songs of an earlier time there go. How many
+// the one beside the game) of that kind. Each song as a .vgz (the chip's writes, with its
+// loop), an MP3 and a MIDI (its notes, core/score.h). The songs of an earlier time there go. How many
 // were saved, -1 if it was stopped (with nothing saved); 0 and why in *error if none.
 int ripNeoGeoSongs(const std::string& soundFolder, const std::string& game, const std::string& bios, plumneo::BiosKind kind,
                    plumneo::SongRipper::Progress* progress, std::string* error);

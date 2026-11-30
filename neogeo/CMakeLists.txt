@@ -29,6 +29,7 @@ add_library(plumneo_core STATIC
   src/core/titles.cpp
   src/core/vgm.cpp
   src/core/songs.cpp
+  src/core/score.cpp
   src/core/protection.cpp)
 target_include_directories(plumneo_core PUBLIC src/core)
 target_link_libraries(plumneo_core PUBLIC plum_common plumsg_cpus PRIVATE plumsg_ymfm plum_miniz)
