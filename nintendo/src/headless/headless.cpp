@@ -6,6 +6,7 @@
 //
 // Run it without arguments (or with --help) for the options and the script format.
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <thread>
