@@ -16,6 +16,7 @@
 #include "neogeo.h"
 #include "programs/programs.h"
 #include "protection.h"
+#include "score.h"
 #include "songs.h"
 #include "vgm.h"
 #include "ym2610.h"
@@ -499,6 +500,89 @@ void testNoteLoop() {
     }
     check(!repeats, "and none where the notes never repeat");
 }
+
+// The songs as scores: a VGM's key-ons as a MIDI's notes, and its instruments as a SoundFont.
+void testScores() {
+    Ym2610 ym;
+    VgmRecorder rec;
+    rec.begin(ym);
+    uint64_t clock = 0;
+    auto w = [&](int port, uint8_t reg, uint8_t value) { rec.write(port, reg, value, clock); };
+    constexpr uint64_t kHz = 8000000;
+    // An FM patch on the first channel (algorithm 7: four carriers), A4 and then A3.
+    for (int slot = 0; slot < 4; ++slot) {
+        w(0, static_cast<uint8_t>(0x31 + slot * 4), 0x01);  // multiple 1
+        w(0, static_cast<uint8_t>(0x41 + slot * 4), slot == 0 ? 0 : 0x7F);
+        w(0, static_cast<uint8_t>(0x51 + slot * 4), 0x1F);  // fastest attack
+        w(0, static_cast<uint8_t>(0x81 + slot * 4), 0x0F);
+    }
+    w(0, 0xB1, 0x07);
+    w(0, 0xB5, 0xC0);
+    w(0, 0xA5, 4 << 3 | 1038 >> 8);
+    w(0, 0xA1, 1038 & 0xFF);
+    w(0, 0x28, 0xF1);
+    // The SSG's first square at 440 Hz.
+    w(0, 0x00, 284 & 0xFF);
+    w(0, 0x01, 284 >> 8);
+    w(0, 0x07, 0x3E);
+    w(0, 0x08, 15);
+    clock = kHz / 5;  // a drum: ADPCM-A's first channel
+    w(1, 0x01, 0x3F);
+    w(1, 0x08, 0xDF);
+    w(1, 0x10, 0x00);
+    w(1, 0x18, 0x00);
+    w(1, 0x20, 0x01);
+    w(1, 0x28, 0x00);
+    w(1, 0x00, 0x01);
+    clock = kHz * 3 / 10;  // ADPCM-B at half its fastest rate
+    w(0, 0x12, 0x02);
+    w(0, 0x13, 0x00);
+    w(0, 0x14, 0x03);
+    w(0, 0x15, 0x00);
+    w(0, 0x19, 0x00);
+    w(0, 0x1A, 0x80);
+    w(0, 0x1B, 0xFF);
+    w(0, 0x10, 0x80);
+    clock = kHz / 2;
+    w(0, 0x28, 0x01);
+    w(0, 0x08, 0);
+    clock = kHz;
+    w(0, 0xA5, 4 << 3 | 519 >> 8);
+    w(0, 0xA1, 519 & 0xFF);
+    w(0, 0x28, 0xF1);
+    std::vector<uint8_t> rom(0x1000);
+    for (size_t i = 0; i < rom.size(); ++i) rom[i] = static_cast<uint8_t>(i * 97 + 13);
+    const std::vector<uint8_t> vgz = rec.finish({"t", "g", "n"}, 2 * kHz, 0, rom, {});
+
+    NeoGeoScores scores;
+    check(!scores.add({1, 2, 3}), "what is not a VGM has no score");
+    check(scores.add(vgz), "a song's VGM is read as notes");
+    check(scores.fmPatches() == 1 && scores.drums() == 1 && scores.samplesB() == 1,
+          "one FM patch (played twice), one drum and one ADPCM-B sample (" + std::to_string(scores.fmPatches()) + ", " +
+              std::to_string(scores.drums()) + ", " + std::to_string(scores.samplesB()) + ")");
+    const std::vector<uint8_t> mid = scores.midi(0, "t");
+    auto has = [&mid](std::vector<uint8_t> bytes) { return std::search(mid.begin(), mid.end(), bytes.begin(), bytes.end()) != mid.end(); };
+    check(mid.size() > 14 && std::string(mid.begin(), mid.begin() + 4) == "MThd", "the score is a MIDI file");
+    check(has({0x90, 69}) && has({0x90, 57}), "the FM's A4 and A3 on the first channel");
+    check(has({0x80, 69}), "the A4 ends at its key-off");
+    check(has({0x94, 69}), "the SSG's A4 on the fifth");
+    check(has({0x99, 0}), "the drum on the tenth, the kit's first key");
+    check(has({0x97, 60}), "ADPCM-B on the eighth, at the key it was sampled at");
+    check(has({0xB7, 0, 64}), "from its bank");
+
+    const std::vector<uint8_t> sf2 = scores.soundFont("g");
+    check(sf2.size() > 12 && std::string(sf2.begin(), sf2.begin() + 4) == "RIFF" && std::string(sf2.begin() + 8, sf2.begin() + 12) == "sfbk",
+          "the instruments are a SoundFont");
+    const std::string id = "phdr";
+    const auto at = std::search(sf2.begin(), sf2.end(), id.begin(), id.end());
+    check(at != sf2.end(), "with its presets");
+    if (at == sf2.end()) return;
+    const size_t p = static_cast<size_t>(at - sf2.begin()) + 8;
+    const uint32_t size = sf2[p - 4] | sf2[p - 3] << 8 | sf2[p - 2] << 16 | static_cast<uint32_t>(sf2[p - 1]) << 24;
+    check(size == 5 * 38, "four: the FM patch, the SSG, ADPCM-B and the drum kit (" + std::to_string(size / 38 - 1) + ")");
+    const size_t eop = p + 4 * 38;
+    check(sf2[eop + 24] == 4 && sf2[eop + 25] == 0, "and the last record after the last zone");
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -507,6 +591,7 @@ int main(int argc, char** argv) {
     testVideo();
     testMusic();
     testNoteLoop();
+    testScores();
     const fs::path dir = fs::temp_directory_path() / "plumneo_tests";
     std::error_code ec;
     fs::create_directories(dir, ec);

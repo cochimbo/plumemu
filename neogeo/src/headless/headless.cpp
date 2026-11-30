@@ -10,6 +10,7 @@
 
 #include "../core/game_file.h"
 #include "../core/neogeo.h"
+#include "../core/score.h"
 #include "../core/songs.h"
 #include "../core/vgm.h"
 #include "core/mp3_encode.h"
@@ -42,8 +43,9 @@ Input
 
 Music
   --rip-songs DIR       Sacar canciones: every song of the game, each to DIR as a .vgz
-                        with its loop and as an .mp3 (twice round it, faded out), as
-                        song01.vgz/.mp3..., and what it found to standard output
+                        with its loop, as an .mp3 (twice round it, faded out) and as a
+                        MIDI (song01.vgz/.mp3/.mid...), with the instruments the MIDIs
+                        play with in instruments.sf2; what it found to standard output
   --rip-range A-B       only the sound commands A to B (hex; default 04-FF)
   --rip-max S           the longest a song is recorded, in seconds (default 300)
   --vgm-wav IN OUT [--seconds S]
@@ -169,6 +171,7 @@ int headlessMain(int argc, char** argv) {
             std::fprintf(stderr, "--rip-songs: %s\n", error.c_str());
             return 1;
         }
+        NeoGeoScores scores;
         for (size_t i = 0; i < songs.size(); ++i) {
             char name[32];
             std::snprintf(name, sizeof name, "song%02d.vgz", static_cast<int>(i + 1));
@@ -182,7 +185,14 @@ int headlessMain(int argc, char** argv) {
             }
             std::printf("%s: command %02X, %.1f s%s\n", name, songs[i].number, songs[i].seconds,
                         songs[i].loopSeconds > 0 ? ", loops" : "");
+            scores.add(songs[i].vgz);
+            const std::vector<uint8_t> mid = scores.midi(scores.songs() - 1, name);
+            if (!writeFile(path.substr(0, path.size() - 4) + ".mid", mid.data(), mid.size())) return 1;
         }
+        const std::vector<uint8_t> sf2 = scores.soundFont(set.name);
+        if (!writeFile(ripDir + "/instruments.sf2", sf2.data(), sf2.size())) return 1;
+        std::printf("instruments.sf2: %zu FM patches, %zu ADPCM-A samples, %zu ADPCM-B samples\n", scores.fmPatches(),
+                    scores.drums(), scores.samplesB());
         return 0;
     }
     run.ng.setBios(std::move(bios));

@@ -10,6 +10,7 @@
 
 #include "core/i18n.h"
 #include "core/mp3_encode.h"
+#include "../../../neogeo/src/core/score.h"
 #include "../../../atari/src/core/game_file.h"
 #include "../../../atari/src/core/lynx_songs.h"
 #include "../../../nintendo/src/core/gba/m4a.h"
@@ -42,22 +43,26 @@ int ripNeoGeoSongs(const std::string& soundFolder, const std::string& game, cons
     fs::create_directories(fs::u8path(dir), ec);
     // Those of an earlier time go: the ones found now replace them.
     for (int n = 1; n < 1000; ++n)
-        for (const char* ext : {".vgz", ".mp3"}) fs::remove(fs::u8path(dir + trf("Canción %02d", n) + ext), ec);
+        for (const char* ext : {".vgz", ".mp3", ".mid"}) fs::remove(fs::u8path(dir + trf("Canción %02d", n) + ext), ec);
     const std::string stem = fs::u8path(game).stem().u8string();
     auto write = [](const std::string& path, const std::vector<uint8_t>& bytes) {
         std::ofstream out(fs::u8path(path), std::ios::binary);
         out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         return static_cast<bool>(out);
     };
+    plumneo::NeoGeoScores scores;
     int saved = 0;
     for (size_t i = 0; i < songs.size(); ++i) {
         if (progress && progress->cancel) break;
         const std::string title = trf("Canción %02d", static_cast<int>(i + 1));
         if (write(dir + title + ".vgz", songs[i].vgz)) ++saved;
-        // And as the console plays it, an MP3.
+        // And as the console plays it, an MP3; and its score, a MIDI.
         write(dir + title + ".mp3",
               plum::encodeMp3(plumneo::SongRipper::render(songs[i]), 44100, 192, {title, stem, "", static_cast<int>(i + 1)}));
+        if (scores.add(songs[i].vgz)) write(dir + title + ".mid", scores.midi(scores.songs() - 1, title));
     }
+    // The instruments the MIDIs play with.
+    if (scores.songs()) write(dir + "Instrumentos.sf2", scores.soundFont(stem));
     return saved;
 }
 
