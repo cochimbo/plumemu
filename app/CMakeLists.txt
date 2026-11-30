@@ -85,6 +85,7 @@ add_executable(plumemu WIN32
   ${NINTENDO}/src/frontend/instrument_editor.cpp
   ${PLUM_COMMON_DIR}/src/frontend/file_dialog.cpp
   src/frontend/ui.cpp
+  src/frontend/level_maps.cpp
   ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp
   ${PLUM_COMMON_DIR}/src/frontend/osk.cpp
   ${PLUM_COMMON_DIR}/src/frontend/theme.cpp

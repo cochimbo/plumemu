@@ -7,6 +7,7 @@
 #include <sstream>
 #include <thread>
 
+#include "core/level_map.h"
 #include "core/netplay.h"
 #include "core/recording.h"
 #include "net/udp.h"
@@ -46,6 +47,7 @@ bool RunOptions::parse(Args& args) {
     else if (a == "--do") lines.push_back(args.value());
     else if (a == "--png") png = args.value();
     else if (a == "--layers") layers = args.value();
+    else if (a == "--map") map = args.value();
     else if (a == "--png-every") args.number(&pngEvery);
     else if (a == "--out-dir") outDir = args.value();
     else if (a == "--wav") wav = args.value();
@@ -166,6 +168,8 @@ int run(RunGame& game, const RunOptions& o) {
     size_t nextExpected = 0;
     long ran = 0;
     bool ioError = false;
+    // --map: every frame's planes laid into the level's scenes.
+    LevelMap levelMap;
     // --gif and --avi: started on the first frame, which gives them their size.
     GameRecording gifRecording, aviRecording;
     auto recordVideo = [&](GameRecording& r, const std::string& path, GameRecording::Format format) {
@@ -305,6 +309,7 @@ int run(RunGame& game, const RunOptions& o) {
         recordVideo(gifRecording, o.gifOut, GameRecording::Format::Gif);
         recordVideo(aviRecording, o.aviOut, GameRecording::Format::Avi);
         md.clearAudio();
+        if (!o.map.empty()) levelMap.addFrame(md.frame());
         if (o.pngEvery > 0 && frame % o.pngEvery == 0 && !screenshot("", frame)) ioError = true;
         for (const Command& c : commands) {
             if (frame < c.first || frame > c.last) continue;
@@ -337,6 +342,21 @@ int run(RunGame& game, const RunOptions& o) {
         for (auto [name, layer] : {std::pair<const char*, const uint32_t*>{"_planeB.png", f.planeB.data()},
                                    {"_planeA.png", f.planeA.data()}, {"_sprites.png", f.sprites.data()}})
             if (!writePng(o.layers + name, layer, f.width, f.height, VideoFrame::kMaxWidth)) ioError = true;
+    }
+    if (!o.map.empty()) {
+        levelMap.cut();
+        int n = 0;
+        for (const LevelMap::Scene& s : levelMap.scenes()) {
+            std::vector<uint8_t> png;
+            char name[32];
+            std::snprintf(name, sizeof name, "_scene%02d.png", ++n);
+            if (!LevelMap::encodePng(s, LevelMap::Look{}, png) || !writeFile(o.map + name, png.data(), png.size())) {
+                std::fprintf(stderr, "cannot write %s%s\n", o.map.c_str(), name);
+                ioError = true;
+            } else if (!o.quiet) {
+                std::printf("map scene %d: %dx%d, %u frames\n", n, s.paintedWidth(), s.paintedHeight(), s.frames);
+            }
+        }
     }
     if (!game.writeOutputs()) ioError = true;
     if (!o.wav.empty() && !writeWav(o.wav, sound, kRate)) ioError = true;

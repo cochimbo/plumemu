@@ -50,7 +50,7 @@ struct RunOptions {
     long frames = 600, overclock = 100, pngEvery = 0;
     bool noPad2 = false, noSpriteLimit = false, quiet = false;
     std::string stateIn, stateOut, ramOut, hashLog, json, expectLog;
-    std::string png, layers, wav, gifOut, aviOut, vgmOut, mp3Out;
+    std::string png, layers, map, wav, gifOut, aviOut, vgmOut, mp3Out;
     std::string outDir = ".";
     std::vector<std::string> cheats, scripts, lines;
     bool haveExpectHash = false, haveExpectAudio = false;

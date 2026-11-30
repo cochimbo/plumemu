@@ -23,6 +23,7 @@
 #include "frontend/game_info.h"
 #include "imgui.h"
 #include "frontend/input.h"
+#include "level_maps.h"
 #include "library.h"
 #include "frontend/osk.h"
 #include "frontend/manual.h"
@@ -244,6 +245,8 @@ public:
     // The Partitura is open: the game's notes are followed even with its own sound.
     bool scoreOpen() const { return score_.isOpen(); }
     void openScore() { score_.setOpen(true); }
+    // Juego > Mapas de niveles: its window, which keeps the maps the game's frames make.
+    LevelMapsWindow& levelMaps() { return levelMaps_; }
     // RetroAchievements' menu, windows and notices (not owned).
     void setAchievements(Achievements* achievements);
     void openAchievements() {
@@ -434,6 +437,7 @@ private:
     std::string editorGame_;     // the game it was opened for from the library (empty: the one running)
     std::string editorRunning_;  // the game running when it was
     ScoreWindow score_;
+    LevelMapsWindow levelMaps_;
     std::unique_ptr<AchievementsUi> achievements_;
     std::string includedSoundfont_, soundfontFolder_;
     std::vector<std::string> modelFolders_;

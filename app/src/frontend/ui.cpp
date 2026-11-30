@@ -198,6 +198,7 @@ UiActions Ui::frame(const UiState& state) {
     if (showCheats_) drawCheats(state, out);
     if (out.cheatsChanged) cheatsRead_ = -1;  // the library's marks, once it is saved
     if (showGameOptions_) drawGameOptions(state, out);
+    levelMaps_.draw();
     // With no game running, the covers can take more of each frame.
     library_.update(state.romLoaded && !state.paused ? 3 : 10);
     // A scan's games, once it is done (it runs on a thread of its own): from the first one.
@@ -428,6 +429,11 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             ImGui::SetTooltip("%s", tr("Graba la partida, sin sonido, en un GIF animado para compartirlo.\n"
                               "Vuelve a pulsarlo para parar."));
         if (ImGui::MenuItem(tr("Abrir la carpeta de grabaciones"))) out.openRecordings = true;
+        ImGui::SeparatorText(tr("Mapas"));
+        if (ImGui::MenuItem(tr("Mapas de niveles..."), nullptr, levelMaps_.isOpen())) levelMaps_.open();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", tr("Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
+                              "las pantallas por las que pasas en una imagen que puedes recorrer y guardar."));
         ImGui::SeparatorText(tr("Velocidad"));
         if (ImGui::MenuItem(tr("Cámara lenta"), "F9", state.slowMotion, solo && !state.hardcore)) out.toggleSlowMotion = true;
         if (state.hardcore) ImGui::TextDisabled("%s", tr("Modo hardcore: sin trucos, cámara lenta ni rebobinado"));

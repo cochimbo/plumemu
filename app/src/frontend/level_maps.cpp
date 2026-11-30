@@ -1,0 +1,350 @@
+#include "frontend/level_maps.h"
+
+#include <SDL.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+
+#include "core/i18n.h"
+#include "frontend/file_dialog.h"
+#include "imgui.h"
+#include "render/gl.h"
+
+namespace plumemu {
+
+namespace gl = plum::gl;
+using plum::LevelMap;
+
+namespace {
+
+// A texture this large works on every graphics card plumemu runs on; a larger map is
+// shown shrunk (and exported whole).
+constexpr int kMaxTexture = 8192;
+constexpr int kThumbWidth = 160, kThumbHeight = 72;
+// How often a growing scene's textures are made again, in milliseconds.
+constexpr uint32_t kViewEvery = 200, kThumbEvery = 1000;
+
+std::string withoutExtension(const std::string& name) {
+    const size_t dot = name.find_last_of('.');
+    return dot == std::string::npos ? name : name.substr(0, dot);
+}
+
+std::string baseName(const std::string& path) {
+    const size_t slash = path.find_last_of("/\\");
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+}  // namespace
+
+LevelMapsWindow::~LevelMapsWindow() { dropTextures(); }
+
+void LevelMapsWindow::dropTextures() {
+    for (Texture& t : thumbs_)
+        if (t.id) gl::DeleteTextures(1, &t.id);
+    thumbs_.clear();
+    if (view_.id) gl::DeleteTextures(1, &view_.id);
+    view_ = Texture{};
+    viewScene_ = -1;
+}
+
+void LevelMapsWindow::gameChanged(const std::string& romPath) {
+    if (romPath == romPath_) return;
+    romPath_ = romPath;
+    map_.clear();
+    dropTextures();
+    selected_ = -1;
+    fitPending_ = true;
+    lastFrame_ = ~0ull;
+    message_.clear();
+}
+
+void LevelMapsWindow::frameDrawn(const plum::VideoFrame& f) {
+    if (!extracting_ || f.frameNumber == lastFrame_) return;
+    lastFrame_ = f.frameNumber;
+    map_.addFrame(f);
+}
+
+void LevelMapsWindow::refresh(Texture& t, const LevelMap::Scene& s, int maxSide) {
+    std::vector<uint32_t> pixels;
+    int w = 0, h = 0;
+    LevelMap::Look look = look_;
+    look.scale = 1;
+    if (!LevelMap::picture(s, look, pixels, &w, &h)) return;
+    // Shrunk by whole steps to fit maxSide (nearest pixel: a thumbnail stays sharp).
+    const int step = std::max(1, (std::max(w, h) + maxSide - 1) / maxSide);
+    const int tw = std::max(1, w / step), th = std::max(1, h / step);
+    if (step > 1) {
+        std::vector<uint32_t> small(static_cast<size_t>(tw) * th);
+        for (int y = 0; y < th; ++y)
+            for (int x = 0; x < tw; ++x) small[static_cast<size_t>(y) * tw + x] = pixels[static_cast<size_t>(y * step) * w + x * step];
+        pixels.swap(small);
+    }
+    if (!t.id) {
+        gl::GenTextures(1, &t.id);
+        gl::BindTexture(gl::TEXTURE_2D, t.id);
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, gl::LINEAR);
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, gl::NEAREST);
+    }
+    gl::BindTexture(gl::TEXTURE_2D, t.id);
+    gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA8, tw, th, 0, gl::BGRA, gl::UNSIGNED_INT_8_8_8_8_REV, pixels.data());
+    t.width = tw;
+    t.height = th;
+    t.version = s.version;
+    t.uploaded = SDL_GetTicks();
+}
+
+std::string LevelMapsWindow::gameFolder() const {
+    const std::string game = withoutExtension(baseName(romPath_));
+    return folder_ + (game.empty() ? std::string("mapas") : game) + "/";
+}
+
+std::string LevelMapsWindow::exportScene(int index) {
+    const LevelMap::Scene& s = map_.scenes()[static_cast<size_t>(index)];
+    std::vector<uint8_t> png;
+    if (!LevelMap::encodePng(s, look_, png)) return trf("La escena %d está vacía.", index + 1);
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(gameFolder()), ec);
+    char name[48];
+    std::snprintf(name, sizeof name, " - %02d.png", index + 1);
+    const std::string path = gameFolder() + withoutExtension(baseName(romPath_)) + name;
+    std::FILE* f = nullptr;
+#ifdef _WIN32
+    f = _wfopen(std::filesystem::u8path(path).c_str(), L"wb");
+#else
+    f = std::fopen(path.c_str(), "wb");
+#endif
+    const bool ok = f && std::fwrite(png.data(), 1, png.size(), f) == png.size();
+    if (f) std::fclose(f);
+    return ok ? path : std::string();
+}
+
+void LevelMapsWindow::draw() {
+    if (!open_) return;
+    ImGui::SetNextWindowSize(ImVec2(900, 560), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin(tr("Mapas de niveles"), &open_)) {
+        ImGui::End();
+        return;
+    }
+    if (romPath_.empty()) {
+        ImGui::TextWrapped("%s", tr("Abre un juego y pulsa Extraer: según juegas, plumemu va juntando el "
+                                    "fondo de cada nivel en un mapa, sin el personaje ni los enemigos."));
+        ImGui::End();
+        return;
+    }
+    const bool wasExtracting = extracting_;
+    if (wasExtracting) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.2f, 0.2f, 1));
+    if (ImGui::Button(extracting_ ? tr("Parar") : tr("Extraer"))) {
+        extracting_ = !extracting_;
+        if (!extracting_) map_.cut();
+    }
+    if (wasExtracting) ImGui::PopStyleColor();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
+                                   "escena. Recorre el nivel: lo que no se ve en pantalla no sale."));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Nueva escena"))) map_.cut();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("Lo que venga a partir de ahora va a una escena aparte (las escenas\n"
+                                   "ya se separan solas en cada fundido o cambio de sala)."));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Borrar todo"))) {
+        map_.clear();
+        dropTextures();
+        selected_ = -1;
+        fitPending_ = true;
+    }
+    ImGui::SameLine();
+    if (extracting_) ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", tr("● Extrayendo"));
+    else ImGui::TextDisabled("%s", tr("Parado"));
+
+    // The scenes, with their thumbnails, on the left; the chosen one on the right.
+    const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.5f;
+    ImGui::BeginChild("scenes", ImVec2(kThumbWidth + 28.0f, -bottom), true);
+    drawList();
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::BeginChild("view", ImVec2(0, -bottom), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    drawViewer();
+    ImGui::EndChild();
+    drawExport();
+    ImGui::End();
+}
+
+void LevelMapsWindow::drawList() {
+    const std::vector<LevelMap::Scene>& scenes = map_.scenes();
+    while (thumbs_.size() > scenes.size()) {
+        if (thumbs_.back().id) gl::DeleteTextures(1, &thumbs_.back().id);
+        thumbs_.pop_back();
+    }
+    thumbs_.resize(scenes.size());
+    if (scenes.empty()) {
+        ImGui::TextWrapped("%s", extracting_ ? tr("Muévete por el nivel...") : tr("Sin escenas todavía."));
+        return;
+    }
+    const uint32_t now = SDL_GetTicks();
+    int remove = -1;
+    for (int i = 0; i < static_cast<int>(scenes.size()); ++i) {
+        const LevelMap::Scene& s = scenes[static_cast<size_t>(i)];
+        Texture& t = thumbs_[static_cast<size_t>(i)];
+        if (t.version != s.version && (t.id == 0 || now - t.uploaded >= kThumbEvery)) refresh(t, s, kThumbWidth * 4);
+        ImGui::PushID(i);
+        const bool chosen = selected_ == i || (selected_ < 0 && i == map_.current());
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        if (ImGui::Selectable("##scene", chosen, 0, ImVec2(kThumbWidth, kThumbHeight + ImGui::GetTextLineHeightWithSpacing()))) {
+            selected_ = i;
+            fitPending_ = true;
+            follow_ = i == map_.current();
+        }
+        if (ImGui::BeginPopupContextItem()) {
+            if (ImGui::MenuItem(tr("Quitar esta escena"))) remove = i;
+            ImGui::EndPopup();
+        }
+        ImDrawList* draw = ImGui::GetWindowDrawList();
+        if (t.id && t.width > 0 && t.height > 0) {
+            // Fitted in the thumbnail's box, keeping its shape.
+            const float scale = std::min(static_cast<float>(kThumbWidth) / t.width, static_cast<float>(kThumbHeight) / t.height);
+            const float w = t.width * scale, h = t.height * scale;
+            const ImVec2 p(at.x + (kThumbWidth - w) / 2, at.y + (kThumbHeight - h) / 2);
+            draw->AddImage(static_cast<ImTextureID>(t.id), p, ImVec2(p.x + w, p.y + h));
+        }
+        char label[96];
+        std::snprintf(label, sizeof label, "%d · %dx%d%s", i + 1, s.paintedWidth(), s.paintedHeight(),
+                      i == map_.current() && extracting_ ? " ●" : "");
+        draw->AddText(ImVec2(at.x, at.y + kThumbHeight + 2), ImGui::GetColorU32(ImGuiCol_Text), label);
+        ImGui::PopID();
+    }
+    if (remove >= 0) {
+        map_.removeScene(remove);
+        dropTextures();
+        selected_ = -1;
+        fitPending_ = true;
+    }
+}
+
+void LevelMapsWindow::drawViewer() {
+    const std::vector<LevelMap::Scene>& scenes = map_.scenes();
+    int index = selected_ >= 0 && selected_ < static_cast<int>(scenes.size()) ? selected_ : map_.current();
+    if (index < 0 && !scenes.empty()) index = static_cast<int>(scenes.size()) - 1;
+    if (index < 0) {
+        ImGui::TextDisabled("%s", tr("Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."));
+        return;
+    }
+    const LevelMap::Scene& s = scenes[static_cast<size_t>(index)];
+    if (viewScene_ != index) {
+        viewScene_ = index;
+        view_.version = ~0ull;
+        fitPending_ = true;
+    }
+    if (view_.version != s.version && (view_.id == 0 || SDL_GetTicks() - view_.uploaded >= kViewEvery))
+        refresh(view_, s, kMaxTexture);
+    const int w = s.paintedWidth(), h = s.paintedHeight();
+    if (!view_.id || w == 0 || h == 0) return;
+
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const ImVec2 size = ImGui::GetContentRegionAvail();
+    if (size.x < 8 || size.y < 8) return;
+    const float fitZoom = std::min(size.x / w, size.y / h);
+    if (fitPending_) {
+        zoom_ = fitZoom;
+        centerX_ = w / 2.0f;
+        centerY_ = h / 2.0f;
+        fitPending_ = false;
+    }
+    ImGui::InvisibleButton("map", size);
+    const bool hovered = ImGui::IsItemHovered();
+    if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) {
+        const ImVec2 d = ImGui::GetIO().MouseDelta;
+        centerX_ -= d.x / zoom_;
+        centerY_ -= d.y / zoom_;
+        follow_ = false;
+    }
+    if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) fitPending_ = true;
+    if (hovered && ImGui::GetIO().MouseWheel != 0) {
+        // Zoomed about the pointer: the map's pixel under it stays under it.
+        const ImVec2 m = ImGui::GetIO().MousePos;
+        const float mx = centerX_ + (m.x - origin.x - size.x / 2) / zoom_, my = centerY_ + (m.y - origin.y - size.y / 2) / zoom_;
+        zoom_ = std::clamp(zoom_ * std::pow(1.25f, ImGui::GetIO().MouseWheel), std::min(fitZoom, 1.0f) / 2, 16.0f);
+        centerX_ = mx - (m.x - origin.x - size.x / 2) / zoom_;
+        centerY_ = my - (m.y - origin.y - size.y / 2) / zoom_;
+    }
+    // The screen on the scene growing, framed, and followed unless the map was dragged.
+    int camX = 0, camY = 0, camW = 0, camH = 0;
+    const bool live = index == map_.current() && map_.camera(&camX, &camY, &camW, &camH);
+    if (live) {
+        camX -= s.minX;
+        camY -= s.minY;
+        if (follow_ && extracting_) {
+            // Only when the screen goes near the view's edge, so the map does not shake.
+            const float halfW = size.x / 2 / zoom_, halfH = size.y / 2 / zoom_;
+            const float cx = camX + camW / 2.0f, cy = camY + camH / 2.0f;
+            if (std::abs(cx - centerX_) > halfW * 0.5f) centerX_ = cx;
+            if (std::abs(cy - centerY_) > halfH * 0.5f) centerY_ = cy;
+        }
+    }
+    auto toScreen = [&](float x, float y) {
+        return ImVec2(origin.x + size.x / 2 + (x - centerX_) * zoom_, origin.y + size.y / 2 + (y - centerY_) * zoom_);
+    };
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->PushClipRect(origin, ImVec2(origin.x + size.x, origin.y + size.y), true);
+    draw->AddImage(static_cast<ImTextureID>(view_.id), toScreen(0, 0), toScreen(static_cast<float>(w), static_cast<float>(h)));
+    if (live) draw->AddRect(toScreen(static_cast<float>(camX), static_cast<float>(camY)),
+                            toScreen(static_cast<float>(camX + camW), static_cast<float>(camY + camH)),
+                            IM_COL32(255, 80, 80, 220), 0, 0, 2);
+    draw->PopClipRect();
+    char info[96];
+    std::snprintf(info, sizeof info, "%dx%d  %.0f%%", w, h, zoom_ * 100);
+    draw->AddText(ImVec2(origin.x + 6, origin.y + 4), IM_COL32(255, 255, 255, 200), info);
+    if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
+        ImGui::SetTooltip("%s", tr("Arrastra para moverte, rueda para acercar o alejar,\ndoble clic para verlo entero."));
+}
+
+void LevelMapsWindow::drawExport() {
+    ImGui::SeparatorText(tr("Exportar"));
+    bool changed = ImGui::Checkbox(tr("Plano de fondo"), &look_.backPlane);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
+                                   "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."));
+    ImGui::SameLine();
+    changed |= ImGui::Checkbox(tr("Fondo transparente"), &look_.transparent);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(70);
+    const char* scales[] = {"x1", "x2", "x3", "x4"};
+    int scale = look_.scale - 1;
+    if (ImGui::Combo(tr("Escala"), &scale, scales, 4)) look_.scale = scale + 1;
+    if (changed) {
+        // The textures show the map as it will be saved.
+        for (Texture& t : thumbs_) t.version = ~0ull, t.uploaded = 0;
+        view_.version = ~0ull;
+        view_.uploaded = 0;
+    }
+    const std::vector<LevelMap::Scene>& scenes = map_.scenes();
+    int index = selected_ >= 0 && selected_ < static_cast<int>(scenes.size()) ? selected_ : map_.current();
+    if (index < 0 && !scenes.empty()) index = static_cast<int>(scenes.size()) - 1;
+    ImGui::SameLine();
+    ImGui::BeginDisabled(index < 0);
+    if (ImGui::Button(tr("Guardar esta escena"))) {
+        const std::string path = exportScene(index);
+        message_ = path.empty() ? std::string(tr("No se pudo guardar el PNG.")) : trf("Guardado en %s", path.c_str());
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(scenes.empty());
+    if (ImGui::Button(tr("Guardar todas"))) {
+        int saved = 0;
+        for (int i = 0; i < static_cast<int>(scenes.size()); ++i) saved += !exportScene(i).empty();
+        message_ = saved == static_cast<int>(scenes.size()) ? trf("%d escenas guardadas en %s", saved, gameFolder().c_str())
+                                                            : std::string(tr("No se pudieron guardar todos los PNG."));
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Abrir la carpeta"))) {
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::u8path(gameFolder()), ec);
+        plum::openInSystem(gameFolder());
+    }
+    if (!message_.empty()) ImGui::TextDisabled("%s", message_.c_str());
+}
+
+}  // namespace plumemu

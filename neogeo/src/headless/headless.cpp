@@ -48,7 +48,7 @@ Music
                         its loop), no game needed; as the first option
 
 Netplay, output and checks as for the other consoles: --netplay-host, --netplay-join,
---png, --layers, --png-every, --out-dir, --wav, --gif, --avi, --save-state, --dump-ram,
+--png, --layers, --map, --png-every, --out-dir, --wav, --gif, --avi, --save-state, --dump-ram,
 --hash-log, --json, --quiet, --expect-hash, --expect-audio, --expect-log, --cheat.
 )";
 

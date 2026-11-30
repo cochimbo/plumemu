@@ -81,6 +81,7 @@ const char* const kHelp = N_(
     "  --track f.vgm          con --instruments: abrir esa música (.vgm o .vgz)\n"
     "  --seek s               con --track: tocarla desde ese segundo\n"
     "  --score                abrir la Partitura\n"
+    "  --maps                 abrir los mapas de niveles y empezar a extraerlos\n"
     "  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
     "  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
     "  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n\n"
@@ -95,6 +96,7 @@ bool AppCommandLine::parse(const std::string& a, int& i, int argc, char** argv) 
     else if (a == "--track") track = next();
     else if (a == "--seek") seek = std::atof(next().c_str());
     else if (a == "--score") score = true;
+    else if (a == "--maps") maps = true;
     else if (a == "--test-pattern") {
         test = static_cast<int>(plumnin::ConsoleSystem::Nes);
         const std::string s = i + 1 < argc ? argv[i + 1] : "";
@@ -421,6 +423,7 @@ void AppMain::setup(MainContext& m) {
     m.ui.setSoundfonts(m.paths.soundfont, m.paths.sound + "soundfonts/");
     m.ui.musicBatch().setFolder(m.paths.sound);
     m.ui.setSynth(synth_.get(), m.paths.sound);
+    m.ui.levelMaps().setFolder(m.paths.maps);
 }
 
 MegaDrive* AppMain::sega() const { return m_->app.console ? m_->app.console->sega() : nullptr; }
@@ -602,6 +605,7 @@ void AppMain::openWindows(const AppCommandLine& cmd, int stage) {
     Ui& ui = m_->ui;
     if (stage == 0 && cmd.bios) ui.openBios();
     if (stage != 1) return;
+    if (cmd.maps) ui.levelMaps().open(true);
     if (cmd.editor) {
         // A Nintendo song goes to Nintendo's editor, whatever game is open.
         if (!cmd.track.empty() && ui.openNintendoTrack(cmd.track, cmd.seek)) {
@@ -680,6 +684,11 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
         if (canOverclock) n->setOverclock(overclock);
     }
     applySynth();
+    // Mapas de niveles: the frame the last turn drew (one per turn; in fast forward the
+    // camera moves more between them, which the maps follow).
+    LevelMapsWindow& maps = m_->ui.levelMaps();
+    maps.gameChanged(m_->app.romLoaded ? m_->app.romPath : std::string());
+    if (m_->app.romLoaded && maps.extracting()) maps.frameDrawn(m_->app.console->frame());
 }
 
 // ---- Nintendo: the synthesizer and the songs the game asks for.

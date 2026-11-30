@@ -5,11 +5,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <fstream>
 #include <string>
 #include <tuple>
 #include <vector>
 
+#include "core/level_map.h"
 #include "core/rewind.h"
 #include "core/seven_zip.h"
 #include "frontend/game_info_data.h"
@@ -317,6 +319,105 @@ void testSevenZip() {
     check(!none.open(std::vector<uint8_t>(64, 0)), "7z: other bytes are not one");
 }
 
+// A level made up for the maps: 8x8 tiles of a few kinds (some see-through), each pixel a
+// little different so that edges are many.
+struct MadeUpLevel {
+    int width, height;
+    std::vector<uint32_t> pixels;
+    MadeUpLevel(int w, int h, uint32_t seed) : width(w), height(h), pixels(static_cast<size_t>(w) * h) {
+        auto next = [&] { return seed = seed * 1664525u + 1013904223u; };
+        std::vector<int> kinds(static_cast<size_t>(w / 8 + 1) * (h / 8 + 1));
+        for (int& k : kinds) k = static_cast<int>(next() >> 28) % 5;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                const int k = kinds[static_cast<size_t>(y / 8) * (w / 8 + 1) + x / 8];
+                pixels[static_cast<size_t>(y) * w + x] =
+                    k == 0 ? 0 : 0xFF000000u | static_cast<uint32_t>(k) << 20 | ((next() >> 24) & 0x3F) << 8 | static_cast<uint32_t>(x % 8);
+            }
+    }
+    uint32_t at(int x, int y) const { return pixels[static_cast<size_t>(y) * width + x]; }
+};
+
+// The screen with the camera at (cx, cy) of the level, the 24 top lines a score bar that
+// does not move, as a console with one background draws it.
+void showLevel(plum::VideoFrame& f, const MadeUpLevel& level, int cx, int cy, uint64_t number) {
+    f.width = 256;
+    f.height = 224;
+    f.oneBackground = true;
+    f.frameNumber = number;
+    for (int y = 0; y < f.height; ++y) {
+        f.backdrop[static_cast<size_t>(y)] = 0xFF102030;
+        for (int x = 0; x < f.width; ++x) {
+            const int i = y * plum::VideoFrame::kMaxWidth + x;
+            f.planeA[i] = y < 24 ? 0xFF800000u | static_cast<uint32_t>((x * 7 + y * 13) % 251) : level.at(cx + x, cy + y);
+            f.planeB[i] = f.sprites[i] = 0;
+        }
+    }
+}
+
+void testLevelMap() {
+    const MadeUpLevel level(1400, 500, 7), other(600, 400, 99);
+    auto f = std::make_unique<plum::VideoFrame>();
+    plum::LevelMap map;
+    uint64_t n = 0;
+    // Across the level, a little up and down, faster and slower.
+    int cx = 10, cy = 120;
+    for (int i = 0; i < 300; ++i) {
+        cx += 1 + i % 4;
+        cy += i % 40 < 20 ? (i % 3 == 0) : -(i % 3 == 0);
+        showLevel(*f, level, cx, cy, ++n);
+        map.addFrame(*f);
+    }
+    check(map.scenes().size() == 1 && map.current() == 0, "level map: one scene followed across the level");
+    const std::vector<bool>& fixed = map.fixedRows();
+    bool bar = fixed.size() == 224, field = fixed.size() == 224;
+    for (int y = 0; y < 224 && bar; ++y) {
+        if (y < 24 && !fixed[static_cast<size_t>(y)]) bar = false;
+        if (y >= 32 && fixed[static_cast<size_t>(y)]) field = false;
+    }
+    check(bar && field, "level map: the score bar is found, the playfield is not");
+    int camX = 0, camY = 0, w = 0, h = 0;
+    bool right = map.camera(&camX, &camY, &w, &h) && w == 256 && h == 224;
+    const plum::LevelMap::Scene& s = map.scenes()[0];
+    size_t painted = 0;
+    for (int y = s.minY; y <= s.maxY && right; ++y)
+        for (int x = s.minX; x <= s.maxX; ++x) {
+            const uint32_t p = s.front[static_cast<size_t>(y) * s.width + x];
+            const int lx = x - camX + cx, ly = y - camY + cy;
+            if (lx < 0 || ly < 0 || lx >= level.width || ly >= level.height) {
+                if (p) right = false;
+                continue;
+            }
+            if (p && p != level.at(lx, ly)) right = false;  // 0: not seen (a row by the bar is left out)
+            painted += p != 0;
+        }
+    check(right, "level map: every pixel laid where it is in the level, the bar left out");
+    check(s.paintedWidth() == cx - 11 + 256 &&  // from the first frame's camera (11) to the last's right edge
+               painted > static_cast<size_t>(s.paintedWidth()) * 150 / 2,
+          "level map: as wide as the way walked");
+
+    // Another room: another scene. Back to the level: the first one goes on.
+    for (int i = 0; i < 40; ++i) {
+        showLevel(*f, other, 100, 100, ++n);
+        map.addFrame(*f);
+    }
+    check(map.scenes().size() == 2 && map.current() == 1, "level map: a cut starts another scene");
+    for (int i = 0; i < 20; ++i) {
+        showLevel(*f, level, 400 + i, 130, ++n);
+        map.addFrame(*f);
+    }
+    check(map.scenes().size() == 2 && map.current() == 0, "level map: a place seen before goes on in its scene");
+    map.cut();
+    std::vector<uint8_t> png;
+    plum::LevelMap::Look look;
+    look.scale = 2;
+    std::vector<uint32_t> picture;
+    int pw = 0, ph = 0;
+    check(plum::LevelMap::picture(map.scenes()[0], look, picture, &pw, &ph) && pw == s.paintedWidth() * 2 &&
+              plum::LevelMap::encodePng(map.scenes()[0], look, png) && png.size() > 8 && png[1] == 'P',
+          "level map: its picture, twice as large, and as a PNG");
+}
+
 int main() {
     testRewindBuffer();
     testFramePacer();
@@ -325,6 +426,7 @@ int main() {
     testGameInfo();
     testTextureCache();
     testSevenZip();
+    testLevelMap();
     std::printf(failures ? "%d fallos\n" : "todo bien\n", failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }
