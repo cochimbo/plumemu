@@ -163,7 +163,14 @@ void LevelMapsWindow::draw() {
                              ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowPos(ImVec2(display.x / 2, display.y / 2), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
     if (opacity_ < 1) ImGui::SetNextWindowBgAlpha(opacity_ * 0.6f);
-    if (!ImGui::Begin(tr("Mapas de niveles"), &open_)) {
+    // Only the map: no title, no list, no buttons (they are in the menu of its corner).
+    const bool mapOnly = mapOnly_ && !romPath_.empty();
+    if (mapOnly) ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2, 2));
+    const ImGuiWindowFlags flags =
+        mapOnly ? ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : 0;
+    const bool shown = ImGui::Begin(tr("Mapas de niveles"), &open_, flags);
+    if (mapOnly) ImGui::PopStyleVar();
+    if (!shown) {
         ImGui::End();
         return;
     }
@@ -178,6 +185,11 @@ void LevelMapsWindow::draw() {
         Camera now;
         pendingFrames_ = camera_ && camera_(now) ? pendingFrames_ + 1 : 0;
         if (pendingFrames_ >= 60 && readFromGame()) readPending_ = false;
+    }
+    if (mapOnly) {
+        drawMapOnly();
+        ImGui::End();
+        return;
     }
     const bool wasExtracting = extracting_;
     if (wasExtracting) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.2f, 0.2f, 1));
@@ -226,6 +238,11 @@ void LevelMapsWindow::draw() {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Con menos opacidad, la ventana y el mapa dejan ver el juego detrás:\n"
                                    "ponla encima de la partida para jugar con el mapa a la vista."));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Solo el mapa"))) mapOnly_ = true;
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
+                                   "El resto queda en el desplegable de su esquina."));
 
     // The scenes, with their thumbnails, on the left; the chosen one on the right.
     const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.5f;
@@ -238,6 +255,43 @@ void LevelMapsWindow::draw() {
     ImGui::EndChild();
     drawExport();
     ImGui::End();
+}
+
+void LevelMapsWindow::drawMapOnly() {
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    ImGui::BeginChild("view", ImVec2(0, 0), false, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    drawViewer();
+    ImGui::EndChild();
+    // The menu, in the top right corner (the top left one has the map's size).
+    const float side = ImGui::GetFrameHeight();
+    ImGui::SetCursorScreenPos(ImVec2(start.x + ImGui::GetContentRegionAvail().x - side - 2, start.y + 2));
+    if (ImGui::ArrowButton("menu", ImGuiDir_Down)) ImGui::OpenPopup("map menu");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Opciones del mapa"));
+    if (!ImGui::BeginPopup("map menu")) return;
+    if (ImGui::MenuItem(tr("Ver la ventana entera"))) mapOnly_ = false;
+    ImGui::Separator();
+    if (ImGui::MenuItem(tr("Extraer"), nullptr, extracting_)) {
+        extracting_ = !extracting_;
+        if (!extracting_) map_.cut();
+    }
+    if (ImGui::MenuItem(tr("Leer el nivel del juego"), nullptr, false, static_cast<bool>(reader_))) readFromGame();
+    if (ImGui::MenuItem(tr("Seguir la pantalla"), nullptr, follow_)) follow_ = !follow_;
+    if (ImGui::MenuItem(tr("Ver el mapa entero"))) fitPending_ = true;
+    const std::vector<LevelMap::Scene>& scenes = map_.scenes();
+    if (!scenes.empty() && ImGui::BeginMenu(tr("Escena"))) {
+        for (int i = 0; i < static_cast<int>(scenes.size()); ++i) {
+            const bool chosen = selected_ == i || (selected_ < 0 && i == map_.current());
+            if (ImGui::MenuItem(sceneName(i).c_str(), nullptr, chosen)) {
+                selected_ = i;
+                fitPending_ = true;
+            }
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::SetNextItemWidth(140);
+    float percent = opacity_ * 100;
+    if (ImGui::SliderFloat(tr("Opacidad"), &percent, 20, 100, "%.0f%%")) opacity_ = percent / 100;
+    ImGui::EndPopup();
 }
 
 void LevelMapsWindow::drawList() {
@@ -394,7 +448,7 @@ void LevelMapsWindow::drawViewer() {
     draw->AddRectFilled(ImVec2(origin.x + 2, origin.y + 2), ImVec2(origin.x + 10 + infoSize.x, origin.y + 6 + infoSize.y),
                         IM_COL32(0, 0, 0, 160), 3);
     draw->AddText(ImVec2(origin.x + 6, origin.y + 4), IM_COL32(255, 255, 255, 230), info);
-    if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    if (hovered && !mapOnly_ && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
         ImGui::SetTooltip("%s", tr("Arrastra para moverte, rueda para acercar o alejar,\ndoble clic para verlo entero."));
 }
 

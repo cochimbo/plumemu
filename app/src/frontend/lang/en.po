@@ -419,6 +419,13 @@ msgid "Códigos %s de %s. Se guardan para este juego y se activan al abrirlo."
 msgstr "%s codes for %s. They are kept for this game and turned on when it opens."
 
 msgid ""
+"Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
+"El resto queda en el desplegable de su esquina."
+msgstr ""
+"Leaves only the map in the window, to keep it in view while you play.\n"
+"The rest is in the drop-down menu in its corner."
+
+msgid ""
 "Deja tus .sf2 en la carpeta de SoundFonts\n"
 "y aparecerán aquí."
 msgstr ""
@@ -559,6 +566,9 @@ msgstr "Scale"
 
 msgid "Escala entera"
 msgstr "Integer scale"
+
+msgid "Escena"
+msgstr "Scene"
 
 msgid "Estado"
 msgstr "State"
@@ -1175,6 +1185,9 @@ msgstr "Options"
 msgid "Opciones de este juego..."
 msgstr "Options for this game..."
 
+msgid "Opciones del mapa"
+msgstr "Map options"
+
 msgid "P  pausa"
 msgstr "P  pause"
 
@@ -1447,6 +1460,9 @@ msgstr "Your ScreenScraper account has used up today's requests."
 msgid "Se ve debajo de la imagen, más cuanto más transparente sea."
 msgstr "It shows under the picture, the more the more transparent it is."
 
+msgid "Seguir la pantalla"
+msgstr "Follow the screen"
+
 msgid "Si el neogeo.zip no tiene esa BIOS, se usa otra de las que tenga. Cambiarla reinicia el juego."
 msgstr "If the neogeo.zip does not have that BIOS, another one it has is used. Changing it restarts the game."
 
@@ -1483,6 +1499,9 @@ msgstr "Synthesizer (SoundFont)"
 
 msgid "Sintetizador: la música con un SoundFont"
 msgstr "Synthesizer: the music on a SoundFont"
+
+msgid "Solo el mapa"
+msgstr "Map only"
 
 msgid "Sombra de los sprites"
 msgstr "Sprite shadows"
@@ -1564,6 +1583,12 @@ msgstr "Defaults"
 
 msgid "Ventana"
 msgstr "Window"
+
+msgid "Ver el mapa entero"
+msgstr "Fit the whole map"
+
+msgid "Ver la ventana entera"
+msgstr "Show the whole window"
 
 msgid "Versión %s"
 msgstr "Version %s"

@@ -65,6 +65,7 @@ private:
     void dropTextures();
     void drawList();
     void drawViewer();
+    void drawMapOnly();
     void drawExport();
     std::string exportScene(int index);
     std::string gameFolder() const;
@@ -89,6 +90,7 @@ private:
     std::string readerGame_;
     Reader reader_;
     CameraReader camera_;
+    bool mapOnly_ = false;  // the window shows only the map, the rest in a menu
     float opacity_ = 1;  // of the window and the map in it, to play with it over the game
     bool readPending_ = false;
     int pendingFrames_ = 0;  // draws in a level while a read is pending
