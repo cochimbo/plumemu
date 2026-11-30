@@ -4,12 +4,14 @@
 // laggy network for netplay tests. Built by each program (it uses padButtons()).
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "core/netplay.h"
 #include "core/pad_state.h"
+#include "core/song_hunt.h"
 #include "core/video_frame.h"
 
 namespace plum {
@@ -78,6 +80,15 @@ struct LogLine {
 };
 
 bool readLog(const std::string& path, std::vector<LogLine>& log);
+
+// --rip-songs for a console whose songs are hunted (core/song_hunt.h): `run` hunts them
+// (with the game's name in the options), `render` plays one for its MP3. Each to `dir` as
+// "song NNN.vgz" and "song NNN.mp3" (NNN the number that asks for it), saying what it found
+// unless `quiet`. The exit code.
+int ripHuntedSongs(const std::string& game, const std::string& dir, bool quiet,
+                   const std::function<bool(const SongHunt::Options&, std::vector<SongHunt::Song>*, std::string* error,
+                                            std::string* report)>& run,
+                   const std::function<std::vector<int16_t>(const SongHunt::Song&)>& render);
 
 }  // namespace headless
 }  // namespace plum

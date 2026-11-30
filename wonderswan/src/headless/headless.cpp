@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../core/game_file.h"
+#include "../core/songs.h"
 #include "../core/wonderswan.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
@@ -26,6 +27,8 @@ Running
   --mono                on a WonderSwan (a .ws runs on one already)
   --color               on a WonderSwan Color (a .wsc runs on one already)
   --load-state FILE     start from this savestate (after loading the game)
+  --rip-songs DIR       Sacar canciones: every song of the cartridge, each to DIR as a .vgz
+                        with its loop and as an .mp3 (twice round it, faded out), then exit
 
 Input
   --input FILE          input script (the buttons: up down left right (the X cross),
@@ -54,6 +57,7 @@ public:
 int headlessMain(int argc, char** argv) {
     RunOptions o;
     int color = -1;
+    std::string ripDir;
     if (argc < 2) {
         std::fputs(kUsage, stderr);
         return 2;
@@ -66,6 +70,7 @@ int headlessMain(int argc, char** argv) {
         } else if (o.parse(args)) {
         } else if (a == "--mono") color = 0;
         else if (a == "--color") color = 1;
+        else if (a == "--rip-songs") ripDir = args.value();
         else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
             return 2;
@@ -83,6 +88,21 @@ int headlessMain(int argc, char** argv) {
         return 2;
     }
     if (const int code = o.loadInput(); code >= 0) return code;
+
+    if (!ripDir.empty()) {
+        std::vector<uint8_t> rom;
+        std::string error;
+        if (!readGameFile(o.game, rom, &error)) {
+            std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.c_str());
+            return 1;
+        }
+        return ripHuntedSongs(
+            o.game, ripDir, o.quiet,
+            [&rom](const SongRipper::Options& options, std::vector<SongRipper::Song>* songs, std::string* e, std::string* report) {
+                return SongRipper::run(rom, options, nullptr, songs, e, report);
+            },
+            [](const SongRipper::Song& s) { return SongRipper::render(s); });
+    }
 
     WsGame run;
     WonderSwan& ws = run.ws;

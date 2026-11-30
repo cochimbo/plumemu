@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -106,6 +107,10 @@ public:
     Display& display() { return display_; }
     Sound& sound() { return sound_; }
     uint8_t* ram() { return ram_; }
+    // Sacar canciones watches through these: the RAM's reads and writes (by the processor),
+    // and the writes to the sound chip's ports (0x80-0x9F) with the processor's cycle count.
+    std::function<void(uint16_t offset, uint8_t value, bool write)> onRam;
+    std::function<void(uint8_t port, uint8_t value, uint64_t cycles)> onSoundWrite;
     // The bus as the processor sees it (the debugger's and the tests' way in).
     uint8_t busRead(uint32_t address) { return read(address); }
     uint8_t portRead(uint8_t port) { return in(port); }
@@ -133,6 +138,10 @@ private:
     uint8_t keys() const;
     void generalDma();
     void soundDma(int cycles);
+    void soundWrite(uint8_t port, uint8_t value) {
+        sound_.write(port, value);
+        if (onSoundWrite) onSoundWrite(port, value, cpu_.state().cycles);
+    }
     void startUp();
     void turnFrame();
 

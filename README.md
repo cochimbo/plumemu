@@ -55,7 +55,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
   consolas de Nintendo, con su SoundFont, los editores de instrumentos, exportar canciones a
   MP3 y la **Partitura**, que enseña en pentagrama lo que suena. De los juegos de Game Boy
   Advance con el programa de sonido de Nintendo (m4a) se sacan sus canciones a MIDI y MP3, con
-  sus instrumentos en un SoundFont; y de las HuCards de PC Engine, a VGM y MP3, con su bucle.
+  sus instrumentos en un SoundFont; y de las HuCards de PC Engine y los cartuchos de WonderSwan, a VGM y MP3, con su bucle.
 - **Filtros** de imagen (scanlines, CRT, LCD) y escalado experimental (xBR, Anime4K).
 - **Pistolas de luz** de Sega (Menacer, Justifier, Light Phaser) apuntadas con el ratón.
 - **Grabación** de la partida en vídeo (`.avi`) o GIF.

@@ -19,6 +19,18 @@ public:
     virtual void out(uint16_t port, uint8_t value) = 0;
 };
 
+// Sacar canciones watches the processor through this: the calls it makes, the interrupts
+// it takes and its returns from them.
+class V30MZTracer {
+public:
+    virtual ~V30MZTracer() = default;
+    // A CALL to `cs`:`ip` (`far` or near), with AL BL CL DL as they were.
+    virtual void call(uint16_t cs, uint16_t ip, bool far, const uint8_t* regs) = 0;
+    // An interrupt taken (hardware or INT), and an IRET.
+    virtual void interrupt(uint8_t vector) = 0;
+    virtual void returned() = 0;
+};
+
 class V30MZ {
 public:
     // The registers, in the order the instructions number them.
@@ -70,6 +82,14 @@ public:
 
     State& state() { return st_; }
     const State& state() const { return st_; }
+    void setTracer(V30MZTracer* tracer) { tracer_ = tracer; }
+    // Only the interrupts run: out of them the processor waits, as if the game's own
+    // program were stopped (Sacar canciones, with the sound program's interrupt alone).
+    void setInterruptsOnly(bool on) { interruptsOnly_ = on; }
+    // How many interrupts it is serving (taken and not yet returned from with IRET): not in
+    // a savestate, so kept beside one that is loaded again.
+    int interruptDepth() const { return depth_; }
+    void setInterruptDepth(int depth) { depth_ = depth; }
 
     // Memory at a segment and offset, as an instruction reaches it (the tests' way in).
     uint8_t read8(uint16_t seg, uint16_t off) { return bus_.read(((static_cast<uint32_t>(seg) << 4) + off) & 0xFFFFF); }
@@ -148,6 +168,14 @@ private:
     int rep_ = 0;  // 0, 0xF2 (REPNE) or 0xF3 (REP / REPE)
     uint16_t start_ = 0;
     bool interruptsHeld_ = false;  // after MOV SS / POP SS / STI, none for one instruction
+    V30MZTracer* tracer_ = nullptr;
+    bool interruptsOnly_ = false;
+    int depth_ = 0;  // interrupts being served, for setInterruptsOnly()
+    void traceCall(bool far) {
+        if (!tracer_) return;
+        const uint8_t regs[4] = {reg8(0), reg8(3), reg8(1), reg8(2)};
+        tracer_->call(st_.seg[CS], st_.ip, far, regs);
+    }
 };
 
 }  // namespace plumws

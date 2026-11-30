@@ -4,6 +4,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <vector>
 
 #include "core/i18n.h"
@@ -12,6 +13,8 @@
 #include "../../../nintendo/src/core/system.h"
 #include "../../../pcengine/src/core/game_file.h"
 #include "../../../pcengine/src/core/songs.h"
+#include "../../../wonderswan/src/core/game_file.h"
+#include "../../../wonderswan/src/core/songs.h"
 
 namespace plumemu {
 
@@ -86,19 +89,27 @@ int ripGbaSongs(const std::string& soundFolder, const std::string& game, SongPro
     return saved;
 }
 
-int ripPceSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error) {
-    std::vector<uint8_t> rom;
-    if (!plumpce::readGameFile(game, rom, error)) return 0;
+namespace {
+
+// A hunt for the songs of a game whose music plays from an interrupt (core/song_hunt.h):
+// `run` reads the game and hunts, `render` plays a song for its MP3. Each song as a .vgz and
+// an MP3 in tracks/<game>/.
+using HuntSong = plum::SongHunt::Song;
+int ripHuntSongs(const std::string& soundFolder, const std::string& game,
+                 const std::function<bool(const plum::SongHunt::Options&, plum::SongHunt::Progress*, std::vector<HuntSong>*,
+                                          std::string*)>& run,
+                 const std::function<std::vector<int16_t>(const HuntSong&)>& render, SongProgress* progress,
+                 std::string* error) {
     const std::string stem = fs::u8path(game).stem().u8string();
-    plumpce::SongRipper::Options options;
+    plum::SongHunt::Options options;
     options.game = stem;
     // Its own progress, mirrored into `progress` while it runs on a thread of its own.
-    plumpce::SongRipper::Progress own;
-    std::vector<plumpce::SongRipper::Song> songs;
+    plum::SongHunt::Progress own;
+    std::vector<HuntSong> songs;
     std::atomic<bool> done{false};
     bool ok = false;
     std::thread rip([&] {
-        ok = plumpce::SongRipper::run(rom, options, &own, &songs, error);
+        ok = run(options, &own, &songs, error);
         done = true;
     });
     while (!done) {
@@ -128,12 +139,35 @@ int ripPceSongs(const std::string& soundFolder, const std::string& game, SongPro
         if (progress && progress->cancel) return -1;
         const std::string title = trf("Canción %02d", static_cast<int>(i + 1));
         if (!write(dir + title + ".vgz", songs[i].vgz)) continue;
-        const std::vector<int16_t> pcm = plumpce::SongRipper::render(songs[i]);
-        write(dir + title + ".mp3", plum::encodeMp3(pcm, 44100, 192, {title, stem, "", static_cast<int>(i + 1)}));
+        write(dir + title + ".mp3", plum::encodeMp3(render(songs[i]), 44100, 192, {title, stem, "", static_cast<int>(i + 1)}));
         ++saved;
     }
     if (progress) progress->step = progress->steps.load();
     return saved;
+}
+
+}  // namespace
+
+int ripPceSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error) {
+    std::vector<uint8_t> rom;
+    if (!plumpce::readGameFile(game, rom, error)) return 0;
+    return ripHuntSongs(
+        soundFolder, game,
+        [&rom](const plum::SongHunt::Options& o, plum::SongHunt::Progress* p, std::vector<HuntSong>* songs, std::string* e) {
+            return plumpce::SongRipper::run(rom, o, p, songs, e);
+        },
+        [](const HuntSong& s) { return plumpce::SongRipper::render(s); }, progress, error);
+}
+
+int ripWonderSwanSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error) {
+    std::vector<uint8_t> rom;
+    if (!plumws::readGameFile(game, rom, error)) return 0;
+    return ripHuntSongs(
+        soundFolder, game,
+        [&rom](const plum::SongHunt::Options& o, plum::SongHunt::Progress* p, std::vector<HuntSong>* songs, std::string* e) {
+            return plumws::SongRipper::run(rom, o, p, songs, e);
+        },
+        [](const HuntSong& s) { return plumws::SongRipper::render(s); }, progress, error);
 }
 
 NeoGeoSongJob::~NeoGeoSongJob() { stop(); }
