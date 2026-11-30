@@ -19,7 +19,8 @@ bool hasRomExtension(const std::string& path);
 // One of those (a .rom only with an MSX cartridge's header), or a .zip with one inside (it
 // looks).
 bool isGameFile(const std::string& path);
-// A game for the MSX2: a .mx2, or one in a folder named for the MSX2 ("msx2", "MSX2 ROMs"...).
+// A game to play on an MSX2, which plays the first MSX's cartridges too: all but a .mx1 and
+// those in a folder named for the first MSX ("msx1", "MSX 1 ROMs"...).
 bool isMsx2Game(const std::string& path);
 // The names of the files in a zip, without unpacking them (empty if it is not one).
 std::vector<std::string> zipNames(const std::string& path);

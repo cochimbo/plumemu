@@ -23,8 +23,9 @@ const char* kUsage = R"(usage: plumemu-headless <game.rom|game.mx2> [options]
 
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
-  --msx1                on an MSX (a .rom runs on one already, unless in an MSX2 folder)
-  --msx2                on an MSX2 (a .mx2 runs on one already)
+  --msx1                on the first MSX (a .mx1, or a game in an msx1 folder, runs on one
+                        already)
+  --msx2                on an MSX2 (any other game runs on one already)
   --mapper NAME         the cartridge's mapper, if it is not the one guessed: plain, konami,
                         konami-scc, ascii8 or ascii16
   --load-state FILE     start from this savestate (after loading the game)

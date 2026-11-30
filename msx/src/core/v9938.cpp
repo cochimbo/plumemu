@@ -586,7 +586,8 @@ void V9938::command(uint8_t value) {
         int ys = sy, yd = dy;
         for (int r = 0; r < ny; ++r, ys += diy, yd += diy) {
             int xs = bsx, xd = bx;
-            for (int c = 0; c < bn && xd >= 0 && xd < bw && xs >= 0 && xs < bw; ++c, xs += dix, xd += dix) {
+            // (HMMV has no source: SX, whatever is left in it, does not stop it.)
+            for (int c = 0; c < bn && xd >= 0 && xd < bw && (op == 12 || (xs >= 0 && xs < bw)); ++c, xs += dix, xd += dix) {
                 const uint8_t v = op == 12 ? regs_[44] : vram_[pixelAddress(xs * ppb, ys)];
                 vram_[pixelAddress(xd * ppb, yd)] = v;
             }

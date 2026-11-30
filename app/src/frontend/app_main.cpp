@@ -170,7 +170,7 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         std::vector<uint8_t> rom;
         auto next = std::make_unique<plummsx::Msx>();
         if (!plummsx::readGameFile(path, rom, error)) return false;
-        // An MSX2 for a .mx2 or a game in an MSX2 folder; the MSX for the rest.
+        // An MSX2, which plays the first MSX's games too, but for a .mx1 or a game in an msx1 folder.
         next->setMsx2(plummsx::isMsx2Game(path));
         if (!next->loadRom(std::move(rom), error)) return false;
         console = std::make_unique<GameConsole>(std::move(next));

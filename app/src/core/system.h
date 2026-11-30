@@ -132,7 +132,8 @@ ConsoleSystem detectSystem(const std::string& path);
 // Engine's, a .ws or .wsc (or a .zip with one) the WonderSwan's, a .a26 or .a78 (or a .zip
 // with one) Atari's, a MAME set of a Neo Geo game (a .zip) and a .ngp, .ngc or .npc (or a
 // .zip with one) SNK's, a .col or .cv (or a .zip with one) the ColecoVision's, an MSX
-// cartridge (.rom with its header, .mx1, .mx2, or a .zip with one) the MSX's, anything else
+// cartridge (.rom with its header, .mx1, .mx2, or a .zip with one) the MSX's (an MSX2's but
+// for a .mx1 or a game in an msx1 folder), anything else
 // Sega's (which says so if it cannot open it either).
 Family familyOf(const std::string& path);
 // A Neo Geo Pocket's game (.ngp, .ngc, .npc, or a .zip with one).

@@ -69,12 +69,15 @@ bool isGameFile(const std::string& path) {
 }
 
 bool isMsx2Game(const std::string& path) {
+    // The MSX2 plays the MSX's cartridges too, and a game cannot be told apart by its code:
+    // every game goes on one but those said to be the first MSX's.
     std::string name = path;
     std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (lowerExtension(path) == ".mx2" || name.find("msx2") != std::string::npos || name.find("msx 2") != std::string::npos) return true;
+    if (lowerExtension(path) == ".mx1" || name.find("msx1") != std::string::npos || name.find("msx 1") != std::string::npos)
+        return false;
     for (const std::string& inner : zipNames(path))
-        if (lowerExtension(inner) == ".mx2") return true;
-    return false;
+        if (lowerExtension(inner) == ".mx1") return false;
+    return true;
 }
 
 bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::string* error) {

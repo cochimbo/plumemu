@@ -21,7 +21,8 @@ releases.
   with Konami's mappers (with and without the SCC) or ASCII's of 8 and 16 KB, guessed from
   the game's code. The BIOS is [C-BIOS](https://cbios.sourceforge.net/), free, built into
   plumemu: nothing to bring. `.rom` (an MSX cartridge's, by its header), `.mx1` and `.mx2`
-  files, also in a `.zip`; a `.mx2`, or a game in a folder named `msx2`, plays on an MSX2.
+  files, also in a `.zip`. They play on an MSX2, which plays the first MSX's games too; a
+  `.mx1`, or a game in a folder named `msx1`, plays on the first MSX.
   The joysticks are the pads, and the keys the games use most are on the first pad's
   buttons (A space, B M, Start F1, Select Esc, X Return, Y N, L F2, R F3). Under their own
   MSX tab, the computers on the 3D shelf, states, rewind, netplay and RAM cheats

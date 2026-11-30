@@ -97,6 +97,14 @@ void testVdp() {
     reg(v, 46, 0xC0);
     check(v.vram()[100 * 128] == 0x77 && v.vram()[103 * 128 + 7] == 0x77 && v.vram()[103 * 128 + 8] != 0x77 &&
               v.vram()[104 * 128] != 0x77, "vdp: HMMV fills its box");
+    // HMMV has no source: a full line is filled whatever SX was left at (Vampire Killer's title).
+    reg(v, 32, 128); reg(v, 33, 0);  // SX
+    reg(v, 38, 120);
+    reg(v, 40, 0); reg(v, 41, 1);    // NX 256
+    reg(v, 42, 1);
+    reg(v, 44, 0x99);
+    reg(v, 46, 0xC0);
+    check(v.vram()[120 * 128] == 0x99 && v.vram()[120 * 128 + 127] == 0x99, "vdp: HMMV fills the whole width whatever SX");
     reg(v, 36, 3);
     reg(v, 38, 50);
     reg(v, 40, 1);

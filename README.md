@@ -32,8 +32,8 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | SNK | Neo Geo Pocket | `.ngp` |
 | SNK | Neo Geo Pocket Color | `.ngc` `.npc` |
 | Coleco | ColecoVision (con su BIOS `coleco.rom` aparte) | `.col` `.cv` |
-| MSX | MSX (mappers Konami, Konami SCC y ASCII) | `.rom` `.mx1` |
-| MSX | MSX2 | `.mx2`, o un `.rom` en una carpeta `msx2` |
+| MSX | MSX2 (mappers Konami, Konami SCC y ASCII; también juega los del MSX) | `.rom` `.mx2` |
+| MSX | MSX (el primero) | `.mx1`, o un `.rom` en una carpeta `msx1` |
 
 Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS, salvo la del MSX: [C-BIOS](https://cbios.sourceforge.net/), que es libre.
 

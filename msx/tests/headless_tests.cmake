@@ -25,12 +25,12 @@ endfunction()
 
 # The same picture and sound on every build: a change here means the console or the way
 # a frame is hashed changed (on purpose or not; if on purpose, update them).
-set(hash abc3bbb1)
-run(0 "${card}" --frames 300 --expect-hash ${hash} --expect-audio 9215a64b --quiet)
+set(hash cafa3cc5)
+run(0 "${card}" --frames 300 --expect-hash ${hash} --expect-audio 2a336443 --quiet)
 run(3 "${card}" --frames 300 --expect-hash 00000000 --quiet)
 run(0 "${card}" --frames 10 --json "${WORK}/run.json" --quiet)
 file(READ "${WORK}/run.json" json)
-if(NOT json MATCHES "\"system\": \"MSX\"" OR NOT json MATCHES "\"width\": 256" OR NOT json MATCHES "\"height\": 192")
+if(NOT json MATCHES "\"system\": \"MSX2\"" OR NOT json MATCHES "\"width\": 256" OR NOT json MATCHES "\"height\": 192")
   message(FATAL_ERROR "--json did not describe the run:\n${json}")
 endif()
 
@@ -38,7 +38,7 @@ endif()
 run(0 "${card}" --frames 150 --save-state "${WORK}/150.state" --quiet)
 run(0 "${card}" --load-state "${WORK}/150.state" --frames 150 --expect-hash ${hash} --quiet)
 
-# A zip with the cartridge inside opens too, and is the MSX's.
+# A zip with the cartridge inside opens too, and is the MSX's (on an MSX2).
 file(ARCHIVE_CREATE OUTPUT "${WORK}/card.zip" PATHS "${card}" FORMAT zip)
 run(0 "${WORK}/card.zip" --frames 300 --expect-hash ${hash} --quiet)
 
@@ -50,19 +50,19 @@ if(NOT ram STREQUAL "40")
 endif()
 run(2 "${card}" --frames 5 --cheat 8000:01)
 
-# On an MSX2 (--msx2, and a .mx2 by its name): its own state refused on the MSX.
-run(0 "${card}" --frames 10 --msx2 --json "${WORK}/msx2.json" --quiet)
-file(READ "${WORK}/msx2.json" json)
-if(NOT json MATCHES "\"system\": \"MSX2\"")
-  message(FATAL_ERROR "--msx2 did not run it on an MSX2:\n${json}")
+# On the first MSX (--msx1, and a .mx1 by its name): its own state refused on the MSX2.
+run(0 "${card}" --frames 10 --msx1 --json "${WORK}/msx1.json" --quiet)
+file(READ "${WORK}/msx1.json" json)
+if(NOT json MATCHES "\"system\": \"MSX\"")
+  message(FATAL_ERROR "--msx1 did not run it on the first MSX:\n${json}")
 endif()
-configure_file("${card}" "${WORK}/card.mx2" COPYONLY)
-run(0 "${WORK}/card.mx2" --frames 200 --save-state "${WORK}/msx2.state" --json "${WORK}/mx2.json" --quiet)
-file(READ "${WORK}/mx2.json" json)
-if(NOT json MATCHES "\"system\": \"MSX2\"")
-  message(FATAL_ERROR "a .mx2 did not run on an MSX2:\n${json}")
+configure_file("${card}" "${WORK}/card.mx1" COPYONLY)
+run(0 "${WORK}/card.mx1" --frames 200 --save-state "${WORK}/msx1.state" --json "${WORK}/mx1.json" --quiet)
+file(READ "${WORK}/mx1.json" json)
+if(NOT json MATCHES "\"system\": \"MSX\"")
+  message(FATAL_ERROR "a .mx1 did not run on the first MSX:\n${json}")
 endif()
-run(1 "${card}" --msx1 --load-state "${WORK}/msx2.state" --frames 1 --quiet)
+run(1 "${card}" --msx2 --load-state "${WORK}/msx1.state" --frames 1 --quiet)
 run(2 "${card}" --mapper nonsense)
 run(0 "${card}" --mapper plain --frames 5 --quiet)
 
