@@ -24,7 +24,7 @@ enum class ConsoleModel {
     GameBoy, GameBoyColor, Nes, Snes, GameBoyAdvance,                // plumnin::ConsoleModel's
     PcEngine,                                                        // plumpce::ConsoleModel's
     WonderSwan, WonderSwanColor,                                     // plumws::ConsoleModel's
-    Atari2600, Atari7800, Lynx,                                      // plumatari::ConsoleModel's
+    Atari2600, Atari7800, Lynx, Atari5200,                           // plumatari::ConsoleModel's
     NeoGeoAes,                                                       // plumneo::ConsoleModel's
     NeoGeoPocket, NeoGeoPocketColor,                                 // plumngp::ConsoleModel's
     ColecoVision,                                                    // plumcv::ConsoleModel's

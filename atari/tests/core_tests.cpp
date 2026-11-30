@@ -1,6 +1,6 @@
 // The Atari core's tests. No game is needed: the 6502 runs short programs written here, on
-// a bus of plain memory, and the 2600 and the 7800 run cartridges made here that draw known
-// frames.
+// a bus of plain memory, and the 2600, the 7800 and the 5200 run cartridges made here that
+// draw known frames.
 // (The 6502's every instruction is checked against SingleStepTests' by atari-single-step.)
 #include <algorithm>
 #include <cstdint>
@@ -11,6 +11,7 @@
 
 #include "atari2600.h"
 #include "atari7800.h"
+#include "atari5200.h"
 #include "cart7800.h"
 #include "lynx.h"
 #include "palette.h"
@@ -532,6 +533,133 @@ std::vector<uint8_t> lynxTestBios() {
     return rom;
 }
 
+// A 5200 cartridge (8K, A000-BFFF): it sets its own interrupts (a vertical blank one that
+// counts in 80, a display list one that counts in 81 and turns the background red, the
+// keypad's continuation that keeps the key in 82, through plumemu's BIOS), a display list in
+// the ROM (three blank lines of 8, a mode 6 line of A's with an interrupt, eight mode F
+// lines) and a tone. With `title`, its end says it wants the BIOS's title screen.
+std::vector<uint8_t> test5200Cartridge(bool title = false) {
+    std::vector<uint8_t> rom(0x2000, 0);
+    size_t pc = 0;
+    auto emit = [&](std::initializer_list<int> bytes) {
+        for (int v : bytes) rom[pc++] = static_cast<uint8_t>(v);
+    };
+    auto lda = [&](int v) { emit({0xA9, v & 0xFF}); };
+    auto sta = [&](int a) { emit({0x8D, a & 0xFF, a >> 8}); };
+    const int vbi = 0xA100, dli = 0xA120, kbd = 0xA140;
+    emit({0x78, 0xD8, 0xA2, 0xFF, 0x9A});  // SEI CLD LDX #FF TXS
+    lda(vbi), sta(0x202), lda(vbi >> 8), sta(0x203);
+    lda(dli), sta(0x206), lda(dli >> 8), sta(0x207);
+    lda(0x03), sta(0x200), lda(0xFC), sta(0x201);  // the BIOS's IRQ dispatcher
+    lda(0x02), sta(0x208), lda(0xFD), sta(0x209);  // and its keypad routine
+    lda(kbd), sta(0x20A), lda(kbd >> 8), sta(0x20B);
+    lda(0x00), sta(0xD402), lda(0xB0), sta(0xD403);  // DLIST B000
+    lda(0x22), sta(0xD400), lda(0xF8), sta(0xD409);  // DMACTL, CHBASE: the BIOS's characters
+    lda(0x28), sta(0xC016), lda(0x0E), sta(0xC017), lda(0x94), sta(0xC018), lda(0x00), sta(0xC01A);
+    lda(0x02), sta(0xE80F), lda(0x40), emit({0x85, 0x00}), sta(0xE80E);  // the keypad and its interrupt
+    lda(0x04), sta(0xC01F);
+    lda(0x40), sta(0xE800), lda(0xA8), sta(0xE801);  // AUDF1, AUDC1: a tone
+    lda(0xC0), sta(0xD40E);                          // NMIEN
+    emit({0x58});                                    // CLI
+    const int loop = 0xA000 + static_cast<int>(pc);
+    emit({0x4C, loop & 0xFF, loop >> 8});
+    pc = vbi - 0xA000;
+    emit({0x48, 0xE6, 0x80}), lda(0x00), sta(0xC01A), emit({0x68, 0x40});
+    pc = dli - 0xA000;
+    emit({0x48, 0xE6, 0x81}), lda(0x36), sta(0xD40A), sta(0xC01A), emit({0x68, 0x40});
+    pc = kbd - 0xA000;
+    emit({0x85, 0x82, 0x4C, 0xB2, 0xFC});  // STA 82; JMP XITVBL
+    pc = 0x1000;
+    emit({0x70, 0x70, 0x70, 0xC6, 0x00, 0xB1});
+    for (int i = 0; i < 8; ++i) emit({0x0F});
+    emit({0x41, 0x00, 0xB0});
+    for (int i = 0; i < 20; ++i) rom[0x1100 + i] = static_cast<uint8_t>(i % 2 ? 0x00 : 0x21);
+    for (int i = 0; i < 320; ++i) rom[0x1114 + i] = 0xF0;
+    const char name[] = "PLUMEMU TEST";
+    for (int i = 0; i < 12; ++i) rom[0x1FE8 + i] = static_cast<uint8_t>(name[i] == ' ' ? 0 : (name[i] - 0x20) | 0x40);
+    rom[0x1FFC] = 0x58;
+    rom[0x1FFD] = title ? 0x56 : 0xFF;
+    rom[0x1FFE] = 0x00, rom[0x1FFF] = 0xA0;
+    return rom;
+}
+
+void test5200() {
+    Atari5200 a;
+    std::string error;
+    check(a.loadRom(test5200Cartridge(), &error), "5200: the test cartridge loads (" + error + ")");
+    check(a.title() == "PLUMEMU TEST" && a.ownBios() && !a.twoChips(), "5200: its title, from BFE8");
+    for (int i = 0; i < 10; ++i) a.runFrame();
+    check(a.ram()[0x80] >= 9 && a.ram()[0x80] <= 10, "5200: a vertical blank interrupt a frame (" + std::to_string(a.ram()[0x80]) + ")");
+    check(a.ram()[0x81] >= 9 && a.ram()[0x81] <= 10, "5200: a display list interrupt a frame (" + std::to_string(a.ram()[0x81]) + ")");
+    const plum::VideoFrame& f = a.frame();
+    check(f.width == Atari5200::kWidth && f.height == Atari5200::kHeight, "5200: the frame's size");
+    auto colour = [](uint8_t c) { return 0xFF000000u | mariaColor(c, false); };
+    // The mode 6 line (lines 32-39, rows 24-31): an A from colour clock 48, PF0 where its
+    // second row is set (clocks 50-53), the background beside it.
+    const int x48 = (48 - Atari5200::kFirstClock) * 2;
+    check(f.pixel(x48 + 4, 25) == colour(0x28) && f.pixel(x48 + 10, 25) == colour(0x28) && f.pixel(x48, 25) == colour(0x00),
+          "5200: a mode 6 character in PF0");
+    // Under it, the mode F lines: four pixels of PF1's brightness on PF2, four of PF2.
+    check(f.pixel(x48, 33) == colour(0x9E) && f.pixel(x48 + 4, 33) == colour(0x94), "5200: mode F's hi-res pixels");
+    // The display list interrupt on the mode 6 line's last row turned the border red under it.
+    check(f.pixel(2, 30) == colour(0x00) && f.pixel(2, 33) == colour(0x36), "5200: the background changed by the DLI after WSYNC");
+    check(!a.audioSamples().empty(), "5200: the POKEY's sound");
+    // The keypad: Start, through the BIOS's IRQ, its table and the continuation vector.
+    plum::PadState start;
+    start.start = true;
+    a.setPads(start, {});
+    a.runFrame();
+    a.setPads({}, {});
+    a.runFrame();
+    check(a.ram()[0x82] == 0x0C, "5200: Start on the keypad reaches the game as 0C (" + std::to_string(a.ram()[0x82]) + ")");
+    plum::PadState stick;
+    stick.left = stick.down = stick.a = true;
+    a.setPads(stick, {});
+    check(a.busRead(0xE800) < 30 && a.busRead(0xE801) > 200 && a.busRead(0xE802) > 100 && a.busRead(0xE802) < 130,
+          "5200: the stick's pots (left, down, the second one centred)");
+    check(a.busRead(0xC010) == 0 && a.busRead(0xC011) == 1, "5200: the top button on TRIG0");
+
+    // The BIOS's own start: the title screen for two seconds, then the cartridge.
+    Atari5200 t;
+    t.loadRom(test5200Cartridge(true), &error);
+    for (int i = 0; i < 30; ++i) t.runFrame();
+    check(t.ram()[0x80] == 0 && t.peek(0x2000) == 0x70 && t.ram()[0x06] == 0x20 && t.ram()[0x0202] == 0xB8,
+          "5200 BIOS: the title's display list at 2000 and the vectors set");
+    for (int i = 0; i < 120; ++i) t.runFrame();
+    check(t.ram()[0x80] > 0, "5200 BIOS: and then the cartridge");
+
+    // A 16K cartridge with two chips (its start in the first), one with one.
+    std::vector<uint8_t> two(0x4000, 0xEA);
+    two[0x3FFE] = 0x00, two[0x3FFF] = 0x50, two[0x3FFD] = 0xFF;
+    Atari5200 c;
+    check(c.loadRom(two, &error) && c.twoChips(), "5200: a two-chip 16K cartridge");
+    std::vector<uint8_t> one = two;
+    one[0x3FFF] = 0x80;
+    check(c.loadRom(one, &error) && !c.twoChips(), "5200: a one-chip one");
+    check(!c.loadRom(std::vector<uint8_t>(0x3000), &error), "5200: 12K is no cartridge");
+    check(looks5200(test5200Cartridge()) && looks5200(test5200Cartridge(true)) && !looks5200(testCartridge()),
+          "5200: game files tell its cartridges from a 2600's");
+
+    // Savestates and cheats.
+    std::vector<uint8_t> state;
+    check(a.saveState(state), "5200 savestate: saved");
+    for (int i = 0; i < 3; ++i) a.runFrame();
+    const uint8_t frames = a.ram()[0x80];
+    const uint32_t pixel = a.frame().pixel(100, 30);
+    check(a.loadState(state, &error), "5200 savestate: loaded");
+    for (int i = 0; i < 3; ++i) a.runFrame();
+    check(a.ram()[0x80] == frames && a.frame().pixel(100, 30) == pixel, "5200 savestate: the same frames after it");
+    Atari7800 other;
+    other.loadRom(test7800Cartridge(), &error);
+    check(!other.loadState(state, &error), "5200 savestate: not a 7800's");
+    plum::CheatPatch p;
+    check(decodeCheat5200("0310:09", &p, &error) && p.address == 0x310 && p.value == 9, "5200 cheats: a RAM address");
+    check(!decodeCheat5200("4000:09", &p, &error), "5200 cheats: not the cartridge");
+    a.setCheats({p});
+    a.runFrame();
+    check(a.ram()[0x310] == 9, "5200 cheats: written after the frame");
+}
+
 void checkLynxRun(Lynx& l, const std::string& what) {
     for (int i = 0; i < 10; ++i) l.runFrame();
     const uint8_t* ram = l.ram();
@@ -669,6 +797,13 @@ int main(int argc, char** argv) {
         }
         return ok ? 0 : 1;
     }
+    if (argc == 3 && std::string(argv[1]) == "--write-5200-cartridge") {
+        const std::vector<uint8_t> rom = test5200Cartridge();
+        FILE* f = std::fopen(argv[2], "wb");
+        const bool ok = f && std::fwrite(rom.data(), 1, rom.size(), f) == rom.size();
+        if (f) std::fclose(f);
+        return ok ? 0 : 1;
+    }
     if (argc == 3 && std::string(argv[1]) == "--write-7800-cartridge") {
         const std::vector<uint8_t> rom = test7800Cartridge();
         FILE* f = std::fopen(argv[2], "wb");
@@ -689,6 +824,7 @@ int main(int argc, char** argv) {
     test7800Savestate();
     test7800Cheats();
     testLynx();
+    test5200();
     testGameFiles();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;

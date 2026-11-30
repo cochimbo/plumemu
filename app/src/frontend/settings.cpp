@@ -99,6 +99,7 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
         }
         if (key == "gba_bios") s.gbaBios = value;
         if (key == "coleco_bios") s.colecoBios = value;
+        if (key == "atari5200_bios") s.atari5200Bios = value;
     }
 }
 
@@ -147,7 +148,7 @@ void Settings::writeConsole(std::ostream& out) const {
 void Settings::writeAfterLibrary(std::ostream& out) const {
     out << "\n[bios]\n"
         << "# The Mega CD BIOS for each region, the PC Engine CD's System Card, the Lynx's boot ROM, the Neo\n"
-        << "# Geo's BIOS set, MAME's neogeo.zip, the Game Boy Advance's BIOS and the ColecoVision's (they do not\n"
+        << "# Geo's BIOS set, MAME's neogeo.zip, the Game Boy Advance's BIOS, the ColecoVision's and the Atari 5200's (they do not\n"
         << "# come with plumemu;\n"
         << "# empty neogeo: the one beside each game). neogeo_bios: aes (a home console's), mvs (an arcade\n"
         << "# board's: coins) or unibios.\n";
@@ -159,6 +160,7 @@ void Settings::writeAfterLibrary(std::ostream& out) const {
         << (neoGeoBiosKind == plumneo::BiosKind::Mvs ? "mvs" : neoGeoBiosKind == plumneo::BiosKind::Unibios ? "unibios" : "aes") << "\n";
     out << "gba_bios = " << gbaBios << "\n";
     out << "coleco_bios = " << colecoBios << "\n";
+    out << "atari5200_bios = " << atari5200Bios << "\n";
 }
 
 std::vector<GameOption> soundGameOptions() {

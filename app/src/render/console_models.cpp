@@ -30,6 +30,7 @@ ConsoleModel consoleModelOf(ConsoleSystem s) {
     if (s == ConsoleSystem::Atari2600) return ConsoleModel::Atari2600;
     if (s == ConsoleSystem::Atari7800) return ConsoleModel::Atari7800;
     if (s == ConsoleSystem::Lynx) return ConsoleModel::Lynx;
+    if (s == ConsoleSystem::Atari5200) return ConsoleModel::Atari5200;
     if (s == ConsoleSystem::NeoGeo) return ConsoleModel::NeoGeoAes;
     if (s == ConsoleSystem::NeoGeoPocket) return ConsoleModel::NeoGeoPocket;
     if (s == ConsoleSystem::NeoGeoPocketColor) return ConsoleModel::NeoGeoPocketColor;
@@ -66,8 +67,9 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
     if (familyOf(s) == Family::Atari) {
-        const plumatari::CartridgeShape c =
-            s == ConsoleSystem::Lynx ? plumatari::lynxCartridgeShape() : plumatari::cartridgeShape(s == ConsoleSystem::Atari7800);
+        const plumatari::CartridgeShape c = s == ConsoleSystem::Lynx        ? plumatari::lynxCartridgeShape()
+                                            : s == ConsoleSystem::Atari5200 ? plumatari::cartridgeShape5200()
+                                                                            : plumatari::cartridgeShape(s == ConsoleSystem::Atari7800);
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
     const plumnin::CartridgeShape c = plumnin::cartridgeShape(toNintendo(s));
@@ -83,6 +85,7 @@ void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
     else if (isNeoGeoPocket(s)) plumngp::buildCartridgeModel(s == ConsoleSystem::NeoGeoPocketColor, out);
     else if (familyOf(s) == Family::NeoGeo) plumneo::buildCartridgeModel(out);
     else if (s == ConsoleSystem::Lynx) plumatari::buildLynxCartridgeModel(out);
+    else if (s == ConsoleSystem::Atari5200) plumatari::buildCartridgeModel5200(out);
     else if (familyOf(s) == Family::Atari) plumatari::buildCartridgeModel(out, s == ConsoleSystem::Atari7800);
     else plumnin::buildCartridgeModel(toNintendo(s), out);
 }

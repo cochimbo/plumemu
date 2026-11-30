@@ -308,6 +308,7 @@ UiActions Ui::frame(const UiState& state) {
                  : biosSlot_ == kNeoGeoSlot   ? settings_.neoGeoBios
                  : biosSlot_ == kGbaBiosSlot  ? settings_.gbaBios
                  : biosSlot_ == kColecoBiosSlot ? settings_.colecoBios
+                 : biosSlot_ == k5200BiosSlot ? settings_.atari5200Bios
                                               : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
@@ -2858,6 +2859,7 @@ void Ui::drawBios(UiActions& out) {
     drawNeoGeoBios(out);
     drawGbaBios(out);
     drawColecoBios(out);
+    draw5200Bios(out);
     ImGui::End();
 }
 
@@ -2947,6 +2949,17 @@ void Ui::drawColecoBios(UiActions& out) {
                        "que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, "
                        "arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."));
     drawBiosFile(out, "colecobios", tr("BIOS"), settings_.colecoBios, kColecoBiosSlot, 0x2000, tr("no tiene 8 KB"),
+                 tr("No parece una BIOS: %s"));
+}
+
+// The Atari 5200's: Atari's BIOS, which shows the cartridge's title before starting it.
+// Without it plumemu's own does the same, with the same entry points games call.
+void Ui::draw5200Bios(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("Atari 5200"));
+    ImGui::TextWrapped("%s", tr("Los cartuchos de Atari 5200 usan la BIOS de la consola (5200.rom, 2 KB). Sin elegirla se "
+                       "usa la que esté junto al juego; sin ninguna, plumemu usa la suya, que hace lo mismo."));
+    drawBiosFile(out, "a5200bios", tr("BIOS"), settings_.atari5200Bios, k5200BiosSlot, 0x800, tr("no tiene 2 KB"),
                  tr("No parece una BIOS: %s"));
 }
 

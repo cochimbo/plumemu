@@ -215,7 +215,7 @@ bool pcEngine(ConsoleSystem s) { return familyOf(s) == Family::PcEngine; }
 bool wonderSwan(ConsoleSystem s) { return familyOf(s) == Family::WonderSwan; }
 // A Neo Geo Pocket game's box is a small cardboard one, as a WonderSwan game's.
 bool smallBox(ConsoleSystem s) { return wonderSwan(s) || isNeoGeoPocket(s); }
-// An Atari 2600 or 7800 game's box: a cardboard one standing up, 14 x 19 x 3.8 cm.
+// An Atari 2600, 5200 or 7800 game's box: a cardboard one standing up, 14 x 19 x 3.8 cm.
 constexpr float kVcsBoxW = 14.0f / 13.5f, kVcsBoxH = 19.0f / 13.5f, kVcsBoxD = 3.8f / 13.5f;
 // A game on a disc: the Mega CD's and the PC Engine CD's.
 bool cdDisc(ConsoleSystem s) { return s == ConsoleSystem::MegaCD || s == ConsoleSystem::PcEngineCd; }
@@ -616,6 +616,7 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::WonderSwanColor: lidColour = {0.3f, 0.42f, 0.62f}; break;
         case ConsoleSystem::Atari2600: lidColour = {0.36f, 0.2f, 0.09f}; break;
         case ConsoleSystem::Atari7800: lidColour = {0.55f, 0.56f, 0.58f}; break;
+        case ConsoleSystem::Atari5200: lidColour = {0.08f, 0.08f, 0.09f}; break;
         case ConsoleSystem::Lynx: lidColour = {0.1f, 0.1f, 0.11f}; break;
         case ConsoleSystem::NeoGeo: lidColour = {0.09f, 0.09f, 0.1f}; break;
         case ConsoleSystem::NeoGeoPocket: lidColour = {0.16f, 0.16f, 0.18f}; break;
@@ -851,6 +852,13 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             const Vec3 slot = slotOf(ConsoleModel::Atari7800, A::kSlot[0], A::kSlot[1], A::kSlot[2]);
             return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
         }
+        case ConsoleSystem::Atari5200: {
+            // Into the slot in the middle of its top, its label to the front.
+            using A = plumatari::ConsoleLayout5200;
+            mesh(ConsoleModel::Atari5200, identity());
+            const Vec3 slot = slotOf(ConsoleModel::Atari5200, A::kSlot[0], A::kSlot[1], A::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
+        }
         case ConsoleSystem::Lynx: {
             // Standing on its bottom edge like a WonderSwan: the card goes into the top of
             // its right grip from above, its label to the back, and the screen shows the
@@ -1059,6 +1067,7 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::WonderSwanColor: *eye = {0.4f, 0.4f, 3.9f}, *target = {0.0f, -0.4f, 1.6f}; break;
         case ConsoleSystem::Atari2600: *eye = {0.4f, 1.4f, 5.8f}, *target = {0.0f, -0.3f, 1.5f}; break;
         case ConsoleSystem::Atari7800: *eye = {0.4f, 1.3f, 5.5f}, *target = {0.0f, -0.3f, 1.5f}; break;
+        case ConsoleSystem::Atari5200: *eye = {0.5f, 1.6f, 6.4f}, *target = {0.0f, -0.25f, 1.4f}; break;
         case ConsoleSystem::Lynx: *eye = {0.4f, 0.4f, 4.1f}, *target = {0.0f, -0.4f, 1.6f}; break;
         case ConsoleSystem::NeoGeo: *eye = {0.4f, 1.4f, 6.0f}, *target = {0.0f, -0.25f, 1.5f}; break;
         case ConsoleSystem::NeoGeoPocket:

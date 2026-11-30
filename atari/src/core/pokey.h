@@ -15,6 +15,18 @@ public:
     void tick();
     // The four channels' sum, 0-60.
     int output() const;
+    // The channels whose counters ran out since the last call (bit 0 the first): the
+    // 5200's timer interrupts (1, 2 and 4).
+    uint8_t takeUnderflows() {
+        const uint8_t u = underflows_;
+        underflows_ = 0;
+        return u;
+    }
+    // A channel's level, 0-15 (0 when silent): what sacar canciones reads.
+    int channelVolume(int ch) const { return audc_[ch & 3] & 0x0F; }
+    uint8_t audf(int ch) const { return audf_[ch & 3]; }
+    uint8_t audc(int ch) const { return audc_[ch & 3]; }
+    uint8_t audctl() const { return audctl_; }
 
     template <class Ar>
     void serialize(Ar& ar) {
@@ -34,6 +46,7 @@ private:
     uint16_t poly9_ = 0x1FF;
     uint32_t poly17_ = 0x1FFFF;
     uint8_t div64_ = 0, div15_ = 0;
+    uint8_t underflows_ = 0;  // not saved: taken every cycle
 };
 
 }  // namespace plumatari
