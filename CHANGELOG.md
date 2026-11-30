@@ -5,6 +5,25 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Unreleased
+
+- **Atari 5200.** In the Atari core: the 6502 at 1.79 MHz, ANTIC (the display list with its
+  character and map modes, scrolling, the players' and missiles' graphics and its
+  interrupts, the cycles it takes from the processor, WSYNC), the GTIA (colours, players and
+  missiles with their sizes, priorities and collisions, the GTIA's own modes, the triggers)
+  and the POKEY (its sound, timers and interrupts, the keypads and the analogue sticks).
+  Cartridges of 4 to 32 KB, the 16 KB ones with one chip or two (told from their code).
+  They start with Atari's BIOS (`5200.rom`, chosen in Console > BIOS or left beside the
+  game) or, without it, with plumemu's own: written from scratch with the same entry points
+  and RAM vectors, it shows the cartridge's title and runs the interrupts the way games
+  expect. The stick is the cross (at its ends and centre), A and B the top and bottom fire
+  buttons, and the keypad's keys games use most are on the rest (Start, Select Pause, Y 1,
+  X 2, L `*`, R `#`). `.a52` files, and `.bin` ones told by how they end, also in a `.zip`,
+  under the Atari tab, the console and its wide cartridges on the 3D shelf, states,
+  rewind, netplay and RAM cheats (`0310:09`). Tried with Ballblazer, Rescue on Fractalus!,
+  Pitfall!, H.E.R.O., Megamania, QIX, Pengo, Gremlins, Space Dungeon, The Dreadnaught
+  Factor and the Sinistar conversion.
+
 ## 0.0.10-alpha
 
 - **ColecoVision.** A new core in `coleco/`: the Z80 (the Mega Drive's), the TMS9918A, the
@@ -27,23 +46,6 @@ releases.
   buttons (A space, B M, Start F1, Select Esc, X Return, Y N, L F2, R F3). Under their own
   MSX tab, the computers on the 3D shelf, states, rewind, netplay and RAM cheats
   (`E010:09`).
-- **Atari 5200.** In the Atari core: the 6502 at 1.79 MHz, ANTIC (the display list with its
-  character and map modes, scrolling, the players' and missiles' graphics and its
-  interrupts, the cycles it takes from the processor, WSYNC), the GTIA (colours, players and
-  missiles with their sizes, priorities and collisions, the GTIA's own modes, the triggers)
-  and the POKEY (its sound, timers and interrupts, the keypads and the analogue sticks).
-  Cartridges of 4 to 32 KB, the 16 KB ones with one chip or two (told from their code).
-  They start with Atari's BIOS (`5200.rom`, chosen in Console > BIOS or left beside the
-  game) or, without it, with plumemu's own: written from scratch with the same entry points
-  and RAM vectors, it shows the cartridge's title and runs the interrupts the way games
-  expect. The stick is the cross (at its ends and centre), A and B the top and bottom fire
-  buttons, and the keypad's keys games use most are on the rest (Start, Select Pause, Y 1,
-  X 2, L `*`, R `#`). `.a52` files, and `.bin` ones told by how they end, also in a `.zip`,
-  under the Atari tab, the console and its wide cartridges on the 3D shelf, states,
-  rewind, netplay and RAM cheats (`0310:09`). Tried with Ballblazer, Rescue on Fractalus!,
-  Pitfall!, H.E.R.O., Megamania, QIX, Pengo, Gremlins, Space Dungeon, The Dreadnaught
-  Factor and the Sinistar conversion.
-
 ## 0.0.9-alpha
 
 - **plumemu starts at once with a big library.** The library's folders were searched
