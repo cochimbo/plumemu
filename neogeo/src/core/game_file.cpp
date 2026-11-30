@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 
+#include "cmc.h"
 #include "core/i18n.h"
 #include "miniz.h"
 
@@ -452,9 +453,14 @@ bool readRomSet(const std::string& path, RomSet& set, std::string* error) {
         return false;
     }
     if (set.s.empty()) {
-        // The later cartridges keep the fix layer at the end of their encrypted C ROMs.
-        if (error) *error = plum::tr("los gráficos del juego están cifrados: este juego todavía no se puede jugar");
-        return false;
+        // The later cartridges keep the fix layer at the end of their encrypted C ROMs: those
+        // MAME knows are decrypted as their chips do.
+        const std::string parent = neo ? std::string() : parentSet(path);
+        const std::string parentName = parent.empty() ? std::string() : lower(fs::u8path(parent).stem().u8string());
+        if (!cmc::decryptSet(set, parentName)) {
+            if (error) *error = plum::tr("los gráficos del juego están cifrados: este juego todavía no se puede jugar");
+            return false;
+        }
     }
     uint32_t crc = static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, set.p.data(), set.p.size()));
     crc = static_cast<uint32_t>(mz_crc32(crc, set.m.data(), set.m.size()));
