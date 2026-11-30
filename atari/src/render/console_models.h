@@ -12,6 +12,7 @@ enum class ConsoleModel {
     Atari2600,  // the four-switch woodgrain one (CX-2600A): 343 x 235 x 83 mm
     Atari7800,  // the ProSystem (CX7800): 290 x 230 x 66 mm
     Lynx,       // the Lynx II, standing on its bottom edge: 235 x 98 x 35 mm
+    Atari5200,  // the four-port SuperSystem (CX5200): 381 x 330 x 95 mm
     Count
 };
 
@@ -26,6 +27,13 @@ struct ConsoleLayout7800 {
     static constexpr float kWidth = 290.0f / 135.0f, kDepth = 230.0f / 135.0f, kHeight = 66.0f / 135.0f;
     // The slot in the middle of its top, behind the silver band, its mouth 2 mm over it.
     static constexpr float kSlot[3] = {0.0f, 68.0f / 135.0f, -40.0f / 135.0f};
+};
+
+struct ConsoleLayout5200 {
+    static constexpr float kWidth = 381.0f / 135.0f, kDepth = 330.0f / 135.0f, kHeight = 95.0f / 135.0f;
+    // The slot in the middle of the top, in front of the controllers' compartment, its mouth
+    // 3 mm over it.
+    static constexpr float kSlot[3] = {0.0f, 98.0f / 135.0f, -10.0f / 135.0f};
 };
 
 struct ConsoleLayoutLynx {
@@ -54,6 +62,9 @@ struct CartridgeShape {
 };
 // A 2600 cartridge's, or (`is7800`) a 7800 one's, taller.
 CartridgeShape cartridgeShape(bool is7800 = false);
+// A 5200 cartridge's: wider than the others, and shorter.
+CartridgeShape cartridgeShape5200();
+void buildCartridgeModel5200(std::vector<float>& out);
 // Appends the cartridge (not its label), centred on the origin with the label's side
 // towards +z and its contacts down, in the same layout as buildConsoleModel.
 void buildCartridgeModel(std::vector<float>& out, bool is7800 = false);

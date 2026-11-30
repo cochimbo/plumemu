@@ -5,6 +5,52 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Unreleased
+
+- **PC Engine music.** Sonido > Sacar las canciones de este juego, with a HuCard, takes
+  out every song of the game: the game runs for a while (Run pressed now and then) while
+  plumemu watches how its main program asks its sound program for music (a routine called
+  with the song's number, or a byte of RAM the interrupt reads), then asks for every number
+  in turn with only the interrupts running and records what sounds, until the sound
+  program's memory repeats (the loop) or it falls silent. Each song is saved as
+  `Canción 01.vgz` (the PSG's writes, with its loop, as vgmrips.net keeps the PC Engine's
+  music) and `Canción 01.mp3` (twice round its loop and faded out); sound effects and
+  repeats are left out. Sacar la música de todos los juegos does the library's HuCards too,
+  and `plumemu-headless --rip-songs` takes them out. Not the CD games: their music is CD
+  audio.
+- **Game Boy Advance music.** Sonido > Sacar las canciones de este juego, with a Game Boy
+  Advance game that plays its music with Nintendo's sound driver (m4a, "Sappy": most of
+  them), reads its scores straight from the cartridge, without running the game: each song
+  is saved as `Canción 01.mid` (its tracks, tempo, instruments and loop, marked with
+  `loopStart` and `loopEnd`) and `Canción 01.mp3` (played as the console plays it: its
+  samples, the Game Boy's square, wave and noise channels, key splits and drum kits, with
+  their envelopes, twice round its loop and a fade), and the game's instruments as
+  `Instrumentos.sf2`, the SoundFont its MIDIs play with. Sound effects are left out and each
+  song comes once. Sacar la música de todos los juegos does the library's Advance games
+  too, and `plumemu-headless --rip-songs` takes them out. Checked against the console:
+  Golden Sun's and Pokémon FireRed's songs come out with the same notes and tempo.
+- **The Sound menu** only shows the instrument editor and the options to take music out
+  with the consoles whose music plumemu takes out (for now Sega's cartridges, Nintendo's
+  consoles, the Neo Geo and the PC Engine's HuCards): never with the oldest (Atari 2600,
+  5200, ColecoVision, MSX) nor with the discs (Mega CD, PC Engine CD, MSU-MD), whose music
+  is CD audio.
+- **Atari 5200.** In the Atari core: the 6502 at 1.79 MHz, ANTIC (the display list with its
+  character and map modes, scrolling, the players' and missiles' graphics and its
+  interrupts, the cycles it takes from the processor, WSYNC), the GTIA (colours, players and
+  missiles with their sizes, priorities and collisions, the GTIA's own modes, the triggers)
+  and the POKEY (its sound, timers and interrupts, the keypads and the analogue sticks).
+  Cartridges of 4 to 32 KB, the 16 KB ones with one chip or two (told from their code).
+  They start with Atari's BIOS (`5200.rom`, chosen in Console > BIOS or left beside the
+  game) or, without it, with plumemu's own: written from scratch with the same entry points
+  and RAM vectors, it shows the cartridge's title and runs the interrupts the way games
+  expect. The stick is the cross (at its ends and centre), A and B the top and bottom fire
+  buttons, and the keypad's keys games use most are on the rest (Start, Select Pause, Y 1,
+  X 2, L `*`, R `#`). `.a52` files, and `.bin` ones told by how they end, also in a `.zip`,
+  under the Atari tab, the console and its wide cartridges on the 3D shelf, states,
+  rewind, netplay and RAM cheats (`0310:09`). Tried with Ballblazer, Rescue on Fractalus!,
+  Pitfall!, H.E.R.O., Megamania, QIX, Pengo, Gremlins, Space Dungeon, The Dreadnaught
+  Factor and the Sinistar conversion.
+
 ## 0.0.10-alpha
 
 - **ColecoVision.** A new core in `coleco/`: the Z80 (the Mega Drive's), the TMS9918A, the
@@ -27,7 +73,6 @@ releases.
   buttons (A space, B M, Start F1, Select Esc, X Return, Y N, L F2, R F3). Under their own
   MSX tab, the computers on the 3D shelf, states, rewind, netplay and RAM cheats
   (`E010:09`).
-
 ## 0.0.9-alpha
 
 - **plumemu starts at once with a big library.** The library's folders were searched

@@ -309,6 +309,7 @@ UiActions Ui::frame(const UiState& state) {
                  : biosSlot_ == kNeoGeoSlot   ? settings_.neoGeoBios
                  : biosSlot_ == kGbaBiosSlot  ? settings_.gbaBios
                  : biosSlot_ == kColecoBiosSlot ? settings_.colecoBios
+                 : biosSlot_ == k5200BiosSlot ? settings_.atari5200Bios
                                               : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
@@ -707,7 +708,13 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
     if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = out.soundChanged = true;
     ImGui::EndDisabled();
     ImGui::Separator();
-    if (ImGui::MenuItem(tr("Editor de instrumentos..."))) {
+    // The music tools only for the consoles whose songs plumemu takes out: not the oldest
+    // (a few crude tones), nor the discs (their music is CD audio).
+    const bool musicTools = !state.romLoaded || songsSupported(state.system, state.disc);
+    // (Not for the Game Boy Advance's scores, nor the PC Engine's PSG, which the editor does not play.)
+    const bool editor = musicTools && !(state.romLoaded && (state.system == ConsoleSystem::GameBoyAdvance ||
+                                                            state.system == ConsoleSystem::PcEngine));
+    if (editor && ImGui::MenuItem(tr("Editor de instrumentos..."))) {
         if (state.family == Family::Nintendo) {
             nintendoEditor_.open();
         } else {
@@ -716,7 +723,7 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
             out.editorFor = state.romLoaded && state.family == Family::Sega ? state.romPath : std::string();
         }
     }
-    if (ImGui::IsItemHovered())
+    if (editor && ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
                           "y elige con qué instrumento General MIDI suena en el sintetizador."));
     if (state.romLoaded && state.family == Family::NeoGeo && !isNeoGeoPocketGame(state.romPath)) {
@@ -729,12 +736,38 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
             ImGui::SetTooltip("%s", tr("Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
                               "(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás."));
     }
+    if (state.romLoaded && state.system == ConsoleSystem::GameBoyAdvance) {
+        if (neoGeoSongs_.running()) {
+            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
+        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
+            neoGeoSongs_.start(state.romPath, [folder = soundFolder_, game = state.romPath](SongProgress* p, std::string* e) {
+                return ripGbaSongs(folder, game, p, e);
+            });
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
+                              "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
+                              "que suenan los MIDI. Quedan en la carpeta tracks del sonido."));
+    }
+    if (state.romLoaded && state.system == ConsoleSystem::PcEngine && !state.disc) {
+        if (neoGeoSongs_.running()) {
+            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
+        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
+            neoGeoSongs_.start(state.romPath, [folder = soundFolder_, game = state.romPath](SongProgress* p, std::string* e) {
+                return ripPceSongs(folder, game, p, e);
+            });
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Mira cómo pide el juego su música, le pide cada canción, una a una, y la graba: cada\n"
+                              "una queda en un .vgz (con su bucle) y un MP3 (un minuto o dos, por detrás). Quedan en\n"
+                              "la carpeta tracks del sonido."));
+    }
     if (musicBatch_.status().running) {
         if (ImGui::MenuItem(tr("Parar de sacar la música de todos los juegos"))) musicBatch_.stop();
-    } else if (ImGui::MenuItem(tr("Sacar la música de todos los juegos"))) {
+    } else if (musicTools && ImGui::MenuItem(tr("Sacar la música de todos los juegos"))) {
         startMusicBatch();
     }
-    if (ImGui::IsItemHovered())
+    if ((musicTools || musicBatch_.status().running) && ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Sacar canciones con cada juego de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
                           "por detrás: se para mientras juegas y sigue al volver. Las canciones quedan en el Editor de\n"
                           "instrumentos de cada juego, y los juegos con música llevan una nota en la biblioteca."));
@@ -1491,7 +1524,9 @@ void Ui::startMusicBatch() {
     library_.finishScan();  // the whole library
     std::vector<MusicBatch::Game> games;
     for (const Library::Game& g : library_.games()) {
-        if (familyOf(g.system) == Family::Nintendo) {
+        if (g.system == ConsoleSystem::GameBoyAdvance || g.system == ConsoleSystem::PcEngine) {
+            games.push_back({g.path, g.stem, g.title, true});
+        } else if (familyOf(g.system) == Family::Nintendo) {
             if (plumnin::SongRipper::supported(toNintendo(g.system))) games.push_back({g.path, g.stem, g.title, true});
         } else if (familyOf(g.system) == Family::Sega && g.system != ConsoleSystem::MegaCD) {
             games.push_back({g.path, g.stem, g.title});
@@ -1503,13 +1538,17 @@ void Ui::startMusicBatch() {
     // own so that the round sees how far it has got and can stop it.
     musicBatch_.setOtherRipper([folder = soundFolder_, bios = settings_.neoGeoBios, kind = settings_.neoGeoBiosKind](
                                    const MusicBatch::Game& g, const std::function<bool(float)>& fraction) {
-        if (familyOf(g.path) == Family::NeoGeo && !isNeoGeoPocketGame(g.path)) {
+        const ConsoleSystem system = detectSystem(g.path);
+        const bool gba = system == ConsoleSystem::GameBoyAdvance, pce = system == ConsoleSystem::PcEngine;
+        if (gba || pce || (familyOf(g.path) == Family::NeoGeo && !isNeoGeoPocketGame(g.path))) {
             plumneo::SongRipper::Progress progress;
             std::atomic<bool> done{false};
             int saved = 0;
             std::thread rip([&] {
                 std::string error;
-                saved = ripNeoGeoSongs(folder, g.path, bios, kind, &progress, &error);
+                saved = gba   ? ripGbaSongs(folder, g.path, &progress, &error)
+                        : pce ? ripPceSongs(folder, g.path, &progress, &error)
+                              : ripNeoGeoSongs(folder, g.path, bios, kind, &progress, &error);
                 done = true;
             });
             while (!done) {
@@ -2864,6 +2903,7 @@ void Ui::drawBios(UiActions& out) {
     drawNeoGeoBios(out);
     drawGbaBios(out);
     drawColecoBios(out);
+    draw5200Bios(out);
     ImGui::End();
 }
 
@@ -2953,6 +2993,17 @@ void Ui::drawColecoBios(UiActions& out) {
                        "que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, "
                        "arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."));
     drawBiosFile(out, "colecobios", tr("BIOS"), settings_.colecoBios, kColecoBiosSlot, 0x2000, tr("no tiene 8 KB"),
+                 tr("No parece una BIOS: %s"));
+}
+
+// The Atari 5200's: Atari's BIOS, which shows the cartridge's title before starting it.
+// Without it plumemu's own does the same, with the same entry points games call.
+void Ui::draw5200Bios(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("Atari 5200"));
+    ImGui::TextWrapped("%s", tr("Los cartuchos de Atari 5200 usan la BIOS de la consola (5200.rom, 2 KB). Sin elegirla se "
+                       "usa la que esté junto al juego; sin ninguna, plumemu usa la suya, que hace lo mismo."));
+    drawBiosFile(out, "a5200bios", tr("BIOS"), settings_.atari5200Bios, k5200BiosSlot, 0x800, tr("no tiene 2 KB"),
                  tr("No parece una BIOS: %s"));
 }
 

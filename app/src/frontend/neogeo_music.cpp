@@ -1,11 +1,17 @@
 #include "frontend/neogeo_music.h"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <vector>
 
 #include "core/i18n.h"
+#include "core/mp3_encode.h"
+#include "../../../nintendo/src/core/gba/m4a.h"
+#include "../../../nintendo/src/core/system.h"
+#include "../../../pcengine/src/core/game_file.h"
+#include "../../../pcengine/src/core/songs.h"
 
 namespace plumemu {
 
@@ -39,18 +45,115 @@ int ripNeoGeoSongs(const std::string& soundFolder, const std::string& game, cons
     return saved;
 }
 
+int ripGbaSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error) {
+    std::vector<uint8_t> rom;
+    std::string name;
+    if (!plumnin::readRomFile(game, rom, &name, error)) return 0;
+    std::vector<plumnin::m4a::Song> songs;
+    if (!plumnin::m4a::findSongs(rom, &songs, error)) return 0;
+    if (progress) progress->steps = static_cast<int>(songs.size()) + 1;
+    const std::string stem = fs::u8path(game).stem().u8string();
+    const std::string dir = soundFolder + "tracks/" + stem + "/";
+    std::error_code ec;
+    fs::create_directories(fs::u8path(dir), ec);
+    auto write = [](const std::string& path, const std::vector<uint8_t>& bytes) {
+        std::ofstream out(fs::u8path(path), std::ios::binary);
+        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        return static_cast<bool>(out);
+    };
+    // Those of an earlier time go: the ones found now replace them.
+    for (int n = 1; n < 1000; ++n)
+        for (const char* ext : {".mid", ".mp3"}) fs::remove(fs::u8path(dir + trf("Canción %02d", n) + ext), ec);
+    write(dir + tr("Instrumentos") + ".sf2", plumnin::m4a::soundFont(rom, songs, stem));
+    const std::vector<uint32_t> groups = plumnin::m4a::voiceGroups(songs);
+    int saved = 0;
+    for (size_t i = 0; i < songs.size(); ++i) {
+        if (progress) {
+            if (progress->cancel) return -1;
+            progress->step = static_cast<int>(i) + 1;
+        }
+        const plumnin::m4a::Song& s = songs[i];
+        const std::string title = trf("Canción %02d", static_cast<int>(i + 1));
+        const int bank = static_cast<int>(std::find(groups.begin(), groups.end(), s.voiceGroup) - groups.begin());
+        if (!write(dir + title + ".mid", plumnin::m4a::songMidi(rom, s, bank, title))) continue;
+        std::vector<int16_t> pcm;
+        const std::atomic<bool>* cancel = progress ? &progress->cancel : nullptr;
+        if (!plumnin::m4a::renderSong(rom, s, {}, &pcm, cancel)) return -1;
+        write(dir + title + ".mp3", plum::encodeMp3(pcm, 44100, 192, {title, stem, "", static_cast<int>(i + 1)}));
+        ++saved;
+        if (progress) progress->found = saved;
+    }
+    return saved;
+}
+
+int ripPceSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error) {
+    std::vector<uint8_t> rom;
+    if (!plumpce::readGameFile(game, rom, error)) return 0;
+    const std::string stem = fs::u8path(game).stem().u8string();
+    plumpce::SongRipper::Options options;
+    options.game = stem;
+    // Its own progress, mirrored into `progress` while it runs on a thread of its own.
+    plumpce::SongRipper::Progress own;
+    std::vector<plumpce::SongRipper::Song> songs;
+    std::atomic<bool> done{false};
+    bool ok = false;
+    std::thread rip([&] {
+        ok = plumpce::SongRipper::run(rom, options, &own, &songs, error);
+        done = true;
+    });
+    while (!done) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        if (!progress) continue;
+        if (progress->cancel) own.cancel = true;
+        progress->steps = own.steps.load() + 1;
+        progress->step = own.step.load();
+        progress->found = own.found.load();
+    }
+    rip.join();
+    if (own.cancel) return -1;
+    if (!ok) return 0;
+    const std::string dir = soundFolder + "tracks/" + stem + "/";
+    std::error_code ec;
+    fs::create_directories(fs::u8path(dir), ec);
+    // Those of an earlier time go: the ones found now replace them.
+    for (int n = 1; n < 1000; ++n)
+        for (const char* ext : {".vgz", ".mp3"}) fs::remove(fs::u8path(dir + trf("Canción %02d", n) + ext), ec);
+    auto write = [](const std::string& path, const std::vector<uint8_t>& bytes) {
+        std::ofstream out(fs::u8path(path), std::ios::binary);
+        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        return static_cast<bool>(out);
+    };
+    int saved = 0;
+    for (size_t i = 0; i < songs.size(); ++i) {
+        if (progress && progress->cancel) return -1;
+        const std::string title = trf("Canción %02d", static_cast<int>(i + 1));
+        if (!write(dir + title + ".vgz", songs[i].vgz)) continue;
+        const std::vector<int16_t> pcm = plumpce::SongRipper::render(songs[i]);
+        write(dir + title + ".mp3", plum::encodeMp3(pcm, 44100, 192, {title, stem, "", static_cast<int>(i + 1)}));
+        ++saved;
+    }
+    if (progress) progress->step = progress->steps.load();
+    return saved;
+}
+
 NeoGeoSongJob::~NeoGeoSongJob() { stop(); }
 
 void NeoGeoSongJob::start(const std::string& soundFolder, const std::string& game, const std::string& bios,
                           plumneo::BiosKind kind) {
+    start(game, [soundFolder, game, bios, kind](SongProgress* progress, std::string* error) {
+        return ripNeoGeoSongs(soundFolder, game, bios, kind, progress, error);
+    });
+}
+
+void NeoGeoSongJob::start(const std::string& game, std::function<int(SongProgress*, std::string*)> rip) {
     stop();
     progress_ = std::make_unique<plumneo::SongRipper::Progress>();
     done_ = false;
     saved_ = 0;
     error_.clear();
     game_ = game;
-    thread_ = std::thread([this, soundFolder, game, bios, kind] {
-        saved_ = ripNeoGeoSongs(soundFolder, game, bios, kind, progress_.get(), &error_);
+    thread_ = std::thread([this, rip = std::move(rip)] {
+        saved_ = rip(progress_.get(), &error_);
         done_ = true;
     });
 }

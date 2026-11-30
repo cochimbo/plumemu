@@ -245,7 +245,7 @@ if(PLUM_BUILD_TESTS)
            -DWORK=${CMAKE_CURRENT_BINARY_DIR}/sega_headless_test -DSTATES=${SEGA}/tests/states
            -P ${SEGA}/tests/headless_tests.cmake)
   add_test(NAME nintendo_headless COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumemu-headless>
-           -DWORK=${CMAKE_CURRENT_BINARY_DIR}/nintendo_headless_test -DSTATES=${NINTENDO}/tests/states
+           -DCORE_TESTS=$<TARGET_FILE:plumnin_core_tests> -DWORK=${CMAKE_CURRENT_BINARY_DIR}/nintendo_headless_test -DSTATES=${NINTENDO}/tests/states
            -P ${NINTENDO}/tests/headless_tests.cmake)
   add_test(NAME pcengine_headless COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumemu-headless>
            -DCORE_TESTS=$<TARGET_FILE:plumpce_core_tests> -DWORK=${CMAKE_CURRENT_BINARY_DIR}/pcengine_headless_test

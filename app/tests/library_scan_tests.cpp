@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "core/app_info.h"
 #include "frontend/library_scan.h"
 #include "miniz.h"
 
@@ -146,6 +147,11 @@ int main(int argc, char** argv) {
 
     // Another version's cache is not used.
     write(fs::u8path(file), "plumemu-library 0 antigua\nF\t1\t1\t2\tNES\tx.nes\n");
+    CHECK(!again.load(file));
+    CHECK(again.files.empty());
+    // Nor one of this same version from before a console was added (its games were
+    // another console's then: the 5200's .bin, the Mega Drive's).
+    write(fs::u8path(file), std::string("plumemu-library 1 ") + plum::appInfo().version + "\nF\t1\t1\t2\tMegaDrive\tx.bin\n");
     CHECK(!again.load(file));
     CHECK(again.files.empty());
 

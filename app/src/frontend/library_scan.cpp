@@ -24,8 +24,10 @@ namespace fs = std::filesystem;
 namespace {
 
 // Changed when what scanGames finds for a file changes (with plumemu's version, which
-// also makes the cache be rebuilt).
-constexpr int kScanVersion = 1;
+// also makes the cache be rebuilt, and the number of consoles: a build with a new console
+// that keeps its version, as a local one does, would otherwise go on listing that
+// console's games where the old build put them, the 5200's .bin as Mega Drive games).
+constexpr int kScanVersion = 2;
 constexpr int kMaxDepth = 3;  // subfolders scanned below the library folder
 
 std::string lower(std::string s) {
@@ -76,7 +78,8 @@ uint64_t fnv(uint64_t h, const std::string& s) {
 }
 
 std::string header() {
-    return "plumemu-library " + std::to_string(kScanVersion) + " " + plum::appInfo().version;
+    return "plumemu-library " + std::to_string(kScanVersion) + "." + std::to_string(kSystemCount) + " " +
+           plum::appInfo().version;
 }
 
 bool systemByKey(const std::string& key, ConsoleSystem* s) {

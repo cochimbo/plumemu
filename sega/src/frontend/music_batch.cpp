@@ -17,7 +17,7 @@ namespace {
 bool isSong(const fs::path& p) {
     std::string ext = p.extension().u8string();
     for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return ext == ".vgm" || ext == ".vgz" || ext == ".zip" || ext == ".spc";
+    return ext == ".vgm" || ext == ".vgz" || ext == ".zip" || ext == ".spc" || ext == ".mid";
 }
 
 bool writeFile(const std::string& path, const void* data, size_t size) {

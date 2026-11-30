@@ -2,7 +2,7 @@
 
 # plumemu
 
-**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan, de las Atari 2600, 7800 y Lynx, de la Neo Geo, de la Neo Geo Pocket, de la ColecoVision y del MSX** para Windows
+**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan, de las Atari 2600, 5200, 7800 y Lynx, de la Neo Geo, de la Neo Geo Pocket, de la ColecoVision y del MSX** para Windows
 y Linux (también la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
 distintas profundidades, una biblioteca con carátulas y una estantería 3D donde las consolas
 y las cajas de los juegos están en la misma sala.
@@ -26,6 +26,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | Bandai | WonderSwan | `.ws` |
 | Bandai | WonderSwan Color | `.wsc` |
 | Atari | Atari 2600 / VCS | `.a26` `.bin` |
+| Atari | Atari 5200 SuperSystem (con la BIOS de Atari `5200.rom` o, sin ella, la de plumemu) | `.a52` `.bin` |
 | Atari | Atari 7800 / ProSystem | `.a78` |
 | Atari | Atari Lynx | `.lnx` `.lyx` |
 | SNK | Neo Geo (AES y MVS) | `.zip` (los sets de MAME, con la BIOS `neogeo.zip` aparte) y `.neo` (NeoSD) |
@@ -35,7 +36,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | MSX | MSX2 (mappers Konami, Konami SCC y ASCII; también juega los del MSX) | `.rom` `.mx2` |
 | MSX | MSX (el primero) | `.mx1`, o un `.rom` en una carpeta `msx1` |
 
-Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS, salvo la del MSX: [C-BIOS](https://cbios.sourceforge.net/), que es libre.
+Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS, salvo la del MSX: [C-BIOS](https://cbios.sourceforge.net/), que es libre, y una propia para la Atari 5200.
 
 ## Qué tiene
 
@@ -52,7 +53,9 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - **RetroAchievements**: logros, retos y clasificaciones, con modo hardcore.
 - **Música**: el sonido Roland de la Mega Drive y el sintetizador General MIDI de las
   consolas de Nintendo, con su SoundFont, los editores de instrumentos, exportar canciones a
-  MP3 y la **Partitura**, que enseña en pentagrama lo que suena.
+  MP3 y la **Partitura**, que enseña en pentagrama lo que suena. De los juegos de Game Boy
+  Advance con el programa de sonido de Nintendo (m4a) se sacan sus canciones a MIDI y MP3, con
+  sus instrumentos en un SoundFont; y de las HuCards de PC Engine, a VGM y MP3, con su bucle.
 - **Filtros** de imagen (scanlines, CRT, LCD) y escalado experimental (xBR, Anime4K).
 - **Pistolas de luz** de Sega (Menacer, Justifier, Light Phaser) apuntadas con el ratón.
 - **Grabación** de la partida en vídeo (`.avi`) o GIF.
@@ -62,7 +65,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
   letra grande (Steam Deck, ROG Ally...).
 
-La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 7800 y Lynx, la Neo Geo, las Neo Geo Pocket, la ColecoVision y el MSX son las últimas en llegar: todavía no tienen las funciones de
+La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 5200, 7800 y Lynx, la Neo Geo, las Neo Geo Pocket, la ColecoVision y el MSX son las últimas en llegar: todavía no tienen las funciones de
 música (el sonido Roland, el sintetizador y la Partitura; de la Neo Geo sí se sacan sus canciones a VGM). Los juegos de la WonderSwan y de la Lynx que se juegan con la consola girada salen en
 vertical.
 

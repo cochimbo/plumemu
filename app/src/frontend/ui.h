@@ -105,6 +105,7 @@ struct UiState {
     bool romLoaded = false;
     bool disc = false;  // a Mega CD disc or an MSU-MD cartridge: its music is CD audio, never Roland
     Family family = Family::Sega;  // whose game is loaded (Sega's with none)
+    ConsoleSystem system = ConsoleSystem::MegaDrive;  // and its console
     bool synthOn = false;          // a Nintendo game's music goes through the synthesizer
     plumnin::Console* nintendo = nullptr;  // the Nintendo game's console, for its instrument editor
     std::string romPath;
@@ -353,6 +354,7 @@ private:
     void drawNeoGeoBios(UiActions& out);
     void drawGbaBios(UiActions& out);
     void drawColecoBios(UiActions& out);
+    void draw5200Bios(UiActions& out);
     void drawBiosFile(UiActions& out, const char* id, const char* label, std::string& path, int slot, uintmax_t size,
                       const char* wrongSize, const char* problem);
     void drawNetplay(const UiState& state, UiActions& out);
@@ -471,7 +473,7 @@ private:
     enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage, LibraryBackground };
     BrowseFor browseFor_ = BrowseFor::Game;
     int biosSlot_ = 0;  // the region whose BIOS is being chosen, or the System Card's
-    static constexpr int kSystemCardSlot = 3, kLynxBootSlot = 4, kNeoGeoSlot = 5, kGbaBiosSlot = 6, kColecoBiosSlot = 7;
+    static constexpr int kSystemCardSlot = 3, kLynxBootSlot = 4, kNeoGeoSlot = 5, kGbaBiosSlot = 6, kColecoBiosSlot = 7, k5200BiosSlot = 8;
     std::string coverImageFor_;  // the game (its path) whose cover image is being chosen
     CoverImage coverImageKind_ = CoverImage::Front;  // and what it is meant to be
     std::string biosStatus_;

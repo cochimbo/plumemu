@@ -1,8 +1,11 @@
 // Sacar canciones for a Neo Geo game, as the instrument editors do for Sega's and
-// Nintendo's: its songs into sound/tracks/<game>/, "Canción 01.vgz" and on.
+// Nintendo's: its songs into sound/tracks/<game>/, "Canción 01.vgz" and on. And for a Game
+// Boy Advance one, whose songs are scores: each a MIDI and an MP3, with its instruments; and
+// for a PC Engine HuCard, a .vgz and an MP3 each.
 #pragma once
 
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <string>
 #include <thread>
@@ -18,8 +21,22 @@ namespace plumemu {
 int ripNeoGeoSongs(const std::string& soundFolder, const std::string& game, const std::string& bios, plumneo::BiosKind kind,
                    plumneo::SongRipper::Progress* progress, std::string* error);
 
-// Sacar canciones of one game, on a thread of its own (the Sonido menu's, for the Neo Geo
-// game being played).
+// How far a Sacar canciones has got, and a way to stop it (the Neo Geo's, for both).
+using SongProgress = plumneo::SongRipper::Progress;
+
+// The same for a Game Boy Advance game with Nintendo's sound driver (m4a): each song as
+// "Canción 01.mid" (its score) and "Canción 01.mp3" (as the console plays it), and the
+// game's instruments as "Instrumentos.sf2", the SoundFont its MIDIs play with. How many were
+// saved, -1 if stopped; 0 and why in *error if none.
+int ripGbaSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error);
+
+// The same for a PC Engine HuCard: each song as "Canción 01.vgz" (the PSG's writes, with its
+// loop) and "Canción 01.mp3" (twice round its loop, faded out). How many were saved, -1 if
+// stopped; 0 and why in *error if none.
+int ripPceSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error);
+
+// Sacar canciones of one game, on a thread of its own (the Sonido menu's, for the Neo Geo,
+// Game Boy Advance or PC Engine game being played).
 class NeoGeoSongJob {
 public:
     NeoGeoSongJob() = default;
@@ -28,6 +45,8 @@ public:
     NeoGeoSongJob& operator=(const NeoGeoSongJob&) = delete;
 
     void start(const std::string& soundFolder, const std::string& game, const std::string& bios, plumneo::BiosKind kind);
+    // With `rip` doing it: ripNeoGeoSongs(), ripGbaSongs() or ripPceSongs().
+    void start(const std::string& game, std::function<int(SongProgress*, std::string*)> rip);
     void stop();
     bool running() const { return thread_.joinable(); }
     const std::string& game() const { return game_; }
