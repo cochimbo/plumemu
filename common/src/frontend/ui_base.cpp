@@ -111,6 +111,7 @@ Ui::Ui(SDL_Window* window, SDL_GLContext context, Settings& settings, Input& inp
 }
 
 Ui::~Ui() {
+    mapWindow_.close();  // its ImGui shares this one's fonts
     shelf_.reset();
     library_.clearTextures();
     gameInfo_.clearTextures();
@@ -132,6 +133,7 @@ void Ui::loadLogo() {
 }
 
 bool Ui::handleEvent(const SDL_Event& e) {
+    if (mapWindow_.handleEvent(e)) return true;  // the level map's own window's
     if (e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL)
         lastMouseMove_ = SDL_GetTicks();
     if (capture_.active) {

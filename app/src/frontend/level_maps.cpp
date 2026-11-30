@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <chrono>
 #include <filesystem>
 
 #include "core/i18n.h"
@@ -39,7 +40,10 @@ std::string baseName(const std::string& path) {
 
 }  // namespace
 
-LevelMapsWindow::~LevelMapsWindow() { dropTextures(); }
+LevelMapsWindow::~LevelMapsWindow() {
+    for (std::future<void>& f : saving_) f.wait();
+    dropTextures();
+}
 
 void LevelMapsWindow::dropTextures() {
     for (Texture& t : thumbs_)
@@ -47,6 +51,8 @@ void LevelMapsWindow::dropTextures() {
     thumbs_.clear();
     if (view_.id) gl::DeleteTextures(1, &view_.id);
     view_ = Texture{};
+    if (checker_) gl::DeleteTextures(1, &checker_);
+    checker_ = 0;
     viewScene_ = -1;
 }
 
@@ -59,6 +65,7 @@ void LevelMapsWindow::gameChanged(const std::string& romPath) {
     fitPending_ = true;
     lastFrame_ = ~0ull;
     message_.clear();
+    readLevel_.clear();
 }
 
 void LevelMapsWindow::frameDrawn(const plum::VideoFrame& f) {
@@ -74,6 +81,7 @@ void LevelMapsWindow::refresh(Texture& t, const LevelMap::Scene& s, int maxSide)
     look.scale = 1;
     if (!LevelMap::picture(s, look, pixels, &w, &h)) return;
     // Shrunk by whole steps to fit maxSide (nearest pixel: a thumbnail stays sharp).
+    const uint32_t started = SDL_GetTicks();
     const int step = std::max(1, (std::max(w, h) + maxSide - 1) / maxSide);
     const int tw = std::max(1, w / step), th = std::max(1, h / step);
     if (step > 1) {
@@ -94,6 +102,7 @@ void LevelMapsWindow::refresh(Texture& t, const LevelMap::Scene& s, int maxSide)
     t.height = th;
     t.version = s.version;
     t.uploaded = SDL_GetTicks();
+    t.cost = t.uploaded - started;
 }
 
 std::string LevelMapsWindow::gameFolder() const {
@@ -101,12 +110,26 @@ std::string LevelMapsWindow::gameFolder() const {
     return folder_ + (game.empty() ? std::string("mapas") : game) + "/";
 }
 
-std::string LevelMapsWindow::exportScene(int index) {
-    const LevelMap::Scene& s = map_.scenes()[static_cast<size_t>(index)];
+namespace {
+
+bool writePng(const LevelMap::Scene& s, const LevelMap::Look& look, const std::string& path) {
     std::vector<uint8_t> png;
-    if (!LevelMap::encodePng(s, look_, png)) return trf("La escena %d está vacía.", index + 1);
-    std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::u8path(gameFolder()), ec);
+    if (!LevelMap::encodePng(s, look, png)) return false;
+    std::FILE* f = nullptr;
+#ifdef _WIN32
+    f = _wfopen(std::filesystem::u8path(path).c_str(), L"wb");
+#else
+    f = std::fopen(path.c_str(), "wb");
+#endif
+    const bool ok = f && std::fwrite(png.data(), 1, png.size(), f) == png.size();
+    if (f) std::fclose(f);
+    return ok;
+}
+
+}  // namespace
+
+std::string LevelMapsWindow::scenePath(int index) const {
+    const LevelMap::Scene& s = map_.scenes()[static_cast<size_t>(index)];
     // A level read from the game by its name, one laid from frames by its number.
     std::string name;
     if (!s.name.empty()) {
@@ -118,16 +141,29 @@ std::string LevelMapsWindow::exportScene(int index) {
         std::snprintf(number, sizeof number, " - %02d.png", index + 1);
         name = number;
     }
-    const std::string path = gameFolder() + withoutExtension(baseName(romPath_)) + name;
-    std::FILE* f = nullptr;
-#ifdef _WIN32
-    f = _wfopen(std::filesystem::u8path(path).c_str(), L"wb");
-#else
-    f = std::fopen(path.c_str(), "wb");
-#endif
-    const bool ok = f && std::fwrite(png.data(), 1, png.size(), f) == png.size();
-    if (f) std::fclose(f);
-    return ok ? path : std::string();
+    return gameFolder() + withoutExtension(baseName(romPath_)) + name;
+}
+
+std::string LevelMapsWindow::exportScene(int index) {
+    const LevelMap::Scene& s = map_.scenes()[static_cast<size_t>(index)];
+    if (s.paintedWidth() <= 0) return {};
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(gameFolder()), ec);
+    const std::string path = scenePath(index);
+    return writePng(s, look_, path) ? path : std::string();
+}
+
+// A level read from the game is kept in the maps' folder, for the map viewer: saved
+// aside, so the game does not stop while its PNG is made.
+void LevelMapsWindow::keepScene(int index) {
+    saving_.erase(std::remove_if(saving_.begin(), saving_.end(),
+                                 [](std::future<void>& f) { return f.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }),
+                  saving_.end());
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(gameFolder()), ec);
+    LevelMap::Look look;  // the level alone, as the game draws it
+    saving_.push_back(std::async(std::launch::async, [scene = map_.scenes()[static_cast<size_t>(index)], look,
+                                                      path = scenePath(index)] { writePng(scene, look, path); }));
 }
 
 std::string LevelMapsWindow::sceneName(int index) const {
@@ -143,9 +179,12 @@ bool LevelMapsWindow::readFromGame() {
         return false;
     }
     int first = -1;
+    readLevel_ = read.front().name;
     for (LevelMap::Scene& s : read) {
+        const bool level = !s.background;
         const int at = map_.addScene(std::move(s));
         if (first < 0) first = at;
+        if (level && !folder_.empty() && !romPath_.empty()) keepScene(at);
     }
     dropTextures();  // the scenes may have moved
     selected_ = first;
@@ -156,8 +195,63 @@ bool LevelMapsWindow::readFromGame() {
     return true;
 }
 
+int LevelMapsWindow::sceneNamed(const std::string& name) const {
+    const std::vector<LevelMap::Scene>& scenes = map_.scenes();
+    for (size_t i = 0; i < scenes.size(); ++i)
+        if (scenes[i].fromGame && !scenes[i].background && scenes[i].name == name) return static_cast<int>(i);
+    return -1;
+}
+
+// Over the game, the map goes with the player: into another level (the next act, a room
+// under it), that level's map, read from the game the first time.
+void LevelMapsWindow::followLevel() {
+    if (!reader_ || !mapOnly_ || !haveCamera_ || readPending_ || now_.level == readLevel_) return;
+    const int at = sceneNamed(now_.level);
+    if (at < 0) {
+        readPending_ = true;
+        pendingFrames_ = 0;
+        return;
+    }
+    readLevel_ = now_.level;
+    selected_ = at;
+    fitPending_ = true;
+    follow_ = zoomToCamera_ = true;
+}
+
+// Where the screen is, the level to follow and read: once a frame, wherever the map is drawn.
+void LevelMapsWindow::update() {
+    if (romPath_.empty()) return;
+    haveCamera_ = camera_ && camera_(now_);
+    if (chooseSource_) {
+        chooseSource_ = false;
+        if (!reader_) extracting_ = true;  // a game it cannot read: made while played
+    }
+    followLevel();
+    if (readPending_ && reader_) {
+        // A second into the level, once the game has faded its palette in (and, if the
+        // read fails, again a second later, not on every draw).
+        pendingFrames_ = haveCamera_ ? pendingFrames_ + 1 : 0;
+        if (pendingFrames_ >= 60) {
+            if (readFromGame()) readPending_ = false;
+            else pendingFrames_ = 0;
+        }
+    }
+}
+
+void LevelMapsWindow::drawDetached() {
+    if (!open_ || !detached_) return;
+    if (romPath_.empty()) {
+        ImGui::TextWrapped("%s", tr("Abre un juego para ver aquí su mapa."));
+        return;
+    }
+    mapOnly_ = true;
+    drawMapOnly(true);
+}
+
 void LevelMapsWindow::draw() {
     if (!open_) return;
+    update();
+    if (detached_) return;  // in its own window
     // As large as fits the program's window, up to 900x560, in its middle the first time.
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowSize(ImVec2(std::min(900.0f, display.x * 0.92f), std::min(560.0f, display.y * 0.85f)),
@@ -181,14 +275,8 @@ void LevelMapsWindow::draw() {
         ImGui::End();
         return;
     }
-    if (readPending_ && reader_) {
-        // A second into the level, once the game has faded its palette in.
-        Camera now;
-        pendingFrames_ = camera_ && camera_(now) ? pendingFrames_ + 1 : 0;
-        if (pendingFrames_ >= 60 && readFromGame()) readPending_ = false;
-    }
     if (mapOnly) {
-        drawMapOnly();
+        drawMapOnly(false);
         ImGui::End();
         return;
     }
@@ -244,6 +332,10 @@ void LevelMapsWindow::draw() {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
                                    "El resto queda en el desplegable de su esquina."));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("En otra ventana"))) mapOnly_ = detached_ = follow_ = zoomToCamera_ = true;
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("El mapa en una ventana aparte, que puedes llevar a otra pantalla."));
 
     // The scenes, with their thumbnails, on the left; the chosen one on the right.
     const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.5f;
@@ -258,7 +350,7 @@ void LevelMapsWindow::draw() {
     ImGui::End();
 }
 
-void LevelMapsWindow::drawMapOnly() {
+void LevelMapsWindow::drawMapOnly(bool detached) {
     ImGui::BeginChild("view", ImVec2(0, 0), false, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const ImVec2 start = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x;
@@ -268,6 +360,8 @@ void LevelMapsWindow::drawMapOnly() {
     ImGui::SetCursorScreenPos(ImVec2(start.x + width - side - 2, start.y + 2));
     if (ImGui::ArrowButton("menu", ImGuiDir_Down)) ImGui::OpenPopup("map menu");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Opciones del mapa"));
+    ImVec2 move(0, 0);
+    if (!detached) {
     // Beside it, a handle to move the window, which has no title bar to drag.
     ImGui::SetCursorScreenPos(ImVec2(start.x + width - side * 2 - 6, start.y + 2));
     ImGui::InvisibleButton("move", ImVec2(side, side));
@@ -281,9 +375,9 @@ void LevelMapsWindow::drawMapOnly() {
             for (int x = 0; x < 3; ++x)
                 draw->AddCircleFilled(ImVec2(a.x + side * (x + 1) / 4, a.y + side * (y + 1) / 4), 1.5f, IM_COL32(230, 230, 230, 230));
     }
-    ImVec2 move(0, 0);
     if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) move = ImGui::GetIO().MouseDelta;
     if (ImGui::IsItemHovered() && !ImGui::IsItemActive()) ImGui::SetTooltip("%s", tr("Arrastra para mover la ventana"));
+    }
     drawMapMenu();
     ImGui::EndChild();
     if (move.x != 0 || move.y != 0) {
@@ -294,7 +388,14 @@ void LevelMapsWindow::drawMapOnly() {
 
 void LevelMapsWindow::drawMapMenu() {
     if (!ImGui::BeginPopup("map menu")) return;
-    if (ImGui::MenuItem(tr("Ver la ventana entera"))) mapOnly_ = false;
+    if (ImGui::MenuItem(tr("Ver la ventana entera"))) mapOnly_ = detached_ = false;
+    if (detached_) {
+        if (ImGui::MenuItem(tr("Volver a la ventana del juego"))) detached_ = false;
+    } else if (ImGui::MenuItem(tr("En otra ventana"))) {
+        detached_ = true;
+    }
+    if (ImGui::IsItemHovered() && !detached_)
+        ImGui::SetTooltip("%s", tr("El mapa en una ventana aparte, que puedes llevar a otra pantalla."));
     ImGui::Separator();
     if (ImGui::MenuItem(tr("Extraer"), nullptr, extracting_)) {
         extracting_ = !extracting_;
@@ -317,9 +418,11 @@ void LevelMapsWindow::drawMapMenu() {
         }
         ImGui::EndMenu();
     }
-    ImGui::SetNextItemWidth(140);
-    float percent = opacity_ * 100;
-    if (ImGui::SliderFloat(tr("Opacidad"), &percent, 20, 100, "%.0f%%")) opacity_ = percent / 100;
+    if (!detached_) {
+        ImGui::SetNextItemWidth(140);
+        float percent = opacity_ * 100;
+        if (ImGui::SliderFloat(tr("Opacidad"), &percent, 20, 100, "%.0f%%")) opacity_ = percent / 100;
+    }
     ImGui::EndPopup();
 }
 
@@ -339,7 +442,7 @@ void LevelMapsWindow::drawList() {
     for (int i = 0; i < static_cast<int>(scenes.size()); ++i) {
         const LevelMap::Scene& s = scenes[static_cast<size_t>(i)];
         Texture& t = thumbs_[static_cast<size_t>(i)];
-        if (t.version != s.version && (t.id == 0 || now - t.uploaded >= kThumbEvery)) refresh(t, s, kThumbWidth * 4);
+        if (t.version != s.version && (t.id == 0 || now - t.uploaded >= std::max(kThumbEvery, t.cost * 10))) refresh(t, s, kThumbWidth * 4);
         ImGui::PushID(i);
         const bool chosen = selected_ == i || (selected_ < 0 && i == map_.current());
         const ImVec2 at = ImGui::GetCursorScreenPos();
@@ -394,7 +497,8 @@ void LevelMapsWindow::drawViewer() {
         view_.version = ~0ull;
         fitPending_ = true;
     }
-    if (view_.version != s.version && (view_.id == 0 || SDL_GetTicks() - view_.uploaded >= kViewEvery))
+    // A large map takes a while to make: not again before ten times that has passed.
+    if (view_.version != s.version && (view_.id == 0 || SDL_GetTicks() - view_.uploaded >= std::max(kViewEvery, view_.cost * 10)))
         refresh(view_, s, kMaxTexture);
     const int w = s.paintedWidth(), h = s.paintedHeight();
     if (!view_.id || w == 0 || h == 0) return;
@@ -431,8 +535,8 @@ void LevelMapsWindow::drawViewer() {
     int camX = 0, camY = 0, camW = 0, camH = 0;
     bool live = index == map_.current() && map_.camera(&camX, &camY, &camW, &camH);
     // A level read from the game: where the screen is in it now, read from the game too.
-    Camera game;
-    const bool inRead = !live && s.fromGame && !s.background && camera_ && camera_(game) && game.level == s.name;
+    const Camera& game = now_;
+    const bool inRead = !live && s.fromGame && !s.background && haveCamera_ && game.level == s.name;
     if (inRead) camX = game.x, camY = game.y, camW = game.width, camH = game.height;
     live = live || inRead;
     if (live) {
@@ -467,16 +571,27 @@ void LevelMapsWindow::drawViewer() {
         const float x0 = std::max(a.x, origin.x), y0 = std::max(a.y, origin.y);
         const float x1 = std::min(b.x, origin.x + size.x), y1 = std::min(b.y, origin.y + size.y);
         constexpr float kSquare = 12;
-        const int alpha = static_cast<int>(255 * opacity_);
-        draw->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(70, 70, 76, alpha));
-        for (float y = y0 - std::fmod(y0 - a.y, kSquare); y < y1; y += kSquare)
-            for (float x = x0 - std::fmod(x0 - a.x, kSquare); x < x1; x += kSquare)
-                if ((static_cast<int>(std::floor((x - a.x) / kSquare)) + static_cast<int>(std::floor((y - a.y) / kSquare))) & 1)
-                    draw->AddRectFilled(ImVec2(std::max(x, x0), std::max(y, y0)),
-                                        ImVec2(std::min(x + kSquare, x1), std::min(y + kSquare, y1)), IM_COL32(100, 100, 108, alpha));
+        const int alpha = static_cast<int>(255 * opacity());
+        // One quad over a 2x2 texture repeated, not a rectangle per square (thousands on a
+        // large window, every frame).
+        if (!checker_) {
+            const uint32_t dark = 0xFF46464C, light = 0xFF64646C;  // BGRA
+            const uint32_t texels[4] = {dark, light, light, dark};
+            gl::GenTextures(1, &checker_);
+            gl::BindTexture(gl::TEXTURE_2D, checker_);
+            gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, gl::NEAREST);
+            gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, gl::NEAREST);
+            gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_S, gl::REPEAT);
+            gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_T, gl::REPEAT);
+            gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA8, 2, 2, 0, gl::BGRA, gl::UNSIGNED_INT_8_8_8_8_REV, texels);
+        }
+        if (x1 > x0 && y1 > y0)
+            draw->AddImage(static_cast<ImTextureID>(checker_), ImVec2(x0, y0), ImVec2(x1, y1),
+                           ImVec2((x0 - a.x) / (2 * kSquare), (y0 - a.y) / (2 * kSquare)),
+                           ImVec2((x1 - a.x) / (2 * kSquare), (y1 - a.y) / (2 * kSquare)), IM_COL32(255, 255, 255, alpha));
     }
     draw->AddImage(static_cast<ImTextureID>(view_.id), toScreen(0, 0), toScreen(static_cast<float>(w), static_cast<float>(h)),
-                   ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, static_cast<int>(255 * opacity_)));
+                   ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, static_cast<int>(255 * opacity())));
     if (live) draw->AddRect(toScreen(static_cast<float>(camX), static_cast<float>(camY)),
                             toScreen(static_cast<float>(camX + camW), static_cast<float>(camY + camH)),
                             IM_COL32(255, 80, 80, 220), 0, 0, 2);

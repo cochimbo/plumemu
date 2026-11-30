@@ -5,6 +5,19 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Unreleased
+
+- **The level map follows the player into the next level.** Over the game, entering another
+  act or area reads that one from the game too (or goes back to it if already read), instead
+  of staying on the first. Jugar con el mapa no longer also captures frames for games it can
+  read (the game was not loaded yet when it chose), which cost time every frame.
+- **Map viewer.** Juego > Visor de mapas shows the maps saved for every game, with their
+  thumbnails, to drag and zoom without playing, and saves enlarged copies (x2 to x4). The
+  levels read from the game are now kept there by themselves. `--maps viewer` opens it.
+- **The map in its own window.** En otra ventana (in the map's menu or the window's buttons)
+  takes the map out to a window of the system's own, to put on another screen; closing it
+  closes the map. `--maps window` opens it so.
+
 ## 0.0.11-alpha
 
 - **Level maps.** Juego > Mapas de niveles makes a map of each level while it is played:

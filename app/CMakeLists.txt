@@ -86,6 +86,8 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/file_dialog.cpp
   src/frontend/ui.cpp
   src/frontend/level_maps.cpp
+  src/frontend/map_viewer.cpp
+  src/frontend/map_window.cpp
   src/frontend/level_games.cpp
   ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp
   ${PLUM_COMMON_DIR}/src/frontend/osk.cpp

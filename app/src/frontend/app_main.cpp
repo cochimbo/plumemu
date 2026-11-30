@@ -86,6 +86,9 @@ const char* const kHelp = N_(
     "  --score                abrir la Partitura\n"
     "  --maps                 abrir los mapas de niveles y empezar a extraerlos\n"
     "  --maps read            ...y leer del juego el nivel en el que se esté (Sonic 1, 2, 3, S&K, Super Mario Bros.)\n"
+    "  --maps overlay         el mapa sobre el juego, como Jugar con el mapa\n"
+    "  --maps viewer          abrir el visor de los mapas guardados\n"
+    "  --maps window          el mapa en una ventana aparte\n"
     "  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
     "  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
     "  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n\n"
@@ -103,6 +106,9 @@ bool AppCommandLine::parse(const std::string& a, int& i, int argc, char** argv) 
     else if (a == "--maps") {
         maps = true;
         if (i + 1 < argc && std::string(argv[i + 1]) == "read") readLevel = true, ++i;
+        else if (i + 1 < argc && std::string(argv[i + 1]) == "overlay") mapOverlay = true, ++i;
+        else if (i + 1 < argc && std::string(argv[i + 1]) == "viewer") mapViewer = true, ++i;
+        else if (i + 1 < argc && std::string(argv[i + 1]) == "window") mapOverlay = mapWindow = true, ++i;
     }
     else if (a == "--test-pattern") {
         test = static_cast<int>(plumnin::ConsoleSystem::Nes);
@@ -454,6 +460,7 @@ void AppMain::setup(MainContext& m) {
     m.ui.musicBatch().setFolder(m.paths.sound);
     m.ui.setSynth(synth_.get(), m.paths.sound);
     m.ui.levelMaps().setFolder(m.paths.maps);
+    m.ui.mapViewer().setFolder(m.paths.maps);
 }
 
 MegaDrive* AppMain::sega() const { return m_->app.console ? m_->app.console->sega() : nullptr; }
@@ -637,7 +644,10 @@ void AppMain::openWindows(const AppCommandLine& cmd, int stage) {
     Ui& ui = m_->ui;
     if (stage == 0 && cmd.bios) ui.openBios();
     if (stage != 1) return;
-    if (cmd.maps) ui.levelMaps().open(!cmd.readLevel, cmd.readLevel);
+    if (cmd.mapViewer) ui.mapViewer().open();
+    if (cmd.mapOverlay) ui.levelMaps().openOverlay();
+    if (cmd.mapWindow) ui.levelMaps().detach();
+    else if (cmd.maps && !cmd.mapViewer) ui.levelMaps().open(!cmd.readLevel, cmd.readLevel);
     if (cmd.editor) {
         // A Nintendo song goes to Nintendo's editor, whatever game is open.
         if (!cmd.track.empty() && ui.openNintendoTrack(cmd.track, cmd.seek)) {
