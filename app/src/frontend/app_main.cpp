@@ -785,6 +785,7 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
     Ui& ui = m_->ui;
     uiState.cheatsSystem = cheatsSystem_;
     uiState.family = app.console ? app.console->family() : Family::Sega;
+    uiState.system = app.console ? app.console->system() : ConsoleSystem::MegaDrive;
     plumnin::Console* n = nintendo();
     uiState.synthOn = n && n->synth();
     uiState.nintendo = n;

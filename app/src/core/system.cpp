@@ -255,4 +255,21 @@ const char* cheatFormatsFor(ConsoleSystem s) {
 void setFamily(Family family) { current = family; }
 Family family() { return current; }
 
+bool songsSupported(ConsoleSystem s, bool disc) {
+    if (disc) return false;
+    switch (s) {
+    case ConsoleSystem::MegaDrive:
+    case ConsoleSystem::Mega32X:
+    case ConsoleSystem::MasterSystem:
+    case ConsoleSystem::GameGear:
+    case ConsoleSystem::GameBoy:
+    case ConsoleSystem::GameBoyColor:
+    case ConsoleSystem::Nes:
+    case ConsoleSystem::Snes:
+    case ConsoleSystem::NeoGeo:
+    case ConsoleSystem::GameBoyAdvance: return true;
+    default: return false;
+    }
+}
+
 }  // namespace plumemu

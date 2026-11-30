@@ -93,6 +93,7 @@ add_library(plumnin_core STATIC
   src/core/gba/gba_cart.cpp
   src/core/gba/gba_cpu.cpp
   src/core/gba/gba_ppu.cpp
+  src/core/gba/m4a.cpp
   src/core/snes/snes.cpp
   src/core/snes/snes_apu.cpp
   src/core/snes/snes_cart.cpp

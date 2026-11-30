@@ -104,6 +104,7 @@ struct UiState {
     bool romLoaded = false;
     bool disc = false;  // a Mega CD disc or an MSU-MD cartridge: its music is CD audio, never Roland
     Family family = Family::Sega;  // whose game is loaded (Sega's with none)
+    ConsoleSystem system = ConsoleSystem::MegaDrive;  // and its console
     bool synthOn = false;          // a Nintendo game's music goes through the synthesizer
     plumnin::Console* nintendo = nullptr;  // the Nintendo game's console, for its instrument editor
     std::string romPath;

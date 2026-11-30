@@ -7,6 +7,21 @@ releases.
 
 ## Unreleased
 
+- **Game Boy Advance music.** Sonido > Sacar las canciones de este juego, with a Game Boy
+  Advance game that plays its music with Nintendo's sound driver (m4a, "Sappy": most of
+  them), reads its scores straight from the cartridge, without running the game: each song
+  is saved as `Canción 01.mid` (its tracks, tempo, instruments and loop, marked with
+  `loopStart` and `loopEnd`) and `Canción 01.mp3` (played as the console plays it: its
+  samples, the Game Boy's square, wave and noise channels, key splits and drum kits, with
+  their envelopes, twice round its loop and a fade), and the game's instruments as
+  `Instrumentos.sf2`, the SoundFont its MIDIs play with. Sound effects are left out and each
+  song comes once. Sacar la música de todos los juegos does the library's Advance games
+  too, and `plumemu-headless --rip-songs` takes them out. Checked against the console:
+  Golden Sun's and Pokémon FireRed's songs come out with the same notes and tempo.
+- **The Sound menu** only shows the instrument editor and the options to take music out
+  with the consoles whose music plumemu takes out (for now Sega's cartridges, Nintendo's
+  consoles and the Neo Geo): never with the oldest (Atari 2600, 5200, ColecoVision, MSX) nor
+  with the discs (Mega CD, PC Engine CD, MSU-MD), whose music is CD audio.
 - **Atari 5200.** In the Atari core: the 6502 at 1.79 MHz, ANTIC (the display list with its
   character and map modes, scrolling, the players' and missiles' graphics and its
   interrupts, the cycles it takes from the processor, WSYNC), the GTIA (colours, players and

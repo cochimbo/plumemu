@@ -3,6 +3,7 @@
 // here as it is emulated.
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -19,6 +20,7 @@
 #include "console.h"
 #include "gb/gb.h"
 #include "gba/gba.h"
+#include "gba/m4a.h"
 #include "nes/nes.h"
 #include "snes/snes.h"
 #include "snes/snes_apu.h"
@@ -1174,6 +1176,133 @@ void testAchievements() {
     check(!ra.gameLoaded(), "logros: juego cerrado");
 }
 
+
+// A cartridge with Nintendo's sound driver as far as its songs go: the driver's code that
+// finds its song table (or not, with `signature` false), and in the table a song that loops
+// on two tracks (a sample, the Game Boy's square and a drum kit), a sound effect, the song
+// again and an empty entry. The logo's first bytes and 0x96 at 0xB2 make it an Advance one.
+std::vector<uint8_t> m4aTestRom(bool signature) {
+    std::vector<uint8_t> rom(0x2000, 0);
+    const uint8_t logo[] = {0x24, 0xFF, 0xAE, 0x51, 0x69, 0x9A, 0xA2, 0x21};
+    std::copy(std::begin(logo), std::end(logo), rom.begin() + 4);
+    rom[0xB2] = 0x96;
+    auto put32 = [&rom](uint32_t at, uint32_t v) {
+        for (int i = 0; i < 4; ++i) rom[at + static_cast<uint32_t>(i)] = static_cast<uint8_t>(v >> (8 * i));
+    };
+    auto put = [&rom](uint32_t at, std::initializer_list<uint8_t> bytes) {
+        for (uint8_t b : bytes) rom[at++] = b;
+        return at;
+    };
+    const uint32_t base = 0x08000000;
+    if (signature) {
+        put(0x200, {0x00, 0xB5, 0x00, 0x04, 0x07, 0x4A, 0x08, 0x49, 0x40, 0x0B, 0x40, 0x18, 0x83, 0x88, 0x59,
+                    0x00, 0xC9, 0x18, 0x89, 0x00, 0x89, 0x18, 0x0A, 0x68, 0x01, 0x68, 0x10, 0x1C, 0x00, 0xF0});
+        put32(0x200 + 36, base + 0x1F00);
+        put32(0x200 + 40, base + 0x400);
+    }
+    // The table: the song, the effect, the song again, an empty one.
+    const uint32_t song = 0x1200, effect = 0x1280, empty = 0x480;
+    put32(0x400, base + song);
+    put32(0x408, base + effect);
+    rom[0x40C] = 1;
+    put32(0x410, base + song);
+    put32(0x418, base + empty);
+    // The voices: 0 a sample, 1 a square (50 %), 2 a drum kit whose key 36 is the sample.
+    const uint32_t group = 0x500, drums = 0xB00, sample = 0x1100;
+    put(group, {0x00, 60, 0, 0});
+    put32(group + 4, base + sample);
+    put(group + 8, {255, 0, 255, 200});
+    put(group + 12, {0x02, 60, 0, 0, 2, 0, 0, 0, 0, 0, 15, 2});
+    put(group + 24, {0x80, 60, 0, 0});
+    put32(group + 28, base + drums);
+    put(drums + 36 * 12, {0x00, 72, 0, 0});
+    put32(drums + 36 * 12 + 4, base + sample);
+    put(drums + 36 * 12 + 8, {255, 250, 0, 100});
+    // The sample: a sine, one cycle of 64, looped, at 13379 Hz.
+    put(sample, {0, 0, 0, 0x40});
+    put32(sample + 4, 13379 * 1024);
+    put32(sample + 12, 64);
+    for (int i = 0; i < 64; ++i) rom[sample + 16 + static_cast<uint32_t>(i)] = static_cast<uint8_t>(static_cast<int8_t>(std::lround(100 * std::sin(i * 2 * M_PI / 64))));
+    // The song: 120 BPM; the first track waits 12 ticks and loops 16 notes of 24 ticks,
+    // the second loops 8 of 48, the square and the drum in turn; the first on the left, the
+    // second on the right.
+    const uint32_t t0 = 0x1300, t1 = 0x1400;
+    put(song, {2, 0, 0, 0});
+    put32(song + 4, base + group);
+    put32(song + 8, base + t0);
+    put32(song + 12, base + t1);
+    uint32_t at = put(t0, {0xBC, 0, 0xBB, 60, 0xBD, 0, 0xBE, 100, 0xBF, 0, 0x8C});
+    const uint32_t loop0 = at;
+    for (int n = 0; n < 16; ++n) at = put(at, {0xE7, static_cast<uint8_t>(60 + n % 8), 100, 0x98});
+    at = put(at, {0xB2});
+    put32(at, base + loop0);
+    at = put(t1, {0xBE, 90, 0xBF, 127});
+    const uint32_t loop1 = at;
+    for (int n = 0; n < 4; ++n) at = put(at, {0xBD, 1, 0xEF, 48, 80, 0xA0, 0xBD, 2, 0xEF, 36, 127, 0xA0});
+    at = put(at, {0xB2});
+    put32(at, base + loop1);
+    // The effect: one note.
+    put(effect, {1, 0, 0, 0});
+    put32(effect + 4, base + group);
+    put32(effect + 8, base + 0x1290);
+    put(0x1290, {0xBD, 0, 0xE7, 60, 127, 0x98, 0xB1});
+    return rom;
+}
+
+void testM4a() {
+    for (bool signature : {true, false}) {
+        const std::vector<uint8_t> rom = m4aTestRom(signature);
+        uint32_t table = 0;
+        int count = 0;
+        check(m4a::findSongTable(rom, &table, &count) && table == 0x08000400 && count == 4,
+              signature ? "m4a: la tabla de canciones, por el código del programa de sonido"
+                        : "m4a: la tabla de canciones, sin el código, por su forma");
+    }
+    const std::vector<uint8_t> rom = m4aTestRom(true);
+    std::vector<m4a::Song> songs;
+    std::string error;
+    check(m4a::findSongs(rom, &songs, &error) && songs.size() == 1 && songs[0].number == 0 && songs[0].tracks == 2,
+          "m4a: la canción, una vez, sin el efecto de sonido");
+    if (songs.size() != 1) return;
+    const m4a::Song& s = songs[0];
+    // 120 BPM, 0.8 ticks a frame: 12 ticks of start and a loop of 384.
+    const double frameHz = 16777216.0 / 280896.0;
+    check(std::fabs(s.loopStart - 12 / 0.8 / frameHz) < 0.03 && std::fabs(s.loopSeconds - 384 / 0.8 / frameHz) < 0.03,
+          "m4a: dónde empieza su bucle y lo que dura");
+    const std::vector<uint8_t> mid = m4a::songMidi(rom, s, 0, "prueba");
+    const std::string text(mid.begin(), mid.end());
+    check(text.compare(0, 4, "MThd") == 0 && mid[10] == 0 && mid[11] == 3 && mid[13] == 24 &&
+              text.find("loopStart") != std::string::npos && text.find("loopEnd") != std::string::npos,
+          "m4a: el MIDI, con una pista por cada una, el tempo y el bucle marcado");
+    size_t notes = 0;
+    for (size_t i = 0; i + 2 < mid.size(); ++i)
+        if ((mid[i] & 0xF0) == 0x90 && mid[i + 2] > 0 && mid[i + 1] < 128 && mid[i + 2] < 128) ++notes;
+    check(notes >= 24, "m4a: el MIDI tiene las notas de su vuelta");
+    const std::vector<uint8_t> font = m4a::soundFont(rom, songs, "prueba");
+    const std::string sf(font.begin(), font.end());
+    check(sf.compare(0, 4, "RIFF") == 0 && sf.compare(8, 4, "sfbk") == 0 && sf.find(std::string("0:0\0", 4)) != std::string::npos &&
+              sf.find(std::string("0:1\0", 4)) != std::string::npos && sf.find(std::string("0:2\0", 4)) != std::string::npos &&
+              sf.find(std::string("0:3\0", 4)) == std::string::npos,
+          "m4a: el SoundFont, con los tres instrumentos que se tocan");
+    std::vector<int16_t> pcm, again;
+    m4a::Render how;
+    const bool rendered = m4a::renderSong(rom, s, how, &pcm) && m4a::renderSong(rom, s, how, &again);
+    const double seconds = static_cast<double>(pcm.size()) / 2 / how.rate;
+    int peak = 0;
+    for (int16_t v : pcm) peak = std::max(peak, std::abs(static_cast<int>(v)));
+    check(rendered && pcm == again && std::fabs(seconds - (s.loopStart + 2 * s.loopSeconds + how.fadeSeconds)) < 0.05 &&
+              peak > 28000 && peak < 30000,
+          "m4a: la canción suena, su bucle dos veces y el final apagándose, al nivel justo");
+    // The sine at key 60 is 13379 / 64 Hz: its first note, on the left, by its zero crossings.
+    const size_t from = static_cast<size_t>(s.loopStart * how.rate) + 2000, len = 8000;
+    int crossings = 0;
+    for (size_t i = from + 1; i < from + len; ++i)
+        if ((pcm[2 * (i - 1)] < 0) != (pcm[2 * i] < 0)) ++crossings;
+    const double hz = crossings / 2.0 / (static_cast<double>(len) / how.rate);
+    check(std::fabs(hz - 13379.0 / 64) < 12, "m4a: la nota suena a su altura");
+    std::atomic<bool> cancel{true};
+    check(!m4a::renderSong(rom, s, how, &pcm, &cancel), "m4a: se puede parar");
+}
 
 }  // namespace
 
@@ -2973,7 +3102,13 @@ void testGameBoyAdvance() {
     check(!decode("08000000:12", &patch, &error), "gba: no cheats on ROM");
 }
 
-int main() {
+int main(int argc, char** argv) {
+    // The headless test's cartridge with Nintendo's sound driver.
+    if (argc == 3 && std::string(argv[1]) == "--write-m4a-rom") {
+        const std::vector<uint8_t> rom = m4aTestRom(true);
+        std::ofstream(argv[2], std::ios::binary).write(reinterpret_cast<const char*>(rom.data()), static_cast<std::streamsize>(rom.size()));
+        return 0;
+    }
     testSystems();
     testConsoles();
     testTestConsole();
@@ -3009,6 +3144,7 @@ int main() {
     testVgm();
     testSongRipper();
     testSongExport();
+    testM4a();
     std::printf(failures ? "%d fallos\n" : "todo bien\n", failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

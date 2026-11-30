@@ -586,6 +586,9 @@ msgstr "não foi possível ler %s"
 msgid "no suena en esta pista"
 msgstr "não toca nesta faixa"
 
+msgid "no tiene el programa de sonido m4a de Nintendo, el único que se sabe leer"
+msgstr "não tem o programa de som m4a da Nintendo, o único que se sabe ler"
+
 msgid "nota"
 msgstr "nota"
 
@@ -600,6 +603,9 @@ msgstr "número %d na porta %d, com a de %06X na ROM"
 
 msgid "plumnin todavía no emula la %s."
 msgstr "O plumnin ainda não emula o %s."
+
+msgid "su tabla de canciones solo tiene efectos de sonido"
+msgstr "a sua tabela de músicas só tem efeitos sonoros"
 
 msgid "tipo de código GameShark desconocido"
 msgstr "tipo de código GameShark desconhecido"
