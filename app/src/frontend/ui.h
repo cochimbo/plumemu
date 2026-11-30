@@ -25,6 +25,8 @@
 #include "frontend/input.h"
 #include "level_games.h"
 #include "level_maps.h"
+#include "map_viewer.h"
+#include "map_window.h"
 #include "library.h"
 #include "frontend/osk.h"
 #include "frontend/manual.h"
@@ -249,6 +251,7 @@ public:
     void openScore() { score_.setOpen(true); }
     // Juego > Mapas de niveles: its window, which keeps the maps the game's frames make.
     LevelMapsWindow& levelMaps() { return levelMaps_; }
+    MapViewerWindow& mapViewer() { return mapViewer_; }
     // The map over the game (the hotkey, the menus): shown or hidden.
     void toggleLevelMap();
     // RetroAchievements' menu, windows and notices (not owned).
@@ -443,6 +446,8 @@ private:
     std::string editorRunning_;  // the game running when it was
     ScoreWindow score_;
     LevelMapsWindow levelMaps_;
+    MapViewerWindow mapViewer_;
+    MapWindow mapWindow_;  // the level map in a window of its own
     std::unique_ptr<AchievementsUi> achievements_;
     std::string includedSoundfont_, soundfontFolder_;
     std::vector<std::string> modelFolders_;

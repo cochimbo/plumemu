@@ -109,6 +109,9 @@ msgstr "AES (doméstica)"
 msgid "Abajo"
 msgstr "Baixo"
 
+msgid "Abre un juego para ver aquí su mapa."
+msgstr "Abra um jogo para ver o seu mapa aqui."
+
 msgid "Abre un juego y pulsa Extraer: según juegas, plumemu va juntando el fondo de cada nivel en un mapa, sin el personaje ni los enemigos."
 msgstr "Abra um jogo e carregue em Extrair: enquanto joga, o plumemu vai juntando o cenário de cada nível num mapa, sem a personagem nem os inimigos."
 
@@ -144,6 +147,9 @@ msgstr "Sobre o plumemu"
 
 msgid "Acercar"
 msgstr "Aproximar"
+
+msgid "Actualizar"
+msgstr "Atualizar"
 
 msgid "Agudos"
 msgstr "Agudos"
@@ -223,6 +229,9 @@ msgstr "Adicionar aos favoritos"
 
 msgid "Aún no has jugado a ningún juego de la biblioteca: los que abras aparecerán aquí, el último el primero."
 msgstr "Ainda não jogaste nenhum jogo da biblioteca: os que abrires aparecem aqui, o último primeiro."
+
+msgid "Aún no hay mapas guardados. Los niveles que plumemu lee del juego se guardan solos; los que sacas jugando, con Guardar en Mapas de niveles."
+msgstr "Ainda não há mapas guardados. Os níveis que o plumemu lê do jogo guardam-se sozinhos; os que tira a jogar, com Guardar em Mapas de níveis."
 
 msgid "Aún no tienes favoritos: pulsa con el botón derecho sobre un juego y elige «Añadir a favoritos»."
 msgstr "Ainda não tens favoritos: clica com o botão direito num jogo e escolhe «Adicionar aos favoritos»."
@@ -505,6 +514,9 @@ msgstr ""
 "esquerdo, A ou B. Os jogos que precisam dele já o têm na porta 1 se aí houver um\n"
 "comando. Só jogos de Master System; numa partida em rede liga-se um comando."
 
+msgid "El mapa en una ventana aparte, que puedes llevar a otra pantalla."
+msgstr "O mapa numa janela à parte, que pode levar para outro ecrã."
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
@@ -539,11 +551,17 @@ msgstr "Escolha a pasta onde estão seus jogos da Sega ou da Nintendo."
 msgid "Elige un juego para ver sus datos."
 msgstr "Escolha um jogo para ver seus dados."
 
+msgid "Elige un mapa de la lista: arrástralo para moverte y usa la rueda para acercarte."
+msgstr "Escolha um mapa da lista: arraste-o para se mover e use a roda para aproximar."
+
 msgid "En favoritos"
 msgstr "Nos favoritos"
 
 msgid "En las cajas 3D los juegos van por consola y, en cada una, por título."
 msgstr "Nas caixas 3D os jogos vão por consola e, em cada uma, por título."
+
+msgid "En otra ventana"
+msgstr "Noutra janela"
 
 msgid "En una partida en red no se puede pausar ni reiniciar."
 msgstr "Numa partida em rede não se pode pausar nem reiniciar."
@@ -731,6 +749,9 @@ msgstr "Espessura"
 msgid "Guardado en %s"
 msgstr "Guardado em %s"
 
+msgid "Guardar ampliado"
+msgstr "Guardar ampliado"
+
 msgid "Guardar el 3D solo para este juego"
 msgstr "Salvar o 3D só para este jogo"
 
@@ -828,9 +849,6 @@ msgid ""
 msgstr ""
 "A câmera balança alguns graus acompanhando a ação,\n"
 "assim as camadas se movem entre si mesmo olhando de frente."
-
-msgid "La escena %d está vacía."
-msgstr "A cena %d está vazia."
 
 msgid ""
 "La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
@@ -988,6 +1006,11 @@ msgstr ""
 "Os lados acima guardam-se para %s e recuperam-se ao abri-lo.\n"
 "Ao desmarcar, o jogo volta a usar os gerais."
 
+msgid ""
+"Los mapas guardados de todos los juegos, para verlos y exportarlos sin jugar.\n"
+"Los niveles que plumemu lee del juego se guardan en ellos solos."
+msgstr "Os mapas guardados de todos os jogos, para os ver e exportar sem jogar.\nOs níveis que o plumemu lê do jogo guardam-se lá sozinhos."
+
 msgid "Los tiles del plano B con prioridad alta se ponen delante, con los del plano A."
 msgstr "Os tiles do plano B com prioridade alta vão para a frente, com os do plano A."
 
@@ -1012,6 +1035,9 @@ msgstr "Controle 1"
 
 msgid "Mando 2 de Nintendo"
 msgstr "Controle 2 da Nintendo"
+
+msgid "Mapa de niveles"
+msgstr "Mapa de níveis"
 
 msgid "Mapa de niveles sobre el juego"
 msgstr "Mapa dos níveis sobre o jogo"
@@ -1165,6 +1191,9 @@ msgstr ""
 "%s\n"
 "\n"
 "O plumemu abre cartuchos de Mega Drive, 32X, Master System, Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, Game Boy Advance, WonderSwan, WonderSwan Color, Atari 2600, Atari 5200, Atari 7800 e Atari Lynx, HuCards de PC Engine, discos de Mega CD e de PC Engine CD e jogos de Neo Geo. Se o arquivo for um deles, pode estar incompleto ou danificado: experimente copiá-lo outra vez."
+
+msgid "No se pudo abrir el PNG."
+msgstr "Não foi possível abrir o PNG."
 
 msgid ""
 "No se pudo abrir el SoundFont %s.\n"
@@ -1586,6 +1615,11 @@ msgid "Un panel a la derecha con la carátula, los datos y la descripción del j
 msgstr "Um painel à direita com a capa, os dados e a descrição do jogo escolhido."
 
 msgid ""
+"Una copia del mapa con cada píxel hecho un bloque, a su lado en la carpeta\n"
+"(para imprimirlo o verlo nítido en pantallas grandes)."
+msgstr "Uma cópia do mapa com cada píxel feito um bloco, ao lado dele na pasta\n(para o imprimir ou ver nítido em ecrãs grandes)."
+
+msgid ""
 "Una pistola de luz en el segundo puerto, en lugar del mando 2: la Menacer de Sega (T2: The\n"
 "Arcade Game, Menacer 6-Game Cartridge...) o la Justifier de Konami (Lethal Enforcers I y II,\n"
 "Snatcher), que tiene una segunda pistola para el jugador 2. Se apunta con una mira en\n"
@@ -1627,6 +1661,12 @@ msgstr "Ver a janela inteira"
 msgid "Versión %s"
 msgstr "Versão %s"
 
+msgid "Visor de mapas"
+msgstr "Visualizador de mapas"
+
+msgid "Visor de mapas..."
+msgstr "Visualizador de mapas..."
+
 msgid "Volver a buscar"
 msgstr "Procurar de novo"
 
@@ -1635,6 +1675,9 @@ msgstr "Voltar a descarregar tudo em toda a biblioteca"
 
 msgid "Volver a intentarlo"
 msgstr "Tentar de novo"
+
+msgid "Volver a la ventana del juego"
+msgstr "Voltar à janela do jogo"
 
 msgid "Vídeo..."
 msgstr "Vídeo..."
@@ -1717,6 +1760,9 @@ msgid ""
 "  --score                abrir la Partitura\n"
 "  --maps                 abrir los mapas de niveles y empezar a extraerlos\n"
 "  --maps read            ...y leer del juego el nivel en el que se esté (Sonic 1, 2, 3, S&K, Super Mario Bros.)\n"
+"  --maps overlay         el mapa sobre el juego, como Jugar con el mapa\n"
+"  --maps viewer          abrir el visor de los mapas guardados\n"
+"  --maps window          el mapa en una ventana aparte\n"
 "  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
 "  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
 "  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n"
@@ -1761,6 +1807,9 @@ msgstr ""
 "  --score                abrir a Partitura\n"
 "  --maps                 abrir os mapas dos níveis e começar a extraí-los\n"
 "  --maps read            ...e ler do jogo o nível em que se está (Sonic 1, 2, 3, S&K, Super Mario Bros.)\n"
+"  --maps overlay         o mapa sobre o jogo, como Jogar com o mapa\n"
+"  --maps viewer          abrir o visualizador dos mapas guardados\n"
+"  --maps window          o mapa numa janela à parte\n"
 "  --test-pattern [gb|gbc|nes|snes]   abrir a imagem de teste em vez de um jogo\n"
 "  --record f.avi         gravar o jogo desde o início, em vídeo (.avi) ou GIF (.gif)\n"
 "  --screenshot f.png     salvar uma captura após --frames N quadros e sair\n"

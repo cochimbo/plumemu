@@ -57,6 +57,7 @@ constexpr GLenum TEXTURE_WRAP_T = 0x2803;
 constexpr GLenum RGBA8 = 0x8058;
 constexpr GLenum BGRA = 0x80E1;
 constexpr GLenum CLAMP_TO_EDGE = 0x812F;
+constexpr GLenum REPEAT = 0x2901;
 constexpr GLenum DEPTH_COMPONENT24 = 0x81A6;
 constexpr GLenum UNSIGNED_INT_8_8_8_8_REV = 0x8367;
 constexpr GLenum TEXTURE0 = 0x84C0;
