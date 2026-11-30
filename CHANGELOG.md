@@ -7,6 +7,20 @@ releases.
 
 ## Unreleased
 
+- **Controls for each console.** Opciones > Controles has a Consola list: Todas keeps the
+  general buttons (and the hotkeys), and each console shows its own page with how many ports
+  for pads it has (none on a handheld), what can be plugged into each one (the Mega Drive's
+  3 or 6-button pads and Menacer or Justifier, the Master System's pad, Light Phaser or
+  paddle, the NES's Zapper, the Super Nintendo's Super Scope, the PC Engine's multitap...),
+  and its buttons by their own names (the Game Boy's A, B, Start and Select; the PC Engine's
+  I, II, Run...), only those it has. "Botones propios de..." gives a console buttons of its
+  own for all its games, kept in `controls/<console>.ini`; a game's own still go first. The
+  Consola menu shows only the ports of the running game's console, and a game's options
+  (Puertos de mando and its Controles tab) only what its console takes. The ports are kept
+  per console in plumemu.ini (`ports_megadrive = 6, menacer`...); the old `pad1`, `pad2` and
+  `nintendo_pad2` are read onto the consoles they were for. `--controls` opens the window on
+  the game's console.
+
 - **The level map follows the player into the next level.** Over the game, entering another
   act or area reads that one from the game too (or goes back to it if already read), instead
   of staying on the first. Jugar con el mapa no longer also captures frames for games it can

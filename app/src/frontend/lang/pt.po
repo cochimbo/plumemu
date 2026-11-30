@@ -70,12 +70,6 @@ msgstr ""
 "verde, janela ciano, sprites vermelho, fundo cinzento; amarelado se tiver\n"
 "prioridade alta); não são as cores do jogo."
 
-msgid "3 botones"
-msgstr "3 botões"
-
-msgid "6 botones"
-msgstr "6 botões"
-
 msgid "A: abrir"
 msgstr "A: abrir"
 
@@ -260,6 +254,33 @@ msgstr "Limpar lista"
 msgid "Borrar todo"
 msgstr "Apagar tudo"
 
+msgid "Botones de disparo de abajo"
+msgstr "Botões de disparo de baixo"
+
+msgid "Botones de disparo de arriba"
+msgstr "Botões de disparo de cima"
+
+msgid "Botón"
+msgstr "Botão"
+
+msgid "Botón (otra tecla)"
+msgstr "Botão (outra tecla)"
+
+msgid "Botón 1"
+msgstr "Botão 1"
+
+msgid "Botón 1 (otra tecla)"
+msgstr "Botão 1 (outra tecla)"
+
+msgid "Botón 2"
+msgstr "Botão 2"
+
+msgid "Botón derecho"
+msgstr "Botão direito"
+
+msgid "Botón izquierdo"
+msgstr "Botão esquerdo"
+
 msgid ""
 "Busca archivos de 128 KB con la cabecera de la BIOS del Mega CD en las carpetas\n"
 "de la biblioteca y sus subcarpetas, y elige una para cada región."
@@ -339,6 +360,9 @@ msgstr "ColecoVision"
 
 msgid "Color"
 msgstr "Cor"
+
+msgid "Color / blanco y negro (en la consola)"
+msgstr "Cor / preto e branco (na consola)"
 
 msgid "Color de fondo"
 msgstr "Cor de fundo"
@@ -480,6 +504,12 @@ msgstr ""
 "Anime4K: uma pequena rede neuronal que duplica a imagem uma ou duas vezes conforme\n"
 "o tamanho da janela. Mais suave; pensada para desenhos animados."
 
+msgid "Dificultad derecha (en la consola)"
+msgstr "Dificuldade direita (na consola)"
+
+msgid "Dificultad izquierda (en la consola)"
+msgstr "Dificuldade esquerda (na consola)"
+
 msgid "EE. UU. (Sega CD)"
 msgstr "EUA (Sega CD)"
 
@@ -494,6 +524,13 @@ msgstr "O Mega CD precisa da BIOS do console para iniciar os discos, e o plumemu
 
 msgid "El SoundFont del sintetizador"
 msgstr "O SoundFont do sintetizador"
+
+msgid ""
+"El adaptador de cinco jugadores (TurboTap) en el único puerto de la consola, para los juegos\n"
+"de varios jugadores (Bomberman, Dungeon Explorer...). plumemu enchufa en él los mandos 1 y 2."
+msgstr ""
+"O adaptador de cinco jogadores (TurboTap) na única porta da consola, para os jogos\n"
+"de vários jogadores (Bomberman, Dungeon Explorer...). O plumemu liga-lhe os comandos 1 e 2."
 
 msgid "El fondo de la biblioteca: un color o una imagen tuya."
 msgstr "O fundo da biblioteca: uma cor ou uma imagem sua."
@@ -562,6 +599,9 @@ msgstr "Nas caixas 3D os jogos vão por consola e, em cada uma, por título."
 
 msgid "En otra ventana"
 msgstr "Noutra janela"
+
+msgid "En un juego vertical la cruz Y va en la cruceta y la X en los botones, girada con la imagen."
+msgstr "Num jogo vertical a cruz Y fica na cruzeta e a X nos botões, rodadas com a imagem."
 
 msgid "En una partida en red no se puede pausar ni reiniciar."
 msgstr "Numa partida em rede não se pode pausar nem reiniciar."
@@ -701,6 +741,12 @@ msgstr "Game Genie (3A8-6CF-E66) ou Action Replay (00C0-1205)"
 msgid "Game Genie (ABCD-EFGH) o Action Replay (FF0A12:0009)"
 msgstr "Game Genie (ABCD-EFGH) ou Action Replay (FF0A12:0009)"
 
+msgid "Gatillo A (y espacio)"
+msgstr "Gatilho A (e espaço)"
+
+msgid "Gatillo B (y tecla M)"
+msgstr "Gatilho B (e tecla M)"
+
 msgid "General"
 msgstr "Geral"
 
@@ -808,6 +854,15 @@ msgstr "Enter  Start;  Shift direito  Mode"
 msgid "Japón (Mega-CD)"
 msgstr "Japão (Mega-CD)"
 
+msgid "Joystick"
+msgstr "Joystick"
+
+msgid "Joystick ProLine"
+msgstr "Joystick ProLine"
+
+msgid "Joystick de Neo Geo"
+msgstr "Joystick da Neo Geo"
+
 msgid "Juego"
 msgstr "Jogo"
 
@@ -894,6 +949,9 @@ msgstr ""
 "Aponta-se com o rato ou com a cruz do comando 1: o botão esquerdo ou A disparam, o direito\n"
 "ou B são Cursor, o do meio ou Start Pausa, e X mantido o Turbo."
 
+msgid "La primera 5200 tenía cuatro puertos; plumemu enchufa mandos en los dos primeros."
+msgstr "A primeira 5200 tinha quatro portas; o plumemu liga comandos nas duas primeiras."
+
 msgid "La unidad FM (YM2413) venía en las Master System japonesas; con esto está también en las demás regiones, para los juegos que la usan si la encuentran."
 msgstr "A unidade FM (YM2413) vinha nos Master System japoneses; com isto ela também está nas outras regiões, para os jogos que a usam quando a encontram."
 
@@ -908,6 +966,12 @@ msgstr ""
 "As notas da música em pautas, um instrumento em cada uma, enquanto toca:\n"
 "a do jogo ou a faixa do Editor de instrumentos. Pode-se pausar, mudar a\n"
 "velocidade, mover-se por ela e silenciar cada instrumento."
+
+msgid "Las teclas del teclado numérico que más usan los juegos: 1, 2, 3, 4, * y #."
+msgstr "As teclas do teclado numérico que os jogos mais usam: 1, 2, 3, 4, * e #."
+
+msgid "Las teclas son del teclado del MSX, las que más usan los juegos (con el mando 1)."
+msgstr "As teclas são do teclado do MSX, as que os jogos mais usam (com o comando 1)."
 
 msgid "Latencia"
 msgstr "Latência"
@@ -927,8 +991,8 @@ msgstr "Ler o nível do jogo"
 msgid "Leído del juego, %dx%d"
 msgstr "Lido do jogo, %dx%d"
 
-msgid "Light Phaser (Master System)"
-msgstr "Light Phaser (Master System)"
+msgid "Light Phaser"
+msgstr "Light Phaser"
 
 msgid "Lista"
 msgstr "Lista"
@@ -1009,7 +1073,15 @@ msgstr ""
 msgid ""
 "Los mapas guardados de todos los juegos, para verlos y exportarlos sin jugar.\n"
 "Los niveles que plumemu lee del juego se guardan en ellos solos."
-msgstr "Os mapas guardados de todos os jogos, para os ver e exportar sem jogar.\nOs níveis que o plumemu lê do jogo guardam-se lá sozinhos."
+msgstr ""
+"Os mapas guardados de todos os jogos, para os ver e exportar sem jogar.\n"
+"Os níveis que o plumemu lê do jogo guardam-se lá sozinhos."
+
+msgid "Los puertos son los de la Mega Drive en la que va el 32X."
+msgstr "As portas são as da Mega Drive onde está o 32X."
+
+msgid "Los puertos son los de la Mega Drive en la que va el Mega CD."
+msgstr "As portas são as da Mega Drive onde está o Mega CD."
 
 msgid "Los tiles del plano B con prioridad alta se ponen delante, con los del plano A."
 msgstr "Os tiles do plano B com prioridade alta vão para a frente, com os do plano A."
@@ -1027,14 +1099,29 @@ msgstr "M  silenciar o som"
 msgid "MVS (recreativa: Select echa monedas)"
 msgstr "MVS (arcade: Select insere moedas)"
 
+msgid "Mando (2 botones)"
+msgstr "Comando (2 botões)"
+
 msgid "Mando (teclado)"
 msgstr "Controle (teclado)"
 
-msgid "Mando 1"
-msgstr "Controle 1"
+msgid "Mando con teclado numérico"
+msgstr "Comando com teclado numérico"
 
-msgid "Mando 2 de Nintendo"
-msgstr "Controle 2 da Nintendo"
+msgid "Mando de 3 botones"
+msgstr "Comando de 3 botões"
+
+msgid "Mando de 5200 (stick analógico y teclado)"
+msgstr "Comando da 5200 (stick analógico e teclado)"
+
+msgid "Mando de 6 botones"
+msgstr "Comando de 6 botões"
+
+msgid "Mandos y botones de %s..."
+msgstr "Comandos e botões da %s..."
+
+msgid "Mandos y botones de cada consola..."
+msgstr "Comandos e botões de cada consola..."
 
 msgid "Mapa de niveles"
 msgstr "Mapa de níveis"
@@ -1108,6 +1195,9 @@ msgstr "Modo hardcore: sem truques, câmera lenta nem voltar"
 
 msgid "Mostrar la barra de menús (Esc)"
 msgstr "Mostrar a barra de menus (Esc)"
+
+msgid "Multitap (hasta 5 mandos)"
+msgstr "Multitap (até 5 comandos)"
 
 msgid "Muévete por el nivel..."
 msgstr "Percorra o nível..."
@@ -1253,8 +1343,8 @@ msgstr "PAUSA"
 msgid "PC Engine CD"
 msgstr "PC Engine CD"
 
-msgid "Paddle (Master System)"
-msgstr "Paddle (Master System)"
+msgid "Paddle"
+msgstr "Paddle"
 
 msgid "Pantalla completa"
 msgstr "Tela cheia"
@@ -1294,6 +1384,9 @@ msgstr "Parar o download"
 
 msgid "Parece de otra región"
 msgstr "Parece de outra região"
+
+msgid "Pause (en la consola)"
+msgstr "Pause (na consola)"
 
 msgid ""
 "Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
@@ -1359,6 +1452,9 @@ msgstr "Próprio deste jogo"
 msgid "Pseudo-3D"
 msgstr "Pseudo-3D"
 
+msgid "Puertos de mando"
+msgstr "Portas de comando"
+
 msgid "Píxeles cuadrados (sin estirar a 4:3)"
 msgstr "Pixels quadrados (sem esticar para 4:3)"
 
@@ -1418,6 +1514,9 @@ msgstr "Reiniciar"
 
 msgid "Reintentar"
 msgstr "Tentar de novo"
+
+msgid "Reset (en la consola)"
+msgstr "Reset (na consola)"
 
 msgid "Retroceso o gatillo izquierdo (mantener)  rebobinar"
 msgstr "Backspace ou gatilho esquerdo (segurar)  voltar"
@@ -1519,6 +1618,12 @@ msgstr "Vê-se por baixo da imagem, tanto mais quanto mais transparente for."
 msgid "Seguir la pantalla"
 msgstr "Seguir o ecrã"
 
+msgid "Select (en la consola)"
+msgstr "Select (na consola)"
+
+msgid "Select (moneda en una MVS)"
+msgstr "Select (moeda numa MVS)"
+
 msgid "Si el neogeo.zip no tiene esa BIOS, se usa otra de las que tenga. Cambiarla reinicia el juego."
 msgstr "Se o neogeo.zip não tiver essa BIOS, usa-se outra das que tiver. Mudá-la reinicia o jogo."
 
@@ -1539,9 +1644,6 @@ msgstr "Ainda sem cenas."
 
 msgid "Sin límite de sprites (sin parpadeo)"
 msgstr "Sem limite de sprites (sem cintilação)"
-
-msgid "Sin mando"
-msgstr "Sem comando"
 
 msgid ""
 "Sin marcar, la cámara mira de frente y la imagen se ve como en 2D;\n"
@@ -1575,8 +1677,8 @@ msgstr "Som FM do Master System"
 msgid "Suavizar píxeles"
 msgstr "Suavizar pixels"
 
-msgid "Super Scope (Super Nintendo)"
-msgstr "Super Scope (Super Nintendo)"
+msgid "Super Scope"
+msgstr "Super Scope"
 
 msgid "System Card"
 msgstr "System Card"
@@ -1592,6 +1694,24 @@ msgstr "Tamanho da interface"
 
 msgid "Tamaño:"
 msgstr "Tamanho:"
+
+msgid "Tecla Esc"
+msgstr "Tecla Esc"
+
+msgid "Tecla F1"
+msgstr "Tecla F1"
+
+msgid "Tecla F2"
+msgstr "Tecla F2"
+
+msgid "Tecla F3"
+msgstr "Tecla F3"
+
+msgid "Tecla N"
+msgstr "Tecla N"
+
+msgid "Tecla Return"
+msgstr "Tecla Return"
 
 msgid "Todas"
 msgstr "Todas"
@@ -1614,10 +1734,15 @@ msgstr "Truques..."
 msgid "Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."
 msgstr "Um painel à direita com a capa, os dados e a descrição do jogo escolhido."
 
+msgid "Un solo mando enchufado en el puerto de la consola: juega solo el jugador 1."
+msgstr "Um só comando ligado à porta da consola: só joga o jogador 1."
+
 msgid ""
 "Una copia del mapa con cada píxel hecho un bloque, a su lado en la carpeta\n"
 "(para imprimirlo o verlo nítido en pantallas grandes)."
-msgstr "Uma cópia do mapa com cada píxel feito um bloco, ao lado dele na pasta\n(para o imprimir ou ver nítido em ecrãs grandes)."
+msgstr ""
+"Uma cópia do mapa com cada píxel feito um bloco, ao lado dele na pasta\n"
+"(para o imprimir ou ver nítido em ecrãs grandes)."
 
 msgid ""
 "Una pistola de luz en el segundo puerto, en lugar del mando 2: la Menacer de Sega (T2: The\n"
@@ -1685,8 +1810,20 @@ msgstr "Vídeo..."
 msgid "Vóxeles"
 msgstr "Voxels"
 
-msgid "Zapper (NES)"
-msgstr "Zapper (NES)"
+msgid "X1 (arriba)"
+msgstr "X1 (cima)"
+
+msgid "X2 (derecha)"
+msgstr "X2 (direita)"
+
+msgid "X3 (abajo)"
+msgstr "X3 (baixo)"
+
+msgid "X4 (izquierda)"
+msgstr "X4 (esquerda)"
+
+msgid "Zapper"
+msgstr "Zapper"
 
 msgid "Zoom"
 msgstr "Zoom"
@@ -1754,6 +1891,7 @@ msgid ""
 "  --achievements         abrir la ventana de RetroAchievements\n"
 "  --game-options         abrir las opciones propias del juego\n"
 "  --game-options controls   ...en la pestaña de sus controles\n"
+"  --controls             abrir Opciones > Controles en la consola del juego\n"
 "  --instruments          abrir el editor de instrumentos (del juego, si se da)\n"
 "  --track f.vgm          con --instruments: abrir esa música (.vgm o .vgz)\n"
 "  --seek s               con --track: tocarla desde ese segundo\n"
@@ -1801,6 +1939,7 @@ msgstr ""
 "  --achievements         abrir a janela do RetroAchievements\n"
 "  --game-options         abrir as opções próprias do jogo\n"
 "  --game-options controls   ...na aba dos seus controles\n"
+"  --controls             abrir Opções > Controles na consola do jogo\n"
 "  --instruments          abrir o editor de instrumentos (do jogo, se for dado)\n"
 "  --track f.vgm          com --instruments: abrir essa música (.vgm ou .vgz)\n"
 "  --seek s               com --track: tocá-la a partir desse segundo\n"

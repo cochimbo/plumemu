@@ -251,6 +251,12 @@ msgstr "Delete"
 msgid "Botella soplada"
 msgstr "Blown bottle"
 
+msgid "Botones"
+msgstr "Buttons"
+
+msgid "Botones propios de %s"
+msgstr "Own buttons for %s"
+
 msgid "Botones propios de este juego"
 msgstr "This game's own buttons"
 
@@ -582,8 +588,14 @@ msgstr "The host does not answer. Check the address and that it has the UDP port
 msgid "El anfitrión usa otra versión de %s: tenéis que usar la misma."
 msgstr "The host uses another version of %s: you both need the same one."
 
+msgid "El juego abierto tiene sus propios botones (en Opciones de este juego), que van antes que estos."
+msgstr "The open game has its own buttons (in Options for this game), which come before these."
+
 msgid "El juego abierto tiene sus propios botones (en Opciones de este juego); aquí cambias los generales."
 msgstr "The open game has its own buttons (in This game's options); here you change the general ones."
+
+msgid "El juego abierto tiene sus propios puertos: se cambian en Opciones de este juego."
+msgstr "The open game has its own ports: they are changed in Options for this game."
 
 msgid "El juego vuelve a empezar: así se juega en hardcore."
 msgstr "The game starts over: that is how hardcore is played."
@@ -642,6 +654,9 @@ msgstr "Sending the game to the other player..."
 msgid "Error del servidor: %s"
 msgstr "Server error: %s"
 
+msgid "Es una portátil: sus botones van en la consola y no tiene puertos para mandos."
+msgstr "It is a handheld: its buttons are part of the console and it has no ports for pads."
+
 msgid "Escalado"
 msgstr "Scaling"
 
@@ -683,6 +698,9 @@ msgstr "This game has no achievements yet."
 
 msgid "Este juego: %u de %u logros"
 msgstr "This game: %u of %u achievements"
+
+msgid "Estos botones valen para todas las consolas. Elige una arriba para ver qué hay enchufado en sus puertos, cómo se llaman sus botones o darle botones propios."
+msgstr "These buttons are for every console. Choose one above to see what is plugged into its ports, what its buttons are called, or to give it buttons of its own."
 
 msgid "Estrategia"
 msgstr "Strategy"
@@ -870,6 +888,9 @@ msgstr "L1 / R1 (or Q / E): change tab   B / Esc: close"
 
 msgid "La base de trucos de libretro no tiene listas para este juego."
 msgstr "libretro's cheat database has no lists for this game."
+
+msgid "La consola del juego abierto tiene sus propios botones; aquí cambias los generales."
+msgstr "The open game's console has its own buttons; here you change the general ones."
 
 msgid "La contraseña no se guarda: %s guarda la sesión que te da el servidor."
 msgstr "The password is not saved: %s keeps the session the server gives you."
@@ -1146,8 +1167,14 @@ msgstr "Quiz"
 msgid "Probar la conexión"
 msgstr "Test the connection"
 
+msgid "Puerto %d"
+msgstr "Port %d"
+
 msgid "Puerto UDP"
 msgstr "UDP port"
+
+msgid "Puertos"
+msgstr "Ports"
 
 msgid "Pulsa un botón..."
 msgstr "Press a button..."
@@ -1395,6 +1422,12 @@ msgstr "Keyboard (player 2)"
 msgid "Teléfono"
 msgstr "Telephone ring"
 
+msgid "Tiene %d puertos para mandos."
+msgstr "It has %d ports for pads."
+
+msgid "Tiene un puerto para mandos."
+msgstr "It has one port for pads."
+
 msgid "Tienes %u de %u logros (%u de %u puntos)"
 msgstr "You have %u of %u achievements (%u of %u points)"
 
@@ -1406,6 +1439,9 @@ msgstr "Low timbale"
 
 msgid "Timbales"
 msgstr "Timpani"
+
+msgid "Todas (botones generales)"
+msgstr "All (general buttons)"
 
 msgid "Todos los ajustes del 3D"
 msgstr "All the 3D settings"
@@ -1485,8 +1521,11 @@ msgstr "Join"
 msgid "Unirse a una partida (jugador 2)"
 msgstr "Join a game (player 2)"
 
-msgid "Usa los de Opciones > Controles."
-msgstr "Uses the ones in Options > Controls."
+msgid "Usa los botones generales (Todas). Así se llaman en esta consola; para cambiarlos solo en ella, marca Botones propios."
+msgstr "It uses the general buttons (All). This is what they are called on this console; to change them only for it, tick Own buttons."
+
+msgid "Usa los de %s en Opciones > Controles."
+msgstr "Uses the %s ones in Options > Controls."
 
 msgid "Usar el stick izquierdo como cruceta"
 msgstr "Use the left stick as d-pad"

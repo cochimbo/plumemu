@@ -825,6 +825,7 @@ int main(int argc, char** argv) {
         uiState.fps = &fpsCounter;
         uiState.hasProfile = game.has("profile_3d");
         uiState.hasWideProfile = game.has("widescreen");
+        uiState.gameOwnPorts = game.has("pads");
         uiState.gameName = app->romLoaded ? fileName(app->romPath) : std::string();
         uiState.slots = app->slots;
         const bool cheatsLoaded = app->romLoaded && cheatsGame == app->romPath;

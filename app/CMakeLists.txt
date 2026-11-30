@@ -74,6 +74,7 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/crash.cpp
   ${PLUM_COMMON_DIR}/src/frontend/input.cpp
   src/frontend/buttons.cpp
+  src/frontend/controllers.cpp
   ${PLUM_COMMON_DIR}/src/frontend/audio.cpp
   src/frontend/settings.cpp
   src/frontend/migrate.cpp
@@ -229,7 +230,7 @@ if(PLUM_BUILD_TESTS)
   # Taking in plumsg's and plumnin's data the first time (src/frontend/migrate.cpp).
   if(PLUM_BUILD_FRONTEND)
     add_executable(plumemu_migrate_tests tests/migrate_tests.cpp src/frontend/migrate.cpp src/frontend/settings.cpp
-                   src/frontend/buttons.cpp ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp
+                   src/frontend/buttons.cpp src/frontend/controllers.cpp ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp
                    ${PLUM_COMMON_DIR}/src/frontend/game_options.cpp ${PLUM_COMMON_DIR}/src/frontend/input.cpp
                    ${PLUM_COMMON_DIR}/src/frontend/crash.cpp ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp)
     target_include_directories(plumemu_migrate_tests PRIVATE src/frontend)

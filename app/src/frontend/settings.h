@@ -11,6 +11,7 @@
 #include "../core/system.h"
 #include "../../../neogeo/src/core/game_file.h"
 #include "render/renderer.h"
+#include "controllers.h"
 #include "frontend/input.h"
 #include "frontend/settings_base.h"
 
@@ -62,10 +63,10 @@ struct Settings : SettingsBase {
     bool effectsOriginal = true;  // the game's sound effects keep the chips' sound
     bool compareSound = true;     // the Roland sound's instruments tuned by comparing sounds
     Region region = Region::Auto;
-    // What is in each port of a Sega console, and in the second of a Nintendo one (the
-    // first always has a pad).
-    std::array<plumsg::PadType, 2> padType{plumsg::PadType::SixButton, plumsg::PadType::SixButton};
-    plumnin::PadType nintendoPad2 = plumnin::PadType::Pad;
+    // What is plugged into the ports of each console (controllers.h says what each takes).
+    AllPorts ports = defaultPorts();
+    PortDevices& portsOf(ConsoleSystem s) { return ports[static_cast<size_t>(s)]; }
+    const PortDevices& portsOf(ConsoleSystem s) const { return ports[static_cast<size_t>(s)]; }
     bool smsFm = false;  // the Master System's FM sound unit on every console, not only Japanese ones
     // The Mega CD's BIOS for each region (Japan, USA, Europe); plumemu does not include them.
     std::array<std::string, 3> cdBios;

@@ -104,6 +104,10 @@ public:
     // nullptr goes back to the general ones. Hotkeys and the stick always stay general.
     void setGameButtons(const InputConfig* buttons);
     bool hasGameButtons() const { return gameButtons_.has_value(); }
+    // The console's own buttons, between the two: used while its game is loaded, when the game
+    // has none of its own; nullptr: the general ones.
+    void setConsoleButtons(const InputConfig* buttons);
+    bool hasConsoleButtons() const { return consoleButtons_.has_value(); }
     std::vector<std::string> padNames() const;
 
 private:
@@ -113,6 +117,7 @@ private:
 
     InputConfig config_;
     std::optional<InputConfig> gameButtons_;
+    std::optional<InputConfig> consoleButtons_;
     std::vector<SDL_GameController*> pads_;
     // Triggers held on each pad (by joystick id), to see a pull as a single press.
     std::vector<std::pair<SDL_JoystickID, int>> triggers_;  // bit 0 left, bit 1 right

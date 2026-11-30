@@ -189,7 +189,12 @@ bool Ui::mouseBusy() const { return ImGui::GetIO().WantCaptureMouse; }
 
 void Ui::finishCapture(int code) {
     const bool game = capture_.game && gameControls_;
-    InputConfig c = game ? *gameControls_ : input_.config();
+    // A console's own buttons (Opciones > Controles, on its page).
+    const int system = !game && capture_.system >= 0 && capture_.system < kSystemCount &&
+                               consoleButtons_[static_cast<size_t>(capture_.system)]
+                           ? capture_.system
+                           : -1;
+    InputConfig c = game ? *gameControls_ : system >= 0 ? *consoleButtons_[static_cast<size_t>(system)] : input_.config();
     if (capture_.column == 2) {
         auto& list = padOf(c, capture_.row);
         const auto b = static_cast<SDL_GameControllerButton>(code);
@@ -205,6 +210,9 @@ void Ui::finishCapture(int code) {
     if (game) {
         *gameControls_ = std::move(c);
         pendingGameOptions_ = true;
+    } else if (system >= 0) {
+        *consoleButtons_[static_cast<size_t>(system)] = std::move(c);
+        consoleButtonsChanged(system);
     } else {
         input_.setConfig(std::move(c));
         pendingSave_ = true;

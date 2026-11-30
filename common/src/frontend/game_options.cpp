@@ -29,7 +29,7 @@ std::string lower(std::string s) {
 // The option a key of the file belongs to (keys are English, or Spanish from before 0.0.32).
 std::string optionFor(const std::string& name) {
     const std::string& key = iniName(name);
-    if (key == "pad1" || key == "pad2") return "pads";
+    if (key == "pad1" || key == "pad2" || key == "nintendo_pad2" || key.rfind("ports_", 0) == 0) return "pads";
     if (key == "widescreen_left" || key == "widescreen_right") return "widescreen";
     return key;
 }
