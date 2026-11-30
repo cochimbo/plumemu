@@ -1,6 +1,7 @@
 #include "songs.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <set>
@@ -15,8 +16,8 @@ namespace plumneo {
 namespace {
 
 constexpr double kChipHz = 8000000.0;
-constexpr int kSilent = 96;      // the loudest sample of a frame that still counts as quiet
 constexpr double kMinLoop = 4;   // seconds: a shorter repeat is not the song's loop
+constexpr int kSilent = 96;      // the loudest sample of a frame that still counts as quiet
 
 bool musical(const VgmRecorder::Event& e) {
     // The timers' writes and the flags' resets come again and again whatever plays.
@@ -103,6 +104,67 @@ int framePeak(const NeoGeo& ng) {
 
 }  // namespace
 
+void NoteLoopFinder::write(const VgmRecorder::Event& e) {
+    regs_[static_cast<size_t>(e.port * 0x100 + e.reg)] = e.value;
+    if (e.port == 0 && e.reg == 0x28 && (e.value & 0xF0)) {
+        const int base = (e.value & 4 ? 0x100 : 0) + (e.value & 3);
+        add(e.clock, 1ull << 32 | (e.value & 0xF0u) << 16 | regs_[static_cast<size_t>(base + 0xA4)] << 8 |
+                         regs_[static_cast<size_t>(base + 0xA0)]);
+    } else if (e.port == 1 && e.reg == 0x00 && !(e.value & 0x80)) {
+        for (int c = 0; c < 6; ++c)
+            if (e.value >> c & 1)
+                add(e.clock, 2ull << 32 | regs_[static_cast<size_t>(0x118 + c)] << 8 | regs_[static_cast<size_t>(0x110 + c)]);
+    } else if (e.port == 0 && e.reg == 0x10 && (e.value & 0x80)) {
+        add(e.clock, 3ull << 32 | regs_[0x13] << 8 | regs_[0x12]);
+    }
+}
+
+bool NoteLoopFinder::look(uint64_t now, Loop* loop) {
+    for (; indexed_ < notes_.size(); ++indexed_) {
+        std::vector<uint32_t>& same = byKey_[notes_[indexed_].key];
+        for (uint32_t p : same)
+            if (notes_[indexed_].clock - notes_[p].clock >= static_cast<uint64_t>(kMinLoop * kChipHz))
+                pending_.push_back({p, static_cast<uint32_t>(indexed_), static_cast<uint32_t>(indexed_)});
+        same.push_back(static_cast<uint32_t>(indexed_));
+    }
+    for (size_t i = 0; i < pending_.size();) {
+        Pending& c = pending_[i];
+        const uint64_t period = notes_[c.q].clock - notes_[c.p].clock;
+        const uint64_t span = std::min(period * 3 / 2, period + static_cast<uint64_t>(30 * kChipHz));
+        bool same = true;
+        for (; c.next < notes_.size() && notes_[c.next].clock <= notes_[c.q].clock + span; ++c.next)
+            if (!matches(c.next, c.next - c.q + c.p, period)) {
+                same = false;
+                break;
+            }
+        if (!same) {
+            pending_[i] = pending_.back();
+            pending_.pop_back();
+            continue;
+        }
+        if (now >= notes_[c.q].clock + span) {
+            // From as early as it is the same.
+            uint32_t p = c.p, q = c.q;
+            while (p > 0 && matches(q - 1, p - 1, period)) --p, --q;
+            // (Notes at the same time may be in another order: the start is a period before.)
+            *loop = {notes_[q].clock - period, notes_[q].clock};
+            return true;
+        }
+        ++i;
+    }
+    return false;
+}
+
+bool NoteLoopFinder::matches(size_t i, size_t j, uint64_t period) const {
+    if (notes_[i].clock < period) return false;
+    const uint64_t at = notes_[i].clock - period;
+    const size_t from = j >= kAround ? j - kAround : 0, to = std::min(notes_.size(), j + kAround + 1);
+    for (size_t k = from; k < to; ++k)
+        if (notes_[k].key == notes_[i].key && (notes_[k].clock > at ? notes_[k].clock - at : at - notes_[k].clock) <= kSlack)
+            return true;
+    return false;
+}
+
 bool SongRipper::run(const RomSet& set, const Bios& bios, const Options& options, Progress* progress,
                      std::vector<Song>* songs, std::string* error, std::string* report) {
     songs->clear();
@@ -160,6 +222,8 @@ bool SongRipper::run(const RomSet& set, const Bios& bios, const Options& options
         LoopFinder finder;
         LoopFinder::Loop loop;
         ng->onSoundTick = [&] { finder.tick(ng->z80Ram(), 0x800, ng->ym().clockPosition()); };
+        NoteLoopFinder byNotes;
+        size_t noted = first;
         bool looped = false;
         int soundFrom = -1, soundTo = -1, frame = 0;
         for (; frame < maxFrames; ++frame) {
@@ -171,9 +235,15 @@ bool SongRipper::run(const RomSet& set, const Bios& bios, const Options& options
             ng->clearAudio();
             if (soundFrom < 0 && frame >= probeFrames) break;            // nothing
             if (soundTo >= 0 && frame - soundTo >= quietEnd) break;      // it ended
-            if (frame % 30 == 29 && finder.look(&loop)) {  // it repeats
-                looped = true;
-                break;
+            if (frame % 30 == 29) {  // it repeats
+                for (; noted < rec.events().size(); ++noted) byNotes.write(rec.events()[noted]);
+                NoteLoopFinder::Loop l;
+                if (finder.look(&loop)) looped = true;
+                else if (byNotes.look(ng->ym().clockPosition(), &l)) {
+                    loop = {l.start, l.end};
+                    looped = true;
+                }
+                if (looped) break;
             }
             if (progress && progress->cancel) break;
         }

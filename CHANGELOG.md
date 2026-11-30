@@ -17,6 +17,15 @@ releases.
 - **The map in its own window.** En otra ventana (in the map's menu or the window's buttons)
   takes the map out to a window of the system's own, to put on another screen; closing it
   closes the map. `--maps window` opens it so.
+- **Neo Geo song loops.** Songs whose sound program never comes back to the same memory
+  (Metal Slug's gives each note the next free channel, and its tempo is not a whole number
+  of the chip's timer ticks) now get their loop, found from their notes: the FM, ADPCM-A and
+  ADPCM-B key-ons, whatever channel plays them, the same again a little earlier or later.
+  Metal Slug went from no song with a loop to 21 of 56.
+- **Neo Geo sound timing.** The YM2610 keeps up with the Z80 all the time, not only when the
+  Z80 touches it, so its timers interrupt the sound program on time: tempos no longer
+  wobble.
+- `plumemu-headless --rip-songs` with a Neo Geo game creates the output folder.
 
 ## 0.0.11-alpha
 

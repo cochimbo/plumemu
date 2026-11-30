@@ -440,6 +440,63 @@ void testMusic() {
     check(renderVgm(songs[0].vgz, 0, 44100, &pcm, &error) && peakOf(pcm, 0, pcm.size()) > 1000, "its VGM plays the tone");
 }
 
+
+// A loop found from its notes though each time round they come on other channels, a little
+// earlier or later and in another order: an intro of 3 s, then the same 6 s again and again.
+void testNoteLoop() {
+    NoteLoopFinder finder;
+    constexpr uint64_t kHz = 8000000;
+    uint64_t clock = 0;
+    int turn = 0;
+    auto w = [&](int port, uint8_t reg, uint8_t value) { finder.write({clock, static_cast<uint8_t>(port), reg, value}); };
+    auto fm = [&](int note) {  // on the next of the four FM channels
+        static const int kChannels[] = {1, 2, 5, 6};
+        const int ch = kChannels[turn++ % 4], port = ch & 4 ? 1 : 0;
+        w(port, static_cast<uint8_t>(0xA4 + (ch & 3)), static_cast<uint8_t>(0x20 + note / 8));
+        w(port, static_cast<uint8_t>(0xA0 + (ch & 3)), static_cast<uint8_t>(note * 37));
+        w(0, 0x28, static_cast<uint8_t>(0xF0 | ch));
+    };
+    auto drum = [&](int sample) {  // on the next of the six ADPCM-A channels
+        const int ch = turn++ % 6;
+        w(1, static_cast<uint8_t>(0x10 + ch), static_cast<uint8_t>(sample));
+        w(1, static_cast<uint8_t>(0x18 + ch), 0);
+        w(1, 0x00, static_cast<uint8_t>(1 << ch));
+    };
+    for (int n = 0; n < 12; ++n) {  // the intro: notes it never plays again
+        clock = static_cast<uint64_t>(n) * kHz / 4;
+        fm(100 + n);
+    }
+    NoteLoopFinder::Loop loop;
+    bool found = false;
+    for (int round = 0; round < 6 && !found; ++round)
+        for (int n = 0; n < 24 && !found; ++n) {
+            const uint64_t at = 3 * kHz + static_cast<uint64_t>(round) * 6 * kHz + static_cast<uint64_t>(n) * kHz / 4;
+            clock = at + static_cast<uint64_t>((round * 7 + n) % 3) * 8000;  // up to 2 ms late
+            if (round % 2) {
+                drum(n % 3);
+                fm(n);
+            } else {
+                fm(n);
+                drum(n % 3);
+            }
+            found = finder.look(clock, &loop);
+        }
+    check(found, "a loop is found from the notes");
+    check(loop.start >= 3 * kHz && loop.start < 3 * kHz + 16000, "starting after the intro (" + std::to_string(loop.start) + ")");
+    check(loop.end - loop.start > 6 * kHz - 16000 && loop.end - loop.start < 6 * kHz + 16000,
+          "6 s long (" + std::to_string(loop.end - loop.start) + ")");
+
+    NoteLoopFinder other;
+    bool repeats = false;
+    for (int n = 0; n < 400; ++n) {
+        clock = static_cast<uint64_t>(n) * kHz / 4;
+        other.write({clock, 0, 0xA5, static_cast<uint8_t>(n % 7)});
+        other.write({clock, 0, 0xA1, static_cast<uint8_t>(n)});
+        other.write({clock, 0, 0x28, 0xF1});
+        repeats = repeats || other.look(clock, &loop);
+    }
+    check(!repeats, "and none where the notes never repeat");
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -447,6 +504,7 @@ int main(int argc, char** argv) {
     testMachine();
     testVideo();
     testMusic();
+    testNoteLoop();
     const fs::path dir = fs::temp_directory_path() / "plumneo_tests";
     std::error_code ec;
     fs::create_directories(dir, ec);
