@@ -41,6 +41,9 @@ msgstr "%s : %s Hz, %+d dB. Clic droit : 0 dB."
 msgid "(atajo en Opciones > Controles)"
 msgstr "(raccourci dans Options > Commandes)"
 
+msgid "(fondo)"
+msgstr "(fond)"
+
 msgid "(perfil de %s)"
 msgstr "(profil de %s)"
 
@@ -278,6 +281,9 @@ msgstr "Changez de vue avec V ou avec Select sur la manette."
 
 msgid "Capas"
 msgstr "Couches"
+
+msgid "Capturado jugando, %dx%d"
+msgstr "Capturé en jouant, %dx%d"
 
 msgid "Cargar estado"
 msgstr "Charger l'état"
@@ -853,6 +859,12 @@ msgstr ""
 msgid "Latencia"
 msgstr "Latence"
 
+msgid "Leer el nivel del juego"
+msgstr "Lire le niveau du jeu"
+
+msgid "Leído del juego, %dx%d"
+msgstr "Lu depuis le jeu, %dx%d"
+
 msgid "Light Phaser (Master System)"
 msgstr "Light Phaser (Master System)"
 
@@ -1036,6 +1048,9 @@ msgstr "Aucun jeu ne porte ce nom sur ScreenScraper."
 msgid "Ningún truco tiene ese nombre."
 msgstr "Aucun code n'a ce nom."
 
+msgid "Nivel leído del juego: %s"
+msgstr "Niveau lu depuis le jeu : %s"
+
 msgid "No hay juegos (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) en estas carpetas."
 msgstr "Il n'y a pas de jeux (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) dans ces dossiers."
 
@@ -1044,6 +1059,9 @@ msgstr "Il n'y a pas de jeux de cette console dans vos dossiers."
 
 msgid "No hay juegos en la biblioteca de los que sacar la música."
 msgstr "Aucun jeu de la bibliothèque dont extraire la musique."
+
+msgid "No hay ningún nivel que leer ahora: entra en uno (con el juego en marcha) y vuelve a pulsarlo."
+msgstr "Aucun niveau à lire pour l'instant : entrez dans un niveau (jeu en cours) et appuyez à nouveau."
 
 msgid "No parece la BIOS: %s"
 msgstr "Ce ne semble pas être le BIOS : %s"
@@ -1651,6 +1669,22 @@ msgstr ""
 "\n"
 "Le plein écran et la région donnés ici ne valent que pour cette fois. Les options en\n"
 "espagnol des versions précédentes de plumsg (--pantalla-completa, --biblioteca...) marchent toujours."
+
+msgid ""
+"plumemu no sabe leer los niveles de este juego: usa Extraer y recórrelo.\n"
+"Por ahora los lee de Sonic the Hedgehog."
+msgstr ""
+"plumemu ne sait pas lire les niveaux de ce jeu : utilisez Extraire et parcourez-le.\n"
+"Pour l'instant, il lit ceux de Sonic the Hedgehog."
+
+msgid ""
+"plumemu sabe leer los niveles de %s: dibuja entero el nivel en el que\n"
+"estás con los datos del propio juego, sin tener que recorrerlo.\n"
+"Los objetos (anillos, enemigos, puentes, plataformas) no salen."
+msgstr ""
+"plumemu sait lire les niveaux de %s : il dessine en entier le niveau où\n"
+"vous êtes avec les données du jeu lui-même, sans avoir à le parcourir.\n"
+"Les objets (anneaux, ennemis, ponts, plateformes) n'apparaissent pas."
 
 msgid ""
 "plumemu, emulador de Sega (Mega Drive, 32X, Mega CD, Master System y Game Gear), de\n"

@@ -4,6 +4,7 @@
 // while it is played (core/level_map.h), and this window lists the scenes it made with
 // their thumbnails, shows the chosen one to drag and zoom around, and exports them as PNG.
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -18,10 +19,12 @@ public:
 
     // Where the exported maps go (a folder per game is made inside), ending in a separator.
     void setFolder(std::string folder) { folder_ = std::move(folder); }
-    // `extract`: and start taking the frames in.
-    void open(bool extract = false) {
+    // `extract`: and start taking the frames in. `read`: and read the level from the game
+    // as soon as there is one (the game has a reader and is in a level).
+    void open(bool extract = false, bool read = false) {
         open_ = true;
         if (extract) extracting_ = true;
+        if (read) readPending_ = true;
     }
     bool isOpen() const { return open_; }
     // Taking the frames into the maps (the window's Extraer).
@@ -32,6 +35,13 @@ public:
     void frameDrawn(const plum::VideoFrame& f);
     // Another game was loaded (or none): its maps are another game's.
     void gameChanged(const std::string& romPath);
+    // The game's level reader (Sonic...): its game's name and what reads the level being
+    // played (false when there is none now). An empty name: the game has none.
+    using Reader = std::function<bool(std::vector<plum::LevelMap::Scene>&)>;
+    void setReader(std::string game, Reader read) {
+        readerGame_ = std::move(game);
+        reader_ = std::move(read);
+    }
 
     void draw();
 
@@ -68,6 +78,11 @@ private:
 
     plum::LevelMap::Look look_;
     std::string message_;  // what the last export did
+    std::string readerGame_;
+    Reader reader_;
+    bool readPending_ = false;
+    bool readFromGame();
+    std::string sceneName(int index) const;
 };
 
 }  // namespace plumemu

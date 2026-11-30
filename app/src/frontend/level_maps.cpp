@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 
 #include "core/i18n.h"
@@ -106,8 +107,17 @@ std::string LevelMapsWindow::exportScene(int index) {
     if (!LevelMap::encodePng(s, look_, png)) return trf("La escena %d está vacía.", index + 1);
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::u8path(gameFolder()), ec);
-    char name[48];
-    std::snprintf(name, sizeof name, " - %02d.png", index + 1);
+    // A level read from the game by its name, one laid from frames by its number.
+    std::string name;
+    if (!s.name.empty()) {
+        name = " - " + sceneName(index) + ".png";
+        for (char& c : name)
+            if (std::strchr("\\/:*?\"<>|", c)) c = '_';
+    } else {
+        char number[32];
+        std::snprintf(number, sizeof number, " - %02d.png", index + 1);
+        name = number;
+    }
     const std::string path = gameFolder() + withoutExtension(baseName(romPath_)) + name;
     std::FILE* f = nullptr;
 #ifdef _WIN32
@@ -118,6 +128,31 @@ std::string LevelMapsWindow::exportScene(int index) {
     const bool ok = f && std::fwrite(png.data(), 1, png.size(), f) == png.size();
     if (f) std::fclose(f);
     return ok ? path : std::string();
+}
+
+std::string LevelMapsWindow::sceneName(int index) const {
+    const LevelMap::Scene& s = map_.scenes()[static_cast<size_t>(index)];
+    if (s.name.empty()) return {};
+    return s.background ? s.name + " " + tr("(fondo)") : s.name;
+}
+
+bool LevelMapsWindow::readFromGame() {
+    std::vector<LevelMap::Scene> read;
+    if (!reader_ || !reader_(read)) {
+        message_ = tr("No hay ningún nivel que leer ahora: entra en uno (con el juego en marcha) y vuelve a pulsarlo.");
+        return false;
+    }
+    int first = -1;
+    for (LevelMap::Scene& s : read) {
+        const int at = map_.addScene(std::move(s));
+        if (first < 0) first = at;
+    }
+    dropTextures();  // the scenes may have moved
+    selected_ = first;
+    fitPending_ = true;
+    follow_ = false;
+    message_ = trf("Nivel leído del juego: %s", sceneName(first).c_str());
+    return true;
 }
 
 void LevelMapsWindow::draw() {
@@ -137,6 +172,7 @@ void LevelMapsWindow::draw() {
         ImGui::End();
         return;
     }
+    if (readPending_ && reader_ && readFromGame()) readPending_ = false;
     const bool wasExtracting = extracting_;
     if (wasExtracting) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.2f, 0.2f, 1));
     if (ImGui::Button(extracting_ ? tr("Parar") : tr("Extraer"))) {
@@ -158,6 +194,20 @@ void LevelMapsWindow::draw() {
         dropTextures();
         selected_ = -1;
         fitPending_ = true;
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!reader_);
+    if (ImGui::Button(tr("Leer el nivel del juego"))) readFromGame();
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        if (reader_)
+            ImGui::SetTooltip("%s", trf("plumemu sabe leer los niveles de %s: dibuja entero el nivel en el que\n"
+                                        "estás con los datos del propio juego, sin tener que recorrerlo.\n"
+                                        "Los objetos (anillos, enemigos, puentes, plataformas) no salen.",
+                                        readerGame_.c_str()).c_str());
+        else
+            ImGui::SetTooltip("%s", tr("plumemu no sabe leer los niveles de este juego: usa Extraer y recórrelo.\n"
+                                       "Por ahora los lee de Sonic the Hedgehog."));
     }
     ImGui::SameLine();
     if (extracting_) ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", tr("Extrayendo..."));
@@ -213,8 +263,13 @@ void LevelMapsWindow::drawList() {
             const ImVec2 p(at.x + (kThumbWidth - w) / 2, at.y + (kThumbHeight - h) / 2);
             draw->AddImage(static_cast<ImTextureID>(t.id), p, ImVec2(p.x + w, p.y + h));
         }
-        char label[96];
-        std::snprintf(label, sizeof label, "%d - %dx%d", i + 1, s.paintedWidth(), s.paintedHeight());
+        char label[160];
+        if (s.name.empty()) std::snprintf(label, sizeof label, "%d - %dx%d", i + 1, s.paintedWidth(), s.paintedHeight());
+        else std::snprintf(label, sizeof label, "%d - %s", i + 1, sceneName(i).c_str());
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", (s.fromGame ? trf("Leído del juego, %dx%d", s.paintedWidth(), s.paintedHeight())
+                                                : trf("Capturado jugando, %dx%d", s.paintedWidth(), s.paintedHeight()))
+                                        .c_str());
         const bool growing = i == map_.current() && extracting_;
         draw->AddText(ImVec2(at.x, at.y + kThumbHeight + 2),
                       growing ? IM_COL32(255, 115, 115, 255) : ImGui::GetColorU32(ImGuiCol_Text), label);

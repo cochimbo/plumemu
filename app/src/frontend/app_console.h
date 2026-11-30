@@ -34,6 +34,7 @@ struct AppCommandLine {
     double seek = -1;     // --seek s: and at that second of it, playing
     bool score = false;   // --score: start with the Partitura open
     bool maps = false;    // --maps: start with Mapas de niveles open, extracting
+    bool readLevel = false;  // --maps read: reading the level from the game instead
     int test = -1;        // --test-pattern [gb|gbc|nes|snes]: Nintendo's test pattern (a plumnin ConsoleSystem)
     // Takes argv[i] if it is one of these (and its value, moving i past it).
     bool parse(const std::string& a, int& i, int argc, char** argv);

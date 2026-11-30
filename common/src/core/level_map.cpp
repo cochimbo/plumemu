@@ -55,6 +55,40 @@ void LevelMap::removeScene(int index) {
     scenes_.erase(scenes_.begin() + index);
 }
 
+int LevelMap::addScene(Scene s) {
+    cut();
+    for (size_t i = 0; i < scenes_.size(); ++i)
+        if (scenes_[i].fromGame && scenes_[i].name == s.name && scenes_[i].background == s.background) {
+            s.version = ++changes_;
+            scenes_[i] = std::move(s);
+            return static_cast<int>(i);
+        }
+    s.version = ++changes_;
+    scenes_.push_back(std::move(s));
+    return static_cast<int>(scenes_.size()) - 1;
+}
+
+LevelMap::Scene LevelMap::sceneOf(std::vector<uint32_t> pixels, int width, int height, uint32_t backdrop) {
+    Scene s;
+    s.width = s.screenWidth = width;
+    s.height = s.screenHeight = height;
+    s.front = std::move(pixels);
+    s.back.assign(s.front.size(), 0);
+    s.row.assign(s.front.size(), 0);
+    // Painted: as far as something is (an act's layout has empty sky and ground around).
+    s.minX = width, s.minY = height, s.maxX = -1, s.maxY = -1;
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x)
+            if (s.front[static_cast<size_t>(y) * width + x]) {
+                s.minX = std::min(s.minX, x), s.maxX = std::max(s.maxX, x);
+                s.minY = std::min(s.minY, y), s.maxY = std::max(s.maxY, y);
+            }
+    if (s.maxX < 0) s.minX = s.minY = 0;
+    s.backdrop = backdrop;
+    s.frames = 1;
+    return s;
+}
+
 void LevelMap::takePlanes(const VideoFrame& f) {
     // The playfield: a console with one background drew it in both planes (by priority);
     // one with two follows the front plane when it covers enough of the screen (the Mega
@@ -191,7 +225,8 @@ void LevelMap::learnFixedRows(int dx, int dy) {
         if (grown[y])
             for (int g = y + 1; g < height_; ++g) grown[g] = true;
     hud_ = grown;
-    for (Scene& s : scenes_) eraseFixedRows(s);
+    for (Scene& s : scenes_)
+        if (!s.fromGame) eraseFixedRows(s);
 }
 
 void LevelMap::eraseFixedRows(Scene& s) {
@@ -365,7 +400,7 @@ void LevelMap::relocate() {
     for (int i = 0; i < static_cast<int>(scenes_.size()); ++i) {
         if (i == active_) continue;
         const Scene& s = scenes_[static_cast<size_t>(i)];
-        if (s.trackedFront != trackFront_ || s.screenWidth != width_ || s.screenHeight != height_) continue;
+        if (s.fromGame || s.trackedFront != trackFront_ || s.screenWidth != width_ || s.screenHeight != height_) continue;
         for (int y = s.minY - height_ / 2; y <= s.maxY - height_ / 2; ++y)
             for (int x = s.minX - width_ / 2; x <= s.maxX - width_ / 2; ++x) {
                 size_t known = 0;

@@ -39,6 +39,10 @@ public:
         uint32_t frames = 0;                            // frames laid on it
         uint64_t version = 0;                           // changes each time it does (never the same in two scenes)
         bool twoPlanes = false;                         // has a back plane apart from the playfield
+        // Read from the game's own data (a level reader), not laid from frames: its name
+        // (the level's), and whether it is that level's background plane.
+        std::string name;
+        bool fromGame = false, background = false;
         bool trackedFront = true;                       // the playfield is the front plane (else the back one)
         int screenWidth = 0, screenHeight = 0;          // of the frames laid on it
         int paintedWidth() const { return maxX >= minX ? maxX - minX + 1 : 0; }
@@ -67,6 +71,11 @@ public:
     const std::vector<Scene>& scenes() const { return scenes_; }
     int current() const { return active_; }  // the scene growing, -1 for none
     void removeScene(int index);
+    // A scene made elsewhere (a level read from the game), after the others; one of the same
+    // name and kind is replaced. The scene growing, if any, is closed first.
+    int addScene(Scene s);
+    // A whole picture (0xAARRGGBB, alpha 0 where empty) as a scene seen everywhere.
+    static Scene sceneOf(std::vector<uint32_t> pixels, int width, int height, uint32_t backdrop);
     // Rows of the screen found to be a fixed bar (a score, a status window).
     const std::vector<bool>& fixedRows() const { return hud_; }
     // Where the screen is on the growing scene's canvas, and its size; false with none.
