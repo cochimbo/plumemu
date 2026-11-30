@@ -82,7 +82,39 @@ bool firstInZip(const std::vector<uint8_t>& data, Want want, std::vector<uint8_t
 
 bool hasRomExtension(const std::string& path) {
     const std::string e = lowerExtension(path);
-    return e == ".a26" || e == ".a78" || e == ".lnx" || e == ".lyx";
+    return e == ".a26" || e == ".a78" || e == ".lnx" || e == ".lyx" || e == ".a52";
+}
+
+bool is5200Game(const std::string& path) {
+    if (lowerExtension(path) == ".a52") return true;
+    for (const std::string& name : zipNames(path))
+        if (hasRomExtension(name)) return lowerExtension(name) == ".a52";
+    return is5200Bin(path);
+}
+
+bool looks5200(const std::vector<uint8_t>& d) {
+    const size_t n = d.size();
+    if (n != 0x1000 && n != 0x2000 && n != 0x4000 && n != 0x8000) return false;
+    // A Master System's or Game Gear's header.
+    for (size_t at : {size_t{0x1FF0}, size_t{0x3FF0}, size_t{0x7FF0}})
+        if (hasMark(d, at, "TMR SEGA")) return false;
+    const uint8_t start = d[n - 1];
+    auto digit = [](uint8_t b) { return b >= 0x50 && b <= 0x59; };
+    return start >= 0x40 && start < 0xC0 && (d[n - 3] == 0xFF || (digit(d[n - 3]) && digit(d[n - 4])));
+}
+
+bool is5200Bin(const std::string& path) {
+    std::error_code ec;
+    if (hasBinExtension(path)) {
+        const auto size = fs::file_size(fs::u8path(path), ec);
+        if (ec || size > 0x8000) return false;
+        std::vector<uint8_t> data;
+        return readWhole(path, data) && looks5200(data);
+    }
+    if (!isArchive(path)) return false;
+    std::vector<uint8_t> data, rom;
+    if (!readWhole(path, data)) return false;
+    return firstInZip(data, [](const std::string& name) { return hasBinExtension(name); }, rom, 0x8000) && looks5200(rom);
 }
 
 bool is7800Game(const std::string& path) {
@@ -154,7 +186,7 @@ bool isGameFile(const std::string& path) {
     if (hasRomExtension(path)) return true;
     for (const std::string& name : zipNames(path))
         if (hasRomExtension(name)) return true;
-    return is2600Bin(path);
+    return is2600Bin(path) || is5200Bin(path);
 }
 
 bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::string* error) {
@@ -176,10 +208,10 @@ bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::strin
                 const plum::SevenZip::Entry& e = archive.entries()[i];
                 if (e.directory || !(bin ? hasBinExtension(e.name) : hasRomExtension(e.name))) continue;
                 if (!archive.extract(i, rom, error)) return false;
-                if (!bin || looks2600(rom)) return true;
+                if (!bin || looks2600(rom) || looks5200(rom)) return true;
                 break;
             }
-        if (error) *error = plum::tr("el .7z no tiene ningún cartucho de Atari (.a26, .a78, .lnx)");
+        if (error) *error = plum::tr("el .7z no tiene ningún cartucho de Atari (.a26, .a78, .lnx, .a52)");
         return false;
     }
     mz_zip_archive zip{};
@@ -190,8 +222,8 @@ bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::strin
     mz_zip_reader_end(&zip);
     // A cartridge with its own extension first; else a 2600 one as a .bin.
     const bool found = firstInZip(data, [](const std::string& name) { return hasRomExtension(name); }, rom) ||
-                       (firstInZip(data, [](const std::string& name) { return hasBinExtension(name); }, rom) && looks2600(rom));
-    if (!found && error) *error = plum::tr("el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx)");
+                       (firstInZip(data, [](const std::string& name) { return hasBinExtension(name); }, rom) && (looks2600(rom) || looks5200(rom)));
+    if (!found && error) *error = plum::tr("el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx, .a52)");
     return found;
 }
 

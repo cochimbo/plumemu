@@ -16,6 +16,7 @@
 #include "../../../atari/src/core/atari2600.h"
 #include "../../../atari/src/core/atari7800.h"
 #include "../../../atari/src/core/lynx.h"
+#include "../../../atari/src/core/atari5200.h"
 #include "../../../atari/src/core/game_file.h"
 #include "../../../neogeo/src/core/game_file.h"
 #include "../../../neogeo/src/core/neogeo.h"
@@ -109,9 +110,10 @@ Family familyOf(const std::string& path) {
     if (plumpce::isCdGame(path)) return Family::PcEngine;
     if (plumneo::isSetFile(path)) return Family::NeoGeo;  // a .zip with a set's chips
     if (plumnin::hasRomExtension(path)) return Family::Nintendo;
-    // A .bin (alone or zipped) is the Mega Drive's or the Master System's, unless a 2600 cartridge is in it.
+    // A .bin (alone or zipped) is the Mega Drive's or the Master System's, unless a 2600 or 5200 cartridge is in it.
     // (It unpacks a zip to look: only when there is a .bin in it.)
-    if ((!isZip(path) || hasBinInside(zipNames(path))) && plumatari::is2600Bin(path)) return Family::Atari;
+    if ((!isZip(path) || hasBinInside(zipNames(path))) && (plumatari::is5200Bin(path) || plumatari::is2600Bin(path)))
+        return Family::Atari;
     // A .7z: Atari's or Nintendo's, as the first cartridge in it.
     if (isSevenZip(path))
         for (const std::string& name : plumatari::zipNames(path)) {
@@ -139,6 +141,7 @@ const char* systemName(ConsoleSystem s) {
         case Family::Atari:
             return s == ConsoleSystem::Lynx        ? plumatari::kLynxSystemName
                    : s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemName
+                   : s == ConsoleSystem::Atari5200 ? plumatari::k5200SystemName
                                                    : plumatari::kSystemName;
         case Family::NeoGeo:
             return s == ConsoleSystem::NeoGeoPocketColor ? plumngp::kColorSystemName
@@ -159,6 +162,7 @@ const char* systemKey(ConsoleSystem s) {
         case Family::Atari:
             return s == ConsoleSystem::Lynx        ? plumatari::kLynxSystemKey
                    : s == ConsoleSystem::Atari7800 ? plumatari::k7800SystemKey
+                   : s == ConsoleSystem::Atari5200 ? plumatari::k5200SystemKey
                                                    : plumatari::kSystemKey;
         case Family::NeoGeo:
             return s == ConsoleSystem::NeoGeoPocketColor ? plumngp::kColorSystemKey
@@ -193,6 +197,7 @@ ConsoleSystem detectSystem(const std::string& path) {
         case Family::Atari:
             return plumatari::isLynxGame(path)   ? ConsoleSystem::Lynx
                    : plumatari::is7800Game(path) ? ConsoleSystem::Atari7800
+                   : plumatari::is5200Game(path) ? ConsoleSystem::Atari5200
                                                  : ConsoleSystem::Atari2600;
         case Family::NeoGeo:
             if (!isNeoGeoPocketGame(path)) return ConsoleSystem::NeoGeo;
@@ -221,6 +226,7 @@ plum::CheatDecoder cheatDecoderFor(ConsoleSystem s) {
     if (familyOf(s) == Family::WonderSwan) return plumws::decodeCheat;
     if (s == ConsoleSystem::Lynx) return plumatari::decodeCheatLynx;
     if (s == ConsoleSystem::Atari7800) return plumatari::decodeCheat7800;
+    if (s == ConsoleSystem::Atari5200) return plumatari::decodeCheat5200;
     if (familyOf(s) == Family::Atari) return plumatari::decodeCheat;
     if (familyOf(s) == Family::Nintendo) return plumnin::cheatDecoderFor(toNintendo(s));
     const bool sms = s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear;
@@ -238,6 +244,7 @@ const char* cheatFormatsFor(ConsoleSystem s) {
     if (familyOf(s) == Family::WonderSwan) return N_("una dirección de la RAM y su byte (1A2B:09)");
     if (s == ConsoleSystem::Lynx) return N_("una dirección de la RAM y su byte (0310:09)");
     if (s == ConsoleSystem::Atari7800) return N_("una dirección de la RAM y su byte (1805:09)");
+    if (s == ConsoleSystem::Atari5200) return N_("una dirección de la RAM y su byte (0310:09)");
     if (familyOf(s) == Family::Atari) return N_("una dirección de la RAM y su byte (85:09)");
     if (familyOf(s) == Family::Nintendo) return plumnin::cheatFormatsFor(toNintendo(s));
     if (s == ConsoleSystem::MasterSystem || s == ConsoleSystem::GameGear)

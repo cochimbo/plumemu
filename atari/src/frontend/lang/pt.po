@@ -5,17 +5,20 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: pt\n"
 
-msgid "el .7z no tiene ningún cartucho de Atari (.a26, .a78, .lnx)"
-msgstr "o .7z não tem nenhum cartucho de Atari (.a26, .a78, .lnx)"
+msgid "el .7z no tiene ningún cartucho de Atari (.a26, .a78, .lnx, .a52)"
+msgstr "o .7z não tem nenhum cartucho de Atari (.a26, .a78, .lnx, .a52)"
 
 msgid "el .zip está dañado"
 msgstr "o .zip está danificado"
 
-msgid "el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx)"
-msgstr "o .zip não tem nenhum cartucho de Atari (.a26, .a78, .lnx)"
+msgid "el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx, .a52)"
+msgstr "o .zip não tem nenhum cartucho de Atari (.a26, .a78, .lnx, .a52)"
 
 msgid "el archivo no es un estado de Atari 2600"
 msgstr "o arquivo não é um estado de Atari 2600"
+
+msgid "el archivo no es un estado de Atari 5200"
+msgstr "o arquivo não é um estado de Atari 5200"
 
 msgid "el archivo no es un estado de Atari 7800"
 msgstr "o arquivo não é um estado de Atari 7800"
@@ -35,6 +38,12 @@ msgstr "o estado está danificado"
 msgid "falta la BIOS de la Lynx (lynxboot.img): elígela en Consola > BIOS"
 msgstr "falta a BIOS da Lynx (lynxboot.img): escolha-a em Console > BIOS"
 
+msgid "la BIOS de la Atari 5200 tiene 2 KB"
+msgstr "a BIOS do Atari 5200 tem 2 KB"
+
+msgid "la dirección no es de la RAM (0000-3FFF)"
+msgstr "o endereço não é da RAM (0000-3FFF)"
+
 msgid "la dirección no es de la RAM (1800-27FF)"
 msgstr "o endereço não é da RAM (1800-27FF)"
 
@@ -53,8 +62,14 @@ msgstr "não é um cartucho da Lynx"
 msgid "no se pudo leer el archivo"
 msgstr "não foi possível ler o arquivo"
 
+msgid "un cartucho de Atari 5200 tiene 4, 8, 16 o 32 KB"
+msgstr "um cartucho de Atari 5200 tem 4, 8, 16 ou 32 KB"
+
 msgid "un código de Atari 2600 es una dirección de la RAM y su byte: XX:YY"
 msgstr "um código de Atari 2600 é um endereço da RAM e o seu byte: XX:YY"
+
+msgid "un código de Atari 5200 es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "um código de Atari 5200 é um endereço da RAM e o seu byte: XXXX:YY"
 
 msgid "un código de Atari 7800 es una dirección de la RAM y su byte: XXXX:YY"
 msgstr "um código de Atari 7800 é um endereço da RAM e seu byte: XXXX:YY"

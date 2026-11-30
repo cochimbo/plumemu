@@ -1,4 +1,4 @@
-// plumemu-headless with an Atari 2600, 7800 or Lynx cartridge: the shared runner
+// plumemu-headless with an Atari 2600, 5200, 7800 or Lynx cartridge: the shared runner
 // (common/src/headless) around the console. Run it with --help for the options.
 #include "headless.h"
 
@@ -9,6 +9,7 @@
 #include "../core/game_file.h"
 #include "../core/atari2600.h"
 #include "../core/atari7800.h"
+#include "../core/atari5200.h"
 #include "../core/lynx.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
@@ -19,12 +20,13 @@ using namespace plum::headless;
 
 namespace {
 
-const char* kUsage = R"(usage: plumemu-headless <game.a26|game.a78|game.lnx> [options]
+const char* kUsage = R"(usage: plumemu-headless <game.a26|game.a78|game.a52|game.lnx> [options]
 
-  game                  a 2600 cartridge (.a26), a 7800 one (.a78) or a Lynx one (.lnx,
-                        .lyx; or a BLL program), or inside a .zip
+  game                  a 2600 cartridge (.a26), a 7800 one (.a78), a 5200 one (.a52, or
+                        a .bin) or a Lynx one (.lnx, .lyx; or a BLL program), or inside a .zip
   --bios FILE           the Lynx's boot ROM (lynxboot.img, 512 bytes): its cartridges
-                        need it, BLL programs do not
+                        need it, BLL programs do not; or the 5200's BIOS (5200.rom, 2 KB),
+                        without which plumemu's own runs
 
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
@@ -36,7 +38,9 @@ Input
                         switch), select, x (the 7800's Pause); l and r flip the
                         difficulty switches; p2.* for the second joystick; on the
                         Lynx a and b are its buttons, l and r Option 1 and 2, start
-                        Pause)
+                        Pause; on the 5200 a and b are the top and bottom fire buttons,
+                        the cross the stick, start Start, select Pause, y 1, x 2, l * and
+                        r #)
   --do "LINE"           one script line given on the command line (can repeat)
 
 Netplay, output and checks as for the other consoles: --netplay-host, --netplay-join,
@@ -66,6 +70,18 @@ public:
     std::string title() override { return a.cartridge().title(); }
     std::string system() override { return k7800SystemKey; }
     bool pal() override { return a.pal(); }
+};
+
+class Atari5200Game : public RunGame {
+public:
+    Atari5200 a;
+
+    plum::ConsoleBase& console() override { return a; }
+    const std::vector<int16_t>& samples() override { return a.audioSamples(); }
+    bool writeRam(const std::string& path) override { return writeFile(path, a.ram(), Atari5200::kRamSize); }
+    std::string title() override { return a.title(); }
+    std::string system() override { return k5200SystemKey; }
+    bool pal() override { return false; }
 };
 
 class LynxGame : public RunGame {
@@ -121,12 +137,13 @@ int headlessMain(int argc, char** argv) {
         std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.c_str());
         return 1;
     }
-    const bool is7800 = is7800Game(o.game), lynx = isLynxGame(o.game);
+    const bool is7800 = is7800Game(o.game), lynx = isLynxGame(o.game), is5200 = !is7800 && !lynx && is5200Game(o.game);
     std::vector<plum::CheatPatch> cheats;
     for (const std::string& code : o.cheats) {
         plum::CheatPatch p;
         if (!(lynx     ? decodeCheatLynx(code, &p, &error)
                : is7800 ? decodeCheat7800(code, &p, &error)
+               : is5200 ? decodeCheat5200(code, &p, &error)
                         : decodeCheat(code, &p, &error))) {
             std::fprintf(stderr, "--cheat %s: %s\n", code.c_str(), error.c_str());
             return 2;
@@ -155,6 +172,18 @@ int headlessMain(int argc, char** argv) {
             }
         }
         return start(run, run.l);
+    }
+    if (is5200) {
+        Atari5200Game run;
+        if (!bios.empty()) {
+            std::vector<uint8_t> data;
+            std::string why;
+            if (!readGameFile(bios, data, &why) || !run.a.setBios(std::move(data), &why)) {
+                std::fprintf(stderr, "--bios %s: not a 5200 BIOS (2 KB)\n", bios.c_str());
+                return 1;
+            }
+        }
+        return start(run, run.a);
     }
     if (is7800) {
         Atari7800Game run;

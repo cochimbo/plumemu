@@ -261,6 +261,41 @@ void atari7800(Builder& b) {
     for (const float x : {mm(-110), mm(-80)}) b.front(x, lowY / 2, hd, mm(20), mm(11), mm(3), 0.0012f, kHole);
 }
 
+// An Atari 5200 (four ports): a big black wedge, its front sloping up under a brushed
+// silver band to a flat top; the cartridge slot with its flap in the middle of the top, the
+// controllers' compartment behind it under a ribbed lid, and the four ports in the front.
+void atari5200(Builder& b) {
+    using L = ConsoleLayout5200;
+    const float w = L::kWidth, hd = L::kDepth / 2, h = L::kHeight;
+    const float slopeZ = hd - mm(95), lowY = mm(40);
+    b.prismX(-w / 2, w / 2, {{-hd, 0}, {hd, 0}, {hd, lowY}, {slopeZ, h}, {-hd, h}}, kBlack);
+    auto onSlope = [&](float t, float out) {
+        const float z = hd + (slopeZ - hd) * t, y = lowY + (h - lowY) * t;
+        const float nz = (h - lowY), ny = (hd - slopeZ), l = std::sqrt(nz * nz + ny * ny);
+        return std::pair<float, float>{z + nz / l * out, y + ny / l * out};
+    };
+    // The silver band across the slope, and ribs under it.
+    b.prismX(-w / 2 + mm(8), w / 2 - mm(8), {onSlope(0.45f, 0), onSlope(0.85f, 0), onSlope(0.85f, mm(0.8f)), onSlope(0.45f, mm(0.8f))}, kChrome);
+    for (int i = 1; i < 5; ++i) {
+        const float t = 0.08f * static_cast<float>(i);
+        b.prismX(-w / 2 + mm(12), w / 2 - mm(12), {onSlope(t, 0), onSlope(t + 0.03f, 0), onSlope(t + 0.03f, mm(0.6f)), onSlope(t, mm(0.6f))}, kRib);
+    }
+    // The slot's surround, its opening and the flap's line.
+    b.top(L::kSlot[0], L::kSlot[2], h, mm(140), mm(44), mm(4), mm(3), kBlack);
+    b.top(L::kSlot[0], L::kSlot[2], h + mm(3), mm(124), mm(28), mm(1), 0.0008f, kHole);
+    // The controllers' compartment: its lid at the back with ribs across it.
+    b.top(0, -hd + mm(55), h, w - mm(40), mm(80), mm(1), 0.002f, kGroove);
+    for (int i = 0; i < 8; ++i) b.top(0, -hd + mm(22) + mm(9) * static_cast<float>(i), h + mm(1), w - mm(60), mm(3), mm(1), 0.001f, kRib);
+    // The power button and its light at the left of the top, near the band.
+    b.top(-w / 2 + mm(40), slopeZ - mm(18), h, mm(16), mm(10), mm(2), mm(2.5f), kChrome);
+    b.top(-w / 2 + mm(62), slopeZ - mm(18), h, mm(4), mm(4), mm(1), mm(0.5f), kHole);
+    // The four controller ports in the front.
+    for (int i = 0; i < 4; ++i) {
+        const float x = mm(-120) + mm(80) * static_cast<float>(i);
+        b.front(x, lowY / 2, hd, mm(28), mm(14), mm(3), 0.0012f, kHole);
+    }
+}
+
 // A rounded rectangle's outline (x, y), its corners of radius r: a prismZ's section.
 std::vector<std::pair<float, float>> roundedOutline(float x0, float y0, float x1, float y1, float r) {
     std::vector<std::pair<float, float>> p;
@@ -353,9 +388,31 @@ void buildCartridgeModel(std::vector<float>& out, bool is7800) {
     b.slab(-c.labelW / 2 - e, c.labelY - c.labelH / 2 - e, c.labelW / 2 + e, c.labelY + c.labelH / 2 + e, t, t + mm(0.1f), kGroove);
 }
 
+CartridgeShape cartridgeShape5200() {
+    // 114 x 108 x 22 mm, its label over the upper part of its front; it goes in to under it.
+    return {mm(114), mm(108), mm(22), mm(100), mm(50), mm(24), mm(56), mm(124)};
+}
+
+void buildCartridgeModel5200(std::vector<float>& out) {
+    Builder b(out);
+    const CartridgeShape c = cartridgeShape5200();
+    const float t = c.d / 2, hw = c.w / 2, hh = c.h / 2, r = mm(6);
+    b.prismZ(-t, t, {{-hw + mm(3), -hh}, {hw - mm(3), -hh}, {hw, -hh + mm(30)}, {hw, hh - r}, {hw - r * 0.3f, hh - r * 0.3f},
+                     {hw - r, hh}, {-hw + r, hh}, {-hw + r * 0.3f, hh - r * 0.3f}, {-hw, hh - r}, {-hw, -hh + mm(30)}}, kCart);
+    // Ribs across the top, the contacts' opening and the groove around the label.
+    for (int i = 0; i < 4; ++i) {
+        const float y = hh - mm(4) - mm(3) * static_cast<float>(i);
+        b.slab(-hw + mm(6), y - mm(0.8f), hw - mm(6), y, t, t + mm(0.3f), kGroove);
+    }
+    b.slab(-hw + mm(10), -hh - mm(0.05f), hw - mm(10), -hh + mm(1.5f), -t + mm(3), t - mm(3), kHole);
+    const float e = mm(1);
+    b.slab(-c.labelW / 2 - e, c.labelY - c.labelH / 2 - e, c.labelW / 2 + e, c.labelY + c.labelH / 2 + e, t, t + mm(0.1f), kGroove);
+}
+
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
     Builder b(out);
     if (model == ConsoleModel::Atari7800) atari7800(b);
+    else if (model == ConsoleModel::Atari5200) atari5200(b);
     else if (model == ConsoleModel::Lynx) lynx(b);
     else atari2600(b);
 }

@@ -38,7 +38,7 @@ struct Settings : SettingsBase {
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
                                                               "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx",
                                                               "neogeo", "gba", "neogeopocket", "neogeopocketcolor",
-                                                              "colecovision", "msx", "msx2"};
+                                                              "colecovision", "msx", "msx2", "atari5200"};
     // [library] system: a maker's consoles together, by Family.
     static constexpr int kGroupCount = 8;
     static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari", "snk", "coleco", "msxs"};
@@ -48,7 +48,7 @@ struct Settings : SettingsBase {
         "# bandai, atari, snk, coleco, msxs, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
         "# wonderswan, wonderswancolor, atari2600, atari7800, lynx, neogeo, gba, neogeopocket\n"
-        "# neogeopocketcolor, colecovision, msx or msx2). view: grid, list or boxes.\n"
+        "# neogeopocketcolor, colecovision, msx, msx2 or atari5200). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's
@@ -82,6 +82,9 @@ struct Settings : SettingsBase {
     // The ColecoVision's BIOS (coleco.rom, 8 KB; empty: the one beside each game, else
     // plumemu's few bytes, which start the cartridge without Coleco's screen).
     std::string colecoBios;
+    // The Atari 5200's BIOS (5200.rom, 2 KB; empty: the one beside each game, else plumemu's
+    // own, which games call the same way).
+    std::string atari5200Bios;
 
     // Reads the sections it knows from `path`, ignoring the rest.
     static Settings load(const std::string& path);

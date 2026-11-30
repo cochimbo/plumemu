@@ -53,8 +53,8 @@ const char* const kHelp = N_(
     "                         Game Boy Color, NES, Super Nintendo o Game Boy Advance (.gb .gbc .nes .sfc\n"
     "                         .smc .gba), HuCard de\n"
     "                         PC Engine (.pce), disco de PC Engine CD (.cue .chd), cartucho de\n"
-    "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600, 7800 o Lynx\n"
-    "                         (.a26 .a78 .lnx), juego de Neo Geo (un .zip como los de MAME), o un .zip\n"
+    "                         WonderSwan o WonderSwan Color (.ws .wsc), cartucho de Atari 2600, 7800, 5200\n"
+    "                         o Lynx (.a26 .a78 .a52 .lnx), juego de Neo Geo (un .zip como los de MAME), o un .zip\n"
     "                         o .7z\n"
     "  --fullscreen           abrir a pantalla completa\n"
     "  --windowed             abrir en ventana\n"
@@ -120,6 +120,8 @@ static std::string neoGeoBios;
 static plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
 // The ColecoVision's BIOS (coleco.rom; empty: the one beside the game, if there is one).
 static std::string colecoBios;
+// The Atari 5200's BIOS (5200.rom; empty: the one beside the game, else plumemu's own).
+static std::string atari5200Bios;
 
 bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
     if (test < 0 && familyOf(path) == Family::PcEngine && plumpce::isCdGame(path)) {
@@ -217,6 +219,22 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         setFamily(Family::Atari);
         return true;
     }
+    if (test < 0 && familyOf(path) == Family::Atari && plumatari::is5200Game(path)) {
+        std::vector<uint8_t> rom, bios;
+        auto next = std::make_unique<plumatari::Atari5200>();
+        // Atari's BIOS: the one chosen, else 5200.rom beside the game. Without it, plumemu's own.
+        std::string biosPath = atari5200Bios;
+        if (biosPath.empty()) {
+            const std::filesystem::path beside = std::filesystem::u8path(path).parent_path() / "5200.rom";
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(beside, ec)) biosPath = beside.u8string();
+        }
+        if (!biosPath.empty() && readFile(biosPath, bios) && !next->setBios(std::move(bios), error)) return false;
+        if (!plumatari::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::Atari);
+        return true;
+    }
     if (test < 0 && familyOf(path) == Family::Atari && plumatari::is7800Game(path)) {
         std::vector<uint8_t> rom;
         auto next = std::make_unique<plumatari::Atari7800>();
@@ -269,6 +287,7 @@ std::string consoleTitle(GameConsole& console) {
     if (plumnin::Console* n = console.nintendo()) return n->title();
     if (plumatari::Atari7800* a = console.atari7800()) return a->cartridge().title();  // a .a78's header
     if (plumatari::Lynx* l = console.lynx()) return l->title();                         // a .lnx's
+    if (plumatari::Atari5200* a = console.atari5200()) return a->title();               // the one the BIOS shows
     if (plumneo::NeoGeo* n = console.neoGeo()) return plumneo::setTitle(n->game().name);  // a set's, by its name
     if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) return p->info().name;  // its header's
     if (plumcv::ColecoVision* c = console.colecoVision()) return c->title();       // the one its screen shows
@@ -294,7 +313,9 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 
 void saveBattery(GameConsole& console, const std::string& path) {
     // Atari's cartridges keep nothing, nor the ColecoVision's or the MSX's that plumemu runs.
-    if (console.atari2600() || console.atari7800() || console.lynx() || console.colecoVision() || console.msx()) return;
+    if (console.atari2600() || console.atari7800() || console.atari5200() || console.lynx() || console.colecoVision() ||
+        console.msx())
+        return;
     if (plumneo::NeoGeo* ng = console.neoGeo()) {  // an MVS's backup RAM (settings, scores)
         if (ng->hasSave() && ng->saveChanged() && writeFile(path, ng->saveData())) ng->clearSaveChanged();
         return;
@@ -327,7 +348,9 @@ void saveBattery(GameConsole& console, const std::string& path) {
 }
 
 void loadBattery(GameConsole& console, const std::string& path) {
-    if (console.atari2600() || console.atari7800() || console.lynx() || console.colecoVision() || console.msx()) return;
+    if (console.atari2600() || console.atari7800() || console.atari5200() || console.lynx() || console.colecoVision() ||
+        console.msx())
+        return;
     if (plumneo::NeoGeo* ng = console.neoGeo()) {
         std::vector<uint8_t> data;
         if (ng->hasSave() && readFile(path, data)) ng->setSaveData(data);
@@ -444,7 +467,8 @@ void AppMain::applyConsole() {
     } else if (plumpce::PcEngine* pce = console.pcEngine()) {
         // The multitap, so that the second pad is there for the games that take two.
         pce->setMultitap(true);
-    } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.lynx() || console.neoGeo() ||
+    } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.atari5200() || console.lynx() ||
+               console.neoGeo() ||
                console.neoGeoPocket() || console.colecoVision() || console.msx()) {
         // A WonderSwan, a Lynx and a Neo Geo Pocket have one player; Atari's two joysticks, the
         // Neo Geo's, the ColecoVision's and the MSX's, always there: nothing to set.
@@ -534,6 +558,7 @@ void AppMain::beforeLoad(const std::string& path) {
     pceSystemCard = m_->settings.pceSystemCard;
     lynxBoot = m_->settings.lynxBoot;
     colecoBios = m_->settings.colecoBios;
+    atari5200Bios = m_->settings.atari5200Bios;
     neoGeoBios = m_->settings.neoGeoBios;
     neoGeoBiosKind = m_->settings.neoGeoBiosKind;
     plumnin::GameBoyAdvance::setBiosFile(m_->settings.gbaBios);
@@ -590,7 +615,7 @@ void AppMain::loadFailed(const std::string& path) {
                              ? lastError
                              : trf("No se pudo abrir %s:\n%s\n\nplumemu abre cartuchos de Mega Drive, 32X, Master System, "
                                    "Game Gear, Game Boy, Game Boy Color, NES, Super Nintendo, Game Boy Advance, WonderSwan, "
-                                   "WonderSwan Color, Atari 2600, Atari 7800 y Atari Lynx, HuCards de PC Engine, discos de Mega CD y de PC Engine CD y "
+                                   "WonderSwan Color, Atari 2600, Atari 5200, Atari 7800 y Atari Lynx, HuCards de PC Engine, discos de Mega CD y de PC Engine CD y "
                                    "juegos de Neo Geo. Si el archivo es uno de ellos, puede "
                                    "estar incompleto o dañado: prueba a copiarlo otra vez.",
                                    fileName(path).c_str(), lastError.c_str()));

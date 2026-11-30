@@ -4,13 +4,13 @@
 // the 32X, the Mega CD, the Master System and the Game Gear), one of Nintendo's (the
 // nintendo/ core's Console: Game Boy, Game Boy Color, NES or Super Nintendo), the PC Engine
 // (the pcengine/ core's PcEngine), the WonderSwan (the wonderswan/ core's WonderSwan, also
-// the Color), Atari's (the atari/ core's Atari2600, Atari7800 and Lynx), the Neo Geo (the
+// the Color), Atari's (the atari/ core's Atari2600, Atari7800, Atari5200 and Lynx), the Neo Geo (the
 // neogeo/ core's NeoGeo), the Neo Geo Pocket (the ngpocket/ core's NeoGeoPocket, also the
 // Color), the ColecoVision (the coleco/ core's) or the MSX (the msx/ core's Msx, also the
 // MSX2). The common main loop
 // (common/src/frontend/main.cpp) sees it as one console;
 // what only one family has is reached through sega(), nintendo(), pcEngine(), wonderSwan()
-// atari2600(), atari7800(), lynx(), neoGeo(), neoGeoPocket(), colecoVision() and msx().
+// atari2600(), atari7800(), atari5200(), lynx(), neoGeo(), neoGeoPocket(), colecoVision() and msx().
 #include <memory>
 #include <string>
 #include <vector>
@@ -21,6 +21,7 @@
 #include "../../../wonderswan/src/core/wonderswan.h"
 #include "../../../atari/src/core/atari2600.h"
 #include "../../../atari/src/core/atari7800.h"
+#include "../../../atari/src/core/atari5200.h"
 #include "../../../atari/src/core/lynx.h"
 #include "../../../neogeo/src/core/neogeo.h"
 #include "../../../ngpocket/src/core/ngpocket.h"
@@ -39,6 +40,7 @@ public:
     explicit GameConsole(std::unique_ptr<plumws::WonderSwan> ws) : ws_(std::move(ws)) {}
     explicit GameConsole(std::unique_ptr<plumatari::Atari2600> vcs) : vcs_(std::move(vcs)) {}
     explicit GameConsole(std::unique_ptr<plumatari::Atari7800> a) : a78_(std::move(a)) {}
+    explicit GameConsole(std::unique_ptr<plumatari::Atari5200> a) : a52_(std::move(a)) {}
     explicit GameConsole(std::unique_ptr<plumatari::Lynx> l) : lynx_(std::move(l)) {}
     explicit GameConsole(std::unique_ptr<plumneo::NeoGeo> n) : neo_(std::move(n)) {}
     explicit GameConsole(std::unique_ptr<plumngp::NeoGeoPocket> p) : ngp_(std::move(p)) {}
@@ -56,6 +58,7 @@ public:
     plumws::WonderSwan* wonderSwan() const { return ws_.get(); }
     plumatari::Atari2600* atari2600() const { return vcs_.get(); }
     plumatari::Atari7800* atari7800() const { return a78_.get(); }
+    plumatari::Atari5200* atari5200() const { return a52_.get(); }
     plumatari::Lynx* lynx() const { return lynx_.get(); }
     plumneo::NeoGeo* neoGeo() const { return neo_.get(); }
     plumngp::NeoGeoPocket* neoGeoPocket() const { return ngp_.get(); }
@@ -93,6 +96,7 @@ private:
     std::unique_ptr<plumws::WonderSwan> ws_;
     std::unique_ptr<plumatari::Atari2600> vcs_;
     std::unique_ptr<plumatari::Atari7800> a78_;
+    std::unique_ptr<plumatari::Atari5200> a52_;
     std::unique_ptr<plumatari::Lynx> lynx_;
     std::unique_ptr<plumneo::NeoGeo> neo_;
     std::unique_ptr<plumngp::NeoGeoPocket> ngp_;

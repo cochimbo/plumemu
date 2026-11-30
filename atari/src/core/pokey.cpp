@@ -38,6 +38,7 @@ void Pokey::reload(int ch) {
 
 void Pokey::underflow(int ch) {
     reload(ch);
+    underflows_ |= static_cast<uint8_t>(1 << ch);
     const uint8_t c = audc_[ch];
     if ((c & 0x80) || (poly5_ & 1)) {
         if (c & 0x20) out_[ch] ^= 1;
