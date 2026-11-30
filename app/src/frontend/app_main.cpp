@@ -16,6 +16,8 @@
 #include "../../../coleco/src/core/game_file.h"
 #include "../../../msx/src/core/game_file.h"
 #include "../../../sega/src/core/level_reader.h"
+#include "../../../nintendo/src/core/level_reader.h"
+#include "../../../nintendo/src/core/nes/nes.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
 #include "../core/system.h"
@@ -83,7 +85,7 @@ const char* const kHelp = N_(
     "  --seek s               con --track: tocarla desde ese segundo\n"
     "  --score                abrir la Partitura\n"
     "  --maps                 abrir los mapas de niveles y empezar a extraerlos\n"
-    "  --maps read            ...y leer del juego el nivel en el que se esté (Sonic 1, 2, 3, S&K)\n"
+    "  --maps read            ...y leer del juego el nivel en el que se esté (Sonic 1, 2, 3, S&K, Super Mario Bros.)\n"
     "  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
     "  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
     "  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n\n"
@@ -718,23 +720,40 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
     // camera moves more between them, which the maps follow).
     LevelMapsWindow& maps = m_->ui.levelMaps();
     maps.gameChanged(m_->app.romLoaded ? m_->app.romPath : std::string());
-    // The games whose levels plumemu can read whole (Sonic...).
+    // The games whose levels plumemu can read whole (Sonic, Super Mario Bros.).
     std::string reader;
+    plumnin::Nes* nes = m_->app.romLoaded ? dynamic_cast<plumnin::Nes*>(nintendo()) : nullptr;
     if (MegaDrive* md = m_->app.romLoaded ? sega() : nullptr) reader = plumsg::levelReaderFor(*md);
+    else if (nes) reader = plumnin::levelReaderFor(*nes);
     if (reader.empty()) maps.setReader({}, {}, {});
-    else maps.setReader(
-        reader,
-        [this](std::vector<plum::LevelMap::Scene>& scenes) {
-            MegaDrive* md = sega();
-            return md && plumsg::readLevel(*md, scenes);
-        },
-        [this](LevelMapsWindow::Camera& camera) {
-            MegaDrive* md = sega();
-            plumsg::LevelCamera c;
-            if (!md || !plumsg::readCamera(*md, c)) return false;
-            camera = {c.level, c.x, c.y, c.width, c.height};
-            return true;
-        });
+    else if (nes)
+        maps.setReader(
+            reader,
+            [this](std::vector<plum::LevelMap::Scene>& scenes) {
+                plumnin::Nes* n = dynamic_cast<plumnin::Nes*>(nintendo());
+                return n && plumnin::readLevel(*n, scenes);
+            },
+            [this](LevelMapsWindow::Camera& camera) {
+                plumnin::Nes* n = dynamic_cast<plumnin::Nes*>(nintendo());
+                plumnin::LevelCamera c;
+                if (!n || !plumnin::readCamera(*n, c)) return false;
+                camera = {c.level, c.x, c.y, c.width, c.height};
+                return true;
+            });
+    else
+        maps.setReader(
+            reader,
+            [this](std::vector<plum::LevelMap::Scene>& scenes) {
+                MegaDrive* md = sega();
+                return md && plumsg::readLevel(*md, scenes);
+            },
+            [this](LevelMapsWindow::Camera& camera) {
+                MegaDrive* md = sega();
+                plumsg::LevelCamera c;
+                if (!md || !plumsg::readCamera(*md, c)) return false;
+                camera = {c.level, c.x, c.y, c.width, c.height};
+                return true;
+            });
     if (m_->app.romLoaded && maps.extracting()) maps.frameDrawn(m_->app.console->frame());
 }
 

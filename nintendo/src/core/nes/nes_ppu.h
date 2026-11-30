@@ -41,6 +41,13 @@ public:
     }
     int scanline() const { return scanline_; }
     int dot() const { return dot_; }
+    // For the level readers: the PPU's memory as it reads it (patterns through the mapper,
+    // name tables, the palette at 0x3F00), a palette entry's colour and PPUCTRL.
+    uint8_t memory(uint16_t address) const {
+        return (address & 0x3FFF) >= 0x3F00 ? paletteRead(address) : busRead(static_cast<uint16_t>(address & 0x3FFF));
+    }
+    uint32_t colour(uint8_t entry) const { return rgb_[entry & 0x3F]; }
+    uint8_t control() const { return ctrl_; }
 
     // The Zapper's photodiode: the dot and PPU line it points at (-1, -1: none). It sees
     // light while the beam is a few lines past a bright pixel there; the CRT's phosphor

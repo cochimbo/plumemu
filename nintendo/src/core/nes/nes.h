@@ -63,6 +63,7 @@ public:
     int scanline() const { return ppu_.scanline(); }
     int dot() const { return ppu_.dot(); }
     uint64_t cycles() const { return static_cast<uint64_t>(cycle_); }
+    const nes::Ppu& ppu() const { return ppu_; }
     const nes::CartInfo* cartInfo() const { return cart_ ? &cart_->info() : nullptr; }
     // The first nametable as text, a line per row: test ROMs print in ASCII tiles.
     std::string screenText() const;

@@ -231,7 +231,7 @@ void Ui::drawLibraryList(const std::vector<size_t>& visible) {
                     tip += "\n" + trf(cheats->second == 1 ? N_("%d truco activo") : N_("%d trucos activos"), cheats->second);
                 ImGui::SetTooltip("%s", tip.c_str());
             }
-            // After the title, a star (a favourite) and a bolt (cheats on).
+            // After the title, a star (a favourite), a bolt (cheats on) and a map (levels to read).
             {
                 const float s = ImGui::GetTextLineHeight();
                 ImVec2 at(ImGui::GetItemRectMin().x + ImGui::CalcTextSize(g.title.c_str()).x + 6,
@@ -240,7 +240,12 @@ void Ui::drawLibraryList(const std::vector<size_t>& visible) {
                     drawStar(ImGui::GetWindowDrawList(), at, s, kFavoriteColour);
                     at.x += s + 4;
                 }
-                if (cheats != withCheats.end()) drawCheatIcon(ImGui::GetWindowDrawList(), at, s, kCheatColour);
+                if (cheats != withCheats.end()) {
+                    drawCheatIcon(ImGui::GetWindowDrawList(), at, s, kCheatColour);
+                    at.x += s + 4;
+                }
+                // And a map: plumemu can read its levels (Mapas de niveles).
+                if (hasLevelMaps(g.system, g.title)) drawMapIcon(ImGui::GetWindowDrawList(), at, s, kMapColour);
             }
             if (selected && libraryView_.scroll) {
                 ImGui::SetScrollHereY(0.5f);

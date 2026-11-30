@@ -23,6 +23,7 @@
 #include "frontend/game_info.h"
 #include "imgui.h"
 #include "frontend/input.h"
+#include "level_games.h"
 #include "level_maps.h"
 #include "library.h"
 #include "frontend/osk.h"
@@ -248,6 +249,8 @@ public:
     void openScore() { score_.setOpen(true); }
     // Juego > Mapas de niveles: its window, which keeps the maps the game's frames make.
     LevelMapsWindow& levelMaps() { return levelMaps_; }
+    // The map over the game (the hotkey, the menus): shown or hidden.
+    void toggleLevelMap();
     // RetroAchievements' menu, windows and notices (not owned).
     void setAchievements(Achievements* achievements);
     void openAchievements() {
@@ -518,6 +521,7 @@ private:
         bool scroll = false;
         bool focusSearch = false;
         int load = -1;         // index into the filtered list chosen this frame
+        bool loadWithMap = false;  // and with the map over it (Jugar con el mapa)
         bool tabChanged = false;  // the console tab was changed with the pad or the keyboard
         bool tabsDrawn = false;   // the tab bar was drawn once (and shows the remembered tab)
         // The menu of one game (right click, X on the pad or the menu key): its index in

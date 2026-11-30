@@ -18,7 +18,7 @@ namespace plum {
 // Emulator actions that can be bound like console buttons. Most fire once per press;
 // Rewind and FastForward last while held.
 enum class Hotkey {
-    Toggle3D, SaveState, LoadState, PrevSlot, NextSlot, StateMenu, Rewind, FastForward, SlowMotion, Library, Stop, FpsCounter, Count
+    Toggle3D, SaveState, LoadState, PrevSlot, NextSlot, StateMenu, Rewind, FastForward, SlowMotion, Library, Stop, FpsCounter, LevelMap, Count
 };
 
 // SDL reports the pad's triggers as axes; bindings keep them as two extra buttons.
