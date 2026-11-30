@@ -705,7 +705,9 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
     // The music tools only for the consoles whose songs plumemu takes out: not the oldest
     // (a few crude tones), nor the discs (their music is CD audio).
     const bool musicTools = !state.romLoaded || songsSupported(state.system, state.disc);
-    const bool editor = musicTools && !(state.romLoaded && state.system == ConsoleSystem::GameBoyAdvance);
+    // (Not for the Game Boy Advance's scores, nor the PC Engine's PSG, which the editor does not play.)
+    const bool editor = musicTools && !(state.romLoaded && (state.system == ConsoleSystem::GameBoyAdvance ||
+                                                            state.system == ConsoleSystem::PcEngine));
     if (editor && ImGui::MenuItem(tr("Editor de instrumentos..."))) {
         if (state.family == Family::Nintendo) {
             nintendoEditor_.open();
@@ -740,6 +742,19 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
             ImGui::SetTooltip("%s", tr("Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
                               "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
                               "que suenan los MIDI. Quedan en la carpeta tracks del sonido."));
+    }
+    if (state.romLoaded && state.system == ConsoleSystem::PcEngine && !state.disc) {
+        if (neoGeoSongs_.running()) {
+            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
+        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
+            neoGeoSongs_.start(state.romPath, [folder = soundFolder_, game = state.romPath](SongProgress* p, std::string* e) {
+                return ripPceSongs(folder, game, p, e);
+            });
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Mira cómo pide el juego su música, le pide cada canción, una a una, y la graba: cada\n"
+                              "una queda en un .vgz (con su bucle) y un MP3 (un minuto o dos, por detrás). Quedan en\n"
+                              "la carpeta tracks del sonido."));
     }
     if (musicBatch_.status().running) {
         if (ImGui::MenuItem(tr("Parar de sacar la música de todos los juegos"))) musicBatch_.stop();
@@ -1503,7 +1518,7 @@ void Ui::startMusicBatch() {
     library_.finishScan();  // the whole library
     std::vector<MusicBatch::Game> games;
     for (const Library::Game& g : library_.games()) {
-        if (g.system == ConsoleSystem::GameBoyAdvance) {
+        if (g.system == ConsoleSystem::GameBoyAdvance || g.system == ConsoleSystem::PcEngine) {
             games.push_back({g.path, g.stem, g.title, true});
         } else if (familyOf(g.system) == Family::Nintendo) {
             if (plumnin::SongRipper::supported(toNintendo(g.system))) games.push_back({g.path, g.stem, g.title, true});
@@ -1517,15 +1532,17 @@ void Ui::startMusicBatch() {
     // own so that the round sees how far it has got and can stop it.
     musicBatch_.setOtherRipper([folder = soundFolder_, bios = settings_.neoGeoBios, kind = settings_.neoGeoBiosKind](
                                    const MusicBatch::Game& g, const std::function<bool(float)>& fraction) {
-        const bool gba = detectSystem(g.path) == ConsoleSystem::GameBoyAdvance;
-        if (gba || (familyOf(g.path) == Family::NeoGeo && !isNeoGeoPocketGame(g.path))) {
+        const ConsoleSystem system = detectSystem(g.path);
+        const bool gba = system == ConsoleSystem::GameBoyAdvance, pce = system == ConsoleSystem::PcEngine;
+        if (gba || pce || (familyOf(g.path) == Family::NeoGeo && !isNeoGeoPocketGame(g.path))) {
             plumneo::SongRipper::Progress progress;
             std::atomic<bool> done{false};
             int saved = 0;
             std::thread rip([&] {
                 std::string error;
-                saved = gba ? ripGbaSongs(folder, g.path, &progress, &error)
-                            : ripNeoGeoSongs(folder, g.path, bios, kind, &progress, &error);
+                saved = gba   ? ripGbaSongs(folder, g.path, &progress, &error)
+                        : pce ? ripPceSongs(folder, g.path, &progress, &error)
+                              : ripNeoGeoSongs(folder, g.path, bios, kind, &progress, &error);
                 done = true;
             });
             while (!done) {

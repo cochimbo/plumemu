@@ -5,6 +5,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: pt\n"
 
+msgid "Canción %02d"
+msgstr "Música %02d"
+
 msgid "Los discos de PC Engine CD necesitan la BIOS de la consola, la System Card (un archivo .pce como syscard3.pce), y plumemu no la incluye: indica dónde la tienes en Consola > BIOS."
 msgstr "Os discos de PC Engine CD precisam da BIOS da consola, a System Card (um arquivo .pce como syscard3.pce), e o plumemu não a inclui: indique onde ela está em Console > BIOS."
 
@@ -40,6 +43,12 @@ msgstr "não é um HuCard de PC Engine"
 
 msgid "no hay disco"
 msgstr "não há disco"
+
+msgid "no se encontró cómo pide el juego sus canciones"
+msgstr "não se encontrou como o jogo pede as suas músicas"
+
+msgid "no se encontró ninguna canción"
+msgstr "não se encontrou nenhuma música"
 
 msgid "no se pudo leer el archivo"
 msgstr "não foi possível ler o arquivo"

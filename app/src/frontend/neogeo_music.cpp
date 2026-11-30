@@ -1,6 +1,7 @@
 #include "frontend/neogeo_music.h"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <vector>
@@ -9,6 +10,8 @@
 #include "core/mp3_encode.h"
 #include "../../../nintendo/src/core/gba/m4a.h"
 #include "../../../nintendo/src/core/system.h"
+#include "../../../pcengine/src/core/game_file.h"
+#include "../../../pcengine/src/core/songs.h"
 
 namespace plumemu {
 
@@ -80,6 +83,56 @@ int ripGbaSongs(const std::string& soundFolder, const std::string& game, SongPro
         ++saved;
         if (progress) progress->found = saved;
     }
+    return saved;
+}
+
+int ripPceSongs(const std::string& soundFolder, const std::string& game, SongProgress* progress, std::string* error) {
+    std::vector<uint8_t> rom;
+    if (!plumpce::readGameFile(game, rom, error)) return 0;
+    const std::string stem = fs::u8path(game).stem().u8string();
+    plumpce::SongRipper::Options options;
+    options.game = stem;
+    // Its own progress, mirrored into `progress` while it runs on a thread of its own.
+    plumpce::SongRipper::Progress own;
+    std::vector<plumpce::SongRipper::Song> songs;
+    std::atomic<bool> done{false};
+    bool ok = false;
+    std::thread rip([&] {
+        ok = plumpce::SongRipper::run(rom, options, &own, &songs, error);
+        done = true;
+    });
+    while (!done) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        if (!progress) continue;
+        if (progress->cancel) own.cancel = true;
+        progress->steps = own.steps.load() + 1;
+        progress->step = own.step.load();
+        progress->found = own.found.load();
+    }
+    rip.join();
+    if (own.cancel) return -1;
+    if (!ok) return 0;
+    const std::string dir = soundFolder + "tracks/" + stem + "/";
+    std::error_code ec;
+    fs::create_directories(fs::u8path(dir), ec);
+    // Those of an earlier time go: the ones found now replace them.
+    for (int n = 1; n < 1000; ++n)
+        for (const char* ext : {".vgz", ".mp3"}) fs::remove(fs::u8path(dir + trf("Canción %02d", n) + ext), ec);
+    auto write = [](const std::string& path, const std::vector<uint8_t>& bytes) {
+        std::ofstream out(fs::u8path(path), std::ios::binary);
+        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        return static_cast<bool>(out);
+    };
+    int saved = 0;
+    for (size_t i = 0; i < songs.size(); ++i) {
+        if (progress && progress->cancel) return -1;
+        const std::string title = trf("Canción %02d", static_cast<int>(i + 1));
+        if (!write(dir + title + ".vgz", songs[i].vgz)) continue;
+        const std::vector<int16_t> pcm = plumpce::SongRipper::render(songs[i]);
+        write(dir + title + ".mp3", plum::encodeMp3(pcm, 44100, 192, {title, stem, "", static_cast<int>(i + 1)}));
+        ++saved;
+    }
+    if (progress) progress->step = progress->steps.load();
     return saved;
 }
 

@@ -936,6 +936,15 @@ msgstr "Menu des états..."
 msgid "Menús (todas las opciones)"
 msgstr "Menus (toutes les options)"
 
+msgid ""
+"Mira cómo pide el juego su música, le pide cada canción, una a una, y la graba: cada\n"
+"una queda en un .vgz (con su bucle) y un MP3 (un minuto o dos, por detrás). Quedan en\n"
+"la carpeta tracks del sonido."
+msgstr ""
+"Observe comment le jeu demande sa musique, lui demande chaque morceau, un par un, et\n"
+"l'enregistre : chacun est gardé en .vgz (avec sa boucle) et en MP3 (une minute ou deux, en\n"
+"arrière-plan). Ils vont dans le dossier tracks du son."
+
 msgid "Modo consola"
 msgstr "Mode console"
 

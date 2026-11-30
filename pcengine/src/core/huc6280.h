@@ -19,6 +19,18 @@ public:
     virtual void write(uint32_t address, uint8_t value) = 0;
 };
 
+// Sacar canciones watches the processor through this: the calls it makes, the interrupts
+// it takes and its returns from them.
+class HuC6280Tracer {
+public:
+    virtual ~HuC6280Tracer() = default;
+    // A JSR or BSR to `to`, with the registers as they were at the call.
+    virtual void call(uint16_t to, uint8_t a, uint8_t x, uint8_t y) = 0;
+    // An interrupt taken (by its vector), and an RTI.
+    virtual void interrupt(uint16_t vector) = 0;
+    virtual void returned() = 0;
+};
+
 class HuC6280 {
 public:
     enum Flag : uint8_t { C = 0x01, Z = 0x02, I = 0x04, D = 0x08, B = 0x10, T = 0x20, V = 0x40, N = 0x80 };
@@ -82,6 +94,14 @@ public:
 
     State& state() { return st_; }
     const State& state() const { return st_; }
+    void setTracer(HuC6280Tracer* tracer) { tracer_ = tracer; }
+    // Only the interrupts run: out of them the processor waits, as if the game's own
+    // program were stopped (Sacar canciones, with the sound program's interrupt alone).
+    void setInterruptsOnly(bool on) { interruptsOnly_ = on; }
+    // How many interrupts it is serving (taken and not yet returned from with RTI): not in a
+    // savestate, so kept beside one that is loaded again.
+    int interruptDepth() const { return depth_; }
+    void setInterruptDepth(int depth) { depth_ = depth; }
     // Cycles of the last step (at whichever speed).
     int lastCycles() const { return cycles_; }
 
@@ -132,6 +152,9 @@ private:
     HuC6280Bus& bus_;
     State st_;
     int cycles_ = 0;
+    HuC6280Tracer* tracer_ = nullptr;
+    bool interruptsOnly_ = false;
+    int depth_ = 0;  // interrupts being served, for setInterruptsOnly()
 };
 
 }  // namespace plumpce

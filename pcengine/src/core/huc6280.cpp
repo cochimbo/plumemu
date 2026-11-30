@@ -51,6 +51,7 @@ void HuC6280::reset() {
     const uint8_t lines = st_.irqLines;
     st_ = State{};
     st_.clock = clock;
+    depth_ = 0;
     st_.irqLines = lines;
     st_.p = I;
     st_.mpr[7] = 0x00;
@@ -137,6 +138,8 @@ int HuC6280::step() {
         interrupt(kVectorNmi);
     } else if (waiting && !(st_.p & I)) {
         interrupt((waiting & TimerIrq) ? kVectorTimer : (waiting & Irq1) ? kVectorIrq1 : kVectorIrq2);
+    } else if (interruptsOnly_ && depth_ == 0) {
+        cycles_ = 2;  // waiting, out of the interrupts
     } else {
         execute(fetch());
     }
@@ -153,6 +156,8 @@ int64_t HuC6280::run(int64_t clocks) {
 }
 
 void HuC6280::interrupt(uint16_t vector) {
+    ++depth_;
+    if (tracer_) tracer_->interrupt(vector);
     push(static_cast<uint8_t>(st_.pc >> 8));
     push(static_cast<uint8_t>(st_.pc));
     push(static_cast<uint8_t>(st_.p & ~B));
@@ -430,6 +435,7 @@ void HuC6280::execute(uint8_t op) {
         }
         case 0x20: {
             const uint16_t target = fetch16();
+            if (tracer_) tracer_->call(target, st_.a, st_.x, st_.y);
             const uint16_t ret = static_cast<uint16_t>(st_.pc - 1);
             push(static_cast<uint8_t>(ret >> 8));
             push(static_cast<uint8_t>(ret));
@@ -442,6 +448,7 @@ void HuC6280::execute(uint8_t op) {
             push(static_cast<uint8_t>(ret >> 8));
             push(static_cast<uint8_t>(ret));
             st_.pc = static_cast<uint16_t>(st_.pc + offset);
+            if (tracer_) tracer_->call(st_.pc, st_.a, st_.x, st_.y);
             break;
         }
         case 0x60: {
@@ -450,6 +457,8 @@ void HuC6280::execute(uint8_t op) {
             break;
         }
         case 0x40: {
+            if (depth_ > 0) --depth_;
+            if (tracer_) tracer_->returned();
             st_.p = static_cast<uint8_t>(pull() & ~B);
             const uint8_t lo = pull();
             st_.pc = static_cast<uint16_t>(lo | (pull() << 8));
