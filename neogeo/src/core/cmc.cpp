@@ -1,3 +1,19 @@
+// The cartridges' encryption, undone; see cmc.h. After MAME's Neo Geo protection devices,
+// which carry this notice:
+//
+//   Copyright (c) S. Smith, David Haywood, Fabio Priuli, Razoola, Mr.K, iq_132 and the MAME team.
+//   Redistribution and use in source and binary forms, with or without modification, are
+//   permitted provided that the following conditions are met: (1) redistributions of source
+//   code must retain the above copyright notice, this list of conditions and the following
+//   disclaimer; (2) redistributions in binary form must reproduce the above copyright
+//   notice, this list of conditions and the following disclaimer in the documentation
+//   and/or other materials provided with the distribution; (3) neither the name of the
+//   copyright holder nor the names of its contributors may be used to endorse or promote
+//   products derived from this software without specific prior written permission.
+//   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+//   EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+//   CONTRIBUTORS BE LIABLE FOR ANY DAMAGES ARISING IN ANY WAY OUT OF THE USE OF THIS
+//   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. (BSD-3-Clause)
 #include "cmc.h"
 
 #include <algorithm>
@@ -585,6 +601,294 @@ bool decryptSet(RomSet& set, const std::string& parent) {
     if (game->cmc50) decryptM1(set.m);
     if (game->pcm2Block) pcm2Decrypt(set.vA, game->pcm2Block);
     if (game->pcm2Table >= 0) pcm2Swap(set.vA, game->pcm2Table);
+    return true;
+}
+
+
+// --- The 68000's program (prot_sma.cpp, prot_kof2k2.cpp, prot_pvc.cpp, BSD-3-Clause) --------
+//
+// As MAME does them, on its region as a little-endian host keeps it: each 16-bit word with its
+// low byte first (the files' own order, ROM_LOAD16_WORD_SWAP), so the code below reads as
+// MAME's whatever the host.
+
+namespace {
+
+template <int N, typename... B>
+uint32_t bitswap(uint32_t v, B... bits) {
+    static_assert(sizeof...(B) == N, "one bit for each");
+    const int order[] = {bits...};
+    uint32_t r = 0;
+    for (int i = 0; i < N; ++i) r |= ((v >> order[i]) & 1u) << (N - 1 - i);
+    return r;
+}
+
+// The region's words from byte `base`, as MAME's uint16_t pointers read them.
+class Words {
+public:
+    Words(std::vector<uint8_t>& r, size_t base) : r_(r), base_(base) {}
+    uint16_t operator[](size_t i) const { return static_cast<uint16_t>(r_[base_ + 2 * i] | r_[base_ + 2 * i + 1] << 8); }
+    void set(size_t i, uint32_t v) {
+        r_[base_ + 2 * i] = static_cast<uint8_t>(v);
+        r_[base_ + 2 * i + 1] = static_cast<uint8_t>(v >> 8);
+    }
+
+private:
+    std::vector<uint8_t>& r_;
+    size_t base_;
+};
+
+// The SMA's: its data lines swapped on the whole 8 MB, the banked part's address lines in
+// blocks, and the fixed part (the first 768 KB) taken from where the chip keeps it.
+struct Sma {
+    int data[16];
+    uint32_t bankedSize, block;  // the banked part's blocks, of `block` bytes
+    int blockBits;
+    int blockOrder[15];
+    uint32_t fixedFrom;
+    int fixedOrder[19];
+    bool fixedFirst;  // the fixed part relocated before the banked part is swapped
+};
+
+void smaDecrypt(std::vector<uint8_t>& r, const Sma& s) {
+    Words rom(r, 0x100000);
+    for (size_t i = 0; i < 0x800000 / 2; ++i)
+        rom.set(i, bitswap<16>(rom[i], s.data[0], s.data[1], s.data[2], s.data[3], s.data[4], s.data[5], s.data[6], s.data[7],
+                               s.data[8], s.data[9], s.data[10], s.data[11], s.data[12], s.data[13], s.data[14], s.data[15]));
+    auto banked = [&] {
+        const size_t words = s.block / 2;
+        std::vector<uint16_t> buffer(words);
+        for (size_t i = 0; i < s.bankedSize / 2; i += words) {
+            for (size_t j = 0; j < words; ++j) buffer[j] = rom[i + j];
+            for (size_t j = 0; j < words; ++j) {
+                uint32_t k = 0;
+                for (int b = 0; b < s.blockBits; ++b) k |= ((j >> s.blockOrder[b]) & 1u) << (s.blockBits - 1 - b);
+                rom.set(i + j, buffer[k]);
+            }
+        }
+    };
+    auto fixed = [&] {
+        Words base(r, 0);
+        for (size_t i = 0; i < 0x0C0000 / 2; ++i) {
+            uint32_t k = 0;
+            for (int b = 0; b < 19; ++b) k |= ((i >> s.fixedOrder[b]) & 1u) << (18 - b);
+            base.set(i, base[s.fixedFrom / 2 + k]);
+        }
+    };
+    if (s.fixedFirst) {
+        fixed();
+        banked();
+    } else {
+        banked();
+        fixed();
+    }
+}
+
+const Sma kSmaKof99{{13, 7, 3, 0, 9, 4, 5, 6, 1, 12, 8, 14, 10, 11, 2, 15}, 0x600000, 0x800, 10,
+                    {6, 2, 4, 9, 8, 3, 1, 7, 0, 5}, 0x700000,
+                    {18, 11, 6, 14, 17, 16, 5, 8, 10, 12, 0, 4, 3, 2, 7, 9, 15, 13, 1}, false};
+const Sma kSmaGarou{{13, 12, 14, 10, 8, 2, 3, 1, 5, 9, 11, 4, 15, 0, 6, 7}, 0x800000, 0x8000, 14,
+                    {9, 4, 8, 3, 13, 6, 2, 7, 0, 12, 1, 11, 10, 5}, 0x710000,
+                    {18, 4, 5, 16, 14, 7, 9, 6, 13, 17, 15, 3, 1, 2, 12, 11, 8, 10, 0}, true};
+const Sma kSmaGarouh{{14, 5, 1, 11, 7, 4, 10, 15, 3, 12, 8, 13, 0, 2, 9, 6}, 0x800000, 0x8000, 14,
+                     {12, 8, 1, 7, 11, 3, 13, 10, 6, 9, 5, 4, 0, 2}, 0x7F8000,
+                     {18, 5, 16, 11, 2, 6, 7, 17, 3, 12, 8, 14, 4, 0, 9, 1, 10, 15, 13}, true};
+const Sma kSmaMslug3{{4, 11, 14, 3, 1, 13, 0, 7, 2, 8, 12, 15, 10, 9, 5, 6}, 0x800000, 0x10000, 15,
+                     {2, 11, 0, 14, 6, 4, 13, 8, 9, 3, 10, 7, 5, 12, 1}, 0x5D0000,
+                     {18, 15, 2, 1, 13, 3, 0, 9, 6, 16, 4, 11, 5, 7, 12, 17, 14, 10, 8}, true};
+const Sma kSmaMslug3a{{2, 11, 12, 14, 9, 3, 1, 4, 13, 7, 6, 8, 10, 15, 0, 5}, 0x800000, 0x10000, 15,
+                      {12, 0, 11, 3, 4, 13, 6, 8, 14, 7, 5, 2, 10, 9, 1}, 0x5D0000,
+                      {18, 1, 16, 14, 7, 17, 5, 8, 4, 15, 6, 3, 2, 0, 13, 10, 12, 9, 11}, true};
+const Sma kSmaKof2000{{12, 8, 11, 3, 15, 14, 7, 0, 10, 13, 6, 5, 9, 2, 1, 4}, 0x63A000, 0x800, 10,
+                      {4, 1, 3, 8, 6, 2, 7, 0, 9, 5}, 0x73A000,
+                      {18, 8, 4, 15, 13, 3, 14, 16, 2, 6, 17, 7, 12, 10, 0, 5, 11, 1, 9}, false};
+
+// The KOF 2002 board's: 512 KB sections in another order.
+void sections(std::vector<uint8_t>& r, size_t from, const std::vector<uint32_t>& order) {
+    const std::vector<uint8_t> dst(r.begin() + static_cast<std::ptrdiff_t>(from),
+                                   r.begin() + static_cast<std::ptrdiff_t>(from + order.size() * 0x80000));
+    for (size_t i = 0; i < order.size(); ++i)
+        std::memcpy(&r[from + i * 0x80000], &dst[order[i]], 0x80000);
+}
+
+// The PVC's (Metal Slug 5, SNK vs. Capcom, KOF 2003).
+struct Pvc {
+    const uint8_t* xor1;  // null: none (the first megabyte is not)
+    const uint8_t* xor2;
+    int dataSwap[16];
+    int fixedOrder[8];
+    uint32_t bankXor;
+    int bankOrder[8];
+    bool p3;  // KOF 2003's third chip, xored with the second
+};
+
+void pvcDecrypt(std::vector<uint8_t>& r, const Pvc& v) {
+    uint8_t* rom = r.data();
+    const bool big = v.p3;
+    const size_t size = big ? 0x900000 : 0x800000;
+    std::vector<uint8_t> buf(size);
+    if (big)
+        for (int i = 0; i < 0x100000; i++) rom[0x800000 + i] ^= rom[0x100002 | i];
+    if (v.xor1)
+        for (int i = 0; i < 0x100000; i++) rom[i] ^= v.xor1[i % 0x20];
+    for (int i = 0x100000; i < 0x800000; i++) rom[i] ^= v.xor2[i % 0x20];
+    const int* d = v.dataSwap;
+    for (int i = 0x100000; i < 0x800000; i += 4) {
+        uint16_t rom16 = static_cast<uint16_t>(rom[i + 1] | rom[i + 2] << 8);
+        rom16 = static_cast<uint16_t>(
+            bitswap<16>(rom16, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10], d[11], d[12], d[13], d[14], d[15]));
+        rom[i + 1] = static_cast<uint8_t>(rom16 & 0xFF);
+        rom[i + 2] = static_cast<uint8_t>(rom16 >> 8);
+    }
+    const int* f = v.fixedOrder;
+    const int* b = v.bankOrder;
+    if (!big) {
+        std::memcpy(buf.data(), rom, size);
+        for (int i = 0; i < 0x0100000 / 0x10000; i++) {
+            const int ofst = (i & 0xF0) + static_cast<int>(bitswap<8>(i & 0x0F, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7]));
+            std::memcpy(&rom[i * 0x10000], &buf[static_cast<size_t>(ofst) * 0x10000], 0x10000);
+        }
+        for (int i = 0x100000; i < 0x800000; i += 0x100) {
+            const int ofst = (i & 0xF000FF) + ((i & 0x000F00) ^ static_cast<int>(v.bankXor)) +
+                             static_cast<int>(bitswap<8>((i & 0x0FF000) >> 12, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) << 12);
+            std::memcpy(&rom[i], &buf[static_cast<size_t>(ofst)], 0x100);
+        }
+        std::memcpy(buf.data(), rom, size);
+        std::memcpy(&rom[0x100000], &buf[0x700000], 0x100000);
+        std::memcpy(&rom[0x200000], &buf[0x100000], 0x600000);
+    } else {
+        for (int i = 0; i < 0x0100000 / 0x10000; i++) {
+            const int ofst = (i & 0xF0) + static_cast<int>(bitswap<8>(i & 0x0F, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7]));
+            std::memcpy(&buf[static_cast<size_t>(i) * 0x10000], &rom[static_cast<size_t>(ofst) * 0x10000], 0x10000);
+        }
+        for (int i = 0x100000; i < 0x900000; i += 0x100) {
+            const int ofst = (i & 0xF000FF) + ((i & 0x000F00) ^ static_cast<int>(v.bankXor)) +
+                             static_cast<int>(bitswap<8>((i & 0x0FF000) >> 12, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) << 12);
+            std::memcpy(&buf[static_cast<size_t>(i)], &rom[static_cast<size_t>(ofst)], 0x100);
+        }
+        std::memcpy(&rom[0x000000], &buf[0x000000], 0x100000);
+        std::memcpy(&rom[0x100000], &buf[0x800000], 0x100000);
+        std::memcpy(&rom[0x200000], &buf[0x100000], 0x700000);
+    }
+}
+
+const uint8_t kMslug5Xor1[0x20] = {0xc2, 0x4b, 0x74, 0xfd, 0x0b, 0x34, 0xeb, 0xd7, 0x10, 0x6d, 0xf9, 0xce, 0x5d, 0xd5, 0x61, 0x29,
+                                   0xf5, 0xbe, 0x0d, 0x82, 0x72, 0x45, 0x0f, 0x24, 0xb3, 0x34, 0x1b, 0x99, 0xea, 0x09, 0xf3, 0x03};
+const uint8_t kMslug5Xor2[0x20] = {0x36, 0x09, 0xb0, 0x64, 0x95, 0x0f, 0x90, 0x42, 0x6e, 0x0f, 0x30, 0xf6, 0xe5, 0x08, 0x30, 0x64,
+                                   0x08, 0x04, 0x00, 0x2f, 0x72, 0x09, 0xa0, 0x13, 0xc9, 0x0b, 0xa0, 0x3e, 0xc2, 0x00, 0x40, 0x2b};
+const uint8_t kSvcXor1[0x20] = {0x3b, 0x6a, 0xf7, 0xb7, 0xe8, 0xa9, 0x20, 0x99, 0x9f, 0x39, 0x34, 0x0c, 0xc3, 0x9a, 0xa5, 0xc8,
+                                0xb8, 0x18, 0xce, 0x56, 0x94, 0x44, 0xe3, 0x7a, 0xf7, 0xdd, 0x42, 0xf0, 0x18, 0x60, 0x92, 0x9f};
+const uint8_t kSvcXor2[0x20] = {0x69, 0x0b, 0x60, 0xd6, 0x4f, 0x01, 0x40, 0x1a, 0x9f, 0x0b, 0xf0, 0x75, 0x58, 0x0e, 0x60, 0xb4,
+                                0x14, 0x04, 0x20, 0xe4, 0xb9, 0x0d, 0x10, 0x89, 0xeb, 0x07, 0x30, 0x90, 0x50, 0x0e, 0x20, 0x26};
+const uint8_t kKof2003Xor2[0x20] = {0x2f, 0x02, 0x60, 0xbb, 0x77, 0x01, 0x30, 0x08, 0xd8, 0x01, 0xa0, 0xdf, 0x37, 0x0a, 0xf0, 0x65,
+                                    0x28, 0x03, 0xd0, 0x23, 0xd3, 0x03, 0x70, 0x42, 0xbb, 0x06, 0xf0, 0x28, 0xba, 0x0f, 0xf0, 0x7a};
+const uint8_t kKof2003hXor2[0x20] = {0x2b, 0x09, 0xd0, 0x7f, 0x51, 0x0b, 0x10, 0x4c, 0x5b, 0x07, 0x70, 0x9d, 0x3e, 0x0b, 0xb0, 0xb6,
+                                     0x54, 0x09, 0xe0, 0xcc, 0x3d, 0x0d, 0x80, 0x99, 0x87, 0x03, 0x90, 0x82, 0xfe, 0x04, 0x20, 0x18};
+
+const Pvc kPvcMslug5{kMslug5Xor1, kMslug5Xor2, {15, 14, 13, 12, 10, 11, 8, 9, 6, 7, 4, 5, 3, 2, 1, 0}, {7, 6, 5, 4, 1, 0, 3, 2},
+                     0x700, {5, 4, 7, 6, 1, 0, 3, 2}, false};
+const Pvc kPvcSvc{kSvcXor1, kSvcXor2, {15, 14, 13, 12, 10, 11, 8, 9, 6, 7, 4, 5, 3, 2, 1, 0}, {7, 6, 5, 4, 2, 3, 0, 1},
+                  0xA00, {4, 5, 6, 7, 1, 0, 3, 2}, false};
+const Pvc kPvcKof2003{kSvcXor1, kKof2003Xor2, {15, 14, 13, 12, 5, 4, 7, 6, 9, 8, 11, 10, 3, 2, 1, 0}, {7, 6, 5, 4, 0, 1, 2, 3},
+                      0x800, {4, 5, 6, 7, 1, 0, 3, 2}, true};
+const Pvc kPvcKof2003h{kMslug5Xor1, kKof2003hXor2, {15, 14, 13, 12, 10, 11, 8, 9, 6, 7, 4, 5, 3, 2, 1, 0}, {7, 6, 5, 4, 1, 0, 3, 2},
+                       0x400, {6, 7, 4, 5, 0, 1, 2, 3}, true};
+
+enum class Board : uint8_t { Sma, Kof2002, Samsho5, Samsh5sp, Pvc };
+struct Program {
+    const char* names;
+    Board board;
+    const Sma* sma;
+    const Pvc* pvc;
+};
+const Program kPrograms[] = {
+    {"kof99 kof99h kof99e kof99k", Board::Sma, &kSmaKof99, nullptr},
+    {"garou garouha", Board::Sma, &kSmaGarou, nullptr},
+    {"garouh", Board::Sma, &kSmaGarouh, nullptr},
+    {"mslug3", Board::Sma, &kSmaMslug3, nullptr},
+    {"mslug3a", Board::Sma, &kSmaMslug3a, nullptr},
+    {"kof2000", Board::Sma, &kSmaKof2000, nullptr},
+    {"kof2002 matrim", Board::Kof2002, nullptr, nullptr},
+    {"samsho5 samsho5a samsho5h", Board::Samsho5, nullptr, nullptr},
+    {"samsh5sp samsh5sph samsh5spho", Board::Samsh5sp, nullptr, nullptr},
+    {"mslug5 mslug5h", Board::Pvc, nullptr, &kPvcMslug5},
+    {"svc", Board::Pvc, nullptr, &kPvcSvc},
+    {"kof2003", Board::Pvc, nullptr, &kPvcKof2003},
+    {"kof2003h", Board::Pvc, nullptr, &kPvcKof2003h},
+};
+
+}  // namespace
+
+bool decryptProgram(const std::string& name, const std::vector<std::vector<uint8_t>>& chips, const std::vector<uint8_t>* sma,
+                    std::vector<uint8_t>& p) {
+    const Program* program = nullptr;
+    for (const Program& g : kPrograms)
+        if (named(g.names, name)) program = &g;
+    if (!program || chips.empty()) return false;
+    // A set already decrypted keeps the header where the 68000 reads it ("NEO-GEO" at 0x100,
+    // its words either way round); the encrypted SMA's and PVC's do not.
+    auto plain = [](const std::vector<uint8_t>& d) {
+        return d.size() >= 0x107 && (std::memcmp(&d[0x100], "NEO-GEO", 7) == 0 || std::memcmp(&d[0x100], "EN-OEG", 6) == 0);
+    };
+    if (program->board != Board::Kof2002 && program->board != Board::Samsho5 && program->board != Board::Samsh5sp &&
+        plain(chips[0]))
+        return false;
+    std::vector<uint8_t> r;
+    auto place = [&r](size_t at, const std::vector<uint8_t>& data) {
+        if (r.size() < at + data.size()) r.resize(at + data.size(), 0);
+        std::copy(data.begin(), data.end(), r.begin() + static_cast<std::ptrdiff_t>(at));
+    };
+    switch (program->board) {
+        case Board::Sma: {
+            if (!sma) return false;
+            r.assign(0x900000, 0);
+            place(0x0C0000, *sma);
+            size_t at = 0x100000;
+            for (const auto& c : chips) {
+                place(at, c);
+                at += c.size();
+            }
+            r.resize(0x900000);
+            smaDecrypt(r, *program->sma);
+            break;
+        }
+        case Board::Kof2002:
+        case Board::Samsho5:
+        case Board::Samsh5sp: {
+            for (const auto& c : chips) place(r.size(), c);
+            if (program->board == Board::Kof2002) {
+                if (r.size() < 0x500000) return false;
+                sections(r, 0x100000, {0x100000, 0x280000, 0x300000, 0x180000, 0x000000, 0x380000, 0x200000, 0x080000});
+            } else {
+                if (r.size() < 0x800000) return false;
+                if (program->board == Board::Samsho5)
+                    sections(r, 0, {0x000000, 0x080000, 0x700000, 0x680000, 0x500000, 0x180000, 0x200000, 0x480000, 0x300000,
+                                    0x780000, 0x600000, 0x280000, 0x100000, 0x580000, 0x400000, 0x380000});
+                else
+                    sections(r, 0, {0x000000, 0x080000, 0x500000, 0x480000, 0x600000, 0x580000, 0x700000, 0x280000, 0x100000,
+                                    0x680000, 0x400000, 0x780000, 0x200000, 0x380000, 0x300000, 0x180000});
+            }
+            break;
+        }
+        case Board::Pvc: {
+            // P1 and P2 a word each in turn (ROM_LOAD32_WORD_SWAP); KOF 2003's P3 after them.
+            if (chips.size() < 2 || chips[0].size() < 0x400000 || chips[1].size() < 0x400000) return false;
+            const bool big = program->pvc->p3;
+            if (big && (chips.size() < 3 || chips[2].size() < 0x100000)) return false;
+            r.assign(big ? 0x900000 : 0x800000, 0);
+            for (size_t k = 0; k < 0x400000 / 2; ++k) {
+                r[4 * k] = chips[0][2 * k];
+                r[4 * k + 1] = chips[0][2 * k + 1];
+                r[4 * k + 2] = chips[1][2 * k];
+                r[4 * k + 3] = chips[1][2 * k + 1];
+            }
+            if (big) std::copy_n(chips[2].begin(), 0x100000, r.begin() + 0x800000);
+            pvcDecrypt(r, *program->pvc);
+            break;
+        }
+    }
+    // From the region's little-endian words to the 68000's order.
+    for (size_t i = 0; i + 1 < r.size(); i += 2) std::swap(r[i], r[i + 1]);
+    p = std::move(r);
     return true;
 }
 

@@ -91,8 +91,7 @@ Protection::Kind Protection::detect(const std::vector<uint8_t>& p) {
         case 0x0251: return smaLayout ? Kind::Kof99 : Kind::None;
         case 0x0253: {
             if (!smaLayout) return Kind::None;
-            // The home cartridge's chip (garouh) banks otherwise: told by its program, whose
-            // first bank switch is a different word.
+            // The home cartridge's chip (garouh) banks otherwise: told by its set's name.
             return Kind::Garou;
         }
         case 0x0256: return smaLayout ? Kind::Mslug3 : Kind::None;
