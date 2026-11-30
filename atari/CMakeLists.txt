@@ -26,6 +26,8 @@ add_library(plumatari_core STATIC
   src/core/atari7800.cpp
   src/core/c65sc02.cpp
   src/core/lynx.cpp
+  src/core/lynx_vgm.cpp
+  src/core/lynx_songs.cpp
   src/core/atari5200.cpp
   src/core/bios5200.cpp
   src/core/game_file.cpp)

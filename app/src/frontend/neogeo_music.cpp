@@ -5,10 +5,13 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <iterator>
 #include <vector>
 
 #include "core/i18n.h"
 #include "core/mp3_encode.h"
+#include "../../../atari/src/core/game_file.h"
+#include "../../../atari/src/core/lynx_songs.h"
 #include "../../../nintendo/src/core/gba/m4a.h"
 #include "../../../nintendo/src/core/system.h"
 #include "../../../pcengine/src/core/game_file.h"
@@ -168,6 +171,22 @@ int ripWonderSwanSongs(const std::string& soundFolder, const std::string& game, 
             return plumws::SongRipper::run(rom, o, p, songs, e);
         },
         [](const HuntSong& s) { return plumws::SongRipper::render(s); }, progress, error);
+}
+
+int ripLynxSongs(const std::string& soundFolder, const std::string& game, const std::string& boot, SongProgress* progress,
+                 std::string* error) {
+    std::vector<uint8_t> rom, bios;
+    if (!plumatari::readGameFile(game, rom, error)) return 0;
+    if (!boot.empty()) {
+        std::ifstream in(fs::u8path(boot), std::ios::binary);
+        bios.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    return ripHuntSongs(
+        soundFolder, game,
+        [&rom, &bios](const plum::SongHunt::Options& o, plum::SongHunt::Progress* p, std::vector<HuntSong>* songs, std::string* e) {
+            return plumatari::LynxSongRipper::run(rom, bios, o, p, songs, e);
+        },
+        [](const HuntSong& s) { return plumatari::LynxSongRipper::render(s); }, progress, error);
 }
 
 NeoGeoSongJob::~NeoGeoSongJob() { stop(); }

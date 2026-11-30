@@ -11,6 +11,7 @@
 #include "../core/atari7800.h"
 #include "../core/atari5200.h"
 #include "../core/lynx.h"
+#include "../core/lynx_songs.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
 
@@ -31,6 +32,9 @@ const char* kUsage = R"(usage: plumemu-headless <game.a26|game.a78|game.a52|game
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
   --load-state FILE     start from this savestate (after loading the game)
+  --rip-songs DIR       Sacar canciones, with a Lynx game: every song of it, each to DIR as
+                        a .vgz with its loop and as an .mp3 (twice round it, faded out),
+                        then exit
 
 Input
   --input FILE          input script (the buttons: up down left right a (fire; the
@@ -100,7 +104,7 @@ public:
 
 int headlessMain(int argc, char** argv) {
     RunOptions o;
-    std::string bios;
+    std::string bios, ripDir;
     if (argc < 2) {
         std::fputs(kUsage, stderr);
         return 2;
@@ -113,6 +117,8 @@ int headlessMain(int argc, char** argv) {
         } else if (o.parse(args)) {
         } else if (a == "--bios") {
             bios = args.value();
+        } else if (a == "--rip-songs") {
+            ripDir = args.value();
         } else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
             return 2;
@@ -161,6 +167,24 @@ int headlessMain(int argc, char** argv) {
         console.clearAudio();
         return plum::headless::run(run, o);
     };
+    if (!ripDir.empty()) {
+        if (!lynx) {
+            std::fprintf(stderr, "--rip-songs: only with a Lynx game\n");
+            return 2;
+        }
+        std::vector<uint8_t> boot;
+        std::string why;
+        if (!bios.empty() && (!readGameFile(bios, boot, &why) || boot.size() != Lynx::kBiosSize)) {
+            std::fprintf(stderr, "--bios %s: not a Lynx boot ROM (512 bytes)\n", bios.c_str());
+            return 1;
+        }
+        return ripHuntedSongs(
+            o.game, ripDir, o.quiet,
+            [&](const LynxSongRipper::Options& options, std::vector<LynxSongRipper::Song>* songs, std::string* e, std::string* report) {
+                return LynxSongRipper::run(rom, boot, options, nullptr, songs, e, report);
+            },
+            [](const LynxSongRipper::Song& s) { return LynxSongRipper::render(s); });
+    }
     if (lynx) {
         LynxGame run;
         if (!bios.empty()) {

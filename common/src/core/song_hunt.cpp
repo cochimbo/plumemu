@@ -196,8 +196,11 @@ public:
         }
     }
     void sound(bool steady) override {
-        if (watching && steady && !vectors_.empty()) ++soundByVector[vectors_.back()];
+        if (watching && steady) ++soundByVector[vectors_.empty() ? kMainProgram : vectors_.back()];
     }
+    // Where the sound program runs when it is the game's own program, not an interrupt
+    // (each frame, after waiting for the screen).
+    static constexpr uint32_t kMainProgram = 0xFFFFFFFF;
     void reset() { vectors_.clear(); }
 
 private:
@@ -255,12 +258,16 @@ public:
             m_.runFrame(f >= 4 * second && f % (5 * second) < 6);  // Start now and then, past the title
         }
         watcher_.watching = false;
+        // The interrupt that writes the chip most; the main program only if it writes it far
+        // more (it also starts the sound off, and plays the odd effect).
         int best = 0;
         for (const auto& [vector, n] : watcher_.soundByVector)
-            if (n > best) {
+            if (vector != Watcher::kMainProgram && n > best) {
                 best = n;
                 tickVector_ = vector;
             }
+        const auto main = watcher_.soundByVector.find(Watcher::kMainProgram);
+        if (main != watcher_.soundByVector.end() && main->second > 4 * best) tickVector_ = Watcher::kMainProgram;
     }
 
     // The ways the game may ask for a song.
@@ -445,6 +452,7 @@ public:
                     if (soundFrom < 0) soundFrom = frame;
                     soundTo = frame;
                 }
+                if (tickVector_ == Watcher::kMainProgram) finder.tick(m_.ram(), m_.soundClock());
                 if (soundFrom < 0 && frame >= probeFrames) break;
                 if (soundTo >= 0 && frame - soundTo >= quietEnd) break;
                 if (frame == already && same(late(from), before)) {

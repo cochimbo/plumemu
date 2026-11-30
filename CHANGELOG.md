@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Lynx music.** Sonido > Sacar las canciones de este juego, with a Lynx game, takes out
+  its songs the way the PC Engine's and the WonderSwan's are: each as `Canción 01.vgz`
+  (Mikey's sound registers, VGM 1.72, as VGM players play them) and `Canción 01.mp3`, with
+  the boot ROM chosen in Consola > BIOS. Sacar la música de todos los juegos does the
+  library's Lynx games too, and `plumemu-headless --rip-songs` takes them out.
 - **WonderSwan music.** Sonido > Sacar las canciones de este juego, with a WonderSwan or
   WonderSwan Color game, takes out its songs the way the PC Engine's are: each as
   `Canción 01.vgz` (the sound chip's ports and its waveforms in RAM, as VGM players play
@@ -43,7 +48,7 @@ releases.
   Golden Sun's and Pokémon FireRed's songs come out with the same notes and tempo.
 - **The Sound menu** only shows the instrument editor and the options to take music out
   with the consoles whose music plumemu takes out (for now Sega's cartridges, Nintendo's
-  consoles, the Neo Geo, the PC Engine's HuCards and the WonderSwan): never with the
+  consoles, the Neo Geo, the PC Engine's HuCards, the WonderSwan and the Lynx): never with the
   oldest (Atari 2600, 5200, ColecoVision, MSX) nor with the discs (Mega CD, PC Engine CD,
   MSU-MD), whose music is CD audio.
 - **Atari 5200.** In the Atari core: the 6502 at 1.79 MHz, ANTIC (the display list with its
