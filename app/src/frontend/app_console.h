@@ -35,6 +35,9 @@ struct AppCommandLine {
     bool score = false;   // --score: start with the Partitura open
     bool maps = false;    // --maps: start with Mapas de niveles open, extracting
     bool readLevel = false;  // --maps read: reading the level from the game instead
+    bool mapOverlay = false;  // --maps overlay: the map over the game
+    bool mapViewer = false;   // --maps viewer: the saved maps' viewer
+    bool mapWindow = false;   // --maps window: the map in a window of its own
     int test = -1;        // --test-pattern [gb|gbc|nes|snes]: Nintendo's test pattern (a plumnin ConsoleSystem)
     // Takes argv[i] if it is one of these (and its value, moving i past it).
     bool parse(const std::string& a, int& i, int argc, char** argv);

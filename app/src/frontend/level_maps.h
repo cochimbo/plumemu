@@ -5,6 +5,7 @@
 // their thumbnails, shows the chosen one to drag and zoom around, and exports them as PNG.
 #include <cstdint>
 #include <functional>
+#include <future>
 #include <string>
 #include <vector>
 
@@ -32,11 +33,19 @@ public:
     void openOverlay() {
         open_ = mapOnly_ = follow_ = zoomToCamera_ = true;
         readPending_ = true;
-        if (!reader_) extracting_ = true;  // a game it cannot read: made while played
+        // Made while played if the game has no reader: known once the game is running
+        // (this is called before the game it opens is loaded).
+        chooseSource_ = true;
         pendingFrames_ = 0;
     }
     bool overlayShown() const { return open_ && mapOnly_; }
     void closeOverlay() { open_ = false; }
+    // The map alone in a window of the system's own (for another screen): drawn there by
+    // drawDetached(), in that window's ImGui frame, and not in the program's.
+    bool detached() const { return open_ && detached_; }
+    void attach() { detached_ = false; }
+    void detach() { detached_ = true; }
+    void drawDetached();
     // Taking the frames into the maps (the window's Extraer).
     bool extracting() const { return extracting_; }
 
@@ -69,16 +78,21 @@ private:
         int width = 0, height = 0;
         uint64_t version = ~0ull;  // of the scene it shows
         uint32_t uploaded = 0;     // SDL ticks when it was last made
+        uint32_t cost = 0;         // milliseconds it took to make
     };
     // Makes `t` show scene `s` again, at most `maxSide` pixels on its longest side.
     void refresh(Texture& t, const plum::LevelMap::Scene& s, int maxSide);
     void dropTextures();
     void drawList();
     void drawViewer();
-    void drawMapOnly();
+    void update();
+    void drawMapOnly(bool detached);
     void drawMapMenu();
     void drawExport();
     std::string exportScene(int index);
+    std::string scenePath(int index) const;
+    void keepScene(int index);
+    std::vector<std::future<void>> saving_;  // levels read being saved for the viewer
     std::string gameFolder() const;
 
     plum::LevelMap map_;
@@ -88,6 +102,7 @@ private:
     uint64_t lastFrame_ = ~0ull;
 
     std::vector<Texture> thumbs_;  // one per scene
+    unsigned int checker_ = 0;     // the squares behind what was never seen
     Texture view_;                 // the chosen scene, as large as a texture can be
     int viewScene_ = -1;           // the scene in view_
     int selected_ = -1;            // the scene chosen in the list (-1: the one growing)
@@ -104,8 +119,16 @@ private:
     bool mapOnly_ = false;  // the window shows only the map, the rest in a menu
     bool zoomToCamera_ = false;  // on the next draw, zoom to a few screens around the camera
     float opacity_ = 1;  // of the window and the map in it, to play with it over the game
+    bool detached_ = false;
+    float opacity() const { return detached_ ? 1.0f : opacity_; }
     bool readPending_ = false;
     int pendingFrames_ = 0;  // draws in a level while a read is pending
+    bool chooseSource_ = false;  // on the next draw, extract if the game has no reader
+    std::string readLevel_;      // the level last read from the game (or chosen for it)
+    Camera now_;                 // where the screen is now, read once per draw
+    bool haveCamera_ = false;
+    void followLevel();
+    int sceneNamed(const std::string& name) const;
     bool readFromGame();
     std::string sceneName(int index) const;
 };

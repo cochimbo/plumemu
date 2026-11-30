@@ -199,6 +199,18 @@ UiActions Ui::frame(const UiState& state) {
     if (out.cheatsChanged) cheatsRead_ = -1;  // the library's marks, once it is saved
     if (showGameOptions_) drawGameOptions(state, out);
     levelMaps_.draw();
+    // The map in a window of its own: opened, drawn and closed with it.
+    if (levelMaps_.detached()) {
+        if (!mapWindow_.isOpen() && !mapWindow_.open(window_, tr("Mapa de niveles"))) levelMaps_.attach();
+        if (mapWindow_.closeAsked()) {
+            levelMaps_.attach();
+            levelMaps_.closeOverlay();
+        } else {
+            mapWindow_.frame([this] { levelMaps_.drawDetached(); });
+        }
+    }
+    if (!levelMaps_.detached() && mapWindow_.isOpen()) mapWindow_.close();
+    mapViewer_.draw();
     // With no game running, the covers can take more of each frame.
     library_.update(state.romLoaded && !state.paused ? 3 : 10);
     // A scan's games, once it is done (it runs on a thread of its own): from the first one.
@@ -440,6 +452,10 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("Solo el mapa, encima de la partida y centrado en ti. En los juegos que plumemu\n"
                               "sabe leer (los del icono del mapa en la biblioteca) sale el nivel entero."));
+        if (ImGui::MenuItem(tr("Visor de mapas..."), nullptr, mapViewer_.isOpen())) mapViewer_.open();
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Los mapas guardados de todos los juegos, para verlos y exportarlos sin jugar.\n"
+                              "Los niveles que plumemu lee del juego se guardan en ellos solos."));
         ImGui::SeparatorText(tr("Velocidad"));
         if (ImGui::MenuItem(tr("Cámara lenta"), "F9", state.slowMotion, solo && !state.hardcore)) out.toggleSlowMotion = true;
         if (state.hardcore) ImGui::TextDisabled("%s", tr("Modo hardcore: sin trucos, cámara lenta ni rebobinado"));
