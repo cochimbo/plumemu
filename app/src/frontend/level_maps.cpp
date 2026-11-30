@@ -150,7 +150,8 @@ bool LevelMapsWindow::readFromGame() {
     dropTextures();  // the scenes may have moved
     selected_ = first;
     fitPending_ = true;
-    follow_ = false;
+    // In the map alone, on the player; in the whole window, the whole level.
+    follow_ = zoomToCamera_ = mapOnly_;
     message_ = trf("Nivel leído del juego: %s", sceneName(first).c_str());
     return true;
 }
@@ -239,7 +240,7 @@ void LevelMapsWindow::draw() {
         ImGui::SetTooltip("%s", tr("Con menos opacidad, la ventana y el mapa dejan ver el juego detrás:\n"
                                    "ponla encima de la partida para jugar con el mapa a la vista."));
     ImGui::SameLine();
-    if (ImGui::Button(tr("Solo el mapa"))) mapOnly_ = true;
+    if (ImGui::Button(tr("Solo el mapa"))) mapOnly_ = follow_ = zoomToCamera_ = true;
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
                                    "El resto queda en el desplegable de su esquina."));
@@ -258,15 +259,40 @@ void LevelMapsWindow::draw() {
 }
 
 void LevelMapsWindow::drawMapOnly() {
-    const ImVec2 start = ImGui::GetCursorScreenPos();
     ImGui::BeginChild("view", ImVec2(0, 0), false, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
     drawViewer();
-    ImGui::EndChild();
-    // The menu, in the top right corner (the top left one has the map's size).
+    // The menu, in the top right corner (the top left one has the map's size), over the map.
     const float side = ImGui::GetFrameHeight();
-    ImGui::SetCursorScreenPos(ImVec2(start.x + ImGui::GetContentRegionAvail().x - side - 2, start.y + 2));
+    ImGui::SetCursorScreenPos(ImVec2(start.x + width - side - 2, start.y + 2));
     if (ImGui::ArrowButton("menu", ImGuiDir_Down)) ImGui::OpenPopup("map menu");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Opciones del mapa"));
+    // Beside it, a handle to move the window, which has no title bar to drag.
+    ImGui::SetCursorScreenPos(ImVec2(start.x + width - side * 2 - 6, start.y + 2));
+    ImGui::InvisibleButton("move", ImVec2(side, side));
+    {
+        const ImVec2 a = ImGui::GetItemRectMin();
+        const bool hot = ImGui::IsItemHovered() || ImGui::IsItemActive();
+        ImDrawList* draw = ImGui::GetWindowDrawList();
+        draw->AddRectFilled(a, ImVec2(a.x + side, a.y + side), ImGui::GetColorU32(hot ? ImGuiCol_ButtonHovered : ImGuiCol_Button),
+                            ImGui::GetStyle().FrameRounding);
+        for (int y = 0; y < 3; ++y)
+            for (int x = 0; x < 3; ++x)
+                draw->AddCircleFilled(ImVec2(a.x + side * (x + 1) / 4, a.y + side * (y + 1) / 4), 1.5f, IM_COL32(230, 230, 230, 230));
+    }
+    ImVec2 move(0, 0);
+    if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) move = ImGui::GetIO().MouseDelta;
+    if (ImGui::IsItemHovered() && !ImGui::IsItemActive()) ImGui::SetTooltip("%s", tr("Arrastra para mover la ventana"));
+    drawMapMenu();
+    ImGui::EndChild();
+    if (move.x != 0 || move.y != 0) {
+        const ImVec2 at = ImGui::GetWindowPos();
+        ImGui::SetWindowPos(ImVec2(at.x + move.x, at.y + move.y));
+    }
+}
+
+void LevelMapsWindow::drawMapMenu() {
     if (!ImGui::BeginPopup("map menu")) return;
     if (ImGui::MenuItem(tr("Ver la ventana entera"))) mapOnly_ = false;
     ImGui::Separator();
@@ -277,6 +303,9 @@ void LevelMapsWindow::drawMapOnly() {
     if (ImGui::MenuItem(tr("Leer el nivel del juego"), nullptr, false, static_cast<bool>(reader_))) readFromGame();
     if (ImGui::MenuItem(tr("Seguir la pantalla"), nullptr, follow_)) follow_ = !follow_;
     if (ImGui::MenuItem(tr("Ver el mapa entero"))) fitPending_ = true;
+    // Also with the wheel over the map.
+    if (ImGui::MenuItem(tr("Acercar"))) zoom_ = std::min(zoom_ * 1.5f, 16.0f);
+    if (ImGui::MenuItem(tr("Alejar"))) zoom_ = std::max(zoom_ / 1.5f, 0.01f);
     const std::vector<LevelMap::Scene>& scenes = map_.scenes();
     if (!scenes.empty() && ImGui::BeginMenu(tr("Escena"))) {
         for (int i = 0; i < static_cast<int>(scenes.size()); ++i) {
@@ -380,6 +409,7 @@ void LevelMapsWindow::drawViewer() {
         centerY_ = h / 2.0f;
         fitPending_ = false;
     }
+    if (mapOnly_) ImGui::SetNextItemAllowOverlap();  // the menu and the handle go over it
     ImGui::InvisibleButton("map", size);
     const bool hovered = ImGui::IsItemHovered();
     if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) {
@@ -408,7 +438,16 @@ void LevelMapsWindow::drawViewer() {
     if (live) {
         camX -= s.minX;
         camY -= s.minY;
-        if (follow_ && (extracting_ || inRead)) {
+        if (mapOnly_ && zoomToCamera_) {
+            // A few screens around the player, not the whole level.
+            zoom_ = std::clamp(std::min(size.x / (camW * 3.0f), size.y / (camH * 3.0f)), std::min(fitZoom, 1.0f) / 2, 16.0f);
+            zoomToCamera_ = false;
+        }
+        if (follow_ && mapOnly_) {
+            // Always in the middle, whatever the window's size and shape.
+            centerX_ = camX + camW / 2.0f;
+            centerY_ = camY + camH / 2.0f;
+        } else if (follow_ && (extracting_ || inRead)) {
             // Only when the screen goes near the view's edge, so the map does not shake.
             const float halfW = size.x / 2 / zoom_, halfH = size.y / 2 / zoom_;
             const float cx = camX + camW / 2.0f, cy = camY + camH / 2.0f;

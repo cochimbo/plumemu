@@ -142,17 +142,26 @@ msgstr "Abrir a pasta das gravações"
 msgid "Acerca de plumemu"
 msgstr "Sobre o plumemu"
 
+msgid "Acercar"
+msgstr "Aproximar"
+
 msgid "Agudos"
 msgstr "Agudos"
 
 msgid "Ajustar"
 msgstr "Ajustar"
 
+msgid "Alejar"
+msgstr "Afastar"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "O mapa aparecerá aqui: arraste-o para se mover e use a roda para aproximar."
 
 msgid "Archivo"
 msgstr "Arquivo"
+
+msgid "Arrastra para mover la ventana"
+msgstr "Arrasta para mover a janela"
 
 msgid ""
 "Arrastra para moverte, rueda para acercar o alejar,\n"

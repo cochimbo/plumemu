@@ -66,6 +66,7 @@ private:
     void drawList();
     void drawViewer();
     void drawMapOnly();
+    void drawMapMenu();
     void drawExport();
     std::string exportScene(int index);
     std::string gameFolder() const;
@@ -91,6 +92,7 @@ private:
     Reader reader_;
     CameraReader camera_;
     bool mapOnly_ = false;  // the window shows only the map, the rest in a menu
+    bool zoomToCamera_ = false;  // on the next draw, zoom to a few screens around the camera
     float opacity_ = 1;  // of the window and the map in it, to play with it over the game
     bool readPending_ = false;
     int pendingFrames_ = 0;  // draws in a level while a read is pending

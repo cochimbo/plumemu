@@ -142,17 +142,26 @@ msgstr "Ouvrir le dossier des enregistrements"
 msgid "Acerca de plumemu"
 msgstr "À propos de plumemu"
 
+msgid "Acercar"
+msgstr "Zoomer"
+
 msgid "Agudos"
 msgstr "Aigus"
 
 msgid "Ajustar"
 msgstr "Ajuster"
 
+msgid "Alejar"
+msgstr "Dézoomer"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "La carte s'affichera ici : faites-la glisser pour vous déplacer et zoomez avec la molette."
 
 msgid "Archivo"
 msgstr "Fichier"
+
+msgid "Arrastra para mover la ventana"
+msgstr "Faites glisser pour déplacer la fenêtre"
 
 msgid ""
 "Arrastra para moverte, rueda para acercar o alejar,\n"
