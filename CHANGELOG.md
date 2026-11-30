@@ -5,6 +5,29 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
+## Unreleased
+
+- **ColecoVision.** A new core in `coleco/`: the Z80 (the Mega Drive's), the TMS9918A, the
+  SN76489 and the two controllers with their keypads, whose keys go on the pad's other
+  buttons (Start 1, Select 2, Y 3, X 4, L `*`, R `#`). Cartridges of up to 32 KB and the
+  MegaCart's bigger ones. The games start with Coleco's BIOS (`coleco.rom`, chosen in
+  Console > BIOS or left beside the game); without it a few bytes of plumemu's start them,
+  enough for the games that do not call the BIOS. `.col` and `.cv` files, also in a `.zip`,
+  under their own Coleco tab, the console on the 3D shelf, states, rewind, netplay and RAM
+  cheats (`7010:09`).
+- **MSX and MSX2.** A new core in `msx/`: the Z80, the V9938 (in the TMS9918A's modes on the
+  MSX, all of its own on the MSX2, with its commands), the AY-3-8910, Konami's SCC, the PPI
+  with the keyboard, the slots and the MSX2's memory mapper and clock. Cartridges plain or
+  with Konami's mappers (with and without the SCC) or ASCII's of 8 and 16 KB, guessed from
+  the game's code. The BIOS is [C-BIOS](https://cbios.sourceforge.net/), free, built into
+  plumemu: nothing to bring. `.rom` (an MSX cartridge's, by its header), `.mx1` and `.mx2`
+  files, also in a `.zip`. They play on an MSX2, which plays the first MSX's games too; a
+  `.mx1`, or a game in a folder named `msx1`, plays on the first MSX.
+  The joysticks are the pads, and the keys the games use most are on the first pad's
+  buttons (A space, B M, Start F1, Select Esc, X Return, Y N, L F2, R F3). Under their own
+  MSX tab, the computers on the 3D shelf, states, rewind, netplay and RAM cheats
+  (`E010:09`).
+
 ## 0.0.9-alpha
 
 - **plumemu starts at once with a big library.** The library's folders were searched

@@ -307,6 +307,7 @@ UiActions Ui::frame(const UiState& state) {
                  : biosSlot_ == kLynxBootSlot ? settings_.lynxBoot
                  : biosSlot_ == kNeoGeoSlot   ? settings_.neoGeoBios
                  : biosSlot_ == kGbaBiosSlot  ? settings_.gbaBios
+                 : biosSlot_ == kColecoBiosSlot ? settings_.colecoBios
                                               : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
@@ -2411,6 +2412,9 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
                                  : g.system == ConsoleSystem::GameBoyAdvance ? IM_COL32(60, 50, 150, 230)
                                  : g.system == ConsoleSystem::NeoGeoPocket ? IM_COL32(90, 90, 100, 230)
                                  : g.system == ConsoleSystem::NeoGeoPocketColor ? IM_COL32(30, 120, 160, 230)
+                                 : g.system == ConsoleSystem::ColecoVision ? IM_COL32(70, 70, 80, 230)
+                                 : g.system == ConsoleSystem::Msx          ? IM_COL32(150, 110, 40, 230)
+                                 : g.system == ConsoleSystem::Msx2         ? IM_COL32(170, 80, 30, 230)
                                                                           : IM_COL32(40, 110, 200, 230);
             draw->AddRectFilled(b0, ImVec2(b0.x + size.x + 8, b0.y + size.y + 4), colour, 3.0f);
             draw->AddText(ImVec2(b0.x + 4, b0.y + 2), IM_COL32(255, 255, 255, 255), badge);
@@ -2853,6 +2857,7 @@ void Ui::drawBios(UiActions& out) {
     drawLynxBoot(out);
     drawNeoGeoBios(out);
     drawGbaBios(out);
+    drawColecoBios(out);
     ImGui::End();
 }
 
@@ -2930,6 +2935,18 @@ void Ui::drawGbaBios(UiActions& out) {
     ImGui::TextWrapped("%s", tr("Con la BIOS de la Game Boy Advance (gba_bios.bin, 16 KB) los juegos arrancan con el logo "
                        "de la consola, como en ella. Sin la BIOS arrancan igual: plumemu hace lo que ella haría."));
     drawBiosFile(out, "gbabios", tr("BIOS"), settings_.gbaBios, kGbaBiosSlot, 0x4000, tr("no tiene 16 KB"),
+                 tr("No parece una BIOS: %s"));
+}
+
+// The ColecoVision's: Coleco's BIOS, which shows its screen and then starts the cartridge.
+// Without it plumemu's few bytes start it (the games that call the BIOS need Coleco's).
+void Ui::drawColecoBios(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("ColecoVision"));
+    ImGui::TextWrapped("%s", tr("Los cartuchos de ColecoVision arrancan con la BIOS de la consola (coleco.rom, 8 KB), "
+                       "que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, "
+                       "arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."));
+    drawBiosFile(out, "colecobios", tr("BIOS"), settings_.colecoBios, kColecoBiosSlot, 0x2000, tr("no tiene 8 KB"),
                  tr("No parece una BIOS: %s"));
 }
 

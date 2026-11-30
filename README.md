@@ -2,12 +2,12 @@
 
 # plumemu
 
-**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan, de las Atari 2600, 7800 y Lynx, de la Neo Geo y de la Neo Geo Pocket** para Windows
+**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan, de las Atari 2600, 7800 y Lynx, de la Neo Geo, de la Neo Geo Pocket, de la ColecoVision y del MSX** para Windows
 y Linux (también la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
 distintas profundidades, una biblioteca con carátulas y una estantería 3D donde las consolas
 y las cajas de los juegos están en la misma sala.
 
-Un solo programa, un solo instalador y una sola carpeta de ajustes para las veinte consolas:
+Un solo programa, un solo instalador y una sola carpeta de ajustes para las veintitrés consolas:
 
 | Familia | Consola | Ficheros |
 |---|---|---|
@@ -31,15 +31,18 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | SNK | Neo Geo (AES y MVS) | `.zip` (los sets de MAME, con la BIOS `neogeo.zip` aparte) y `.neo` (NeoSD) |
 | SNK | Neo Geo Pocket | `.ngp` |
 | SNK | Neo Geo Pocket Color | `.ngc` `.npc` |
+| Coleco | ColecoVision (con su BIOS `coleco.rom` aparte) | `.col` `.cv` |
+| MSX | MSX2 (mappers Konami, Konami SCC y ASCII; también juega los del MSX) | `.rom` `.mx2` |
+| MSX | MSX (el primero) | `.mx1`, o un `.rom` en una carpeta `msx1` |
 
-Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS.
+Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS, salvo la del MSX: [C-BIOS](https://cbios.sourceforge.net/), que es libre.
 
 ## Qué tiene
 
 - **Vista pseudo-3D** por planos o en vóxeles, con perfiles 3D por juego, luz lateral,
   cámara viva, pantalla ancha (16:9, 16:10 o a medida) y sprites sin límite.
 - **Biblioteca** con varias carpetas, una pestaña por consola, carátulas y vídeos de
-  ScreenScraper, manuales en PDF y una **estantería 3D** con las veinte consolas, sus cajas y
+  ScreenScraper, manuales en PDF y una **estantería 3D** con las veintitrés consolas, sus cajas y
   sus cartuchos.
 - **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
   cámara lenta, *run-ahead* y overclock.
@@ -56,7 +59,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
   letra grande (Steam Deck, ROG Ally...).
 
-La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 7800 y Lynx, la Neo Geo y las Neo Geo Pocket son las últimas en llegar: todavía no tienen las funciones de
+La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 7800 y Lynx, la Neo Geo, las Neo Geo Pocket, la ColecoVision y el MSX son las últimas en llegar: todavía no tienen las funciones de
 música (el sonido Roland, el sintetizador y la Partitura; de la Neo Geo sí se sacan sus canciones a VGM). Los juegos de la WonderSwan y de la Lynx que se juegan con la consola girada salen en
 vertical.
 
@@ -81,7 +84,7 @@ al juego o en la carpeta `firmware` junto a `plumemu.ini`.
 ## Desde la línea de órdenes
 
 ```sh
-plumemu juego.md                 # abre un juego (de cualquiera de las dieciséis consolas)
+plumemu juego.md                 # abre un juego (de cualquiera de las veintitrés consolas)
 plumemu --library ~/roms --boxes # la biblioteca como estantería 3D
 plumemu --help                   # todas las opciones
 ```
@@ -144,7 +147,7 @@ Lo que trae cada versión está en el [CHANGELOG](CHANGELOG.md). Un fallo o una 
 
 El código propio es [MIT](LICENSE). Las bibliotecas de terceros, los modelos 3D de las
 consolas (con sus créditos en `models/CREDITS-sega.txt`, `models/CREDITS-nintendo.txt` y
-`models/CREDITS-pcengine.txt` de la instalación), la SoundFont GeneralUser GS, PDFium y el codificador shine tienen sus
+`models/CREDITS-pcengine.txt` de la instalación), la SoundFont GeneralUser GS, PDFium, el codificador shine y C-BIOS (la BIOS del MSX, BSD) tienen sus
 propias licencias, que van con el instalador; el detalle está en las secciones de licencias
 de [sega/README.md](sega/README.md#licenses) y [nintendo/README.md](nintendo/README.md#license).
 Los registros y tablas de los chips de protección de Neo Geo (`neogeo/src/core/protection.cpp`)

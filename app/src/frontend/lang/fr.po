@@ -288,6 +288,9 @@ msgstr "Clic sur une page ou flèches : tourner les pages   Molette : zoom   Gli
 msgid "Clic o A: sacar la caja   Rueda o stick derecho: zoom   Arrastrar o flechas: moverse"
 msgstr "Clic ou A : sortir la boîte   Molette ou stick droit : zoom   Glisser ou flèches : se déplacer"
 
+msgid "ColecoVision"
+msgstr "ColecoVision"
+
 msgid "Color"
 msgstr "Couleur"
 
@@ -826,6 +829,9 @@ msgstr ""
 "Les réglages ci-dessous (y compris l'effet 3D et la caméra) sont gardés\n"
 "pour %s et retrouvés à son ouverture.\n"
 "En le décochant, le jeu reprend les réglages généraux."
+
+msgid "Los cartuchos de ColecoVision arrancan con la BIOS de la consola (coleco.rom, 8 KB), que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."
+msgstr "Les cartouches ColecoVision démarrent avec le BIOS de la console (coleco.rom, 8 Ko), que plumemu n'inclut pas non plus. Sans choix, celui qui se trouve à côté du jeu est utilisé ; sans aucun, elles démarrent sans l'écran de Coleco, mais les jeux qui utilisent le BIOS ne fonctionnent pas."
 
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Les cartouches Lynx (.lnx) démarrent avec la ROM de démarrage de la console (lynxboot.img, 512 octets), que plumemu n'inclut pas non plus."
@@ -1449,6 +1455,9 @@ msgstr "ne fait pas 16 Ko"
 msgid "no tiene 512 bytes"
 msgstr "elle ne fait pas 512 octets"
 
+msgid "no tiene 8 KB"
+msgstr "il ne fait pas 8 Ko"
+
 msgid "palabra"
 msgstr "mot"
 
@@ -1559,8 +1568,14 @@ msgstr "une adresse de la RAM et son octet (1A2B:09)"
 msgid "una dirección de la RAM y su byte (4A2B:09)"
 msgstr "une adresse de la RAM et son octet (4A2B:09)"
 
+msgid "una dirección de la RAM y su byte (7010:09)"
+msgstr "une adresse de la RAM et son octet (7010:09)"
+
 msgid "una dirección de la RAM y su byte (85:09)"
 msgstr "une adresse de la RAM et son octet (85:09)"
+
+msgid "una dirección de la RAM y su byte (E010:09)"
+msgstr "une adresse de la RAM et son octet (E010:09)"
 
 msgid "una dirección de la RAM y su byte (F80123:09)"
 msgstr "une adresse de la RAM et son octet (F80123:09)"

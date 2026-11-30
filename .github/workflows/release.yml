@@ -126,6 +126,8 @@ jobs:
           Copy-Item "$pdf\licenses\*" dist\pdfium-licenses\
           # shine, Exportar a MP3's encoder (LGPL 2): its license goes with it.
           Copy-Item build\_deps\shine-src\COPYING dist\shine-LICENSE.txt
+          # C-BIOS, the MSX's BIOS built into plumemu (BSD): its license goes with it.
+          Copy-Item msx\bios\LICENSE-C-BIOS.txt dist\C-BIOS-LICENSE.txt
           Get-ChildItem dist
 
       - name: Build installer (Inno Setup)

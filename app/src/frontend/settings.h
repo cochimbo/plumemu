@@ -37,17 +37,18 @@ struct Settings : SettingsBase {
     static constexpr const char* kSystemKeys[kSystemCount] = {"megadrive", "32x",          "megacd", "mastersystem", "gamegear",
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
                                                               "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx",
-                                                              "neogeo", "gba", "neogeopocket", "neogeopocketcolor"};
+                                                              "neogeo", "gba", "neogeopocket", "neogeopocketcolor",
+                                                              "colecovision", "msx", "msx2"};
     // [library] system: a maker's consoles together, by Family.
-    static constexpr int kGroupCount = 6;
-    static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari", "snk"};
+    static constexpr int kGroupCount = 8;
+    static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari", "snk", "coleco", "msxs"};
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
         " opens without a game. system: the chosen tab (all, history, favorites, sega, nintendo, nec,\n"
-        "# bandai, atari, snk, megadrive, 32x,\n"
+        "# bandai, atari, snk, coleco, msxs, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
         "# wonderswan, wonderswancolor, atari2600, atari7800, lynx, neogeo, gba, neogeopocket\n"
-        "# or neogeopocketcolor). view: grid, list or boxes.\n"
+        "# neogeopocketcolor, colecovision, msx or msx2). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's
@@ -78,6 +79,9 @@ struct Settings : SettingsBase {
     plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
     // The Game Boy Advance's BIOS (gba_bios.bin, 16 KB): its games start with its logo.
     std::string gbaBios;
+    // The ColecoVision's BIOS (coleco.rom, 8 KB; empty: the one beside each game, else
+    // plumemu's few bytes, which start the cartridge without Coleco's screen).
+    std::string colecoBios;
 
     // Reads the sections it knows from `path`, ignoring the rest.
     static Settings load(const std::string& path);

@@ -5,11 +5,12 @@
 // nintendo/ core's Console: Game Boy, Game Boy Color, NES or Super Nintendo), the PC Engine
 // (the pcengine/ core's PcEngine), the WonderSwan (the wonderswan/ core's WonderSwan, also
 // the Color), Atari's (the atari/ core's Atari2600, Atari7800 and Lynx), the Neo Geo (the
-// neogeo/ core's NeoGeo) or the Neo Geo Pocket (the ngpocket/ core's NeoGeoPocket, also the
-// Color). The common main loop
+// neogeo/ core's NeoGeo), the Neo Geo Pocket (the ngpocket/ core's NeoGeoPocket, also the
+// Color), the ColecoVision (the coleco/ core's) or the MSX (the msx/ core's Msx, also the
+// MSX2). The common main loop
 // (common/src/frontend/main.cpp) sees it as one console;
 // what only one family has is reached through sega(), nintendo(), pcEngine(), wonderSwan()
-// atari2600(), atari7800(), lynx(), neoGeo() and neoGeoPocket().
+// atari2600(), atari7800(), lynx(), neoGeo(), neoGeoPocket(), colecoVision() and msx().
 #include <memory>
 #include <string>
 #include <vector>
@@ -23,6 +24,8 @@
 #include "../../../atari/src/core/lynx.h"
 #include "../../../neogeo/src/core/neogeo.h"
 #include "../../../ngpocket/src/core/ngpocket.h"
+#include "../../../coleco/src/core/colecovision.h"
+#include "../../../msx/src/core/msx.h"
 #include "core/cheat_list.h"
 #include "system.h"
 
@@ -39,9 +42,12 @@ public:
     explicit GameConsole(std::unique_ptr<plumatari::Lynx> l) : lynx_(std::move(l)) {}
     explicit GameConsole(std::unique_ptr<plumneo::NeoGeo> n) : neo_(std::move(n)) {}
     explicit GameConsole(std::unique_ptr<plumngp::NeoGeoPocket> p) : ngp_(std::move(p)) {}
+    explicit GameConsole(std::unique_ptr<plumcv::ColecoVision> c) : cv_(std::move(c)) {}
+    explicit GameConsole(std::unique_ptr<plummsx::Msx> m) : msx_(std::move(m)) {}
 
     Family family() const {
-        return md_ ? Family::Sega : nin_ ? Family::Nintendo : pce_ ? Family::PcEngine : ws_ ? Family::WonderSwan : neo_ || ngp_ ? Family::NeoGeo : Family::Atari;
+        return md_ ? Family::Sega : nin_ ? Family::Nintendo : pce_ ? Family::PcEngine : ws_ ? Family::WonderSwan : neo_ || ngp_ ? Family::NeoGeo
+               : cv_ ? Family::Coleco : msx_ ? Family::Msx : Family::Atari;
     }
     // The console of each family; null when it is another one.
     plumsg::MegaDrive* sega() const { return md_.get(); }
@@ -53,6 +59,8 @@ public:
     plumatari::Lynx* lynx() const { return lynx_.get(); }
     plumneo::NeoGeo* neoGeo() const { return neo_.get(); }
     plumngp::NeoGeoPocket* neoGeoPocket() const { return ngp_.get(); }
+    plumcv::ColecoVision* colecoVision() const { return cv_.get(); }
+    plummsx::Msx* msx() const { return msx_.get(); }
     plum::ConsoleBase& base() const;
     operator plum::ConsoleBase&() const { return base(); }
     // The console the game is for (a Mega Drive's while it has none).
@@ -88,6 +96,8 @@ private:
     std::unique_ptr<plumatari::Lynx> lynx_;
     std::unique_ptr<plumneo::NeoGeo> neo_;
     std::unique_ptr<plumngp::NeoGeoPocket> ngp_;
+    std::unique_ptr<plumcv::ColecoVision> cv_;
+    std::unique_ptr<plummsx::Msx> msx_;
 };
 
 }  // namespace plumemu
