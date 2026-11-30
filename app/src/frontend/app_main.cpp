@@ -83,7 +83,7 @@ const char* const kHelp = N_(
     "  --seek s               con --track: tocarla desde ese segundo\n"
     "  --score                abrir la Partitura\n"
     "  --maps                 abrir los mapas de niveles y empezar a extraerlos\n"
-    "  --maps read            ...y leer del juego el nivel en el que se esté (Sonic)\n"
+    "  --maps read            ...y leer del juego el nivel en el que se esté (Sonic 1, 2, 3, S&K)\n"
     "  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
     "  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
     "  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n\n"

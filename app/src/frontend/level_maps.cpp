@@ -207,7 +207,7 @@ void LevelMapsWindow::draw() {
                                         readerGame_.c_str()).c_str());
         else
             ImGui::SetTooltip("%s", tr("plumemu no sabe leer los niveles de este juego: usa Extraer y recórrelo.\n"
-                                       "Por ahora los lee de Sonic the Hedgehog."));
+                                       "Por ahora los lee de Sonic 1, Sonic 2, Sonic 3 y Sonic & Knuckles."));
     }
     ImGui::SameLine();
     if (extracting_) ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", tr("Extrayendo..."));

@@ -10,6 +10,14 @@
 //   the foreground's and the background's in turn), the chunks at 0xFF0000 (16x16 blocks
 //   each) and the 16x16 blocks at 0xFFB000 (2x2 tiles each), all decompressed there when
 //   the act starts; the act at 0xFFFE10.
+//
+//   Sonic 2: 128x128 chunks at 0xFF0000 (8x8 blocks each), the layout at 0xFF8000 (16 rows
+//   of 0x100 bytes, the foreground's 0x80 and the background's in turn) and the blocks at
+//   0xFF9000. In two-player mode the VDP shows 8x16 tiles (interlace), a block's top two.
+//
+//   Sonic 3 and Sonic & Knuckles: the same chunks and blocks; the layout at 0xFF8000 starts
+//   with the planes' widths and heights, then a pointer to each row. What the VDP does not
+//   hold the art of now (an act's opening stretch drawn with other tiles) comes out wrong.
 #include <string>
 #include <vector>
 

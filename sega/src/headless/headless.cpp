@@ -99,7 +99,7 @@ Output
   --png FILE            the last frame as PNG
   --layers PREFIX       also PREFIX_planeB.png, PREFIX_planeA.png, PREFIX_sprites.png
   --read-level PREFIX   the level being played after the last frame, read from the game
-                        (Sonic the Hedgehog): PREFIX_level.png and PREFIX_background.png
+                        (Sonic 1, 2, 3, Sonic & Knuckles): PREFIX_level.png and PREFIX_background.png
   --map PREFIX          the level's map, built from the frames run: PREFIX_scene01.png...
   --png-every N         a PNG every N frames, as frame_000123.png in --out-dir
   --out-dir DIR         where screenshots without a name go (default: .)
