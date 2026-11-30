@@ -532,6 +532,7 @@ private:
     } libraryView_;
     // The chosen game and the filtered list's size the covers were last put first for.
     int coversFirstFor_ = -1;
+    unsigned libraryChanges_ = 0;  // library_.changes() when its games were last looked at
     size_t coversFirstCount_ = 0;
     // "Medios de ScreenScraper..." for one game of the library.
     bool showMedia_ = false;

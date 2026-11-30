@@ -236,6 +236,9 @@ msgstr ""
 msgid "Buscando en la base de trucos de libretro%s"
 msgstr "Recherche dans la base de codes de libretro%s"
 
+msgid "Buscando juegos en las carpetas de la biblioteca (%d archivos mirados)..."
+msgstr "Recherche des jeux dans les dossiers de la bibliothèque (%d fichiers examinés)..."
+
 msgid "Buscar (Ctrl+F o Y)"
 msgstr "Chercher (Ctrl+F ou Y)"
 

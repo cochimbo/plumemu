@@ -28,6 +28,30 @@ releases.
   MSX tab, the computers on the 3D shelf, states, rewind, netplay and RAM cheats
   (`E010:09`).
 
+## 0.0.9-alpha
+
+- **plumemu starts at once with a big library.** The library's folders were searched
+  before the window showed, looking inside every file each time (with some 800 games,
+  about 20 seconds of a frozen window; Game Boy Advance zips were unpacked whole just to
+  tell their console). Now the search runs in the background, the library says so while
+  it looks, and what it finds is kept in `cache/library.txt`: the next start only looks
+  into the files that changed. Zips are no longer read whole to list their files.
+- **Neo Geo: the protected cartridges play.** Metal Slug 3, The King of Fighters '99 and
+  2000 and Garou (their NEO-SMA chip: its banks, its random numbers), Metal Slug 5, SNK vs.
+  Capcom and The King of Fighters 2003 (the NEO-PVC: its colours and banks), Metal Slug X
+  and The King of Fighters '98 work from their decrypted programs (a .neo). The fix layer's
+  banks of King of Fighters 2000 and 2003, SNK vs. Capcom and Garou too: their text and
+  life bars were garbled.
+- **Neo Geo: the games that stopped at the WARNING screen start.** Metal Slug 2, The King of
+  Fighters '96, Samurai Shodown III, Pulstar and others test the board's watchdog at boot
+  (a copy without one gets the WARNING); the watchdog is now there: a program that does not
+  write 0x300001 for about eight frames starts again, as on the real board.
+
+## 0.0.8-alpha
+
+- **Neo Geo games as `.neo`**, the files of TerraOnion's NeoSD (and MiSTer's): the whole
+  game in one file, read as its MAME set would be, in the library and from Abrir.
+
 ## 0.0.7-alpha
 
 - **Neo Geo Pocket and Neo Geo Pocket Color.** A new core in `ngpocket/`: the TLCS-900/H

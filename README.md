@@ -28,7 +28,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | Atari | Atari 2600 / VCS | `.a26` `.bin` |
 | Atari | Atari 7800 / ProSystem | `.a78` |
 | Atari | Atari Lynx | `.lnx` `.lyx` |
-| SNK | Neo Geo (AES y MVS) | `.zip` (los sets de MAME, con la BIOS `neogeo.zip` aparte) |
+| SNK | Neo Geo (AES y MVS) | `.zip` (los sets de MAME, con la BIOS `neogeo.zip` aparte) y `.neo` (NeoSD) |
 | SNK | Neo Geo Pocket | `.ngp` |
 | SNK | Neo Geo Pocket Color | `.ngc` `.npc` |
 | Coleco | ColecoVision (con su BIOS `coleco.rom` aparte) | `.col` `.cv` |
@@ -150,3 +150,5 @@ consolas (con sus créditos en `models/CREDITS-sega.txt`, `models/CREDITS-ninten
 `models/CREDITS-pcengine.txt` de la instalación), la SoundFont GeneralUser GS, PDFium, el codificador shine y C-BIOS (la BIOS del MSX, BSD) tienen sus
 propias licencias, que van con el instalador; el detalle está en las secciones de licencias
 de [sega/README.md](sega/README.md#licenses) y [nintendo/README.md](nintendo/README.md#license).
+Los registros y tablas de los chips de protección de Neo Geo (`neogeo/src/core/protection.cpp`)
+siguen a los de MAME (BSD-3-Clause, con su aviso en ese archivo) y a la NeoGeo Development Wiki.

@@ -15,6 +15,7 @@
 #include "miniz.h"
 #include "neogeo.h"
 #include "programs/programs.h"
+#include "protection.h"
 #include "songs.h"
 #include "vgm.h"
 #include "ym2610.h"
@@ -254,6 +255,27 @@ void testFiles(const fs::path& dir) {
               "a clone without its parent is a Neo Geo set, though not one to play");
         check(!isSetFile((more / "other.zip").u8string()) && !isSetFile((dir / "neogeo.zip").u8string()),
               "another console's zip, and the BIOS's, are no set");
+
+        // The same game as a NeoSD .neo: its header, then P, S, M, V1, V2 and C (C1 and C2
+        // interleaved).
+        std::vector<uint8_t> neo(4096, 0), c;
+        for (size_t i = 0; i < t.c1.size(); ++i) {
+            c.push_back(t.c1[i]);
+            c.push_back(t.c2[i]);
+        }
+        std::copy_n("NEO\x01", 4, neo.begin());
+        const size_t sizes[6] = {t.p1.size(), t.s1.size(), t.m1.size(), t.v1.size(), 0, c.size()};
+        for (int i = 0; i < 6; ++i)
+            for (int b = 0; b < 4; ++b) neo[static_cast<size_t>(4 + i * 4 + b)] = static_cast<uint8_t>(sizes[i] >> (b * 8));
+        for (const std::vector<uint8_t>* r : std::initializer_list<const std::vector<uint8_t>*>{&t.p1, &t.s1, &t.m1, &t.v1, &c}) neo.insert(neo.end(), r->begin(), r->end());
+        std::ofstream(more / "game.neo", std::ios::binary).write(reinterpret_cast<const char*>(neo.data()), static_cast<std::streamsize>(neo.size()));
+        std::ofstream(more / "short.neo", std::ios::binary).write(reinterpret_cast<const char*>(neo.data()), 4200);
+        RomSet n;
+        check(isGameFile((more / "game.neo").u8string()) && readRomSet((more / "game.neo").u8string(), n, &error) &&
+                  n.p == expected.p && n.s == expected.s && n.m == expected.m && n.vA == expected.vA && n.vB.empty() &&
+                  n.c == expected.c,
+              "a .neo is read as the same set: " + error);
+        check(!isGameFile((more / "short.neo").u8string()), "not one cut short");
     }
     Bios bios;
     check(readBios((dir / "neogeo.zip").u8string(), BiosKind::Mvs, bios, &error) && bios.romName == "neo-epo.bin" && !bios.mvs,
@@ -323,6 +345,50 @@ void testCalendar() {
           "and date: Sunday 29/11/26");
 }
 
+// The protection chips: told by the program, the NEO-SMA's bank from its scrambled word and
+// its random numbers, King of Fighters '98's overlay and the NEO-PVC's colours and bank.
+void testProtection() {
+    std::vector<uint8_t> p(0x900000, 0);
+    auto setNgh = [&](uint16_t n) { p[0x108] = static_cast<uint8_t>(n >> 8); p[0x109] = static_cast<uint8_t>(n); };
+    setNgh(0x0256);
+    check(Protection::detect(p) == Protection::Kind::Mslug3, "Metal Slug 3's 9 MB program has its NEO-SMA");
+    setNgh(0x0001);
+    check(Protection::detect(p) == Protection::Kind::None, "a game without one, none");
+    Protection sma;
+    sma.setup(Protection::Kind::Mslug3);
+    uint32_t bank = 0;
+    // Bank 5 is bits 0 and 2 of the bank number: the word's bits 14 and 15.
+    check(sma.write16(0x2FFFE4, 0xC000, 0xFFFF, bank, 0x900000) && bank == 0x100000 + 0x090000, "the SMA's bank, unscrambled");
+    uint16_t v = 0;
+    check(sma.read16(0x2FE446, v, p, nullptr) && v == 0x9A37, "the SMA answers it is there");
+    uint16_t a = 0, b = 0;
+    sma.read16(0x2FFFF8, a, p, nullptr);
+    sma.read16(0x2FFFFA, b, p, nullptr);
+    check(a == 0x2345 && b == 0x468A, "its random numbers step on each read");
+    check(!sma.read16(0x200000, v, p, nullptr), "the rest of the window is the program's");
+
+    Protection kof98;
+    kof98.setup(Protection::Kind::Kof98);
+    check(!kof98.read16(0x100, v, p, nullptr), "King of Fighters '98: its header, at first");
+    kof98.write16(0x20AAAA, 0x0090, 0xFFFF, bank, 0x600000);
+    check(kof98.read16(0x100, v, p, nullptr) && v == 0x00C2, "and the overlay once asked for");
+
+    Protection pvc;
+    pvc.setup(Protection::Kind::Pvc);
+    pvc.write16(0x2FFFE0, 0xFFFF, 0xFFFF, bank, 0x800000);  // a white, shadowed pen
+    pvc.read16(0x2FFFE2, a, p, nullptr);
+    pvc.read16(0x2FFFE4, b, p, nullptr);
+    check(a == 0x1F1F && b == 0x011F, "the PVC unpacks a colour");
+    pvc.write16(0x2FFFE8, a, 0xFFFF, bank, 0x800000);
+    pvc.write16(0x2FFFEA, b, 0xFFFF, bank, 0x800000);
+    pvc.read16(0x2FFFEC, v, p, nullptr);
+    check(v == 0xFFFF, "and packs it again");
+    bank = 0;
+    pvc.write16(0x2FFFF0, 0x0000, 0xFFFF, bank, 0x800000);
+    pvc.write16(0x2FFFF2, 0x2000, 0xFFFF, bank, 0x800000);
+    check(bank == 0x100000 + 0x200000, "and switches the bank");
+}
+
 int peakOf(const std::vector<int16_t>& s, size_t from, size_t to) {
     int peak = 0;
     for (size_t i = from; i < to && i < s.size(); ++i) peak = std::max(peak, std::abs(static_cast<int>(s[i])));
@@ -387,6 +453,7 @@ int main(int argc, char** argv) {
     testFiles(dir);
     fs::remove_all(dir, ec);
     testCalendar();
+    testProtection();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

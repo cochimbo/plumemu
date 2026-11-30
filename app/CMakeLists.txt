@@ -89,6 +89,7 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/osk.cpp
   ${PLUM_COMMON_DIR}/src/frontend/theme.cpp
   src/frontend/library.cpp
+  src/frontend/library_scan.cpp
   ${PLUM_COMMON_DIR}/src/frontend/texture_cache.cpp
   ${PLUM_COMMON_DIR}/src/frontend/library_names.cpp
   ${PLUM_COMMON_DIR}/src/frontend/game_info.cpp
@@ -269,4 +270,13 @@ if(PLUM_BUILD_TESTS)
   # The 240p Test Suite's screens (sega/tests/240p): each must draw as it did.
   add_test(NAME sega_240p COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumemu-headless>
            -DWORK=${CMAKE_CURRENT_BINARY_DIR}/240p_test -P ${SEGA}/tests/240p_tests.cmake)
+endif()
+
+if(PLUM_BUILD_TESTS)
+  # The library's scan and its cache (src/frontend/library_scan.cpp); with --bench FOLDER it
+  # times the scan of a real library.
+  add_executable(plumemu_library_scan_tests tests/library_scan_tests.cpp src/frontend/library_scan.cpp)
+  target_include_directories(plumemu_library_scan_tests PRIVATE src)
+  target_link_libraries(plumemu_library_scan_tests PRIVATE plumemu_app)
+  add_test(NAME plumemu_library_scan COMMAND plumemu_library_scan_tests ${CMAKE_CURRENT_BINARY_DIR}/library_scan_test)
 endif()
