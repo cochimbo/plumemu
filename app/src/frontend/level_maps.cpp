@@ -122,7 +122,11 @@ std::string LevelMapsWindow::exportScene(int index) {
 
 void LevelMapsWindow::draw() {
     if (!open_) return;
-    ImGui::SetNextWindowSize(ImVec2(900, 560), ImGuiCond_FirstUseEver);
+    // As large as fits the program's window, up to 900x560, in its middle the first time.
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowSize(ImVec2(std::min(900.0f, display.x * 0.92f), std::min(560.0f, display.y * 0.85f)),
+                             ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowPos(ImVec2(display.x / 2, display.y / 2), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
     if (!ImGui::Begin(tr("Mapas de niveles"), &open_)) {
         ImGui::End();
         return;
@@ -156,7 +160,7 @@ void LevelMapsWindow::draw() {
         fitPending_ = true;
     }
     ImGui::SameLine();
-    if (extracting_) ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", tr("● Extrayendo"));
+    if (extracting_) ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", tr("Extrayendo..."));
     else ImGui::TextDisabled("%s", tr("Parado"));
 
     // The scenes, with their thumbnails, on the left; the chosen one on the right.
@@ -210,9 +214,10 @@ void LevelMapsWindow::drawList() {
             draw->AddImage(static_cast<ImTextureID>(t.id), p, ImVec2(p.x + w, p.y + h));
         }
         char label[96];
-        std::snprintf(label, sizeof label, "%d · %dx%d%s", i + 1, s.paintedWidth(), s.paintedHeight(),
-                      i == map_.current() && extracting_ ? " ●" : "");
-        draw->AddText(ImVec2(at.x, at.y + kThumbHeight + 2), ImGui::GetColorU32(ImGuiCol_Text), label);
+        std::snprintf(label, sizeof label, "%d - %dx%d", i + 1, s.paintedWidth(), s.paintedHeight());
+        const bool growing = i == map_.current() && extracting_;
+        draw->AddText(ImVec2(at.x, at.y + kThumbHeight + 2),
+                      growing ? IM_COL32(255, 115, 115, 255) : ImGui::GetColorU32(ImGuiCol_Text), label);
         ImGui::PopID();
     }
     if (remove >= 0) {
@@ -295,7 +300,10 @@ void LevelMapsWindow::drawViewer() {
     draw->PopClipRect();
     char info[96];
     std::snprintf(info, sizeof info, "%dx%d  %.0f%%", w, h, zoom_ * 100);
-    draw->AddText(ImVec2(origin.x + 6, origin.y + 4), IM_COL32(255, 255, 255, 200), info);
+    const ImVec2 infoSize = ImGui::CalcTextSize(info);
+    draw->AddRectFilled(ImVec2(origin.x + 2, origin.y + 2), ImVec2(origin.x + 10 + infoSize.x, origin.y + 6 + infoSize.y),
+                        IM_COL32(0, 0, 0, 160), 3);
+    draw->AddText(ImVec2(origin.x + 6, origin.y + 4), IM_COL32(255, 255, 255, 230), info);
     if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
         ImGui::SetTooltip("%s", tr("Arrastra para moverte, rueda para acercar o alejar,\ndoble clic para verlo entero."));
 }

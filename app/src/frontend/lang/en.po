@@ -14,6 +14,9 @@ msgstr "%d songs taken out into %s"
 msgid "%d carpetas"
 msgstr "%d folders"
 
+msgid "%d escenas guardadas en %s"
+msgstr "%d scenes saved to %s"
+
 msgid "%d juegos."
 msgstr "%d games."
 
@@ -103,6 +106,9 @@ msgstr "AES (home)"
 msgid "Abajo"
 msgstr "Down"
 
+msgid "Abre un juego y pulsa Extraer: según juegas, plumemu va juntando el fondo de cada nivel en un mapa, sin el personaje ni los enemigos."
+msgstr "Open a game and press Extract: as you play, plumemu puts each level's background together into a map, without the character or the enemies."
+
 msgid "Abre una ROM para guardarle su propia pantalla ancha."
 msgstr "Open a ROM to save a widescreen of its own."
 
@@ -139,8 +145,18 @@ msgstr "Treble"
 msgid "Ajustar"
 msgstr "Fit"
 
+msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
+msgstr "The map will show here: drag it to move around and use the wheel to zoom in."
+
 msgid "Archivo"
 msgstr "File"
+
+msgid ""
+"Arrastra para moverte, rueda para acercar o alejar,\n"
+"doble clic para verlo entero."
+msgstr ""
+"Drag to move around, wheel to zoom in or out,\n"
+"double-click to see it whole."
 
 msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
 msgstr "Drag a ROM onto the window or use File > Open ROM."
@@ -216,6 +232,9 @@ msgstr "Library..."
 
 msgid "Borrar lista"
 msgstr "Clear list"
+
+msgid "Borrar todo"
+msgstr "Clear all"
 
 msgid ""
 "Busca archivos de 128 KB con la cabecera de la BIOS del Mega CD en las carpetas\n"
@@ -454,6 +473,13 @@ msgstr ""
 "click, A or B. Games that need it already have it in port 1 if a pad is\n"
 "there. Master System games only; in a netplay game a pad is plugged in."
 
+msgid ""
+"El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
+"(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
+msgstr ""
+"The plane behind the scenery. If the game moves it more slowly\n"
+"(parallax), it looks out of place in the map: turn it off to see just the level."
+
 msgid "El sonido del chip de la consola, tal cual."
 msgstr "The console's sound chip, as it is."
 
@@ -545,6 +571,15 @@ msgstr "Cartridge label..."
 msgid "Europa (Mega-CD)"
 msgstr "Europe (Mega-CD)"
 
+msgid "Exportar"
+msgstr "Export"
+
+msgid "Extraer"
+msgstr "Extract"
+
+msgid "Extrayendo..."
+msgstr "Extracting..."
+
 msgid "Extrusión"
 msgstr "Extrusion"
 
@@ -594,6 +629,9 @@ msgid ""
 msgstr ""
 "Arrows or d-pad: choose   A or Enter: play   X, right button or menu key: cheats, options and instruments\n"
 "Esc: close   L / R or Page Up / Page Down: console   Select or V: grid, list or 3D boxes"
+
+msgid "Fondo transparente"
+msgstr "Transparent background"
 
 msgid "Fondo..."
 msgstr "Background..."
@@ -655,8 +693,14 @@ msgstr "Bass"
 msgid "Grosor"
 msgstr "Thickness"
 
+msgid "Guardado en %s"
+msgstr "Saved to %s"
+
 msgid "Guardar el 3D solo para este juego"
 msgstr "Save the 3D just for this game"
+
+msgid "Guardar esta escena"
+msgstr "Save this scene"
 
 msgid "Guardar estado"
 msgstr "Save state"
@@ -666,6 +710,9 @@ msgstr "Save state (slot %d)"
 
 msgid "Guardar la pantalla ancha solo para este juego"
 msgstr "Save the widescreen only for this game"
+
+msgid "Guardar todas"
+msgstr "Save all"
 
 msgid ""
 "Hace más rápido el procesador de la consola, para los juegos que se ralentizan cuando hay\n"
@@ -741,6 +788,9 @@ msgstr ""
 "The camera sways a few degrees following the action,\n"
 "so the layers move against each other even when looking straight on."
 
+msgid "La escena %d está vacía."
+msgstr "Scene %d is empty."
+
 msgid ""
 "La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
 "módulo SC-55. En la Mega Drive, las notas del YM2612 y del PSG (las voces y la batería\n"
@@ -814,6 +864,13 @@ msgstr "List: %s"
 
 msgid "Listas de libretro-database, la base de trucos de RetroArch (licencia CC BY-SA 4.0). Los nombres vienen en inglés; los añadidos quedan activados en la lista de arriba, con el código maestro (Master Code) del juego cuando lo pide."
 msgstr "Lists from libretro-database, RetroArch's cheat database (CC BY-SA 4.0 licence). The names are in English; the ones added are turned on in the list above, with the game's Master Code when it needs one."
+
+msgid ""
+"Lo que venga a partir de ahora va a una escena aparte (las escenas\n"
+"ya se separan solas en cada fundido o cambio de sala)."
+msgstr ""
+"From now on, what comes goes to a separate scene (scenes already\n"
+"split by themselves at each fade or change of room)."
 
 msgid "Logros"
 msgstr "Achievements"
@@ -897,6 +954,15 @@ msgstr "Pad 1"
 msgid "Mando 2 de Nintendo"
 msgstr "Nintendo pad 2"
 
+msgid "Mapas"
+msgstr "Maps"
+
+msgid "Mapas de niveles"
+msgstr "Level maps"
+
+msgid "Mapas de niveles..."
+msgstr "Level maps..."
+
 msgid "Medios"
 msgstr "Mids"
 
@@ -918,6 +984,13 @@ msgstr "States menu..."
 msgid "Menús (todas las opciones)"
 msgstr "Menus (every option)"
 
+msgid ""
+"Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
+"escena. Recorre el nivel: lo que no se ve en pantalla no sale."
+msgstr ""
+"While it runs, every screen you see is added to its scene's map.\n"
+"Walk through the level: what is never on screen is not in it."
+
 msgid "Modo consola"
 msgstr "Console mode"
 
@@ -926,6 +999,9 @@ msgstr "Hardcore mode: no cheats, slow motion or rewinding"
 
 msgid "Mostrar la barra de menús (Esc)"
 msgstr "Show the menu bar (Esc)"
+
+msgid "Muévete por el nivel..."
+msgstr "Move through the level..."
 
 msgid "Música"
 msgstr "Music"
@@ -987,6 +1063,9 @@ msgstr "No Mega CD BIOS was found in those folders."
 msgid "No se ha podido abrir esa imagen."
 msgstr "That picture could not be opened."
 
+msgid "No se pudieron guardar todos los PNG."
+msgstr "Not every PNG could be saved."
+
 msgid ""
 "No se pudo abrir %s:\n"
 "%s\n"
@@ -1011,6 +1090,9 @@ msgstr "Could not open the SoundFont %s: the music sounds original."
 msgid "No se pudo conectar con ScreenScraper. ¿Hay conexión a internet?"
 msgstr "Could not connect to ScreenScraper. Is there an internet connection?"
 
+msgid "No se pudo guardar el PNG."
+msgstr "The PNG could not be saved."
+
 msgid "No se pudo guardar en %s"
 msgstr "Could not save to %s"
 
@@ -1028,6 +1110,9 @@ msgstr "Name"
 
 msgid "Nombre (opcional)"
 msgstr "Name (optional)"
+
+msgid "Nueva escena"
+msgstr "New scene"
 
 msgid "Opacidad"
 msgstr "Opacity"
@@ -1067,6 +1152,9 @@ msgstr ""
 "For playing with a pad from the sofa or on a handheld\n"
 "(Steam Deck, ROG Ally, Legion Go, MSI Claw...): bigger\n"
 "letters and the pad in every window."
+
+msgid "Parado"
+msgstr "Stopped"
 
 msgid "Parar ScreenScraper"
 msgstr "Stop ScreenScraper"
@@ -1110,6 +1198,9 @@ msgstr "Plane B with priority in front"
 
 msgid "Plano B plano (como el cielo)"
 msgstr "Flat plane B (like the sky)"
+
+msgid "Plano de fondo"
+msgstr "Background plane"
 
 msgid "Por año"
 msgstr "By year"
@@ -1165,6 +1256,9 @@ msgstr "Remove from favourites"
 msgid "Quitar del histórico"
 msgstr "Remove from history"
 
+msgid "Quitar esta escena"
+msgstr "Remove this scene"
+
 msgid "Quitar imagen"
 msgstr "Remove picture"
 
@@ -1209,6 +1303,13 @@ msgstr "Backspace or left trigger (hold)  rewind"
 
 msgid "Run-ahead"
 msgstr "Run-ahead"
+
+msgid ""
+"Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
+"las pantallas por las que pasas en una imagen que puedes recorrer y guardar."
+msgstr ""
+"Makes a map of each level as you play it: puts the background of every\n"
+"screen you go through into one picture you can explore and save."
 
 msgid "Sacando canciones: %d"
 msgstr "Taking out songs: %d"
@@ -1308,6 +1409,9 @@ msgstr "Not chosen"
 
 msgid "Sin elegir (la de junto al juego)"
 msgstr "Not chosen (the one beside the game)"
+
+msgid "Sin escenas todavía."
+msgstr "No scenes yet."
 
 msgid "Sin límite de sprites (sin parpadeo)"
 msgstr "No sprite limit (no flicker)"
@@ -1497,6 +1601,7 @@ msgid ""
 "  --track f.vgm          con --instruments: abrir esa música (.vgm o .vgz)\n"
 "  --seek s               con --track: tocarla desde ese segundo\n"
 "  --score                abrir la Partitura\n"
+"  --maps                 abrir los mapas de niveles y empezar a extraerlos\n"
 "  --test-pattern [gb|gbc|nes|snes]   abrir la imagen de prueba en vez de un juego\n"
 "  --record f.avi         grabar la partida desde el principio, en vídeo (.avi) o GIF (.gif)\n"
 "  --screenshot f.png     guardar una captura tras --frames N fotogramas y salir\n"
@@ -1539,6 +1644,7 @@ msgstr ""
 "  --track f.vgm          with --instruments: open that music (.vgm or .vgz)\n"
 "  --seek s               with --track: play it from that second\n"
 "  --score                open the Score\n"
+"  --maps                 open the level maps and start extracting them\n"
 "  --test-pattern [gb|gbc|nes|snes]   open the test pattern instead of a game\n"
 "  --record f.avi         record the game from the start, as video (.avi) or GIF (.gif)\n"
 "  --screenshot f.png     save a screenshot after --frames N frames and quit\n"
