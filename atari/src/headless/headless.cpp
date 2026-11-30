@@ -44,7 +44,7 @@ Input
   --do "LINE"           one script line given on the command line (can repeat)
 
 Netplay, output and checks as for the other consoles: --netplay-host, --netplay-join,
---png, --layers, --png-every, --out-dir, --wav, --gif, --avi, --save-state, --dump-ram,
+--png, --layers, --map, --png-every, --out-dir, --wav, --gif, --avi, --save-state, --dump-ram,
 --hash-log, --json, --quiet, --expect-hash, --expect-audio, --expect-log.
 )";
 

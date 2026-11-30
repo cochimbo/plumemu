@@ -1,0 +1,277 @@
+#include "level_reader.h"
+
+#include <array>
+#include <cstring>
+#include <iterator>
+
+#include "megadrive.h"
+
+namespace plumsg {
+
+namespace {
+
+using plum::LevelMap;
+
+// What a level is drawn from: the VDP's tiles and palette at this moment.
+struct Art {
+    const std::array<uint8_t, 0x10000>& vram;
+    std::array<uint32_t, 64> colors;
+    // Interlace mode 2 (Sonic 2's two-player mode): tiles are 8x16, and a 16x16 block is
+    // its top two names.
+    bool tall = false;
+
+    explicit Art(MegaDrive& md) : vram(md.vdp().vram()), tall((md.vdp().reg(12) & 6) == 6) {
+        const std::array<uint16_t, 64>& cram = md.vdp().cram();
+        for (size_t i = 0; i < 64; ++i) {
+            // As the VDP shows them (VdpMd::cacheColors): 3 bits a channel, levels 0..14 of 15.
+            const uint16_t c = cram[i];
+            auto to8 = [](int level) { return static_cast<uint32_t>(level * 2 * 255 / 14); };
+            colors[i] = 0xFF000000u | to8((c >> 1) & 7) << 16 | to8((c >> 5) & 7) << 8 | to8((c >> 9) & 7);
+        }
+    }
+
+    // One 8x8 tile as the VDP's name table names it (tile number, flips, palette line), at
+    // (x, y) of `out`, flipped once more if asked. Index 0 is left as it was (transparent).
+    void tile(uint16_t name, bool flipX, bool flipY, std::vector<uint32_t>& out, int width, int x, int y) const {
+        const int rows = tall ? 16 : 8;
+        const uint32_t pattern = static_cast<uint32_t>(name & 0x7FF) << (tall ? 6 : 5);
+        const bool fx = ((name & 0x0800) != 0) != flipX, fy = ((name & 0x1000) != 0) != flipY;
+        const int line = (name >> 13) & 3;
+        for (int ty = 0; ty < rows; ++ty)
+            for (int tx = 0; tx < 8; ++tx) {
+                const int sx = fx ? 7 - tx : tx, sy = fy ? rows - 1 - ty : ty;
+                const uint8_t byte = vram[(pattern + static_cast<uint32_t>(sy * 4 + sx / 2)) & 0xFFFF];
+                const int index = (sx & 1) ? (byte & 15) : (byte >> 4);
+                if (index) out[static_cast<size_t>(y + ty) * width + x + tx] = colors[static_cast<size_t>(line * 16 + index)];
+            }
+    }
+
+    // A 16x16 block: four tile names (top left, top right, bottom left, bottom right), all
+    // of it flipped as the chunk says.
+    void block(const uint8_t* names, bool flipX, bool flipY, std::vector<uint32_t>& out, int width, int x, int y) const {
+        for (int i = 0; i < (tall ? 2 : 4); ++i) {
+            const uint16_t name = static_cast<uint16_t>(names[i * 2] << 8 | names[i * 2 + 1]);
+            int cx = i & 1, cy = i >> 1;
+            if (flipX) cx ^= 1;
+            if (flipY) cy ^= 1;
+            tile(name, flipX, flipY, out, width, x + cx * 8, y + cy * 8);
+        }
+    }
+};
+
+// The serial number in the cartridge's header (0x180, "GM 00001009-00").
+std::string serial(const MegaDrive& md) {
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    if (rom.size() < 0x200) return {};
+    return std::string(reinterpret_cast<const char*>(&rom[0x180]), 14);
+}
+
+bool isSonic1(const MegaDrive& md) {
+    return !md.isMasterSystem() && !md.is32x() && serial(md).find("00001009") != std::string::npos;
+}
+bool isSonic2(const MegaDrive& md) {
+    return !md.isMasterSystem() && !md.is32x() && serial(md).find("00001051") != std::string::npos;
+}
+// Sonic 3, Sonic & Knuckles, and the two locked on (Sonic & Knuckles' header).
+bool isSonic3(const MegaDrive& md) {
+    const std::string s = serial(md);
+    return !md.isMasterSystem() && !md.is32x() && (s.find("MK-1079") != std::string::npos || s.find("MK-1563") != std::string::npos);
+}
+
+// In a level: game mode 0x0C, or 0x08 for the demos the title screen plays (bit 7 is set
+// while it is still loading). The same in the three games.
+bool inLevel(const std::array<uint8_t, 0x10000>& ram) { return ram[0xF600] == 0x0C || ram[0xF600] == 0x08; }
+
+// A layout of 128x128 chunks (8x8 blocks of 16x16 each, a word per block: its number in the
+// low 10 bits, bit 10 flips it across, bit 11 upside down), as Sonic 2 and 3 have them: the
+// chunks at 0xFF0000 and the blocks at 0xFF9000. `chunkAt` gives a place's chunk.
+template <class ChunkAt>
+LevelMap::Scene drawChunks128(const Art& art, const std::array<uint8_t, 0x10000>& ram, int rows, int columns, size_t blockTable,
+                              uint32_t backdrop, ChunkAt chunkAt) {
+    constexpr int kChunk = 128;
+    const int width = columns * kChunk, height = rows * kChunk;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (int r = 0; r < rows; ++r)
+        for (int c = 0; c < columns; ++c) {
+            const int chunk = chunkAt(r, c);
+            if (!chunk) continue;
+            const uint8_t* entries = &ram[static_cast<size_t>(chunk) * 0x80];
+            for (int by = 0; by < 8; ++by)
+                for (int bx = 0; bx < 8; ++bx) {
+                    const uint16_t e = static_cast<uint16_t>(entries[(by * 8 + bx) * 2] << 8 | entries[(by * 8 + bx) * 2 + 1]);
+                    const size_t block = e & 0x3FF;
+                    if (block * 8 + 8 > blockTable) continue;
+                    art.block(&ram[0x9000 + block * 8], (e & 0x0400) != 0, (e & 0x0800) != 0, pixels, width, c * kChunk + bx * 16,
+                              r * kChunk + by * 16);
+                }
+        }
+    return LevelMap::sceneOf(std::move(pixels), width, height, backdrop);
+}
+
+// ---- Sonic the Hedgehog.
+
+constexpr const char* kSonic1Zones[] = {"Green Hill Zone", "Labyrinth Zone", "Marble Zone",
+                                        "Star Light Zone", "Spring Yard Zone", "Scrap Brain Zone"};
+
+bool readSonic1(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
+    const std::array<uint8_t, 0x10000>& ram = md.workRam();
+    // In a level (game mode 0x0C, or 0x08 for the demos the title screen plays; with bit 7
+    // while it is still loading), of a zone with a layout.
+    const int zone = ram[0xFE10], act = ram[0xFE11], mode = ram[0xF600];
+    if ((mode != 0x0C && mode != 0x08) || zone > 5 || act > 3) return false;
+    const Art art(md);
+    constexpr int kRows = 8, kColumns = 64, kChunk = 256;
+    for (int plane = 0; plane < 2; ++plane) {
+        // The layout: per row, the foreground's 64 chunks and then the background's.
+        auto chunkAt = [&](int row, int column) { return ram[0xA400 + row * 0x80 + plane * 0x40 + column]; };
+        int rows = 0, columns = 0;
+        for (int r = 0; r < kRows; ++r)
+            for (int c = 0; c < kColumns; ++c)
+                if (chunkAt(r, c) & 0x7F) rows = std::max(rows, r + 1), columns = std::max(columns, c + 1);
+        if (rows == 0) continue;
+        const int width = columns * kChunk, height = rows * kChunk;
+        std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+        for (int r = 0; r < rows; ++r)
+            for (int c = 0; c < columns; ++c) {
+                // Chunk numbers start at 1 (0 is empty); bit 7 marks a loop's, drawn as its
+                // own number shows it.
+                const int chunk = chunkAt(r, c) & 0x7F;
+                if (!chunk) continue;
+                const uint8_t* entries = &ram[static_cast<size_t>(chunk - 1) * 0x200];
+                for (int by = 0; by < 16; ++by)
+                    for (int bx = 0; bx < 16; ++bx) {
+                        const uint16_t e = static_cast<uint16_t>(entries[(by * 16 + bx) * 2] << 8 | entries[(by * 16 + bx) * 2 + 1]);
+                        const int block = e & 0x3FF;
+                        if (block * 8 + 8 > 0x1C00) continue;  // past the 16x16 blocks (the scroll table follows)
+                        art.block(&ram[0xB000 + static_cast<size_t>(block) * 8], (e & 0x0800) != 0, (e & 0x1000) != 0, pixels,
+                                  width, c * kChunk + bx * 16, r * kChunk + by * 16);
+                    }
+            }
+        LevelMap::Scene s = LevelMap::sceneOf(std::move(pixels), width, height, art.colors[static_cast<size_t>(md.vdp().reg(7) & 63)]);
+        s.name = levelName(md);
+        s.fromGame = true;
+        s.background = plane == 1;
+        scenes.push_back(std::move(s));
+    }
+    return !scenes.empty();
+}
+
+// ---- Sonic the Hedgehog 2: the layout at 0xFF8000, 16 rows of 128 chunks, each row the
+// foreground's and then the background's; the zone at 0xFFFE10 (its own numbers).
+
+const char* sonic2Zone(int zone) {
+    switch (zone) {
+        case 0x00: return "Emerald Hill Zone";
+        case 0x04: case 0x05: return "Metropolis Zone";
+        case 0x06: return "Wing Fortress Zone";
+        case 0x07: return "Hill Top Zone";
+        case 0x08: return "Hidden Palace Zone";
+        case 0x0A: return "Oil Ocean Zone";
+        case 0x0B: return "Mystic Cave Zone";
+        case 0x0C: return "Casino Night Zone";
+        case 0x0D: return "Chemical Plant Zone";
+        case 0x0E: return "Death Egg Zone";
+        case 0x0F: return "Aquatic Ruin Zone";
+        case 0x10: return "Sky Chase Zone";
+        default: return nullptr;
+    }
+}
+
+bool readSonic2(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
+    const std::array<uint8_t, 0x10000>& ram = md.workRam();
+    const int zone = ram[0xFE10], act = ram[0xFE11];
+    const char* name = sonic2Zone(zone);
+    if (!inLevel(ram) || !name || act > 2) return false;
+    const Art art(md);
+    for (int plane = 0; plane < 2; ++plane) {
+        auto chunkAt = [&](int row, int column) { return ram[0x8000 + row * 0x100 + plane * 0x80 + column]; };
+        int rows = 0, columns = 0;
+        for (int r = 0; r < 16; ++r)
+            for (int c = 0; c < 128; ++c)
+                if (chunkAt(r, c)) rows = std::max(rows, r + 1), columns = std::max(columns, c + 1);
+        if (rows == 0) continue;
+        LevelMap::Scene s = drawChunks128(art, ram, rows, columns, 0x1800, art.colors[static_cast<size_t>(md.vdp().reg(7) & 63)], chunkAt);
+        // Metropolis's third act is a zone of its own number.
+        s.name = levelName(md);
+        s.fromGame = true;
+        s.background = plane == 1;
+        scenes.push_back(std::move(s));
+    }
+    return !scenes.empty();
+}
+
+// ---- Sonic 3 and Sonic & Knuckles: at 0xFF8000 the layout's header (the foreground's
+// and the background's width in chunks, then their heights), then a word per row of each,
+// in turn, pointing to the row's chunks (0x8xxx: in work RAM).
+
+constexpr const char* kSonic3Zones[] = {"Angel Island Zone", "Hydrocity Zone",   "Marble Garden Zone", "Carnival Night Zone",
+                                        "Flying Battery Zone", "IceCap Zone",    "Launch Base Zone",   "Mushroom Hill Zone",
+                                        "Sandopolis Zone",   "Lava Reef Zone",   "Sky Sanctuary Zone", "Death Egg Zone",
+                                        "The Doomsday Zone"};
+
+bool readSonic3(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
+    const std::array<uint8_t, 0x10000>& ram = md.workRam();
+    const int zone = ram[0xFE10], act = ram[0xFE11];
+    if (!inLevel(ram) || zone >= static_cast<int>(std::size(kSonic3Zones)) || act > 1) return false;
+    auto word = [&](size_t a) { return static_cast<int>(ram[a & 0xFFFF] << 8 | ram[(a + 1) & 0xFFFF]); };
+    const Art art(md);
+    for (int plane = 0; plane < 2; ++plane) {
+        const int columns = word(0x8000 + plane * 2), rows = word(0x8004 + plane * 2);
+        if (columns <= 0 || rows <= 0 || columns > 0x100 || rows > 0x40) continue;
+        auto chunkAt = [&](int row, int column) {
+            const int at = word(0x8008 + static_cast<size_t>(row) * 4 + plane * 2);
+            return (at & 0xF000) == 0x8000 ? ram[static_cast<size_t>(at + column) & 0xFFFF] : 0;
+        };
+        LevelMap::Scene s = drawChunks128(art, ram, rows, columns, 0x1800, art.colors[static_cast<size_t>(md.vdp().reg(7) & 63)], chunkAt);
+        s.name = levelName(md);
+        s.fromGame = true;
+        s.background = plane == 1;
+        scenes.push_back(std::move(s));
+    }
+    return !scenes.empty();
+}
+
+}  // namespace
+
+std::string levelReaderFor(const MegaDrive& md) {
+    if (isSonic1(md)) return "Sonic the Hedgehog";
+    if (isSonic2(md)) return "Sonic the Hedgehog 2";
+    if (isSonic3(md)) return "Sonic 3 / Sonic & Knuckles";
+    return {};
+}
+
+std::string levelName(const MegaDrive& md) {
+    const std::array<uint8_t, 0x10000>& ram = md.workRam();
+    const int zone = ram[0xFE10], act = ram[0xFE11];
+    if (!inLevel(ram)) return {};
+    if (isSonic1(md) && zone <= 5 && act <= 3) return std::string(kSonic1Zones[zone]) + " " + std::to_string(act + 1);
+    if (isSonic2(md) && sonic2Zone(zone) && act <= 2)
+        // Metropolis's third act is a zone of its own number.
+        return std::string(sonic2Zone(zone)) + " " + std::to_string(zone == 0x05 ? 3 : act + 1);
+    if (isSonic3(md) && zone < static_cast<int>(std::size(kSonic3Zones)) && act <= 1)
+        return std::string(kSonic3Zones[zone]) + " " + std::to_string(act + 1);
+    return {};
+}
+
+bool readCamera(MegaDrive& md, LevelCamera& camera) {
+    camera.level = levelName(md);
+    if (camera.level.empty()) return false;
+    const std::array<uint8_t, 0x10000>& ram = md.workRam();
+    // The screen's top left corner in the level, in pixels (the high word of a long in 2 and 3).
+    const size_t at = isSonic1(md) ? 0xF700 : isSonic2(md) ? 0xEE00 : 0xEE78;
+    camera.x = ram[at] << 8 | ram[at + 1];
+    camera.y = ram[at + 4] << 8 | ram[at + 5];
+    camera.width = (md.vdp().reg(12) & 1) ? 320 : 256;
+    camera.height = (md.vdp().reg(1) & 8) ? 240 : 224;
+    return true;
+}
+
+bool readLevel(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
+    scenes.clear();
+    if (isSonic1(md)) return readSonic1(md, scenes);
+    if (isSonic2(md)) return readSonic2(md, scenes);
+    if (isSonic3(md)) return readSonic3(md, scenes);
+    return false;
+}
+
+}  // namespace plumsg

@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "../core/cheats.h"
+#include "../core/level_reader.h"
 #include "../core/megadrive.h"
 #include "miniz.h"
 #include "net/udp.h"
@@ -97,6 +98,9 @@ Netplay (two plumsg over UDP, as the window's Red menu does)
 Output
   --png FILE            the last frame as PNG
   --layers PREFIX       also PREFIX_planeB.png, PREFIX_planeA.png, PREFIX_sprites.png
+  --read-level PREFIX   the level being played after the last frame, read from the game
+                        (Sonic 1, 2, 3, Sonic & Knuckles): PREFIX_level.png and PREFIX_background.png
+  --map PREFIX          the level's map, built from the frames run: PREFIX_scene01.png...
   --png-every N         a PNG every N frames, as frame_000123.png in --out-dir
   --out-dir DIR         where screenshots without a name go (default: .)
   --wav FILE            the whole run's sound (44100 Hz stereo)
@@ -260,7 +264,7 @@ public:
     RolandSound rolandSound;
     std::vector<std::string> midiEvents;
     VgmWriter vgmWriter;
-    std::string vgmOut, midiLog;
+    std::string vgmOut, midiLog, readLevelOut;
 
     ConsoleBase& console() override { return md; }
     const std::vector<int16_t>& samples() override { return md.audio().samples(); }
@@ -274,6 +278,21 @@ public:
     int recordingWidth(const VideoFrame&) override { return kMdMaxWidth; }
     bool writeOutputs() override {
         bool ok = true;
+        if (!readLevelOut.empty()) {
+            // --read-level: the level being played, read from the game (Sonic...).
+            std::vector<plum::LevelMap::Scene> scenes;
+            if (!readLevel(md, scenes)) {
+                std::fprintf(stderr, "no level to read (%s)\n",
+                             levelReaderFor(md).empty() ? "the game has no level reader" : "not in a level now");
+                ok = false;
+            }
+            for (const plum::LevelMap::Scene& s : scenes) {
+                std::vector<uint8_t> png;
+                const std::string path = readLevelOut + (s.background ? "_background.png" : "_level.png");
+                if (!plum::LevelMap::encodePng(s, plum::LevelMap::Look{}, png) || !writeFile(path, png.data(), png.size())) ok = false;
+                else std::printf("level %s%s: %dx%d\n", s.name.c_str(), s.background ? " (background)" : "", s.width, s.height);
+            }
+        }
         if (!vgmOut.empty()) {
             const bool compress = vgmOut.size() > 4 && vgmOut.compare(vgmOut.size() - 4, 4, ".vgz") == 0;
             const std::vector<uint8_t> file = vgmWriter.finish(md.masterClocks(), md.cartridge().header().title, compress);
@@ -318,7 +337,7 @@ public:
 
 int headlessMain(int argc, char** argv) {
     RunOptions o;
-    std::string effectsList, playVgm, roland, midiLog, biosDir, extractDir;
+    std::string effectsList, playVgm, roland, midiLog, biosDir, extractDir, readLevelOut;
     std::vector<std::string> bios;
     int wideLeft = 0, wideRight = 0;
     bool sixButton = false;
@@ -354,6 +373,7 @@ int headlessMain(int argc, char** argv) {
         else if (a == "--midi-log") midiLog = args.value();
         else if (a == "--effects") effectsList = args.value();
         else if (a == "--play-vgm") playVgm = args.value();
+        else if (a == "--read-level") readLevelOut = args.value();
         else if (a == "--extract-songs") extractDir = args.value();
         else if (a.size() > 2 && a.compare(0, 2, "--") == 0 && a != "--test-rom" && a != "--pad-test-rom" &&
                  a != "--two-pad-test-rom" && a != "--sms-test-rom" && a != "--gg-test-rom") {
@@ -382,6 +402,7 @@ int headlessMain(int argc, char** argv) {
     SegaGame run;
     run.vgmOut = o.vgmOut;
     run.midiLog = midiLog;
+    run.readLevelOut = readLevelOut;
     MegaDrive& md = run.md;
     md.setRegion(region);
     for (int p = 0; p < 2; ++p) md.setPadType(p, sixButton ? PadType::SixButton : PadType::ThreeButton);

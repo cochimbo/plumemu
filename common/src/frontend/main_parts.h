@@ -76,6 +76,7 @@ struct Paths {
     std::string sound;      // the instrument editor's folder: assignments, recordings, the user's SoundFonts
     std::string models;     // the 3D view's console models that come with the program, next to the executable
     std::string myModels;   // the user's own, which take their place
+    std::string maps;       // folder for the maps of the games' levels (Mapas de niveles)
 };
 
 inline Paths findPaths() {
@@ -83,7 +84,8 @@ inline Paths findPaths() {
     auto in = [&](const std::string& dir, const std::string& base) {
         return Paths{dir + appInfo().iniName, dir + "states/",     dir + "profiles/",  dir + "cheats/",
                      dir + "covers/",         dir + "game-info/",  dir + "recordings/", dir + "firmware/",
-                     base + kSoundfont,       dir + "sound/",      base + "models/",   dir + "models/"};
+                     base + kSoundfont,       dir + "sound/",      base + "models/",   dir + "models/",
+                     dir + "maps/"};
     };
     std::string base;
     if (char* b = SDL_GetBasePath()) {

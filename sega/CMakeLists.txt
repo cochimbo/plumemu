@@ -137,6 +137,7 @@ add_library(plumsg_core STATIC
   src/core/svp.cpp
   src/core/music_track.cpp
   src/core/megacd.cpp
+  src/core/level_reader.cpp
 )
 # stb_image_write (public domain / MIT, vendored) encodes the JPEG frames of the AVI recordings.
 target_include_directories(plumsg_core PUBLIC src src/core PRIVATE ${PLUM_ROOT}/third_party/tsf ${PLUM_ROOT}/third_party/stb)

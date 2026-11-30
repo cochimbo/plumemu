@@ -82,6 +82,7 @@ add_library(plum_common STATIC
   src/core/rewind.cpp
   src/core/cheat_list.cpp
   src/core/netplay.cpp
+  src/core/level_map.cpp
   src/render/planes.cpp
   src/render/profile3d.cpp
 )
