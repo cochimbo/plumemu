@@ -5,8 +5,14 @@ What each version of plumemu brings, newest first. Installers and AppImages are 
 brought before they joined is in [sega/CHANGELOG.md](sega/CHANGELOG.md) and in plumnin's
 releases.
 
-## Unreleased
+## 0.0.9-alpha
 
+- **plumemu starts at once with a big library.** The library's folders were searched
+  before the window showed, looking inside every file each time (with some 800 games,
+  about 20 seconds of a frozen window; Game Boy Advance zips were unpacked whole just to
+  tell their console). Now the search runs in the background, the library says so while
+  it looks, and what it finds is kept in `cache/library.txt`: the next start only looks
+  into the files that changed. Zips are no longer read whole to list their files.
 - **Neo Geo: the protected cartridges play.** Metal Slug 3, The King of Fighters '99 and
   2000 and Garou (their NEO-SMA chip: its banks, its random numbers), Metal Slug 5, SNK vs.
   Capcom and The King of Fighters 2003 (the NEO-PVC: its colours and banks), Metal Slug X
