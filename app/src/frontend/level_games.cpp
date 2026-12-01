@@ -22,6 +22,12 @@ constexpr LevelGame kGames[] = {
     {ConsoleSystem::MegaDrive, "Sonic & Knuckles + Sonic The Hedgehog 3"},
     {ConsoleSystem::MegaDrive, "Sonic 3 & Knuckles"},
     {ConsoleSystem::Nes, "Super Mario Bros."},
+    {ConsoleSystem::Nes, "The Legend of Zelda"},
+    {ConsoleSystem::Nes, "Metroid"},
+    {ConsoleSystem::Nes, "Mega Man 2"},
+    {ConsoleSystem::Snes, "Super Metroid"},
+    {ConsoleSystem::Snes, "Super Mario World"},
+    {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX"},
 };
 
 std::string normalized(const std::string& s) {

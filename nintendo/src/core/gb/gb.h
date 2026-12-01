@@ -86,6 +86,8 @@ public:
         cart_.setBanks(b.cart);
         wramBank_ = b.wram;
     }
+    // The picture processor, for the level readers (level_reader_gb.cpp).
+    const gb::Ppu& ppu() const { return ppu_; }
     size_t romBank() const { return cart_.romBankNumber(); }
     size_t romSize() const { return cart_.romSize(); }
     // One instruction, or an interrupt served.
