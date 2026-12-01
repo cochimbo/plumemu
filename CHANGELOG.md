@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Art of Fighting's songs.** Sacar canciones found none in Art of Fighting: its sound
+  program plays nothing until the game tells it 0x07 after resetting it. When a game gives
+  nothing, the ripper now tries again telling it, after each reset, what the game told it
+  at boot before any sound (not always: Metal Slug's 0x04 would stop its songs), and Art of
+  Fighting gives 29 songs.
 - **High refresh (100/120 Hz).** Opciones > Vídeo > Refresco alto: on a monitor of 100 Hz or
   more, with vsync, each console frame is shown on two refreshes, without the stutter of
   pacing 60 frames on a faster monitor. PAL games (50 Hz) ask the monitor for 100 Hz in
