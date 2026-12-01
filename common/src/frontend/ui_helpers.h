@@ -269,8 +269,10 @@ inline bool fileExists(const char* path) {
 
 
 // An RGBA texture from an embedded PNG; 0 if it cannot be decoded. With `window`, the
-// image is also the window's icon.
-inline unsigned int textureFromPng(const unsigned char* png, size_t size, int* w, int* h, SDL_Window* window = nullptr) {
+// image is also the window's icon. With `pixelArt`, it is magnified with square pixels
+// instead of blurred.
+inline unsigned int textureFromPng(const unsigned char* png, size_t size, int* w, int* h, SDL_Window* window = nullptr,
+                                   bool pixelArt = false) {
     int n = 0;
     stbi_uc* rgba = stbi_load_from_memory(png, static_cast<int>(size), w, h, &n, 4);
     if (!rgba) return 0;
@@ -278,7 +280,7 @@ inline unsigned int textureFromPng(const unsigned char* png, size_t size, int* w
     gl::GenTextures(1, &texture);
     gl::BindTexture(gl::TEXTURE_2D, texture);
     gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, gl::LINEAR);
-    gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, gl::LINEAR);
+    gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, pixelArt ? gl::NEAREST : gl::LINEAR);
     gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_S, gl::CLAMP_TO_EDGE);
     gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_T, gl::CLAMP_TO_EDGE);
     gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA8, *w, *h, 0, gl::RGBA, gl::UNSIGNED_BYTE, rgba);

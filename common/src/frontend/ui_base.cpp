@@ -127,9 +127,10 @@ Ui::~Ui() {
 
 void Ui::loadLogo() {
     logoTexture_ = textureFromPng(kLogoPng, sizeof(kLogoPng), &logoWidth_, &logoHeight_);
-    // The plum is also the window's icon (on Windows the .exe's icon already is).
+    // The emu with its plum, in pixel art, is also the window's icon (on Windows the
+    // .exe's icon already is).
     int w = 0, h = 0;
-    iconTexture_ = textureFromPng(kIconPng, sizeof(kIconPng), &w, &h, window_);
+    iconTexture_ = textureFromPng(kIconPng, sizeof(kIconPng), &w, &h, window_, true);
 }
 
 bool Ui::handleEvent(const SDL_Event& e) {

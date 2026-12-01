@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **A new icon: an emu with a plum, in pixel art.** plum-emu: the window, plumemu.exe, the
+  installer, the AppImage and the start screen show an emu holding a plum in its beak,
+  drawn in pixels with a 24-colour palette and a dark outline, with each size of the Windows
+  icon (16, 24, 32, 48, 64, 128 and 256 px) made on its own so it still reads in the
+  taskbar. On the start screen and in Acerca de it is enlarged with square pixels.
 - **Genres in the library.** A Géneros button next to the search box lists every genre of
   the tab's games, with how many have each one and the subgenres under their genre
   ("Plataformas / Corre y Salta"): tick several to see the games with any of them, or with

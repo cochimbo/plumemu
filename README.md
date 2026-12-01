@@ -1,4 +1,4 @@
-<p align="center"><img src="app/src/frontend/assets/icon.png" alt="La ciruela de plumemu" width="128"><br><img src="app/src/frontend/assets/logo.png" alt="PLUMEMU" width="360"></p>
+<p align="center"><img src="app/src/frontend/assets/icon.png" alt="El emú de plumemu con su ciruela" width="128" style="image-rendering: pixelated"><br><img src="app/src/frontend/assets/logo.png" alt="PLUMEMU" width="360"></p>
 
 # plumemu
 
