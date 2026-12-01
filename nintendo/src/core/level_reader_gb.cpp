@@ -141,7 +141,7 @@ int laIndoorTileset(GameBoy& gb, int room) {
 struct LaRoom {
     int room = 0, x = 0, y = 0;  // where it goes, in rooms
     int indoor = -1;             // in a dungeon, where its map has it (wIndoorRoom)
-    uint8_t tiles[16][20], attrs[16][20];
+    uint8_t tiles[16][20] = {}, attrs[16][20] = {};
     // The rooms its stairs lead down to, seen from the side (warps of category 2: map, room).
     std::vector<std::pair<int, int>> sideWarps;
 };
