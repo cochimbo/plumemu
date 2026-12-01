@@ -8,6 +8,12 @@
 //   played. LayOutRoom (bank 5) lays a room's 32x22 tiles at 6530 (a column at a time) and
 //   FillPlayAreaAttrs its palettes at 0530 (the nametable's attribute bytes), for the room
 //   in RoomId (EB). A dungeon's rooms are the ones its map (LevelInfo_SubmenuMapMask) marks.
+//
+//   Metroid: the whole area being played (Brinstar, Norfair...). The world map (32x32
+//   screens, a room number each, FF for none) is at 7000; SetupRoom (EA2B) draws the room in
+//   RoomNumber (5A) into the room RAM (6000 or 6400: a nametable and its attributes) from
+//   the area's bank, mapped while it is played. Which screens are the area's: see
+//   metroidAreaScreens.
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -188,6 +194,170 @@ bool zeldaCamera(Console& c, LevelCamera& camera) {
     return true;
 }
 
+// ---- Metroid.
+
+constexpr uint16_t kMetroidSetupRoom = 0xEA2B, kMetroidWorldMap = 0x7000, kMetroidSpecialItems = 0x9598;
+constexpr uint16_t kMetroidGameMode = 0x001D, kMetroidMainRoutine = 0x001E, kMetroidRoomRamHigh = 0x003A;
+constexpr uint16_t kMetroidScrollDir = 0x0049, kMetroidMapY = 0x004F, kMetroidMapX = 0x0050, kMetroidRoomNumber = 0x005A;
+constexpr uint16_t kMetroidArea = 0x0074, kMetroidScrollY = 0x00FC, kMetroidScrollX = 0x00FD;
+
+bool isMetroid(const Nes& nes) {
+    // SetupRoom (lda RoomNumber, cmp #$FF, beq) and GetRoomNum (lda ScrollDir, lsr, beq).
+    const uint8_t setup[] = {0xA5, 0x5A, 0xC9, 0xFF, 0xF0}, room[] = {0xA5, 0x49, 0x4A, 0xF0};
+    for (size_t i = 0; i < sizeof setup; ++i)
+        if (nes.peek(static_cast<uint16_t>(kMetroidSetupRoom + i)) != setup[i]) return false;
+    for (size_t i = 0; i < sizeof room; ++i)
+        if (nes.peek(static_cast<uint16_t>(0xE720 + i)) != room[i]) return false;
+    return true;
+}
+
+// The game is running (not the title, the password screen or the pause).
+bool metroidPlaying(const Nes& nes) {
+    return nes.peek(kMetroidGameMode) == 0 && nes.peek(kMetroidMainRoutine) == 3 && (nes.peek(kMetroidArea) & 0x0F) <= 4;
+}
+
+std::string metroidName(Console& c) {
+    const Nes& nes = static_cast<const Nes&>(c);
+    if (!metroidPlaying(nes)) return {};
+    static const char* const areas[] = {"Brinstar", "Norfair", "Kraid", "Tourian", "Ridley"};
+    return areas[nes.peek(kMetroidArea) & 0x0F];
+}
+
+uint8_t metroidRoomAt(const Nes& nes, int x, int y) { return nes.peek(static_cast<uint16_t>(kMetroidWorldMap + y * 32 + x)); }
+
+// The area's screens. The world map does not say which area a screen is in (each area's
+// bank draws whatever room numbers it is asked for), so they are shared out: each area's
+// special items table (9598 in its bank: per map row, its Y and the next row's entry, then
+// the items of its screens: X, how far the next one is (FF: none), the type, 4 for an
+// elevator...) gives screens that are surely its own, and from those the rest go to the
+// area that reaches them first, screen by screen (not up or down out of an elevator: the
+// next area's is right above or below it).
+std::vector<int> metroidAreaScreens(Nes& nes) {
+    std::vector<int> owner(32 * 32, 0);
+    std::vector<bool> elevator(32 * 32, false);
+    std::vector<int> queue;
+    const nes::Mapper::Banks banks = nes.banks();
+    for (int bank = 1; bank <= 5; ++bank) {
+        mapBank16(nes, bank);
+        uint16_t row = static_cast<uint16_t>(nes.peek(kMetroidSpecialItems) | nes.peek(kMetroidSpecialItems + 1) << 8);
+        for (int rows = 0; rows < 40 && row >= 0x8000 && row < 0xC000; ++rows) {
+            const int y = nes.peek(row);
+            uint16_t item = static_cast<uint16_t>(row + 3);
+            for (int items = 0; items < 40; ++items) {
+                const int x = nes.peek(item), next = nes.peek(static_cast<uint16_t>(item + 1));
+                if (x < 32 && y < 32) {
+                    const size_t at = static_cast<size_t>(y * 32 + x);
+                    if ((nes.peek(static_cast<uint16_t>(item + 2)) & 0x0F) == 4) elevator[at] = true;
+                    if (!owner[at] && metroidRoomAt(nes, x, y) != 0xFF) owner[at] = bank, queue.push_back(static_cast<int>(at));
+                }
+                if (next == 0xFF) break;
+                item = static_cast<uint16_t>(item + next);
+            }
+            const uint16_t following =
+                static_cast<uint16_t>(nes.peek(static_cast<uint16_t>(row + 1)) | nes.peek(static_cast<uint16_t>(row + 2)) << 8);
+            if (following == 0xFFFF) break;
+            row = following;
+        }
+    }
+    nes.setBanks(banks);
+    for (size_t i = 0; i < queue.size(); ++i) {
+        const int at = queue[i], x = at & 31, y = at >> 5;
+        const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
+        for (int d = 0; d < 4; ++d) {
+            if (dy[d] && elevator[static_cast<size_t>(at)]) continue;
+            const int nx = x + dx[d], ny = y + dy[d];
+            if (nx < 0 || nx > 31 || ny < 0 || ny > 31) continue;
+            const size_t n = static_cast<size_t>(ny * 32 + nx);
+            if (owner[n] || metroidRoomAt(nes, nx, ny) == 0xFF) continue;
+            owner[n] = owner[static_cast<size_t>(at)];
+            queue.push_back(static_cast<int>(n));
+        }
+    }
+    // The area's bank: Brinstar's is 1, Norfair's 2, Tourian's 3, Kraid's 4, Ridley's 5.
+    static const int bankOf[] = {1, 2, 4, 3, 5};
+    const int bank = bankOf[nes.peek(kMetroidArea) & 0x0F];
+    std::vector<int> screens;
+    for (int at = 0; at < 32 * 32; ++at)
+        if (owner[static_cast<size_t>(at)] == bank) screens.push_back(at);
+    return screens;
+}
+
+// The map column and row the area's screens start at.
+void metroidCorner(const std::vector<int>& screens, int* left, int* top) {
+    *left = 31, *top = 31;
+    for (const int at : screens) *left = std::min(*left, at & 31), *top = std::min(*top, at >> 5);
+}
+
+bool readMetroid(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    Nes& nes = static_cast<Nes&>(c);
+    const std::string name = metroidName(c);
+    if (name.empty()) return false;
+    const std::vector<int> screens = metroidAreaScreens(nes);
+    if (screens.empty()) return false;
+    std::vector<uint8_t> state;
+    if (!nes.saveState(state, true)) return false;
+    const nes::Mapper::Banks banks = nes.banks();
+
+    struct Screen {
+        int at;
+        std::array<uint8_t, 0x400> ram;  // the nametable and its attributes
+    };
+    std::vector<Screen> drawn;
+    bool ok = true;
+    for (const int at : screens) {
+        nes.setBanks(banks);
+        nes.poke(kMetroidMapX, static_cast<uint8_t>(at & 31));
+        nes.poke(kMetroidMapY, static_cast<uint8_t>(at >> 5));
+        nes.poke(kMetroidRoomNumber, metroidRoomAt(nes, at & 31, at >> 5));
+        if (!(ok = callRoutine(nes, kMetroidSetupRoom))) break;
+        Screen s{at, {}};
+        const uint16_t ram = static_cast<uint16_t>(nes.peek(kMetroidRoomRamHigh) << 8);
+        for (size_t i = 0; i < s.ram.size(); ++i) s.ram[i] = nes.peek(static_cast<uint16_t>(ram + i));
+        drawn.push_back(s);
+    }
+    std::string error;
+    const bool restored = nes.loadState(state, &error);
+    nes.holdInterrupts(false);
+    if (!ok || !restored || drawn.empty()) return false;
+
+    // The picture covers the area's screens, from the top left one (as the camera counts).
+    int left, top;
+    metroidCorner(screens, &left, &top);
+    int right = 0, bottom = 0;
+    for (const Screen& s : drawn) right = std::max(right, (s.at & 31) + 1), bottom = std::max(bottom, (s.at >> 5) + 1);
+    const int width = (right - left) * 256, height = (bottom - top) * 240;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (const Screen& s : drawn) {
+        const int x0 = ((s.at & 31) - left) * 256, y0 = ((s.at >> 5) - top) * 240;
+        for (int row = 0; row < 30; ++row)
+            for (int col = 0; col < 32; ++col) {
+                const uint8_t attr = s.ram[static_cast<size_t>(0x3C0 + (row / 4) * 8 + col / 4)];
+                const int shift = ((row / 2) & 1) * 4 + ((col / 2) & 1) * 2;
+                nesTile(nes, s.ram[static_cast<size_t>(row * 32 + col)], (attr >> shift) & 3, pixels, width, x0 + col * 8, y0 + row * 8);
+            }
+    }
+    scenes.push_back(gameScene(std::move(pixels), width, height, nesBackdrop(nes), name));
+    return true;
+}
+
+bool metroidCamera(Console& c, LevelCamera& camera) {
+    Nes& nes = static_cast<Nes&>(c);
+    camera.level = metroidName(c);
+    if (camera.level.empty()) return false;
+    // The map position is the screen the scroll starts from; it goes on to the right (or
+    // down) of it.
+    const std::vector<int> screens = metroidAreaScreens(nes);
+    if (screens.empty()) return false;
+    int left, top;
+    metroidCorner(screens, &left, &top);
+    const bool horizontal = nes.peek(kMetroidScrollDir) >= 2;
+    camera.x = (nes.peek(kMetroidMapX) - left) * 256 + (horizontal ? nes.peek(kMetroidScrollX) : 0);
+    camera.y = (nes.peek(kMetroidMapY) - top) * 240 + (horizontal ? 0 : nes.peek(kMetroidScrollY));
+    camera.width = 256;
+    camera.height = 240;
+    return true;
+}
+
 }  // namespace
 
 const LevelGame kZelda = {
@@ -201,7 +371,16 @@ const LevelGame kZelda = {
     zeldaCamera,
 };
 
-const LevelGame kMetroid = {"", [](Console&) { return false; }, nullptr, nullptr, nullptr};
+const LevelGame kMetroid = {
+    "Metroid",
+    [](Console& c) {
+        const Nes* nes = dynamic_cast<const Nes*>(&c);
+        return nes && isMetroid(*nes);
+    },
+    metroidName,
+    readMetroid,
+    metroidCamera,
+};
 const LevelGame kMegaMan2 = {"", [](Console&) { return false; }, nullptr, nullptr, nullptr};
 
 }  // namespace plumnin
