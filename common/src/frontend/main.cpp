@@ -68,6 +68,7 @@ struct CommandLine {
     bool search = false;     // --search: with --library, typing in its search box (screenshots)
     std::string genres;      // --genres "Platform;Fighting": with --library, filtered by those (screenshots)
     bool genresMenu = false; // --genres-menu: with --library, its list of genres open (screenshots)
+    bool mapsOnly = false;   // --maps-only: with --library, only the games with maps (screenshots)
     int windowW = 0, windowH = 0;  // --window-size WxH: the window's size (a Steam Deck's 1280x800)
     std::vector<std::string> library;  // --library folder (repeatable): start with the library of those folders open
     int filter = -1;         // --filter none|scanlines|crt (|lcd where there is one)
@@ -131,6 +132,7 @@ CommandLine parse(int argc, char** argv) {
         else if (a == "--search") c.search = true;
         else if (a == "--genres") c.genres = next();
         else if (a == "--genres-menu") c.genresMenu = true;
+        else if (a == "--maps-only") c.mapsOnly = true;
         else if (a == "--states-tab") {
             c.stateMenu = true;
             c.stateTab = std::atoi(next().c_str());
@@ -548,6 +550,7 @@ int main(int argc, char** argv) {
         (cmd.rom.empty() && testPattern < 0 && !capturing && settings.libraryAtStart && (!settings.libraryFolders.empty() || consoleStart)))
         ui->toggleLibrary();
     if (cmd.search) ui->focusLibrarySearch();
+    if (cmd.mapsOnly) ui->filterLibraryByMaps();
     if (!cmd.genres.empty() || cmd.genresMenu) ui->filterLibraryByGenres(splitGenres(cmd.genres), cmd.genresMenu);
     extras.openWindows(cmd.app, 0);
     if (cmd.achievements) ui->openAchievements();

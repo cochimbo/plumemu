@@ -46,7 +46,8 @@ std::vector<size_t> Ui::visibleGames(bool byGenre, bool sorted) {
     byGenre = byGenre && !libraryView_.genres.empty();
     auto matches = [&](size_t i) {
         return (filter.empty() || games[i].key.find(filter) != std::string::npos) &&
-               (!byGenre || genresMatch(gameGenres(i), libraryView_.genres, libraryView_.genresAll));
+               (!byGenre || genresMatch(gameGenres(i), libraryView_.genres, libraryView_.genresAll)) &&
+               (!libraryView_.withMaps || hasLevelMaps(games[i].system, games[i].title));
     };
     // The history goes the last game played first, whatever the order chosen; only the
     // games in the library's folders.

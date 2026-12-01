@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- **Only the games with maps.** A Con mapa box next to the library's search box leaves only
+  the games whose whole levels plumemu reads (the ones with the map icon), to play with the map.
 - **Genres in the library.** A Géneros button next to the search box lists every genre of
   the tab's games, with how many have each one and the subgenres under their genre
   ("Plataformas / Corre y Salta"): tick several to see the games with any of them, or with
