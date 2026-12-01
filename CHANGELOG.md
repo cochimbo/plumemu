@@ -7,6 +7,14 @@ releases.
 
 ## Unreleased
 
+- **High refresh (100/120 Hz).** Opciones > Vídeo > Refresco alto: on a monitor of 100 Hz or
+  more, with vsync, each console frame is shown on two refreshes, without the stutter of
+  pacing 60 frames on a faster monitor. PAL games (50 Hz) ask the monitor for 100 Hz in
+  fullscreen when it has that mode; the Neo Geo (59.18 Hz) runs a hair faster, at 60. With
+  black frame insertion (BFI) the second refresh is black: less motion blur for a darker
+  picture. Off in netplay, and off by itself if the driver will not wait for the monitor.
+  The instrument editor's song player keeps its pace with PAL games too.
+
 - **Encrypted Neo Geo sets.** MAME's sets of the later cartridges, whose sprites (with the
   fix layer at their end), Z80 program and samples are encrypted by the NEO-CMC (CMC42,
   CMC50) and NEO-PCM2 chips, are now decrypted as they load, as MAME does: Zupapa!, Ganryu,

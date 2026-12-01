@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 
+#include "core/rewind.h"
 #include "frontend/crash.h"
 #include "frontend/buttons.h"
 #include "frontend/game_options.h"
@@ -81,6 +82,45 @@ void testRunAheadOption() {
     std::istringstream text(out.str());
     Settings::parse(text, again);
     check(again.runAhead == 2, "run-ahead: plumnin.ini lo guarda");
+}
+
+void testHighRefresh() {
+    // How a console's frames fall on a 100 or 120 Hz monitor.
+    const plum::RefreshLock ntsc = plum::lockToDisplay(60.0988, 120);
+    check(ntsc.repeats == 2 && ntsc.speed < 1.0 && ntsc.speed > 0.998, "120 Hz: la NES, cada fotograma dos veces, un pelo más lenta");
+    const plum::RefreshLock neo = plum::lockToDisplay(59.1856, 120);
+    check(neo.repeats == 2 && neo.speed > 1.013 && neo.speed < 1.014, "120 Hz: la Neo Geo, un 1,4 por ciento más rápida");
+    check(plum::lockToDisplay(50, 120).repeats == 0, "120 Hz: un juego PAL no cabe (2,4 refrescos)");
+    const plum::RefreshLock pal = plum::lockToDisplay(49.7, 100);
+    check(pal.repeats == 2 && pal.speed > 1.0, "100 Hz: el PAL de la Mega Drive, dos veces");
+    check(plum::lockToDisplay(60, 240).repeats == 4 && plum::lockToDisplay(60, 60).repeats == 1, "240 Hz cuatro veces, 60 Hz una");
+    check(plum::lockToDisplay(75, 120).repeats == 0 && plum::lockToDisplay(0, 120).repeats == 0, "la Lynx a 75 Hz no cabe");
+    check(plum::wantedRefresh(50) == 100 && plum::wantedRefresh(49.7) == 100 && plum::wantedRefresh(59.18) == 120,
+          "a pantalla completa se piden 100 Hz para PAL y 120 para el resto");
+
+    // Half a frame a refresh: frames on every other one.
+    plum::FramePacer pacer;
+    int frames = 0, shown = 0;
+    for (int i = 0; i < 120; ++i) {
+        const int n = pacer.framesForTick(1.0 / ntsc.repeats);
+        frames += n;
+        shown += n > 0;
+        check(n <= 1, "120 Hz: nunca dos fotogramas en un refresco");
+    }
+    check(frames == 60 && shown == 60, "120 Hz: 60 fotogramas en 120 refrescos");
+
+    Settings s;
+    check(s.highRefresh == 0, "refresco alto: desactivado si no se dice");
+    std::istringstream in("[video]\nhigh_refresh = 7\n");
+    Settings::parse(in, s);
+    check(s.highRefresh == 2, "refresco alto: no pasa del fotograma negro");
+    s.highRefresh = 1;
+    std::ostringstream out;
+    s.write(out);
+    Settings again;
+    std::istringstream text(out.str());
+    Settings::parse(text, again);
+    check(again.highRefresh == 1, "refresco alto: el .ini lo guarda");
 }
 
 void testSpriteLimitOption() {
@@ -255,6 +295,7 @@ int main() {
     testGameControls();
     testRunAheadOption();
     testSpriteLimitOption();
+    testHighRefresh();
     testWidescreenOption();
     testOverclockOption();
 

@@ -1212,6 +1212,9 @@ msgstr "Network: out of sync!"
 msgid "Reescalado (experimental)"
 msgstr "Upscaling (experimental)"
 
+msgid "Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."
+msgstr "High refresh turned off: the graphics card will not wait for the monitor (vsync)."
+
 msgid "Respiración"
 msgstr "Breath noise"
 

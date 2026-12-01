@@ -1071,6 +1071,31 @@ void Ui::drawVideo(const UiState& state, UiActions& out) {
     }
     changed |= ImGui::Checkbox(tr("Mostrar la barra de menús (Esc)"), &settings_.showMenu);
     {
+        const char* const kRefresh[] = {N_("No"), N_("Cada fotograma dos veces"), N_("Con fotograma negro (BFI)")};
+        if (ImGui::BeginCombo(tr("Refresco alto (100/120 Hz)"), tr(kRefresh[settings_.highRefresh]))) {
+            for (int i = 0; i < 3; ++i)
+                if (ImGui::Selectable(tr(kRefresh[i]), i == settings_.highRefresh)) {
+                    settings_.highRefresh = i;
+                    changed = true;
+                }
+            ImGui::EndCombo();
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Para monitores de 100 Hz o más: con vsync, cada fotograma de la consola sale en dos\n"
+                                       "refrescos del monitor, sin tirones. Los juegos PAL (50 Hz) piden al monitor 100 Hz a\n"
+                                       "pantalla completa, si los admite; la Neo Geo va un poco más rápida (a 60 Hz\n"
+                                       "en vez de 59,18) para caber en 120 Hz. Con fotograma negro, el segundo\n"
+                                       "refresco sale en negro: menos estela al moverse, a cambio de una imagen más oscura."));
+        if (settings_.highRefresh > 0) {
+            if (state.vsyncFailed)
+                ImGui::TextDisabled("%s", tr("La tarjeta gráfica no deja esperar al monitor (vsync): está desactivado."));
+            else if (state.monitorHz > 0 && state.monitorHz < 90)
+                ImGui::TextDisabled("%s", trf("El monitor va a %d Hz: hace falta uno de 100 Hz o más.", state.monitorHz).c_str());
+            else if (state.monitorHz > 0)
+                ImGui::TextDisabled("%s", trf("El monitor va a %d Hz.", state.monitorHz).c_str());
+        }
+    }
+    {
         int scale = 0;
         for (int i = 0; i < kUiScaleCount; ++i)
             if (settings_.uiScale == kUiScales[i]) scale = i;
