@@ -243,7 +243,13 @@ UiActions Ui::frame(const UiState& state) {
         EditorView view = state.editor;
         view.drawSoundfont = [&] { drawSoundfontCombo(out, false); };  // the same list as Sonido's
         view.drawEqualizer = [&] { drawEqualizer(out); };
+        view.ripBusy = neoGeoSongs_.running();
+        view.ripRunning = view.ripBusy && neoGeoSongs_.game() == editor_->game();
+        view.ripFound = neoGeoSongs_.found();
+        view.ripFraction = neoGeoSongs_.fraction();
         editor_->draw(view, r);
+        if (r.ripSongs && !neoGeoSongs_.running()) startSongs(editor_->game(), detectSystem(editor_->game()));
+        if (r.stopRip) neoGeoSongs_.stop();
         if (r.chooseTrack) chooseTrack(false);
         if (!r.load.empty()) out.load = r.load;
         out.startRecording = r.startRecording;
@@ -732,62 +738,39 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
     // The music tools only for the consoles whose songs plumemu takes out: not the oldest
     // (a few crude tones), nor the discs (their music is CD audio).
     const bool musicTools = !state.romLoaded || songsSupported(state.system, state.disc);
-    // (Not for the Game Boy Advance's scores, nor the PC Engine's or WonderSwan's chips, which
-    // the editor does not play.)
-    const bool hunted = state.system == ConsoleSystem::PcEngine || familyOf(state.system) == Family::WonderSwan ||
-                        state.system == ConsoleSystem::Lynx;
-    const bool editor = musicTools && !(state.romLoaded && (state.system == ConsoleSystem::GameBoyAdvance || hunted));
-    if (editor && ImGui::MenuItem(tr("Editor de instrumentos..."))) {
-        if (state.family == Family::Nintendo) {
+    // The consoles whose songs the app takes out itself: the editor (Sega's) offers their
+    // Sacar canciones too, and lists what it left.
+    const bool ripped = state.romLoaded && songsRippedByApp(state.system, state.disc);
+    if (musicTools && ImGui::MenuItem(tr("Editor de instrumentos..."))) {
+        if (state.family == Family::Nintendo && !ripped) {
             nintendoEditor_.open();
         } else {
-            // (Sega's, with the game when it is one: the PC Engine's music is not recorded yet.)
             out.openEditor = true;
-            out.editorFor = state.romLoaded && state.family == Family::Sega ? state.romPath : std::string();
+            out.editorFor = state.romLoaded && (state.family == Family::Sega || ripped) ? state.romPath : std::string();
+            out.editorElsewhere = ripped;
         }
     }
-    if (editor && ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
-                          "y elige con qué instrumento General MIDI suena en el sintetizador."));
-    if (state.romLoaded && state.family == Family::NeoGeo && !isNeoGeoPocketGame(state.romPath)) {
+    if (musicTools && ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", ripped ? tr("Saca las canciones del juego (Sacar canciones) y muestra las que ya están sacadas.")
+                                       : tr("Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
+                                            "y elige con qué instrumento General MIDI suena en el sintetizador."));
+    if (ripped) {
         if (neoGeoSongs_.running()) {
             if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
         } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
-            neoGeoSongs_.start(soundFolder_, state.romPath, settings_.neoGeoBios, settings_.neoGeoBiosKind);
+            startSongs(state.romPath, state.system);
         }
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
-                              "(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás."));
-    }
-    if (state.romLoaded && state.system == ConsoleSystem::GameBoyAdvance) {
-        if (neoGeoSongs_.running()) {
-            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
-        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
-            neoGeoSongs_.start(state.romPath, [folder = soundFolder_, game = state.romPath](SongProgress* p, std::string* e) {
-                return ripGbaSongs(folder, game, p, e);
-            });
-        }
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
-                              "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
-                              "que suenan los MIDI. Quedan en la carpeta tracks del sonido."));
-    }
-    if (state.romLoaded && hunted && !state.disc) {
-        if (neoGeoSongs_.running()) {
-            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
-        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
-            const bool pce = state.system == ConsoleSystem::PcEngine, lynx = state.system == ConsoleSystem::Lynx;
-            neoGeoSongs_.start(state.romPath, [folder = soundFolder_, game = state.romPath, pce, lynx,
-                                               boot = settings_.lynxBoot](SongProgress* p, std::string* e) {
-                return pce    ? ripPceSongs(folder, game, p, e)
-                       : lynx ? ripLynxSongs(folder, game, boot, p, e)
-                              : ripWonderSwanSongs(folder, game, p, e);
-            });
-        }
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Mira cómo pide el juego su música, le pide cada canción, una a una, y la graba: cada\n"
-                              "una queda en un .vgz (con su bucle) y un MP3 (un minuto o dos, por detrás). Quedan en\n"
-                              "la carpeta tracks del sonido."));
+            ImGui::SetTooltip("%s", state.system == ConsoleSystem::NeoGeo
+                                        ? tr("Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
+                                             "(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás.")
+                                    : state.system == ConsoleSystem::GameBoyAdvance
+                                        ? tr("Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
+                                             "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
+                                             "que suenan los MIDI. Quedan en la carpeta tracks del sonido.")
+                                        : tr("Mira cómo pide el juego su música, le pide cada canción, una a una, y la graba: cada\n"
+                                             "una queda en un .vgz (con su bucle) y un MP3 (un minuto o dos, por detrás). Quedan en\n"
+                                             "la carpeta tracks del sonido."));
     }
     if (musicBatch_.status().running) {
         if (ImGui::MenuItem(tr("Parar de sacar la música de todos los juegos"))) musicBatch_.stop();
@@ -1641,6 +1624,31 @@ void Ui::startMusicBatch() {
     musicBatch_.start(games);
 }
 
+void Ui::startSongs(const std::string& game, ConsoleSystem system) {
+    const std::string folder = soundFolder_;
+    switch (system) {
+    case ConsoleSystem::NeoGeo:
+        neoGeoSongs_.start(folder, game, settings_.neoGeoBios, settings_.neoGeoBiosKind);
+        break;
+    case ConsoleSystem::GameBoyAdvance:
+        neoGeoSongs_.start(game, [folder, game](SongProgress* p, std::string* e) { return ripGbaSongs(folder, game, p, e); });
+        break;
+    case ConsoleSystem::PcEngine:
+        neoGeoSongs_.start(game, [folder, game](SongProgress* p, std::string* e) { return ripPceSongs(folder, game, p, e); });
+        break;
+    case ConsoleSystem::WonderSwan:
+    case ConsoleSystem::WonderSwanColor:
+        neoGeoSongs_.start(game, [folder, game](SongProgress* p, std::string* e) { return ripWonderSwanSongs(folder, game, p, e); });
+        break;
+    case ConsoleSystem::Lynx:
+        neoGeoSongs_.start(game, [folder, game, boot = settings_.lynxBoot](SongProgress* p, std::string* e) {
+            return ripLynxSongs(folder, game, boot, p, e);
+        });
+        break;
+    default: notify(tr("plumemu aún no saca las canciones de los juegos de esta consola.")); break;
+    }
+}
+
 void Ui::drawMusicBatch() {
     // The Neo Geo game's own Sacar canciones: a word when it ends, its progress meanwhile.
     int saved = 0;
@@ -2265,11 +2273,14 @@ void Ui::drawLibrary(UiActions& out) {
                 case 1: out.cheatsFor = g.path; showCheats_ = true; break;
                 case 2: out.optionsFor = g.path; showGameOptions_ = true; break;
                 case 3:
-                    if (familyOf(g.system) == Family::Nintendo) {
+                    if (familyOf(g.system) == Family::Nintendo && !songsRippedByApp(g.system)) {
                         editorGame_ = g.path;
                         nintendoEditor_.open();
                     } else {
-                        out.editorFor = familyOf(g.system) == Family::Sega ? g.path : std::string();
+                        // (A game whose songs the app takes out: the editor offers its Sacar canciones.)
+                        const bool ripped = songsRippedByApp(g.system) && !isNeoGeoPocketGame(g.path);
+                        out.editorFor = familyOf(g.system) == Family::Sega || ripped ? g.path : std::string();
+                        out.editorElsewhere = ripped;
                         out.openEditor = true;
                     }
                     showLibrary_ = false;

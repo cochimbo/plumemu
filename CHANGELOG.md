@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **Sacar canciones in the instrument editor for every console that has it.** The editor
+  opened without the game for the Neo Geo, the Game Boy Advance, the PC Engine, the
+  WonderSwan and the Lynx, so its Sacar canciones button never showed: their songs could only
+  be taken out from Sonido > Sacar las canciones de este juego, with the game running. Now
+  the editor (from the Sonido menu or the game's menu in the library) opens with the game,
+  offers its Sacar canciones with its progress, and lists the songs already taken out, each
+  opened with a double click in the system's player.
 - **Metroid Fusion's songs.** Sacar canciones gave only 7 of Metroid Fusion's songs, its sound
   effects' table: its song headers keep a number in their second byte, which was taken to
   mean "not a song". Now it gives 55.

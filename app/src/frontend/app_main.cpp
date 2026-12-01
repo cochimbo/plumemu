@@ -657,7 +657,8 @@ void AppMain::openWindows(const AppCommandLine& cmd, int stage) {
             const Settings& settings = m_->settings;
             loadSoundfont();
             editor_->useSoundfont(*roland_, settings.reverb, settings.chorus, settings.equalizer);
-            editor_->open(m_->app.romLoaded ? m_->app.romPath : std::string());
+            editor_->open(m_->app.romLoaded ? m_->app.romPath : std::string(),
+                          m_->app.romLoaded && songsRippedByApp(detectSystem(m_->app.romPath)));
             if (!cmd.track.empty()) editor_->openTrack(cmd.track);
             if (cmd.seek >= 0 && editor_->trackLoaded()) {
                 editor_->seekTrack(cmd.seek);
@@ -995,7 +996,7 @@ void AppMain::actions(const UiActions& act, bool& paused, bool padMenuOpen) {
     if (act.openEditor) {
         loadSoundfont();
         editor_->useSoundfont(*roland_, settings.reverb, settings.chorus, settings.equalizer);
-        editor_->open(act.editorFor);
+        editor_->open(act.editorFor, act.editorElsewhere);
     }
     if (act.startRecording && app.romLoaded && md && !recording_) {
         recording_ = true;

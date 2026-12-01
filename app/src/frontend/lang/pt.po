@@ -1465,8 +1465,8 @@ msgstr ""
 "Faz o mapa de cada nível enquanto o joga: junta o cenário de todos os\n"
 "ecrãs por onde passa numa imagem que pode percorrer e guardar."
 
-msgid "Sacando canciones: %d"
-msgstr "A extrair músicas: %d"
+msgid "Saca las canciones del juego (Sacar canciones) y muestra las que ya están sacadas."
+msgstr "Extrai as músicas do jogo (Tirar músicas) e mostra as que já foram extraídas."
 
 msgid ""
 "Sacar canciones con cada juego de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
@@ -1851,6 +1851,9 @@ msgstr ""
 "\n"
 "A tela cheia e a região dadas aqui valem só para esta vez. As opções em espanhol\n"
 "das versões anteriores do plumsg (--pantalla-completa, --biblioteca...) continuam valendo."
+
+msgid "plumemu aún no saca las canciones de los juegos de esta consola."
+msgstr "O plumemu ainda não extrai as músicas dos jogos deste console."
 
 msgid ""
 "plumemu lee sus niveles enteros del juego: lo abre con el mapa encima,\n"

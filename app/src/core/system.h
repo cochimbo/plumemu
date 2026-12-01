@@ -150,6 +150,10 @@ bool isGameFile(const std::string& path);
 // instrument editor): not those of the oldest consoles (a few crude tones), nor the discs'
 // (`disc`: a Mega CD or PC Engine CD disc or an MSU-MD cartridge), whose music is CD audio.
 bool songsSupported(ConsoleSystem s, bool disc = false);
+// Of those, the ones whose songs the app takes out by itself (the Neo Geo, the Game Boy Advance,
+// the PC Engine, the WonderSwan and the Lynx), not the Sega or Nintendo instrument editor: the
+// Sega editor offers their Sacar canciones and lists what it left.
+bool songsRippedByApp(ConsoleSystem s, bool disc = false);
 
 // How that console's cheat codes are read, for the Trucos window even when no game of it
 // is running, and their kinds, to show ("Game Genie (...) o Action Replay (...)").

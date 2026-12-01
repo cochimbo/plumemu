@@ -74,6 +74,7 @@ struct UiActions {
     bool equalizerChanged = false;    // settings.equalizer moved: heard at once, saved with settingsChanged
     bool openEditor = false;          // open the instrument editor for editorFor (empty: no game)
     std::string editorFor;
+    bool editorElsewhere = false;     // editorFor's songs are the app's to take out (songsRippedByApp)
     bool startRecording = false;      // the editor's requests: record the game's music,
     bool stopRecording = false;       // stop and hand it over,
     bool assignmentsChanged = false;  // and the game's instruments changed
@@ -429,6 +430,8 @@ private:
     MusicBatch musicBatch_;  // Sacar la música de todos los juegos
     NeoGeoSongJob neoGeoSongs_;  // Sacar las canciones de este juego, for the Neo Geo
     void startMusicBatch();
+    // Sacar canciones of one game whose songs the app takes out itself (songsRippedByApp).
+    void startSongs(const std::string& game, ConsoleSystem system);
     void drawMusicBatch();  // its progress, small, at the bottom right
     bool musicBatchRunning_ = false;
     // The chosen game's manual in the 3D view, and whether it has one (looked for again

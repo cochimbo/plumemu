@@ -1465,8 +1465,8 @@ msgstr ""
 "Makes a map of each level as you play it: puts the background of every\n"
 "screen you go through into one picture you can explore and save."
 
-msgid "Sacando canciones: %d"
-msgstr "Taking out songs: %d"
+msgid "Saca las canciones del juego (Sacar canciones) y muestra las que ya están sacadas."
+msgstr "Gets the game's songs out (Get songs) and shows the ones already taken out."
 
 msgid ""
 "Sacar canciones con cada juego de la biblioteca (salvo los discos de Mega CD), poco a poco y\n"
@@ -1851,6 +1851,9 @@ msgstr ""
 "\n"
 "The full screen and region given here apply to this time only. The Spanish options of\n"
 "earlier versions of plumsg (--pantalla-completa, --biblioteca...) still work."
+
+msgid "plumemu aún no saca las canciones de los juegos de esta consola."
+msgstr "plumemu does not take out the songs of this console's games yet."
 
 msgid ""
 "plumemu lee sus niveles enteros del juego: lo abre con el mapa encima,\n"
