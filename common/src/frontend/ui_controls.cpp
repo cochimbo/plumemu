@@ -108,7 +108,7 @@ bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
                 ImGui::SeparatorText(label.c_str());
                 ImGui::MenuItem(name, nullptr, true, false);
             } else {
-                if (p.choices.empty()) padIconItem(padIcon(s), icon * 1.4f);
+                if (p.choices.empty() || padIcon(p.choices[0], s) == padIcon(s)) padPictureItem(s, icon * 1.4f);
                 else padIconItem(padIcon(p.choices[0], s), icon * 1.4f);
                 ImGui::SameLine();
                 ImGui::SetCursorPosY(ImGui::GetCursorPosY() + icon * 0.2f);
@@ -127,7 +127,8 @@ bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
                     ImGui::SetTooltip("%s", tr(deviceTip(d, s)));
             }
         } else {
-            padIconItem(padIcon(ports[port], s), icon * 1.4f);
+            if (padIcon(ports[port], s) == padIcon(s)) padPictureItem(s, icon * 1.4f);
+            else padIconItem(padIcon(ports[port], s), icon * 1.4f);
             ImGui::SameLine();
             ImGui::SetCursorPosY(ImGui::GetCursorPosY() + icon * 0.2f);
             ImGui::SetNextItemWidth(theme::px(260));
@@ -187,6 +188,11 @@ void Ui::drawControls(const UiState& state, UiActions& out) {
         return;
     }
     if (!showControls_ && !capture_.game) capture_.active = false;
+    // The pads' pictures from ScreenScraper, those not downloaded yet (once a run).
+    std::vector<ConsoleSystem> consoles(kSystemCount);
+    for (int s = 0; s < kSystemCount; ++s) consoles[static_cast<size_t>(s)] = static_cast<ConsoleSystem>(s);
+    scraper_.queuePadPictures(std::move(consoles));
+    loadPadPictures();
 
     // Which console: the general buttons, or one console's ports and buttons.
     const char* all = tr("Todas (botones generales)");
@@ -200,7 +206,7 @@ void Ui::drawControls(const UiState& state, UiActions& out) {
             for (int s = 0; s < kSystemCount; ++s) {
                 if (familyOf(static_cast<ConsoleSystem>(s)) != static_cast<Family>(f)) continue;
                 ImGui::PushID(s);
-                padIconItem(padIcon(static_cast<ConsoleSystem>(s)), ImGui::GetTextLineHeight());
+                padPictureItem(static_cast<ConsoleSystem>(s), ImGui::GetTextLineHeight());
                 ImGui::SameLine();
                 if (ImGui::Selectable(systemName(static_cast<ConsoleSystem>(s)), controlsSystem_ == s)) controlsSystem_ = s;
                 ImGui::PopID();
@@ -275,7 +281,7 @@ void Ui::drawConsoleControls(const UiState& state, UiActions& out) {
     const bool running = state.romLoaded && state.system == sys;
 
     // Its own pad, big, beside what it has.
-    padIconItem(padIcon(sys), theme::px(64));
+    padPictureItem(sys, theme::px(72));
     ImGui::SameLine();
     ImGui::BeginGroup();
     ImGui::PushFont(theme::fonts().title);

@@ -411,6 +411,12 @@ private:
         int width = 0, height = 0;
     };
     ConsoleIcon consoleIcons_[kSystemCount];
+    // Each console's pad as ScreenScraper has it (Opciones > Controles), and for which of its arrivals.
+    ConsoleIcon padPictures_[kSystemCount];
+    unsigned padPicturesFor_ = ~0u;
+    void loadPadPictures();
+    // The console's pad, `height` tall: ScreenScraper's picture if there is one, else plumemu's drawing.
+    void padPictureItem(ConsoleSystem s, float height);
     unsigned consoleIconsFor_ = ~0u;
     std::string consoleIconsFolder_;
     // Whether the game is one of the favourites (settings_.favorites, by pathKey).

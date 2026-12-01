@@ -2,6 +2,7 @@
 
 #include "frontend/handheld.h"
 #include "frontend/ui_helpers.h"
+#include "controller_icons.h"
 
 #include <algorithm>
 #include <atomic>
@@ -1812,6 +1813,44 @@ void Ui::loadConsoleIcons() {
         icon.width = w;
         icon.height = h;
     }
+}
+
+void Ui::loadPadPictures() {
+    if (padPicturesFor_ == scraper_.padPicturesSerial()) return;
+    padPicturesFor_ = scraper_.padPicturesSerial();
+    for (int i = 0; i < kSystemCount; ++i) {
+        ConsoleIcon& icon = padPictures_[i];
+        const std::string file = scraper_.padPicture(static_cast<ConsoleSystem>(i));
+        std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+        std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::vector<uint32_t> pixels;
+        int w = 0, h = 0;
+        if (file.empty() || data.empty() || !Library::decodeImage(data, pixels, &w, &h) || w <= 0 || h <= 0) {
+            if (icon.texture) gl::DeleteTextures(1, &icon.texture);
+            icon = ConsoleIcon();
+            continue;
+        }
+        icon.texture = Library::uploadTexture(icon.texture, pixels, w, h);
+        icon.width = w;
+        icon.height = h;
+    }
+}
+
+void Ui::padPictureItem(ConsoleSystem s, float height) {
+    const ConsoleIcon& p = padPictures_[static_cast<size_t>(s)];
+    if (!p.texture) {
+        padIconItem(padIcon(s), height);
+        return;
+    }
+    // In the drawing's box (1.6 by 1), as big as it fits.
+    const float boxW = height * 1.6f;
+    const float k = std::min(boxW / static_cast<float>(p.width), height / static_cast<float>(p.height));
+    const ImVec2 size(static_cast<float>(p.width) * k, static_cast<float>(p.height) * k);
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(ImVec2(boxW, height));
+    ImGui::GetWindowDrawList()->AddImage(static_cast<ImTextureID>(p.texture),
+                                         ImVec2(at.x + (boxW - size.x) / 2, at.y + (height - size.y) / 2),
+                                         ImVec2(at.x + (boxW + size.x) / 2, at.y + (height + size.y) / 2));
 }
 
 // Under a maker's tab: "Todas" (its consoles together) and each of its consoles with
