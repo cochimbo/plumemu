@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Metroid Fusion's songs.** Sacar canciones gave only 7 of Metroid Fusion's songs, its sound
+  effects' table: its song headers keep a number in their second byte, which was taken to
+  mean "not a song". Now it gives 55.
 - **Art of Fighting's songs.** Sacar canciones found none in Art of Fighting: its sound
   program plays nothing until the game tells it 0x07 after resetting it. When a game gives
   nothing, the ripper now tries again telling it, after each reset, what the game told it

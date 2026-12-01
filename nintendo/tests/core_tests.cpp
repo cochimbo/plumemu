@@ -1258,6 +1258,16 @@ void testM4a() {
               signature ? "m4a: la tabla de canciones, por el código del programa de sonido"
                         : "m4a: la tabla de canciones, sin el código, por su forma");
     }
+    {
+        // The header's second byte (its blocks) is not always 0: Metroid Fusion numbers its
+        // songs there.
+        std::vector<uint8_t> blocks = m4aTestRom(false);
+        blocks[0x1201] = 9;
+        uint32_t table = 0;
+        int count = 0;
+        check(m4a::findSongTable(blocks, &table, &count) && table == 0x08000400 && count == 4,
+              "m4a: la tabla, también con canciones cuyo segundo byte no es 0");
+    }
     const std::vector<uint8_t> rom = m4aTestRom(true);
     std::vector<m4a::Song> songs;
     std::string error;

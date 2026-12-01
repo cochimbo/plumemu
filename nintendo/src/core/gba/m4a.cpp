@@ -247,7 +247,7 @@ bool headerOk(const Rom& rom, uint32_t h) {
     if (!rom.has(h, 8) || (h & 3)) return false;
     const int count = rom.u8(h);
     if (count == 0) return true;  // an empty entry
-    if (count > kMaxTracks || rom.u8(h + 1) != 0) return false;
+    if (count > kMaxTracks) return false;  // (the second byte, the blocks, is not always 0: Metroid Fusion)
     const uint32_t vg = rom.u32(h + 4);
     if (!rom.pointer(vg) || (vg & 3)) return false;
     for (int i = 0; i < count; ++i) {
