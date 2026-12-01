@@ -14,6 +14,15 @@
 //   RoomNumber (5A) into the room RAM (6000 or 6400: a nametable and its attributes) from
 //   the area's bank, mapped while it is played. Which screens are the area's: see
 //   metroidAreaScreens.
+//
+//   Mega Man 2: the whole stage being played (a Robot Master's), read from its bank (the
+//   stage's number, 002A): a screen is 8x8 blocks of 32x32 (64 bytes from 0500, a column
+//   after another), a block four 16x16 tiles (4 bytes from 0000: top left, bottom left,
+//   top right, bottom right) and its palettes (a byte from 0400, as the nametable's
+//   attributes), and a 16x16 tile n is the patterns 4n to 4n+3. The screens follow each
+//   other in sections that scroll sideways (3400: a byte per section, its screens after the
+//   first in the low 5 bits, and how the next one is reached: 20 to the right, 40 down,
+//   80 up).
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -358,6 +367,117 @@ bool metroidCamera(Console& c, LevelCamera& camera) {
     return true;
 }
 
+// ---- Mega Man 2.
+
+constexpr uint16_t kMegaManStage = 0x002A, kMegaManScreen = 0x0020, kMegaManScrollX = 0x001F;
+constexpr uint16_t kMegaManSection = 0x0038, kMegaManSectionFirst = 0x0014, kMegaManSectionLast = 0x0015;
+constexpr uint16_t kMegaManSections = 0xB400;
+constexpr int kMegaManScreenHeight = 240;
+
+bool isMegaMan2(const Nes& nes) {
+    // The fixed bank's routine that reads a stage's sections (lda $2A, and #7, jsr $C000,
+    // lda $B400,y).
+    const uint8_t code[] = {0xA5, 0x2A, 0x29, 0x07, 0x20, 0x00, 0xC0, 0xB9, 0x00, 0xB4};
+    for (size_t i = 0; i < sizeof code; ++i)
+        if (nes.peek(static_cast<uint16_t>(0xC7A4 + i)) != code[i]) return false;
+    return true;
+}
+
+struct MegaManScreen {
+    int number, x, y;  // in screens
+};
+
+// The stage's screens, where each one is. Empty when not in a Robot Master's stage.
+std::vector<MegaManScreen> megaManLayout(Nes& nes) {
+    std::vector<MegaManScreen> screens;
+    const int stage = nes.peek(kMegaManStage);
+    if (stage > 7) return screens;
+    const nes::Mapper::Banks banks = nes.banks();
+    mapBank16(nes, stage);
+    // In a stage: the section being played is where the game says, as long as the table.
+    const int section = nes.peek(kMegaManSection), first = nes.peek(kMegaManSectionFirst), last = nes.peek(kMegaManSectionLast);
+    const int screen = nes.peek(kMegaManScreen);
+    const bool playing = section < 0x40 && first <= screen && screen <= last &&
+                         last - first == (nes.peek(static_cast<uint16_t>(kMegaManSections + section)) & 0x1F);
+    int x = 0, y = 0, number = 0;
+    for (int s = 0; playing && s < 0x40 && number < 0x40; ++s) {
+        const uint8_t b = nes.peek(static_cast<uint16_t>(kMegaManSections + s));
+        if (b == 0xFF) break;
+        for (int i = 0; i <= (b & 0x1F) && number < 0x40; ++i) {
+            if (i) ++x;
+            screens.push_back({number++, x, y});
+        }
+        if (b & 0x20) ++x;
+        else if (b & 0x40) ++y;
+        else if (b & 0x80) --y;
+        else break;
+    }
+    nes.setBanks(banks);
+    return screens;
+}
+
+std::string megaManName(Console& c) {
+    Nes& nes = static_cast<Nes&>(c);
+    if (megaManLayout(nes).empty()) return {};
+    static const char* const stages[] = {"Heat Man", "Air Man", "Wood Man", "Bubble Man", "Quick Man", "Flash Man", "Metal Man", "Crash Man"};
+    return std::string("Fase de ") + stages[nes.peek(kMegaManStage) & 7];
+}
+
+bool readMegaMan2(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    Nes& nes = static_cast<Nes&>(c);
+    const std::vector<MegaManScreen> layout = megaManLayout(nes);
+    if (layout.empty()) return false;
+    const std::string name = megaManName(c);
+    int left = 0, top = 0, right = 0, bottom = 0;
+    for (const MegaManScreen& s : layout)
+        left = std::min(left, s.x), top = std::min(top, s.y), right = std::max(right, s.x + 1), bottom = std::max(bottom, s.y + 1);
+    const int width = (right - left) * 256, height = (bottom - top) * kMegaManScreenHeight;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    const nes::Mapper::Banks banks = nes.banks();
+    mapBank16(nes, nes.peek(kMegaManStage) & 7);
+    for (const MegaManScreen& s : layout) {
+        const int x0 = (s.x - left) * 256, y0 = (s.y - top) * kMegaManScreenHeight;
+        for (int col = 0; col < 8; ++col)
+            for (int row = 0; row < 8; ++row) {
+                const uint8_t block = nes.peek(static_cast<uint16_t>(0x8500 + s.number * 64 + col * 8 + row));
+                const uint8_t attr = nes.peek(static_cast<uint16_t>(0x8400 + block));
+                for (int q = 0; q < 4; ++q) {
+                    // Top left, bottom left, top right, bottom right.
+                    const int qx = q >> 1, qy = q & 1;
+                    const uint8_t tile = nes.peek(static_cast<uint16_t>(0x8000 + block * 4 + q));
+                    const int palette = (attr >> (qy * 4 + qx * 2)) & 3;
+                    for (int t = 0; t < 4; ++t) {
+                        const int tx = t >> 1, ty = t & 1;  // 4n top left, 4n+1 bottom left...
+                        const int px = col * 32 + qx * 16 + tx * 8, py = row * 32 + qy * 16 + ty * 8;
+                        if (py >= kMegaManScreenHeight) continue;
+                        nesTile(nes, static_cast<uint8_t>(tile * 4 + t), palette, pixels, width, x0 + px, y0 + py);
+                    }
+                }
+            }
+    }
+    nes.setBanks(banks);
+    scenes.push_back(gameScene(std::move(pixels), width, height, nesBackdrop(nes), name));
+    return true;
+}
+
+bool megaManCamera(Console& c, LevelCamera& camera) {
+    Nes& nes = static_cast<Nes&>(c);
+    const std::vector<MegaManScreen> layout = megaManLayout(nes);
+    if (layout.empty()) return false;
+    camera.level = megaManName(c);
+    int left = 0, top = 0;
+    for (const MegaManScreen& s : layout) left = std::min(left, s.x), top = std::min(top, s.y);
+    const int screen = nes.peek(kMegaManScreen);
+    for (const MegaManScreen& s : layout)
+        if (s.number == screen) {
+            camera.x = (s.x - left) * 256 + nes.peek(kMegaManScrollX);
+            camera.y = (s.y - top) * kMegaManScreenHeight;
+        }
+    camera.width = 256;
+    camera.height = kMegaManScreenHeight;
+    return true;
+}
+
 }  // namespace
 
 const LevelGame kZelda = {
@@ -381,6 +501,15 @@ const LevelGame kMetroid = {
     readMetroid,
     metroidCamera,
 };
-const LevelGame kMegaMan2 = {"", [](Console&) { return false; }, nullptr, nullptr, nullptr};
+const LevelGame kMegaMan2 = {
+    "Mega Man 2",
+    [](Console& c) {
+        const Nes* nes = dynamic_cast<const Nes*>(&c);
+        return nes && isMegaMan2(*nes);
+    },
+    megaManName,
+    readMegaMan2,
+    megaManCamera,
+};
 
 }  // namespace plumnin
