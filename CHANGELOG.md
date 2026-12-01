@@ -19,7 +19,9 @@ releases.
   (Puertos de mando and its Controles tab) only what its console takes. The ports are kept
   per console in plumemu.ini (`ports_megadrive = 6, menacer`...); the old `pad1`, `pad2` and
   `nintendo_pad2` are read onto the consoles they were for. `--controls` opens the window on
-  the game's console.
+  the game's console (or `--controls nes`, any console by its key). Each console, port and
+  thing that can be plugged in has a small picture of its pad, gun, paddle or multitap,
+  drawn by plumemu.
 
 - **The level map follows the player into the next level.** Over the game, entering another
   act or area reads that one from the game too (or goes back to it if already read), instead

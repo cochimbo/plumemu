@@ -80,7 +80,7 @@ const char* const kHelp = N_(
     "  --achievements         abrir la ventana de RetroAchievements\n"
     "  --game-options         abrir las opciones propias del juego\n"
     "  --game-options controls   ...en la pestaña de sus controles\n"
-    "  --controls             abrir Opciones > Controles en la consola del juego\n"
+    "  --controls [consola]   abrir Opciones > Controles en esa consola (megadrive, nes...) o la del juego\n"
     "  --instruments          abrir el editor de instrumentos (del juego, si se da)\n"
     "  --track f.vgm          con --instruments: abrir esa música (.vgm o .vgz)\n"
     "  --seek s               con --track: tocarla desde ese segundo\n"
@@ -104,7 +104,16 @@ bool AppCommandLine::parse(const std::string& a, int& i, int argc, char** argv) 
     else if (a == "--track") track = next();
     else if (a == "--seek") seek = std::atof(next().c_str());
     else if (a == "--score") score = true;
-    else if (a == "--controls" || a == "--controles") controls = true;
+    else if (a == "--controls" || a == "--controles") {
+        controls = true;
+        // Optionally a console by its key in plumemu.ini (megadrive, nes, gameboy...).
+        for (int s = 0; i + 1 < argc && s < kSystemCount; ++s)
+            if (std::string(argv[i + 1]) == Settings::kSystemKeys[s]) {
+                controlsSystem = s;
+                ++i;
+                break;
+            }
+    }
     else if (a == "--maps") {
         maps = true;
         if (i + 1 < argc && std::string(argv[i + 1]) == "read") readLevel = true, ++i;
@@ -650,7 +659,9 @@ void AppMain::openWindows(const AppCommandLine& cmd, int stage) {
     Ui& ui = m_->ui;
     if (stage == 0 && cmd.bios) ui.openBios();
     if (stage != 1) return;
-    if (cmd.controls) ui.openControls(m_->app.romLoaded ? static_cast<int>(m_->app.console->system()) : -1);
+    if (cmd.controls)
+        ui.openControls(cmd.controlsSystem >= 0 ? cmd.controlsSystem
+                        : m_->app.romLoaded ? static_cast<int>(m_->app.console->system()) : -1);
     if (cmd.mapViewer) ui.mapViewer().open();
     if (cmd.mapOverlay) ui.levelMaps().openOverlay();
     if (cmd.mapWindow) ui.levelMaps().detach();

@@ -33,7 +33,8 @@ struct AppCommandLine {
     std::string track;    // --track f.vgm: and this track in it
     double seek = -1;     // --seek s: and at that second of it, playing
     bool score = false;   // --score: start with the Partitura open
-    bool controls = false;  // --controls: start with Opciones > Controles open, on the game's console
+    bool controls = false;  // --controls [console]: start with Opciones > Controles open, on that console or the game's
+    int controlsSystem = -1;
     bool maps = false;    // --maps: start with Mapas de niveles open, extracting
     bool readLevel = false;  // --maps read: reading the level from the game instead
     bool mapOverlay = false;  // --maps overlay: the map over the game

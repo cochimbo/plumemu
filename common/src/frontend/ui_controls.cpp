@@ -27,6 +27,7 @@
 
 #include "stb_image.h"
 #include "frontend/ui_helpers.h"
+#include "controller_icons.h"
 
 namespace PLUM_APP_NAMESPACE {
 
@@ -90,6 +91,12 @@ bool Ui::drawBindings(InputConfig& c, bool game, int system, const ConsoleContro
 bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
     bool changed = false;
     const ConsoleControls& c = consoleControls(s);
+    // Each thing that can go in a port with its picture beside it.
+    const float icon = ImGui::GetFrameHeight();
+    auto withIcon = [&](Device d, float height) {
+        padIconItem(padIcon(d, s), height);
+        ImGui::SameLine();
+    };
     for (size_t port = 0; port < c.ports.size() && port < ports.size(); ++port) {
         const PortInfo& p = c.ports[port];
         ImGui::PushID(static_cast<int>(port));
@@ -101,11 +108,17 @@ bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
                 ImGui::SeparatorText(label.c_str());
                 ImGui::MenuItem(name, nullptr, true, false);
             } else {
+                if (p.choices.empty()) padIconItem(padIcon(s), icon * 1.4f);
+                else padIconItem(padIcon(p.choices[0], s), icon * 1.4f);
+                ImGui::SameLine();
+                ImGui::SetCursorPosY(ImGui::GetCursorPosY() + icon * 0.2f);
+                ImGui::AlignTextToFramePadding();
                 ImGui::Text("%s: %s", label.c_str(), name);
             }
         } else if (menu) {
             ImGui::SeparatorText(label.c_str());
             for (Device d : p.choices) {
+                withIcon(d, ImGui::GetTextLineHeight());
                 if (ImGui::MenuItem(tr(deviceName(d)), nullptr, ports[port] == d) && ports[port] != d) {
                     ports[port] = d;
                     changed = true;
@@ -114,14 +127,20 @@ bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
                     ImGui::SetTooltip("%s", tr(deviceTip(d, s)));
             }
         } else {
+            padIconItem(padIcon(ports[port], s), icon * 1.4f);
+            ImGui::SameLine();
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + icon * 0.2f);
             ImGui::SetNextItemWidth(theme::px(260));
             if (ImGui::BeginCombo(label.c_str(), tr(deviceName(ports[port])))) {
                 for (Device d : p.choices) {
-                    if (ImGui::Selectable(tr(deviceName(d)), ports[port] == d) && ports[port] != d) {
+                    ImGui::PushID(static_cast<int>(d));
+                    withIcon(d, icon);
+                    if (ImGui::Selectable(tr(deviceName(d)), ports[port] == d, 0, ImVec2(0, icon)) && ports[port] != d) {
                         ports[port] = d;
                         changed = true;
                     }
                     if (deviceTip(d, s) && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(deviceTip(d, s)));
+                    ImGui::PopID();
                 }
                 ImGui::EndCombo();
             }
@@ -180,7 +199,11 @@ void Ui::drawControls(const UiState& state, UiActions& out) {
             ImGui::SeparatorText(familyName(static_cast<Family>(f)));
             for (int s = 0; s < kSystemCount; ++s) {
                 if (familyOf(static_cast<ConsoleSystem>(s)) != static_cast<Family>(f)) continue;
+                ImGui::PushID(s);
+                padIconItem(padIcon(static_cast<ConsoleSystem>(s)), ImGui::GetTextLineHeight());
+                ImGui::SameLine();
                 if (ImGui::Selectable(systemName(static_cast<ConsoleSystem>(s)), controlsSystem_ == s)) controlsSystem_ = s;
+                ImGui::PopID();
             }
         }
         ImGui::EndCombo();
@@ -251,6 +274,14 @@ void Ui::drawConsoleControls(const UiState& state, UiActions& out) {
     const ConsoleControls& cc = consoleControls(sys);
     const bool running = state.romLoaded && state.system == sys;
 
+    // Its own pad, big, beside what it has.
+    padIconItem(padIcon(sys), theme::px(64));
+    ImGui::SameLine();
+    ImGui::BeginGroup();
+    ImGui::PushFont(theme::fonts().title);
+    ImGui::TextUnformatted(systemName(sys));
+    ImGui::PopFont();
+    ImGui::EndGroup();
     ImGui::SeparatorText(tr("Puertos"));
     if (cc.realPorts == 0) ImGui::TextWrapped("%s", tr("Es una portátil: sus botones van en la consola y no tiene puertos para mandos."));
     else if (cc.realPorts == 1) ImGui::TextWrapped("%s", tr("Tiene un puerto para mandos."));

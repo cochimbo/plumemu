@@ -75,6 +75,7 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/input.cpp
   src/frontend/buttons.cpp
   src/frontend/controllers.cpp
+  src/frontend/controller_icons.cpp
   ${PLUM_COMMON_DIR}/src/frontend/audio.cpp
   src/frontend/settings.cpp
   src/frontend/migrate.cpp
