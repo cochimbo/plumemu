@@ -31,7 +31,7 @@ struct SnesArt {
     const Snes& snes;
     uint16_t charBase;  // words
     int bpp;            // 2 or 4
-    SnesArt(const Snes& s, int bg, int bitsPerPixel) : snes(s), charBase(s.ppu().charBase(bg)), bpp(bitsPerPixel) {}
+    SnesArt(const Snes& s, int bg, int bitsPerPixel) : snes(s), charBase(s.ppu().charBaseMid(bg)), bpp(bitsPerPixel) {}
 
     // A tile map word (tile in bits 0-9, palette 10-12, flips 14 and 15) at (x, y),
     // flipped once more if asked. Colour 0 is left as it was (transparent).
@@ -81,7 +81,8 @@ struct MetroidRoom {
 };
 
 bool metroidRoom(Snes& s, MetroidRoom& r) {
-    if (!metroidPlaying(s)) return false;
+    // Not the rooms drawn in mode 7 (Ceres' that turn): their tiles are kept otherwise.
+    if (!metroidPlaying(s) || s.ppu().modeMid() == 7) return false;
     r.header = wramWord(s, 0x079B);
     r.area = s.wramByte(0x079F);
     r.width = wramWord(s, 0x07A5);
