@@ -20,6 +20,12 @@ msgstr " (%+d oct.)"
 msgid "%.0f s a la vista"
 msgstr "%.0f s in view"
 
+msgid "%d canciones:"
+msgstr "%d songs:"
+
+msgid "%d canción:"
+msgstr "%d song:"
+
 msgid "%s es una carpeta: abre un juego de dentro, o añádela a la biblioteca"
 msgstr "%s is a folder: open a game inside it, or add it to the library"
 
@@ -55,6 +61,9 @@ msgstr "The music's notes are written here as it plays: open a game, or a track 
 
 msgid "Arrancando el juego"
 msgstr "Starting the game"
+
+msgid "Aún no hay canciones sacadas de este juego."
+msgstr "No songs taken out of this game yet."
 
 msgid "Bajo sintetizado"
 msgstr "Synth bass"
@@ -123,6 +132,9 @@ msgstr "C"
 msgid "Do#"
 msgstr "C#"
 
+msgid "Doble clic: abrirla con el reproductor del sistema."
+msgstr "Double click: open it with the system's player."
+
 msgid "Ecualizador..."
 msgstr "Equalizer..."
 
@@ -162,6 +174,9 @@ msgstr ""
 
 msgid "En directo"
 msgstr "Live"
+
+msgid "En esta consola las canciones se sacan del programa de sonido del juego y quedan en su carpeta. El editor aún no cambia sus instrumentos: escúchalas desde la carpeta."
+msgstr "On this console the songs are taken from the game's sound program and saved in its folder. The editor cannot change their instruments yet: listen to them from the folder."
 
 msgid "En esta pista no suena música del YM2612 ni del PSG."
 msgstr "This track plays no YM2612 or PSG music."
@@ -389,6 +404,9 @@ msgstr "Stopped: the songs got so far stay in the list."
 msgid "Parar"
 msgstr "Stop"
 
+msgid "Parar de sacar canciones"
+msgstr "Stop getting songs"
+
 msgid "Parar la grabación"
 msgstr "Stop recording"
 
@@ -412,6 +430,15 @@ msgstr "Piano"
 
 msgid "Pianos"
 msgstr "Piano"
+
+msgid ""
+"Pide al programa de sonido del juego cada canción, una a una, y la graba\n"
+"(un minuto o dos, por detrás): cada una queda en un MP3, y además en un\n"
+".vgz o un MIDI según la consola, en la carpeta de este juego."
+msgstr ""
+"Asks the game's sound program for each song, one by one, and records it\n"
+"(a minute or two, in the background): each one is saved as an MP3, and also as a\n"
+".vgz or a MIDI depending on the console, in this game's folder."
 
 msgid "Pieza del kit"
 msgstr "Kit piece"
@@ -480,6 +507,9 @@ msgstr "Get the songs out of the game's ROM (Get songs), record a stretch of the
 
 msgid "Sacada de la ROM (petición %s)"
 msgstr "Taken from the ROM (request %s)"
+
+msgid "Sacando canciones: %d"
+msgstr "Getting songs: %d"
 
 msgid "Sacar canciones"
 msgstr "Get songs"
@@ -581,6 +611,9 @@ msgstr "Back to the game's"
 
 msgid "Volver a oír este instrumento"
 msgstr "Hear this instrument again"
+
+msgid "Ya se están sacando las canciones de otro juego."
+msgstr "The songs of another game are being taken out already."
 
 msgid "agudo"
 msgstr "high"

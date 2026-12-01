@@ -443,6 +443,17 @@ const SsMedia* ssPickSystemIcon(const std::vector<SsMedia>& medias, const std::v
     return nullptr;
 }
 
+const SsMedia* ssPickSystemMedia(const std::vector<SsMedia>& medias, const std::string& type, const std::vector<std::string>& regions) {
+    const SsMedia* any = nullptr;
+    for (const SsMedia& m : medias) {
+        if (m.type != type) continue;  // a PNG or a JPEG: both are read
+        for (const std::string& r : regions)
+            if (m.region == r) return &m;
+        if (!any) any = &m;
+    }
+    return any;
+}
+
 std::string ssUrl(const SsCredentials& c, const std::string& endpoint, const std::string& params) {
     std::string url = "https://api.screenscraper.fr/api2/" + endpoint + "?devid=" + urlEncode(c.devId) +
                       "&devpassword=" + urlEncode(c.devPassword) + "&softname=" + urlEncode(c.softName) + "&output=json";

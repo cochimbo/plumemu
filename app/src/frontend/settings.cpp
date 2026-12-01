@@ -19,19 +19,28 @@ using plum::ini::kRegionNames;
 using plum::ini::lower;
 using plum::ini::yes;
 
-using plumsg::PadType;
+// The consoles whose ports plumemu.ini keeps (ports_<console>): those where something
+// else can be plugged in.
+bool keepsPorts(int system) { return hasPortChoices(static_cast<ConsoleSystem>(system)); }
 
-// A Sega port's type as plumemu.ini writes it (and plumsg.ini did).
-const char* padIni(PadType t) {
-    switch (t) {
-        case PadType::ThreeButton: return "3";
-        case PadType::None: return "0";
-        case PadType::Menacer: return "menacer";
-        case PadType::Justifier: return "justifier";
-        case PadType::LightPhaser: return "phaser";
-        case PadType::Paddle: return "paddle";
-        default: return "6";
-    }
+// plumsg's and plumnin's pad1, pad2 and nintendo_pad2 (and plumemu's up to 0.0.x), onto the
+// consoles they were for: the Mega Drive's ports, and the Master System's controllers.
+void oldSegaPort(Settings& s, int port, const std::string& value) {
+    const std::string v = lower(value);
+    Device md = v == "3" ? Device::Pad3 : Device::Pad6;
+    if (port == 1 && (v == "0" || v == "none")) md = Device::None;
+    else if (port == 1 && v == "menacer") md = Device::Menacer;
+    else if (port == 1 && v == "justifier") md = Device::Justifier;
+    for (ConsoleSystem c : {ConsoleSystem::MegaDrive, ConsoleSystem::MegaCD, ConsoleSystem::Mega32X})
+        if (portTakes(c, port, md)) s.portsOf(c)[static_cast<size_t>(port)] = md;
+    s.portsOf(ConsoleSystem::MasterSystem)[static_cast<size_t>(port)] =
+        v == "phaser" ? Device::LightPhaser : v == "paddle" ? Device::Paddle : Device::SmsPad;
+}
+
+void oldNintendoPort(Settings& s, const std::string& value) {
+    const std::string v = lower(value);
+    s.portsOf(ConsoleSystem::Nes)[1] = v == "none" ? Device::None : v == "zapper" ? Device::Zapper : Device::Pad;
+    s.portsOf(ConsoleSystem::Snes)[1] = v == "none" ? Device::None : v == "superscope" ? Device::SuperScope : Device::Pad;
 }
 
 constexpr const char* kBiosKeys[] = {"megacd_japan", "megacd_usa", "megacd_europe"};
@@ -67,21 +76,30 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             for (int i = 0; i < 4; ++i)
                 if (iniName(lower(value)) == kRegionNames[i]) s.region = static_cast<Region>(i);
         } else if (key == "pad1" || key == "pad2") {
-            PadType t = value == "3" ? PadType::ThreeButton : PadType::SixButton;
-            if (lower(value) == "phaser") t = PadType::LightPhaser;
-            else if (lower(value) == "paddle") t = PadType::Paddle;
-            else if (key == "pad2") {  // pad 1 is always there, and light guns only go in port 2
-                if (value == "0") t = PadType::None;
-                else if (lower(value) == "menacer") t = PadType::Menacer;
-                else if (lower(value) == "justifier") t = PadType::Justifier;
-            }
-            s.padType[key == "pad1" ? 0 : 1] = t;
+            oldSegaPort(s, key == "pad1" ? 0 : 1, value);
         } else if (key == "nintendo_pad2") {
-            const std::string v = lower(value);
-            s.nintendoPad2 = v == "none"         ? plumnin::PadType::None
-                             : v == "zapper"     ? plumnin::PadType::Zapper
-                             : v == "superscope" ? plumnin::PadType::SuperScope
-                                                 : plumnin::PadType::Pad;
+            oldNintendoPort(s, value);
+        } else if (key.rfind("ports_", 0) == 0) {
+            for (int system = 0; system < kSystemCount; ++system) {
+                if (key.compare(6, std::string::npos, kSystemKeys[system]) != 0 || !keepsPorts(system)) continue;
+                const ConsoleSystem c = static_cast<ConsoleSystem>(system);
+                size_t at = 0;
+                for (int port = 0; port < 2 && at <= value.size(); ++port) {
+                    size_t comma = value.find(',', at);
+                    if (comma == std::string::npos) comma = value.size();
+                    std::string word = value.substr(at, comma - at);
+                    word.erase(0, word.find_first_not_of(" \t"));
+                    word.erase(word.find_last_not_of(" \t") + 1);
+                    Device d;
+                    if (deviceFromIni(lower(word), &d)) {
+                        // "pad" is the Master System's pad on it, and a plain pad elsewhere.
+                        if (d == Device::Pad || d == Device::SmsPad)
+                            d = c == ConsoleSystem::MasterSystem ? Device::SmsPad : Device::Pad;
+                        if (portTakes(c, port, d)) s.portsOf(c)[static_cast<size_t>(port)] = d;
+                    }
+                    at = comma + 1;
+                }
+            }
         } else if (key == "fm_master_system") {
             s.smsFm = yes(value);
         } else if (key == "overclock") {
@@ -124,20 +142,22 @@ void Settings::writeAudio(std::ostream& out) const {
 }
 
 void Settings::writeConsole(std::ostream& out) const {
-    out << "# region: auto (the game's), japan, usa or europe. pad1/pad2, a Sega console's ports: 3 or 6 buttons;\n"
-        << "# pad2 = 0: nothing plugged in, menacer or justifier: that light gun, aimed with the mouse or the left\n"
-        << "# stick. Either one = phaser or paddle: the Master System's Light Phaser or paddle (Master System\n"
-        << "# games only). nintendo_pad2: a Nintendo console's second port: pad, none, zapper (the NES's\n"
-        << "# light gun, NES games only) or superscope (the Super Nintendo's, its games only).\n"
+    out << "# region: auto (the game's), japan, usa or europe.\n"
         << "region = " << kRegionNames[static_cast<int>(region)] << "\n"
-        << "pad1 = " << padIni(padType[0]) << "\n"
-        << "pad2 = " << padIni(padType[1]) << "\n"
-        << "nintendo_pad2 = "
-        << (nintendoPad2 == plumnin::PadType::None         ? "none"
-            : nintendoPad2 == plumnin::PadType::Zapper     ? "zapper"
-            : nintendoPad2 == plumnin::PadType::SuperScope ? "superscope"
-                                                           : "pad")
-        << "\n"
+        << "# ports_<console>: what is plugged into its ports, the first one first. Mega Drive, Mega CD and\n"
+        << "# 32X: 6 or 3 (a pad of 6 or 3 buttons), or in the second port none, menacer or justifier (light\n"
+        << "# guns, not on the 32X). Master System: pad, phaser (the Light Phaser) or paddle. NES and Super\n"
+        << "# Nintendo, second port: pad, none, zapper (NES) or superscope (Super Nintendo). PC Engine:\n"
+        << "# multitap (two pads) or pad (one). The other consoles always have their own pads.\n";
+    for (int system = 0; system < kSystemCount; ++system) {
+        if (!keepsPorts(system)) continue;
+        const ConsoleControls& c = consoleControls(static_cast<ConsoleSystem>(system));
+        out << "ports_" << kSystemKeys[system] << " =";
+        for (size_t port = 0; port < c.ports.size() && port < 2; ++port)
+            out << (port ? ", " : " ") << deviceIni(ports[static_cast<size_t>(system)][port]);
+        out << "\n";
+    }
+    out
         << "# fm_master_system: yes, the Master System FM unit outside Japan too.\n"
         << "fm_master_system = " << flag(smsFm) << "\n"
         << "# overclock: the console's processor speed in percent, from 100 (the console's) to 400.\n"
@@ -178,10 +198,7 @@ std::vector<GameOption> soundGameOptions() {
 std::vector<GameOption> consoleGameOptions() {
     return {
         {"region", N_("Región"), N_("Consola"), [](const Settings& f, Settings& t) { t.region = f.region; }},
-        {"pads", N_("Tipo de mando"), N_("Consola"), [](const Settings& f, Settings& t) {
-             t.padType = f.padType;
-             t.nintendoPad2 = f.nintendoPad2;
-         }},
+        {"pads", N_("Puertos de mando"), N_("Consola"), [](const Settings& f, Settings& t) { t.ports = f.ports; }},
         {"overclock", N_("Overclock"), N_("Consola"), [](const Settings& f, Settings& t) { t.overclock = f.overclock; }},
         // Only a Neo Geo game's window shows it: whether it runs on the home console or the arcade board.
         {"neogeo_bios", N_("Neo Geo: AES o MVS"), N_("Consola"),

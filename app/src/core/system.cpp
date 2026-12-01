@@ -276,4 +276,17 @@ bool songsSupported(ConsoleSystem s, bool disc) {
     }
 }
 
+bool songsRippedByApp(ConsoleSystem s, bool disc) {
+    if (disc) return false;
+    switch (s) {
+    case ConsoleSystem::NeoGeo:
+    case ConsoleSystem::GameBoyAdvance:
+    case ConsoleSystem::PcEngine:
+    case ConsoleSystem::WonderSwan:
+    case ConsoleSystem::WonderSwanColor:
+    case ConsoleSystem::Lynx: return true;
+    default: return false;
+    }
+}
+
 }  // namespace plumemu

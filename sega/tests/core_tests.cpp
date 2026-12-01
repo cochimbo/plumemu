@@ -2242,6 +2242,10 @@ void testScreenScraper() {
         const SsMedia* logo = ssPickSystemIcon(systems[1].second, {"eu"});
         check(logo && logo->type == "wheel", "screenscraper: a console without an icon, its logo");
         check(systems[0].second[0].url.find("devid") == std::string::npos, "screenscraper: a console's media without the accounts");
+        check(ssPickSystemMedia(systems[0].second, "controller", {"eu"}) == nullptr, "screenscraper: a console without its pad's picture");
+        const std::vector<SsMedia> pads = {{"controller", "jp", "png", "https://x/c-jp"}, {"controller", "us", "jpg", "https://x/c-us"}};
+        const SsMedia* pad = ssPickSystemMedia(pads, "controller", {"eu", "us"});
+        check(pad && pad->url == "https://x/c-us", "screenscraper: a console's pad, in the best region");
     }
     check(parseSsSystems(200, "Erreur").empty() && parseSsSystems(500, "{}").empty(), "screenscraper: not a list of consoles");
 
