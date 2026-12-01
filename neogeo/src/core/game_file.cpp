@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 
+#include "cmc.h"
 #include "core/i18n.h"
 #include "miniz.h"
 
@@ -141,6 +142,13 @@ bool readChips(const std::string& path, Chips& chips) {
     Zip zip(path);
     if (!zip.ok()) return false;
     for (const std::string& name : zip.names()) {
+        // The NEO-SMA's own ROM ("ka.neo-sma"), what the encrypted program needs beside it.
+        const std::string low = lower(name);
+        if (low.find("sma") != std::string::npos && !chips.count({'a', 1})) {
+            std::vector<uint8_t> data;
+            if (zip.read(name, data) && !data.empty()) chips[{'a', 1}] = std::move(data);
+            continue;
+        }
         const Chip c = chipOf(name);
         if (!c.kind || chips.count({c.kind, c.number})) continue;
         std::vector<uint8_t> data;
@@ -393,11 +401,21 @@ bool readRomSet(const std::string& path, RomSet& set, std::string* error) {
     // reads "EN-OEG". Whether the P ROMs are swapped is told by the first one's header, at
     // 0x100 or, in a 2 MB P1, 1 MB further on.
     bool firstP = true, swap = false;
+    // The later cartridges whose program is encrypted too, as MAME's sets have it: decrypted
+    // as their chips do.
+    bool decrypted = false;
+    if (!neo) {
+        std::vector<std::vector<uint8_t>> pChips;
+        for (const auto& [key, data] : chips)
+            if (key.first == 'p') pChips.push_back(data);
+        const auto sma = chips.find({'a', 1});
+        decrypted = cmc::decryptProgram(set.name, pChips, sma != chips.end() ? &sma->second : nullptr, set.p);
+    }
     auto headerOf = [](const std::vector<uint8_t>& d) {
         return hasHeader(d, 0x100) || (d.size() > 0x100000 && hasHeader(d, d.size() / 2 + 0x100));
     };
     for (auto& [key, data] : chips) {
-        if (key.first != 'p') continue;
+        if (key.first != 'p' || decrypted) continue;
         if (firstP) {
             if (!headerOf(data)) {
                 std::vector<uint8_t> swapped = data;
@@ -452,9 +470,14 @@ bool readRomSet(const std::string& path, RomSet& set, std::string* error) {
         return false;
     }
     if (set.s.empty()) {
-        // The later cartridges keep the fix layer at the end of their encrypted C ROMs.
-        if (error) *error = plum::tr("los gráficos del juego están cifrados: este juego todavía no se puede jugar");
-        return false;
+        // The later cartridges keep the fix layer at the end of their encrypted C ROMs: those
+        // MAME knows are decrypted as their chips do.
+        const std::string parent = neo ? std::string() : parentSet(path);
+        const std::string parentName = parent.empty() ? std::string() : lower(fs::u8path(parent).stem().u8string());
+        if (!cmc::decryptSet(set, parentName)) {
+            if (error) *error = plum::tr("los gráficos del juego están cifrados: este juego todavía no se puede jugar");
+            return false;
+        }
     }
     uint32_t crc = static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, set.p.data(), set.p.size()));
     crc = static_cast<uint32_t>(mz_crc32(crc, set.m.data(), set.m.size()));

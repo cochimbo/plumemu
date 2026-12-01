@@ -109,6 +109,8 @@ public:
     void sendSoundCommand(uint8_t command);
     // Called as the sound chip's timer interrupts the Z80: the sound program's ticks.
     std::function<void()> onSoundTick;
+    // Called with each command the 68000 sends the Z80.
+    std::function<void(uint8_t)> onSoundCommand;
     const uint8_t* z80Ram() const { return z80Ram_; }
 
     plumsg::M68000& cpu() { return cpu_; }

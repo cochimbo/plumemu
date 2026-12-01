@@ -393,6 +393,16 @@ int main(int argc, char** argv) {
     RewindBuffer rewind;
     bool runAheadFailed = false;  // the console could not go back once: no more for this game
     FramePacer pacer;
+    // High refresh: vsync on, one loop a refresh of the monitor. The recording and rewinding
+    // keep the console's pace with these.
+    FramePacer recordPacer, rewindPacer;
+    int swapInterval = 0;
+    bool vsyncFailed = false;  // the driver would not wait for the refresh: high refresh is off
+    int fullscreenKey = 0;     // what the fullscreen mode was last chosen for: 0 windowed, 1 the desktop's
+    int lastMonitorHz = 0;
+    // A driver may take the vsync and not wait: refreshes are counted over each second.
+    Uint64 refreshSince = 0;
+    int refreshCount = 0;
     auto setRewindLimits = [&] {
         rewind.setLimits(static_cast<size_t>(settings.rewindSeconds * app->refreshRate()), kRewindBytes);
     };
@@ -483,8 +493,31 @@ int main(int argc, char** argv) {
         }
         save();
     };
-    auto setFullscreen = [&] { SDL_SetWindowFullscreen(window, settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); };
+    // Fullscreen takes the desktop as it is, but in high refresh a monitor whose rate does
+    // not show the console's frames twice is asked for one at the same size that does: 100
+    // Hz for a PAL game, 120 for the rest.
+    auto setFullscreen = [&] {
+        Uint32 flags = settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+        if (settings.fullscreen && settings.highRefresh > 0 && app->romLoaded && !capturing) {
+            const double hz = app->refreshRate();
+            const int display = SDL_GetWindowDisplayIndex(window);
+            SDL_DisplayMode desktop;
+            if (display >= 0 && SDL_GetDesktopDisplayMode(display, &desktop) == 0 &&
+                lockToDisplay(hz, desktop.refresh_rate).repeats < 2) {
+                for (int i = 0, n = SDL_GetNumDisplayModes(display); i < n; ++i) {
+                    SDL_DisplayMode m;
+                    if (SDL_GetDisplayMode(display, i, &m) == 0 && m.w == desktop.w && m.h == desktop.h &&
+                        lockToDisplay(hz, m.refresh_rate).repeats == 2 && SDL_SetWindowDisplayMode(window, &m) == 0) {
+                        flags = SDL_WINDOW_FULLSCREEN;
+                        break;
+                    }
+                }
+            }
+        }
+        SDL_SetWindowFullscreen(window, flags);
+    };
     if (settings.fullscreen) setFullscreen();
+    fullscreenKey = settings.fullscreen ? 1 : 0;
     const int testPattern = cmd.app.testPattern();
     if (!cmd.rom.empty() || testPattern >= 0) {
         if (testPattern >= 0) load(cmd.rom.empty() ? std::string("test-pattern") : cmd.rom, testPattern);
@@ -821,6 +854,8 @@ int main(int argc, char** argv) {
         uiState.romLoaded = app->romLoaded;
         uiState.romPath = app->romPath;
         uiState.paused = paused;
+        uiState.vsyncFailed = vsyncFailed;
+        uiState.monitorHz = lastMonitorHz;
         uiState.slowMotion = slowMotion;
         uiState.fps = &fpsCounter;
         uiState.hasProfile = game.has("profile_3d");
@@ -945,7 +980,44 @@ int main(int argc, char** argv) {
             sizedForMenu = true;
         }
 
-        const double frameSeconds = 1.0 / app->refreshRate();
+        // High refresh: with vsync, each turn of the loop is one of the monitor's refreshes.
+        int monitorHz = 0;
+        {
+            SDL_DisplayMode mode;
+            const int display = SDL_GetWindowDisplayIndex(window);
+            if (display >= 0 && SDL_GetCurrentDisplayMode(display, &mode) == 0) monitorHz = mode.refresh_rate;
+        }
+        lastMonitorHz = monitorHz;
+        if (settings.highRefresh == 0) vsyncFailed = false;  // turned on again, tried again
+        // Not while the window is minimized, when the swap may not wait.
+        const bool high = settings.highRefresh > 0 && !vsyncFailed && monitorHz >= 90 && !capturing && !net &&
+                          !(SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN));
+        if ((high ? 1 : 0) != swapInterval) {
+            if (SDL_GL_SetSwapInterval(high ? 1 : 0) == 0) {
+                swapInterval = high ? 1 : 0;
+            } else if (high) {
+                vsyncFailed = true;
+                ui->notify(tr("Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."));
+            }
+        }
+        const bool highOn = high && swapInterval == 1;
+        {
+            const int key = !settings.fullscreen ? 0
+                            : settings.highRefresh > 0 && app->romLoaded
+                                ? 1000 + static_cast<int>(std::lround(app->refreshRate() * 10))
+                                : 1;
+            if (key != fullscreenKey) {
+                setFullscreen();
+                fullscreenKey = key;
+            }
+        }
+        // How much of a console frame each refresh is: half at 120 Hz for 60 Hz, the console a
+        // hair faster or slower to fall on them (lock.speed); a rate that does not lock goes
+        // as it is, its frames on 2 or 3 refreshes.
+        const RefreshLock lock = highOn ? lockToDisplay(app->refreshRate(), monitorHz) : RefreshLock{1, 1.0};
+        const double tick = !highOn ? 1.0 : lock.repeats ? 1.0 / lock.repeats : app->refreshRate() / monitorHz;
+        const double frameSeconds = highOn ? 1.0 / monitorHz : 1.0 / app->refreshRate();
+        bool gameTicking = false;  // the game ran this refresh's share of a frame (black frame insertion)
         float stickX, stickY;
         input->rightStick(&stickX, &stickY);
         // In the library the right stick zooms its 3D view; in the game it turns the camera.
@@ -1022,7 +1094,9 @@ int main(int argc, char** argv) {
                 // again (silently, without the pads) to have its picture on screen.
                 std::vector<uint8_t> snapshot;
                 std::string error;
-                if (rewind.pop(snapshot) && app->console->loadState(snapshot, &error)) {
+                if (highOn && rewindPacer.framesForTick(tick) == 0) {
+                    uiState.speed = tr("<< Rebobinando");  // the console's pace, not the monitor's
+                } else if (rewind.pop(snapshot) && app->console->loadState(snapshot, &error)) {
                     extras.rewound();
                     app->console->setPads(PadState{}, PadState{});
                     app->console->runFrame();
@@ -1045,15 +1119,16 @@ int main(int argc, char** argv) {
                 // same pads, whose picture is shown, and the console goes back. Not in fast
                 // forward, where a frame or two less of lag is not felt.
                 const int ahead = fast || runAheadFailed ? 0 : settings.runAhead;
-                turnTarget = app->console->refreshRate() * speed;
-                for (int n = pacer.framesForTick(speed); n > 0; --n) {
+                turnTarget = app->console->refreshRate() * speed * lock.speed;
+                gameTicking = true;
+                for (int n = pacer.framesForTick(speed * tick); n > 0; --n) {
                     if (canRewind) {
                         std::vector<uint8_t> snapshot;
                         if (app->console->saveState(snapshot, true)) rewind.push(std::move(snapshot));
                     }
                     app->console->setPads(input->poll(0, keyboard), input->poll(1, keyboard));
                     extras.aim(keyboard);
-                    app->console->setSampleRate(audio->rate() / speed);
+                    app->console->setSampleRate(audio->rate() / (speed * lock.speed));
                     // The picture shown is run-ahead's, so these need not be drawn.
                     app->console->setDrawing(ahead == 0);
                     timed([&] { app->console->runFrame(); });
@@ -1099,9 +1174,14 @@ int main(int argc, char** argv) {
         const Viewport gameArea{0, 0, w, std::max(1, h - ui->menuHeight())};
         Renderer& view = settings.render.pseudo3d ? *pseudo3d : *renderers[viewIndex()];
         view.setOptions(settings.render);
-        if (app->romLoaded) view.draw(app->console->frame(), gameArea);  // stopped: the start screen
-        // A recording takes the game's picture before the menus are drawn over it.
-        if (video.active() && app->romLoaded) {
+        // Black frame insertion: the refreshes between a frame's first and the next are black.
+        const bool black = highOn && settings.highRefresh == 2 && lock.repeats >= 2 && gameTicking && !ranFrame;
+        // A recording takes the game's picture before the menus are drawn over it, at the
+        // console's rate also in high refresh (and the picture, not the black).
+        const bool recordNow = video.active() && app->romLoaded && (!highOn || recordPacer.framesForTick(tick) > 0);
+        const bool fromScreen = recordNow && !recordsConsole();
+        if (app->romLoaded && (!black || fromScreen)) view.draw(app->console->frame(), gameArea);  // stopped: the start screen
+        if (recordNow) {
             if (recordsConsole()) {
                 const VideoFrame& f = app->console->frame();
                 video.addFrame(f.rgba.data(), f.width, f.height, VideoFrame::kMaxWidth);
@@ -1114,6 +1194,7 @@ int main(int argc, char** argv) {
                                -static_cast<ptrdiff_t>(gameArea.width));  // OpenGL's rows go bottom up
             }
             if (video.failed()) stopVideo();
+            if (black && fromScreen) gl::Clear(gl::COLOR_BUFFER_BIT);
         }
         ui->render();
         ++loops;
@@ -1143,6 +1224,23 @@ int main(int argc, char** argv) {
             lastTurnEnd = end;
         }
         if (capturing) continue;  // as fast as possible
+        if (highOn) {  // the swap waited for the refresh
+            next = SDL_GetPerformanceCounter();
+            if (refreshSince == 0 || next - refreshSince > freq * 2) {
+                refreshSince = next;
+                refreshCount = 0;
+            } else if (++refreshCount, next - refreshSince >= freq) {
+                if (refreshCount > monitorHz * 5 / 4) {
+                    vsyncFailed = true;
+                    SDL_GL_SetSwapInterval(0);
+                    swapInterval = 0;
+                    ui->notify(tr("Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."));
+                }
+                refreshSince = next;
+                refreshCount = 0;
+            }
+            continue;
+        }
 
         // Pace to the console's refresh rate; resync if we fell far behind.
         next += static_cast<Uint64>(frameSeconds * freq);

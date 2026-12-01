@@ -108,6 +108,8 @@ struct GameOptionsView {
 
 struct UiState {
     bool romLoaded = false;
+    int monitorHz = 0;         // the monitor's refresh rate, for Vídeo > Refresco alto
+    bool vsyncFailed = false;  // and whether the driver would not wait for it
     bool disc = false;  // a Mega CD disc or an MSU-MD cartridge: its music is CD audio, never Roland
     Family family = Family::Sega;  // whose game is loaded (Sega's with none)
     ConsoleSystem system = ConsoleSystem::MegaDrive;  // and its console

@@ -1239,6 +1239,9 @@ msgstr "Réseau : désynchronisés !"
 msgid "Reescalado (experimental)"
 msgstr "Mise à l'échelle (expérimentale)"
 
+msgid "Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."
+msgstr "Rafraîchissement élevé désactivé : la carte graphique ne veut pas attendre l'écran (vsync)."
+
 msgid "Respiración"
 msgstr "Respiration"
 

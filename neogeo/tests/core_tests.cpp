@@ -5,12 +5,14 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
 
+#include "cmc.h"
 #include "game_file.h"
 #include "miniz.h"
 #include "neogeo.h"
@@ -136,8 +138,13 @@ void testMachine() {
     check(ng.loadGame(testSet(), &error), "the tests' game loads");
     check(ng.ngh() == 0x0999, "its NGH, from its header");
     ng.setSampleRate(44100);
+    std::vector<uint8_t> commands;
+    ng.onSoundCommand = [&](uint8_t c) { commands.push_back(c); };
     for (int i = 0; i < 10; ++i) ng.runFrame();
+    ng.onSoundCommand = nullptr;
     check(ng.ram()[0] == 0x43, "the Z80 answers the 68000's command (0x42 + 1)");
+    check(std::find(commands.begin(), commands.end(), 0x42) != commands.end(),
+          "the 68000's commands to the Z80 are seen as it sends them (the ripper replays its setup ones)");
     const uint32_t vblanks = ramLong(ng, 0x10);
     check(vblanks >= 9 && vblanks <= 10, "one vertical blank interrupt a frame (" + std::to_string(vblanks) + ")");
     const uint32_t timers = ramLong(ng, 0x14);
@@ -216,6 +223,16 @@ void testVideo() {
           "the chained one right after the shrunk one");
 }
 
+uint32_t fnv(const std::vector<uint8_t>& v) {
+    uint32_t h = 2166136261u;
+    for (uint8_t b : v) h = (h ^ b) * 16777619u;
+    return h;
+}
+std::vector<uint8_t> pattern(size_t n) {
+    std::vector<uint8_t> v(n);
+    for (size_t i = 0; i < n; ++i) v[i] = static_cast<uint8_t>((i * 31 + 7) ^ (i >> 8) ^ (i >> 16));
+    return v;
+}
 void testFiles(const fs::path& dir) {
     check(writeSets(dir), "the tests' sets are written as zips");
     check(isGameFile((dir / "test.zip").u8string()), "a set is a Neo Geo game");
@@ -277,6 +294,17 @@ void testFiles(const fs::path& dir) {
                   n.c == expected.c,
               "a .neo is read as the same set: " + error);
         check(!isGameFile((more / "short.neo").u8string()), "not one cut short");
+
+        // MAME's King of Fighters '99: its program encrypted by the NEO-SMA, whose own ROM
+        // ("ka.neo-sma") comes beside it, and its sprites by the CMC42.
+        const std::vector<uint8_t> p4 = pattern(0x400000), c12 = pattern(0x20000);
+        check(writeZip(more / "kof99.zip", {{"ka.neo-sma", pattern(0x40000)}, {"251-p1.p1", p4}, {"251-p2.p2", p4},
+                                            {"251-m1.m1", t.m1}, {"251-v1.v1", t.v1}, {"251-c1.c1", c12}, {"251-c2.c2", c12}}),
+              "an encrypted set is written");
+        RomSet k;
+        check(isGameFile((more / "kof99.zip").u8string()) && readRomSet((more / "kof99.zip").u8string(), k, &error) &&
+                  k.p.size() == 0x900000 && fnv(k.p) == 0x43EEBDC5 && k.s.size() == 0x20000,
+              "and read with its program decrypted: " + error);
     }
     Bios bios;
     check(readBios((dir / "neogeo.zip").u8string(), BiosKind::Mvs, bios, &error) && bios.romName == "neo-epo.bin" && !bios.mvs,
@@ -583,6 +611,62 @@ void testScores() {
     const size_t eop = p + 4 * 38;
     check(sf2[eop + 24] == 4 && sf2[eop + 25] == 0, "and the last record after the last zone");
 }
+
+// The CMC and PCM2 encryptions undone as MAME does: known answers from MAME's own code
+// (prot_cmc.cpp, prot_pcm2.cpp) on the same bytes.
+void testDecryption() {
+    std::vector<uint8_t> c = pattern(0x100000);
+    cmc::decryptSprites(c, false, 0xAD);
+    check(fnv(c) == 0xEA829145, "CMC42's sprites decrypt as MAME's");
+    check(fnv(cmc::fixFromSprites(c, 0x20000)) == 0xC0099119, "and its fix layer comes from their end");
+    c = pattern(0x100000);
+    cmc::decryptSprites(c, true, 0x1E);
+    check(fnv(c) == 0x5F7421B5, "CMC50's sprites too");
+    std::vector<uint8_t> m = pattern(0x80000);
+    cmc::decryptM1(m);
+    check(fnv(m) == 0xEC0AC035, "CMC50's M1");
+    std::vector<uint8_t> v = pattern(0x100000);
+    cmc::pcm2Decrypt(v, 8);
+    check(fnv(v) == 0x06B29DC5, "NEO-PCM2's samples");
+    v = pattern(0x1000000);
+    cmc::pcm2Swap(v, 2);
+    check(fnv(v) == 0x0528F9C5, "and the later PCM2's");
+
+    RomSet set;
+    set.name = "mslug4h";
+    set.c = pattern(0x100000);
+    set.m = pattern(0x80000);
+    set.vA = pattern(0x1000);
+    RomSet other = set;
+    other.name = "notagame";
+    check(!cmc::decryptSet(other, ""), "a set MAME does not know as encrypted is left alone");
+    check(other.s.empty() && other.c == pattern(0x100000), "as it was");
+    check(cmc::decryptSet(set, "mslug4"), "Metal Slug 4 (a clone, by its name) is decrypted");
+    check(set.s.size() == 0x80000 && fnv(set.m) == 0xEC0AC035, "with its 512 KB fix layer and its M1");
+    RomSet byNgh = other;
+    byNgh.p.assign(0x200, 0);
+    byNgh.p[0x108] = 0x02;
+    byNgh.p[0x109] = 0x62;  // The King of Fighters 2001
+    check(cmc::decryptSet(byNgh, "") && byNgh.s.size() == 0x20000, "and a set renamed, by its program's NGH number");
+
+    // The 68000's program, as MAME's region ends up (its words in the 68000's order).
+    std::vector<uint8_t> p;
+    const std::vector<uint8_t> sma = pattern(0x40000), p4 = pattern(0x400000);
+    check(cmc::decryptProgram("kof99", {p4, p4}, &sma, p) && p.size() == 0x900000 && fnv(p) == 0x43EEBDC5,
+          "the NEO-SMA's program (King of Fighters '99) decrypts as MAME's");
+    check(!cmc::decryptProgram("kof99", {p4, p4}, nullptr, p), "not without the SMA's own ROM");
+    check(cmc::decryptProgram("kof2002", {pattern(0x100000), p4}, nullptr, p) && fnv(p) == 0xDE2D9DC5,
+          "KOF 2002's sections in their order");
+    check(cmc::decryptProgram("mslug5", {p4, p4}, nullptr, p) && p.size() == 0x800000 && fnv(p) == 0xA21A6DC5,
+          "the NEO-PVC's (Metal Slug 5)");
+    check(cmc::decryptProgram("kof2003", {p4, p4, pattern(0x100000)}, nullptr, p) && p.size() == 0x900000 &&
+              fnv(p) == 0xF21593C5,
+          "and KOF 2003's, with its third chip");
+    std::vector<uint8_t> plain = p4;
+    std::memcpy(&plain[0x100], "EN-OEG", 6);
+    check(!cmc::decryptProgram("mslug5", {plain, p4}, nullptr, p), "a set already decrypted is left as it is");
+    check(!cmc::decryptProgram("mslug5b", {p4, p4}, nullptr, p), "and so are the bootlegs, scrambled their own way");
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -592,6 +676,7 @@ int main(int argc, char** argv) {
     testMusic();
     testNoteLoop();
     testScores();
+    testDecryption();
     const fs::path dir = fs::temp_directory_path() / "plumneo_tests";
     std::error_code ec;
     fs::create_directories(dir, ec);

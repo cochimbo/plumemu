@@ -1239,6 +1239,9 @@ msgstr "Rede: fora de sincronia!"
 msgid "Reescalado (experimental)"
 msgstr "Reescala (experimental)"
 
+msgid "Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."
+msgstr "Atualização alta desativada: a placa de vídeo não deixa esperar pelo monitor (vsync)."
+
 msgid "Respiración"
 msgstr "Respiração"
 

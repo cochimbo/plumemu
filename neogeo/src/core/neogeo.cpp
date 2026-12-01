@@ -122,7 +122,12 @@ bool NeoGeo::loadGame(RomSet set, std::string* error) {
         return false;
     }
     set_ = std::move(set);
-    protection_.setup(Protection::detect(set_.p));
+    {
+        // The home cartridge of Garou (MAME's garouh) has its own SMA, which banks otherwise.
+        Protection::Kind kind = Protection::detect(set_.p);
+        if (kind == Protection::Kind::Garou && set_.name == "garouh") kind = Protection::Kind::GarouH;
+        protection_.setup(kind);
+    }
     {
         const uint16_t n = ngh();
         video_.setFixBankType(n == 0x0253 ? 1 : n == 0x0257 || n == 0x0266 || n == 0x0269 || n == 0x0271 ? 2 : 0);
@@ -356,6 +361,7 @@ void NeoGeo::ioWrite(uint32_t a, uint16_t v, bool high, bool low) {
             if (!high) return;
             syncZ80();
             soundCommand_ = static_cast<uint8_t>(v >> 8);
+            if (onSoundCommand) onSoundCommand(soundCommand_);
             nmiPending_ = true;
             if (nmiEnabled_) z80_.triggerNmi();
             return;

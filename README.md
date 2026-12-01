@@ -56,7 +56,8 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
   MP3 y la **Partitura**, que enseña en pentagrama lo que suena. De los juegos de Game Boy
   Advance con el programa de sonido de Nintendo (m4a) se sacan sus canciones a MIDI y MP3, con
   sus instrumentos en un SoundFont; y de las HuCards de PC Engine y los cartuchos de WonderSwan y Lynx, a VGM y MP3, con su bucle.
-- **Filtros** de imagen (scanlines, CRT, LCD) y escalado experimental (xBR, Anime4K).
+- **Filtros** de imagen (scanlines, CRT, LCD), escalado experimental (xBR, Anime4K) y
+  **refresco alto** a 100/120 Hz con vsync, con fotograma negro opcional (BFI).
 - **Pistolas de luz** de Sega (Menacer, Justifier, Light Phaser) apuntadas con el ratón.
 - **Grabación** de la partida en vídeo (`.avi`) o GIF.
 - **Mapas de niveles** (Juego > Mapas de niveles): mientras juegas, junta el fondo de las
@@ -161,4 +162,5 @@ consolas (con sus créditos en `models/CREDITS-sega.txt`, `models/CREDITS-ninten
 propias licencias, que van con el instalador; el detalle está en las secciones de licencias
 de [sega/README.md](sega/README.md#licenses) y [nintendo/README.md](nintendo/README.md#license).
 Los registros y tablas de los chips de protección de Neo Geo (`neogeo/src/core/protection.cpp`)
-siguen a los de MAME (BSD-3-Clause, con su aviso en ese archivo) y a la NeoGeo Development Wiki.
+y el descifrado de sus cartuchos (`neogeo/src/core/cmc.cpp`) siguen a los de MAME
+(BSD-3-Clause, con su aviso en esos archivos) y a la NeoGeo Development Wiki.

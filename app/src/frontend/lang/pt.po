@@ -315,6 +315,9 @@ msgstr "Procurar nas pastas da biblioteca"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada fotograma dos veces"
+msgstr "Cada quadro duas vezes"
+
 msgid "Cajas 3D"
 msgstr "Caixas 3D"
 
@@ -385,6 +388,9 @@ msgid ""
 msgstr ""
 "Como se não houvesse nada ligado na segunda porta. Num jogo em rede o comando 2\n"
 "fica ligado."
+
+msgid "Con fotograma negro (BFI)"
+msgstr "Com quadro preto (BFI)"
 
 msgid "Con la BIOS de la Game Boy Advance (gba_bios.bin, 16 KB) los juegos arrancan con el logo de la consola, como en ella. Sin la BIOS arrancan igual: plumemu hace lo que ella haría."
 msgstr "Com a BIOS do Game Boy Advance (gba_bios.bin, 16 KB) os jogos arrancam com o logótipo da consola, como nela. Sem a BIOS arrancam na mesma: o plumemu faz o que ela faria."
@@ -553,6 +559,12 @@ msgstr ""
 
 msgid "El mapa en una ventana aparte, que puedes llevar a otra pantalla."
 msgstr "O mapa numa janela à parte, que pode levar para outro ecrã."
+
+msgid "El monitor va a %d Hz."
+msgstr "O monitor está a %d Hz."
+
+msgid "El monitor va a %d Hz: hace falta uno de 100 Hz o más."
+msgstr "O monitor está a %d Hz: é preciso um de 100 Hz ou mais."
 
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
@@ -951,6 +963,9 @@ msgstr ""
 
 msgid "La primera 5200 tenía cuatro puertos; plumemu enchufa mandos en los dos primeros."
 msgstr "A primeira 5200 tinha quatro portas; o plumemu liga comandos nas duas primeiras."
+
+msgid "La tarjeta gráfica no deja esperar al monitor (vsync): está desactivado."
+msgstr "A placa de vídeo não deixa esperar pelo monitor (vsync): está desativado."
 
 msgid "La unidad FM (YM2413) venía en las Master System japonesas; con esto está también en las demás regiones, para los juegos que la usan si la encuentran."
 msgstr "A unidade FM (YM2413) vinha nos Master System japoneses; com isto ela também está nas outras regiões, para os jogos que a usam quando a encontram."
@@ -1364,6 +1379,19 @@ msgstr ""
 "(Steam Deck, ROG Ally, Legion Go, MSI Claw...): letra\n"
 "maior e o controle em todas as janelas."
 
+msgid ""
+"Para monitores de 100 Hz o más: con vsync, cada fotograma de la consola sale en dos\n"
+"refrescos del monitor, sin tirones. Los juegos PAL (50 Hz) piden al monitor 100 Hz a\n"
+"pantalla completa, si los admite; la Neo Geo va un poco más rápida (a 60 Hz\n"
+"en vez de 59,18) para caber en 120 Hz. Con fotograma negro, el segundo\n"
+"refresco sale en negro: menos estela al moverse, a cambio de una imagen más oscura."
+msgstr ""
+"Para monitores de 100 Hz ou mais: com vsync, cada quadro da consola sai em duas\n"
+"atualizações do monitor, sem engasgos. Os jogos PAL (50 Hz) pedem 100 Hz ao monitor em\n"
+"ecrã inteiro, se ele os aceitar; a Neo Geo vai um pouco mais rápida (a 60 Hz\n"
+"em vez de 59,18) para caber em 120 Hz. Com quadro preto, a segunda\n"
+"atualização sai a preto: menos rasto ao mover-se, em troca de uma imagem mais escura."
+
 msgid "Parado"
 msgstr "Parado"
 
@@ -1508,6 +1536,9 @@ msgstr "Rede"
 
 msgid "Reescalado (experimental):"
 msgstr "Reescala (experimental):"
+
+msgid "Refresco alto (100/120 Hz)"
+msgstr "Atualização alta (100/120 Hz)"
 
 msgid "Reiniciar"
 msgstr "Reiniciar"

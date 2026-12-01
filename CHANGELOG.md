@@ -23,6 +23,33 @@ releases.
   thing that can be plugged in has a small picture of its pad, gun, paddle or multitap,
   drawn by plumemu.
 
+- **Metroid Fusion's songs.** Sacar canciones gave only 7 of Metroid Fusion's songs, its sound
+  effects' table: its song headers keep a number in their second byte, which was taken to
+  mean "not a song". Now it gives 55.
+- **Art of Fighting's songs.** Sacar canciones found none in Art of Fighting: its sound
+  program plays nothing until the game tells it 0x07 after resetting it. When a game gives
+  nothing, the ripper now tries again telling it, after each reset, what the game told it
+  at boot before any sound (not always: Metal Slug's 0x04 would stop its songs), and Art of
+  Fighting gives 29 songs.
+- **High refresh (100/120 Hz).** Opciones > Vídeo > Refresco alto: on a monitor of 100 Hz or
+  more, with vsync, each console frame is shown on two refreshes, without the stutter of
+  pacing 60 frames on a faster monitor. PAL games (50 Hz) ask the monitor for 100 Hz in
+  fullscreen when it has that mode; the Neo Geo (59.18 Hz) runs a hair faster, at 60. With
+  black frame insertion (BFI) the second refresh is black: less motion blur for a darker
+  picture. Off in netplay, and off by itself if the driver will not wait for the monitor.
+  The instrument editor's song player keeps its pace with PAL games too.
+
+- **Encrypted Neo Geo sets.** MAME's sets of the later cartridges, whose sprites (with the
+  fix layer at their end), Z80 program and samples are encrypted by the NEO-CMC (CMC42,
+  CMC50) and NEO-PCM2 chips, are now decrypted as they load, as MAME does: Zupapa!, Ganryu,
+  Strikers 1945 Plus, Prehistoric Isle 2, Bang Bead, Nightmare in the Dark, Sengoku 3, The
+  King of Fighters 2001 and 2000 (its unencrypted-program set), Metal Slug 3 and 4, Rage of
+  the Dragons, Pochi and Nyaa, Jockey Grand Prix and the other sets whose program is not
+  encrypted too. And the games whose 68000 program is encrypted as well, by the NEO-SMA (with
+  its own ROM, `ka.neo-sma`...), the KOF 2002 board or the NEO-PVC: The King of Fighters '99,
+  2000, 2002 and 2003, Garou, Metal Slug 3 and 5, SNK vs. Capcom, Matrimelee and Samurai
+  Shodown V and V Special. Their bootlegs, each scrambled its own way, still need a
+  decrypted set or a .neo. Garou's home cartridge (garouh) now banks as its own SMA does.
 - **The level map follows the player into the next level.** Over the game, entering another
   act or area reads that one from the game too (or goes back to it if already read), instead
   of staying on the first. Jugar con el mapa no longer also captures frames for games it can

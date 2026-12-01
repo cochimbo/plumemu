@@ -1041,7 +1041,8 @@ bool AppMain::playMusic(double frameSeconds, Audio& audio, FramePacer& pacer, do
     Ui& ui = m_->ui;
     if (!ui.songPlaying()) return false;
     turnTarget = 60;
-    for (int n = pacer.framesForTick(1.0); n > 0; --n) {
+    // 60 steps a second whatever the loop's rate (a PAL game's 50, high refresh's 120).
+    for (int n = pacer.framesForTick(frameSeconds * 60.0); n > 0; --n) {
         std::vector<int16_t> out;
         ui.playSong(1.0 / 60.0, audio.rate(), out);
         audio.push(out, settings.volume, settings.mute || m_->capturing);
