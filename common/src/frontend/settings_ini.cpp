@@ -7,6 +7,7 @@
 #include "core/ini_names.h"
 #include "core/video_frame.h"
 #include "render/profile3d.h"
+#include "frontend/genre_data.h"
 
 #include <algorithm>
 #include <iterator>
@@ -118,6 +119,7 @@ Settings Settings::load(const std::string& path) {
 
 void Settings::parse(std::istream& in, Settings& s) {
     std::string line, section;
+    std::string genresRom;  // [genres]: the game the next "tags" line is for
     while (std::getline(in, line)) {
         line = trim(line);
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;
@@ -242,6 +244,12 @@ void Settings::parse(std::istream& in, Settings& s) {
             }
         } else if (section == "favorites") {
             if (key == "rom" && !value.empty()) s.setFavorite(value, true);
+        } else if (section == "genres") {
+            if (key == "rom") genresRom = value;
+            else if (key == "tags" && !genresRom.empty()) {
+                s.gameGenres[pathKey(genresRom)] = {genresRom, splitGenres(value)};
+                genresRom.clear();
+            }
         } else {
             s.parseKey(section, key, value);
         }
@@ -376,6 +384,10 @@ void Settings::write(std::ostream& out) const {
     out << "\n[favorites]\n"
         << "# The games marked as favourites in the library (right click on a game).\n";
     for (const auto& f : favorites) out << "rom = " << f << "\n";
+    out << "\n[genres]\n"
+        << "# The genres given to games by hand (right click on a game, Géneros...): each rom,\n"
+        << "# then its tags separated by ';' (empty: none).\n";
+    for (const auto& [key, g] : gameGenres) out << "rom = " << g.path << "\ntags = " << joinGenres(g.tags) << "\n";
 }
 
 }  // namespace PLUM_APP_NAMESPACE

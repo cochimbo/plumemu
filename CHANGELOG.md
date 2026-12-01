@@ -7,6 +7,14 @@ releases.
 
 ## Unreleased
 
+- **Genres in the library.** A Géneros button next to the search box lists every genre of
+  the tab's games, with how many have each one and the subgenres under their genre
+  ("Plataformas / Corre y Salta"): tick several to see the games with any of them, or with
+  all of them. The chosen ones show as tags to take off. The genres come from the
+  ScreenScraper sheets already downloaded (read from disk, up to six per game), else from
+  libretro-database's, and Géneros..., in a game's menu (or Cambiar... in the details
+  panel), sets them by hand, with tags of your own; those go in plumemu.ini. The list view's
+  Género column and the sort by genre use them too.
 - **Metroid Fusion's songs.** Sacar canciones gave only 7 of Metroid Fusion's songs, its sound
   effects' table: its song headers keep a number in their second byte, which was taken to
   mean "not a song". Now it gives 55.

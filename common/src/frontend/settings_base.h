@@ -1,6 +1,7 @@
 #pragma once
 
 #include <istream>
+#include <map>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -72,6 +73,14 @@ struct SettingsBase {
     std::vector<std::string> history;
     // The games marked as favourites in the library (its game menu), in the order marked.
     std::vector<std::string> favorites;
+    // The genres given to games by hand (their menu, Géneros...), by pathKey(): the ROM as
+    // written and its tags (keys, see genre_data.h), which replace what ScreenScraper and
+    // libretro-database say of it. An empty list: no genre at all.
+    struct GenreEdit {
+        std::string path;
+        std::vector<std::string> tags;
+    };
+    std::map<std::string, GenreEdit> gameGenres;
     std::string lastFolder;
     std::vector<std::string> libraryFolders;  // where the game library looks for games
     bool libraryAtStart = true;   // open the library when the program starts without a ROM

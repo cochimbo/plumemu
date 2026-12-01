@@ -19,6 +19,7 @@
 #include "frontend/audio.h"
 #include "frontend/fps_counter.h"
 #include "frontend/handheld.h"
+#include "frontend/genre_data.h"
 #include "frontend/http.h"
 #include "frontend/languages.h"
 #include "miniz.h"
@@ -65,6 +66,8 @@ struct CommandLine {
     bool stateMenu = false;  // --states-menu: start with the states menu open
     int stateTab = -1;       // --states-tab N: on that tab (0 the slots ... 5 Sistema)
     bool search = false;     // --search: with --library, typing in its search box (screenshots)
+    std::string genres;      // --genres "Platform;Fighting": with --library, filtered by those (screenshots)
+    bool genresMenu = false; // --genres-menu: with --library, its list of genres open (screenshots)
     int windowW = 0, windowH = 0;  // --window-size WxH: the window's size (a Steam Deck's 1280x800)
     std::vector<std::string> library;  // --library folder (repeatable): start with the library of those folders open
     int filter = -1;         // --filter none|scanlines|crt (|lcd where there is one)
@@ -126,6 +129,8 @@ CommandLine parse(int argc, char** argv) {
         else if (a == "--yaw") c.yaw = static_cast<float>(std::atof(next().c_str()));
         else if (a == "--states-menu") c.stateMenu = true;
         else if (a == "--search") c.search = true;
+        else if (a == "--genres") c.genres = next();
+        else if (a == "--genres-menu") c.genresMenu = true;
         else if (a == "--states-tab") {
             c.stateMenu = true;
             c.stateTab = std::atoi(next().c_str());
@@ -332,6 +337,7 @@ int main(int argc, char** argv) {
     ui->scraper().setFolder(paths.info + "screenscraper/");
     ui->library().setMediaFolder(paths.info + "screenscraper/");
     ui->gameInfo().setMediaFolder(paths.info + "screenscraper/");
+    ui->genres().setMediaFolder(paths.info + "screenscraper/");
     auto audio = std::make_unique<Audio>();
     // RetroAchievements: a screenshot run shows its windows but never logs in.
     Achievements achievements([](const std::string& url, const std::string& post, const std::string& agent,
@@ -542,6 +548,7 @@ int main(int argc, char** argv) {
         (cmd.rom.empty() && testPattern < 0 && !capturing && settings.libraryAtStart && (!settings.libraryFolders.empty() || consoleStart)))
         ui->toggleLibrary();
     if (cmd.search) ui->focusLibrarySearch();
+    if (!cmd.genres.empty() || cmd.genresMenu) ui->filterLibraryByGenres(splitGenres(cmd.genres), cmd.genresMenu);
     extras.openWindows(cmd.app, 0);
     if (cmd.achievements) ui->openAchievements();
     extras.openWindows(cmd.app, 1);

@@ -221,9 +221,6 @@ msgstr "Adicionado"
 msgid "Añadido también su código maestro, sin el que el juego no arrancaría"
 msgstr "O código mestre também foi adicionado: sem ele o jogo não iniciaria"
 
-msgid "Añadir"
-msgstr "Adicionar"
-
 msgid "Añadir a favoritos"
 msgstr "Adicionar aos favoritos"
 
@@ -302,6 +299,9 @@ msgstr "Caixas 3D"
 
 msgid "Cambia de vista con V o con Select en el mando."
 msgstr "Troque de visualização com V ou com Select no controle."
+
+msgid "Cambiar..."
+msgstr "Alterar..."
 
 msgid "Capas"
 msgstr "Camadas"
@@ -781,6 +781,9 @@ msgstr "Guardar o ecrã panorâmico só para este jogo"
 
 msgid "Guardar todas"
 msgstr "Guardar todas"
+
+msgid "Géneros..."
+msgstr "Gêneros..."
 
 msgid ""
 "Hace más rápido el procesador de la consola, para los juegos que se ralentizan cuando hay\n"
@@ -1352,6 +1355,9 @@ msgstr "Plano B achatado (como o céu)"
 
 msgid "Plano de fondo"
 msgstr "Plano de fundo"
+
+msgid "Ponerle géneros..."
+msgstr "Pôr gêneros..."
 
 msgid "Por año"
 msgstr "Por ano"

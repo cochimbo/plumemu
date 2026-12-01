@@ -221,9 +221,6 @@ msgstr "Added"
 msgid "Añadido también su código maestro, sin el que el juego no arrancaría"
 msgstr "Its master code was added too: the game would not start without it"
 
-msgid "Añadir"
-msgstr "Add"
-
 msgid "Añadir a favoritos"
 msgstr "Add to favourites"
 
@@ -302,6 +299,9 @@ msgstr "3D boxes"
 
 msgid "Cambia de vista con V o con Select en el mando."
 msgstr "Switch views with V or with Select on the pad."
+
+msgid "Cambiar..."
+msgstr "Change..."
 
 msgid "Capas"
 msgstr "Layers"
@@ -781,6 +781,9 @@ msgstr "Save the widescreen only for this game"
 
 msgid "Guardar todas"
 msgstr "Save all"
+
+msgid "Géneros..."
+msgstr "Genres..."
 
 msgid ""
 "Hace más rápido el procesador de la consola, para los juegos que se ralentizan cuando hay\n"
@@ -1352,6 +1355,9 @@ msgstr "Flat plane B (like the sky)"
 
 msgid "Plano de fondo"
 msgstr "Background plane"
+
+msgid "Ponerle géneros..."
+msgstr "Set genres..."
 
 msgid "Por año"
 msgstr "By year"

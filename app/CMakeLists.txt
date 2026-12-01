@@ -98,6 +98,8 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/library_names.cpp
   ${PLUM_COMMON_DIR}/src/frontend/game_info.cpp
   ${PLUM_COMMON_DIR}/src/frontend/game_info_data.cpp
+  ${PLUM_COMMON_DIR}/src/frontend/genre_data.cpp
+  ${PLUM_COMMON_DIR}/src/frontend/genres.cpp
   ${PLUM_COMMON_DIR}/src/frontend/http.cpp
   src/frontend/screenscraper.cpp
   ${PLUM_COMMON_DIR}/src/frontend/screenscraper_data.cpp
@@ -106,6 +108,7 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/ui_states.cpp
   ${PLUM_COMMON_DIR}/src/frontend/ui_controls.cpp
   ${PLUM_COMMON_DIR}/src/frontend/ui_library_list.cpp
+  ${PLUM_COMMON_DIR}/src/frontend/ui_genres.cpp
   ${PLUM_COMMON_DIR}/src/frontend/manual.cpp
   ${PLUM_COMMON_DIR}/src/frontend/cheat_database.cpp
   ${PLUM_COMMON_DIR}/src/frontend/languages.cpp
@@ -229,7 +232,7 @@ if(PLUM_BUILD_TESTS)
   # Taking in plumsg's and plumnin's data the first time (src/frontend/migrate.cpp).
   if(PLUM_BUILD_FRONTEND)
     add_executable(plumemu_migrate_tests tests/migrate_tests.cpp src/frontend/migrate.cpp src/frontend/settings.cpp
-                   src/frontend/buttons.cpp ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp
+                   src/frontend/buttons.cpp ${PLUM_COMMON_DIR}/src/frontend/settings_ini.cpp ${PLUM_COMMON_DIR}/src/frontend/genre_data.cpp
                    ${PLUM_COMMON_DIR}/src/frontend/game_options.cpp ${PLUM_COMMON_DIR}/src/frontend/input.cpp
                    ${PLUM_COMMON_DIR}/src/frontend/crash.cpp ${PLUM_COMMON_DIR}/src/frontend/handheld.cpp)
     target_include_directories(plumemu_migrate_tests PRIVATE src/frontend)
