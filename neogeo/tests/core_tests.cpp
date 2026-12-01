@@ -137,6 +137,24 @@ void testMachine() {
     ng.setBios(testBios());
     check(ng.loadGame(testSet(), &error), "the tests' game loads");
     check(ng.ngh() == 0x0999, "its NGH, from its header");
+
+    // Metal Slug 3's .sav from before the watchdog: its 1 at 0xD00100 (which kept its
+    // screen black) is put back to 0; another game's backup RAM is kept as it is.
+    std::vector<uint8_t> sav(0x10000, 0);
+    sav[0x101] = 1;
+    for (const uint16_t ngh : {0x0256, 0x0999}) {
+        NeoGeo mvs;
+        Bios bios = testBios();
+        bios.mvs = true;
+        mvs.setBios(std::move(bios));
+        RomSet set = testSet();
+        set.p[0x108] = static_cast<uint8_t>(ngh >> 8);
+        set.p[0x109] = static_cast<uint8_t>(ngh);
+        check(mvs.loadGame(std::move(set), &error), "an MVS game loads");
+        mvs.setSaveData(sav);
+        check(mvs.saveData()[0x101] == (ngh == 0x0256 ? 0 : 1),
+              ngh == 0x0256 ? "Metal Slug 3's stuck flag is cleared" : "another game's backup RAM is kept");
+    }
     ng.setSampleRate(44100);
     std::vector<uint8_t> commands;
     ng.onSoundCommand = [&](uint8_t c) { commands.push_back(c); };

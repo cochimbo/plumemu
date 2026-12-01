@@ -145,6 +145,11 @@ void NeoGeo::setSaveData(const std::vector<uint8_t>& data) {
     if (!mvs()) return;
     sram_.assign(kSramSize, 0);
     std::copy_n(data.begin(), std::min(data.size(), kSramSize), sram_.begin());
+    // Metal Slug 3, the first time it runs, writes its settings to the backup RAM and then
+    // waits for the watchdog to reset the board; if it is not reset it leaves 1 at 0xD00100,
+    // and from then on, seeing it, it keeps the screen black for good. Before the watchdog
+    // (plumemu 0.0.10) that is what it left in its .sav: put back as a real board leaves it.
+    if (ngh() == 0x0256 && sram_[0x100] == 0 && sram_[0x101] == 1) sram_[0x101] = 0;
 }
 
 namespace {
