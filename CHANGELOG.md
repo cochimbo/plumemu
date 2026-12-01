@@ -20,8 +20,10 @@ releases.
   per console in plumemu.ini (`ports_megadrive = 6, menacer`...); the old `pad1`, `pad2` and
   `nintendo_pad2` are read onto the consoles they were for. `--controls` opens the window on
   the game's console (or `--controls nes`, any console by its key). Each console, port and
-  thing that can be plugged in has a small picture of its pad, gun, paddle or multitap,
-  drawn by plumemu.
+  thing that can be plugged in has a picture: the console's own pad as ScreenScraper has it
+  (fetched once, when it has your account), photos of the 6-button pad, the Menacer, the
+  Justifier, the Light Phaser, the Zapper and the Super Scope built into plumemu (from
+  Wikimedia Commons), and plumemu's own drawing for the rest.
 
 - **Metroid Fusion's songs.** Sacar canciones gave only 7 of Metroid Fusion's songs, its sound
   effects' table: its song headers keep a number in their second byte, which was taken to
