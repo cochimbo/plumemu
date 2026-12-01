@@ -417,6 +417,15 @@ private:
     void loadPadPictures();
     // The console's pad, `height` tall: ScreenScraper's picture if there is one, else plumemu's drawing.
     void padPictureItem(ConsoleSystem s, float height);
+    // Photos of what goes in the ports that come with plumemu (assets/pads), as textures.
+    ConsoleIcon devicePhotos_[kDeviceCount];
+    bool devicePhotosLoaded_ = false;
+    void loadDevicePhotos();
+    // What is plugged into a port of console `s`, `height` tall: the console's own pad as
+    // padPictureItem, else its photo, else plumemu's drawing.
+    void deviceItem(Device d, ConsoleSystem s, float height);
+    // A texture in the drawings' box (1.6 by 1), as big as it fits, as an item.
+    static void pictureItem(const ConsoleIcon& p, float height);
     unsigned consoleIconsFor_ = ~0u;
     std::string consoleIconsFolder_;
     // Whether the game is one of the favourites (settings_.favorites, by pathKey).

@@ -27,6 +27,7 @@
 #include "frontend/theme.h"
 #include "icon_png.h"
 #include "logo_png.h"
+#include "pad_photos.h"
 #include "core/app_info.h"
 #include "core/i18n.h"
 #include "../core/system.h"
@@ -1836,13 +1837,7 @@ void Ui::loadPadPictures() {
     }
 }
 
-void Ui::padPictureItem(ConsoleSystem s, float height) {
-    const ConsoleIcon& p = padPictures_[static_cast<size_t>(s)];
-    if (!p.texture) {
-        padIconItem(padIcon(s), height);
-        return;
-    }
-    // In the drawing's box (1.6 by 1), as big as it fits.
+void Ui::pictureItem(const ConsoleIcon& p, float height) {
     const float boxW = height * 1.6f;
     const float k = std::min(boxW / static_cast<float>(p.width), height / static_cast<float>(p.height));
     const ImVec2 size(static_cast<float>(p.width) * k, static_cast<float>(p.height) * k);
@@ -1851,6 +1846,49 @@ void Ui::padPictureItem(ConsoleSystem s, float height) {
     ImGui::GetWindowDrawList()->AddImage(static_cast<ImTextureID>(p.texture),
                                          ImVec2(at.x + (boxW - size.x) / 2, at.y + (height - size.y) / 2),
                                          ImVec2(at.x + (boxW + size.x) / 2, at.y + (height + size.y) / 2));
+}
+
+void Ui::padPictureItem(ConsoleSystem s, float height) {
+    const ConsoleIcon& p = padPictures_[static_cast<size_t>(s)];
+    if (p.texture) pictureItem(p, height);
+    else padIconItem(padIcon(s), height);
+}
+
+void Ui::loadDevicePhotos() {
+    if (devicePhotosLoaded_) return;
+    devicePhotosLoaded_ = true;
+    for (int i = 0; i < kDeviceCount; ++i) {
+        const char* word = deviceIni(static_cast<Device>(i));
+        for (const PadPhoto* photo = kPadPhotos; photo->word; ++photo) {
+            if (std::strcmp(photo->word, word) != 0) continue;
+            const std::vector<uint8_t> data(photo->data, photo->data + photo->size);
+            std::vector<uint32_t> pixels;
+            int w = 0, h = 0;
+            if (!Library::decodeImage(data, pixels, &w, &h) || w <= 0 || h <= 0) break;
+            ConsoleIcon& icon = devicePhotos_[i];
+            icon.texture = Library::uploadTexture(icon.texture, pixels, w, h);
+            icon.width = w;
+            icon.height = h;
+            break;
+        }
+    }
+}
+
+void Ui::deviceItem(Device d, ConsoleSystem s, float height) {
+    // ScreenScraper's Mega Drive pad is the 3-button one: the 6-button one is never it.
+    const ConsoleIcon& own = padPictures_[static_cast<size_t>(s)];
+    if (d == Device::Pad3 && own.texture) {
+        pictureItem(own, height);
+        return;
+    }
+    if (d != Device::Pad6 && d != Device::Pad3 && padIcon(d, s) == padIcon(s)) {
+        padPictureItem(s, height);
+        return;
+    }
+    loadDevicePhotos();
+    const ConsoleIcon& p = devicePhotos_[static_cast<size_t>(d)];
+    if (p.texture) pictureItem(p, height);
+    else padIconItem(padIcon(d, s), height);
 }
 
 // Under a maker's tab: "Todas" (its consoles together) and each of its consoles with

@@ -93,8 +93,9 @@ bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
     const ConsoleControls& c = consoleControls(s);
     // Each thing that can go in a port with its picture beside it.
     const float icon = ImGui::GetFrameHeight();
+    loadPadPictures();
     auto withIcon = [&](Device d, float height) {
-        padIconItem(padIcon(d, s), height);
+        deviceItem(d, s, height);
         ImGui::SameLine();
     };
     for (size_t port = 0; port < c.ports.size() && port < ports.size(); ++port) {
@@ -108,8 +109,8 @@ bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
                 ImGui::SeparatorText(label.c_str());
                 ImGui::MenuItem(name, nullptr, true, false);
             } else {
-                if (p.choices.empty() || padIcon(p.choices[0], s) == padIcon(s)) padPictureItem(s, icon * 1.4f);
-                else padIconItem(padIcon(p.choices[0], s), icon * 1.4f);
+                if (p.choices.empty()) padPictureItem(s, icon * 1.4f);
+                else deviceItem(p.choices[0], s, icon * 1.4f);
                 ImGui::SameLine();
                 ImGui::SetCursorPosY(ImGui::GetCursorPosY() + icon * 0.2f);
                 ImGui::AlignTextToFramePadding();
@@ -127,8 +128,7 @@ bool Ui::drawPorts(ConsoleSystem s, PortDevices& ports, bool menu) {
                     ImGui::SetTooltip("%s", tr(deviceTip(d, s)));
             }
         } else {
-            if (padIcon(ports[port], s) == padIcon(s)) padPictureItem(s, icon * 1.4f);
-            else padIconItem(padIcon(ports[port], s), icon * 1.4f);
+            deviceItem(ports[port], s, icon * 1.4f);
             ImGui::SameLine();
             ImGui::SetCursorPosY(ImGui::GetCursorPosY() + icon * 0.2f);
             ImGui::SetNextItemWidth(theme::px(260));
