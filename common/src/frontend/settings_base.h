@@ -43,6 +43,10 @@ struct SettingsBase {
     int wideLeft = 0, wideRight = 0;
     int windowScale = 3;
     bool fullscreen = false;
+    // High refresh: on a 100 or 120 Hz monitor, with vsync, each console frame on two
+    // refreshes (PAL games ask for 100 Hz in fullscreen); 2 puts black on the second one
+    // (black frame insertion: less motion blur, a darker picture). 0 off.
+    int highRefresh = 0;
     bool showMenu = true;
     int volume = 80;  // 0-100
     bool mute = false;

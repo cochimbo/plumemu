@@ -294,6 +294,9 @@ msgstr "Chercher dans les dossiers de la bibliothèque"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada fotograma dos veces"
+msgstr "Chaque image deux fois"
+
 msgid "Cajas 3D"
 msgstr "Boîtes 3D"
 
@@ -361,6 +364,9 @@ msgid ""
 msgstr ""
 "Comme si rien n'était branché sur le second port. En partie en réseau, la manette 2\n"
 "est branchée."
+
+msgid "Con fotograma negro (BFI)"
+msgstr "Avec une image noire (BFI)"
 
 msgid "Con la BIOS de la Game Boy Advance (gba_bios.bin, 16 KB) los juegos arrancan con el logo de la consola, como en ella. Sin la BIOS arrancan igual: plumemu hace lo que ella haría."
 msgstr "Avec le BIOS de la Game Boy Advance (gba_bios.bin, 16 Ko), les jeux démarrent avec le logo de la console, comme sur elle. Sans le BIOS ils démarrent quand même : plumemu fait ce qu'il ferait."
@@ -516,6 +522,12 @@ msgstr ""
 
 msgid "El mapa en una ventana aparte, que puedes llevar a otra pantalla."
 msgstr "La carte dans une fenêtre à part, que vous pouvez déplacer sur un autre écran."
+
+msgid "El monitor va a %d Hz."
+msgstr "L'écran tourne à %d Hz."
+
+msgid "El monitor va a %d Hz: hace falta uno de 100 Hz o más."
+msgstr "L'écran tourne à %d Hz : il en faut un de 100 Hz ou plus."
 
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
@@ -894,6 +906,9 @@ msgstr ""
 "On vise avec la souris ou la croix de la manette 1 : le bouton gauche ou A tirent, le droit\n"
 "ou B font Cursor, celui du milieu ou Start Pause, et X maintenu le Turbo."
 
+msgid "La tarjeta gráfica no deja esperar al monitor (vsync): está desactivado."
+msgstr "La carte graphique ne veut pas attendre l'écran (vsync) : c'est désactivé."
+
 msgid "La unidad FM (YM2413) venía en las Master System japonesas; con esto está también en las demás regiones, para los juegos que la usan si la encuentran."
 msgstr "L'unité FM (YM2413) équipait les Master System japonaises ; avec ceci elle est aussi présente dans les autres régions, pour les jeux qui s'en servent s'ils la trouvent."
 
@@ -1009,7 +1024,9 @@ msgstr ""
 msgid ""
 "Los mapas guardados de todos los juegos, para verlos y exportarlos sin jugar.\n"
 "Los niveles que plumemu lee del juego se guardan en ellos solos."
-msgstr "Les cartes enregistrées de tous les jeux, pour les voir et les exporter sans jouer.\nLes niveaux que plumemu lit depuis le jeu y sont enregistrés tout seuls."
+msgstr ""
+"Les cartes enregistrées de tous les jeux, pour les voir et les exporter sans jouer.\n"
+"Les niveaux que plumemu lit depuis le jeu y sont enregistrés tout seuls."
 
 msgid "Los tiles del plano B con prioridad alta se ponen delante, con los del plano A."
 msgstr "Les tuiles du plan B à priorité haute passent devant, avec celles du plan A."
@@ -1274,6 +1291,19 @@ msgstr ""
 "(Steam Deck, ROG Ally, Legion Go, MSI Claw...) : texte\n"
 "plus grand et la manette dans toutes les fenêtres."
 
+msgid ""
+"Para monitores de 100 Hz o más: con vsync, cada fotograma de la consola sale en dos\n"
+"refrescos del monitor, sin tirones. Los juegos PAL (50 Hz) piden al monitor 100 Hz a\n"
+"pantalla completa, si los admite; la Neo Geo va un poco más rápida (a 60 Hz\n"
+"en vez de 59,18) para caber en 120 Hz. Con fotograma negro, el segundo\n"
+"refresco sale en negro: menos estela al moverse, a cambio de una imagen más oscura."
+msgstr ""
+"Pour les écrans de 100 Hz ou plus : avec la vsync, chaque image de la console est affichée\n"
+"sur deux rafraîchissements de l'écran, sans saccades. Les jeux PAL (50 Hz) demandent 100 Hz\n"
+"à l'écran en plein écran, s'il les accepte ; la Neo Geo va un peu plus vite (à 60 Hz\n"
+"au lieu de 59,18) pour tenir dans 120 Hz. Avec une image noire, le second\n"
+"rafraîchissement est noir : moins de traînée en mouvement, mais une image plus sombre."
+
 msgid "Parado"
 msgstr "Arrêté"
 
@@ -1412,6 +1442,9 @@ msgstr "Réseau"
 
 msgid "Reescalado (experimental):"
 msgstr "Mise à l'échelle (expérimentale) :"
+
+msgid "Refresco alto (100/120 Hz)"
+msgstr "Rafraîchissement élevé (100/120 Hz)"
 
 msgid "Reiniciar"
 msgstr "Réinitialiser"
@@ -1617,7 +1650,9 @@ msgstr "Un panneau à droite avec la jaquette, les informations et la descriptio
 msgid ""
 "Una copia del mapa con cada píxel hecho un bloque, a su lado en la carpeta\n"
 "(para imprimirlo o verlo nítido en pantallas grandes)."
-msgstr "Une copie de la carte où chaque pixel devient un bloc, à côté d'elle dans le dossier\n(pour l'imprimer ou la voir nette sur de grands écrans)."
+msgstr ""
+"Une copie de la carte où chaque pixel devient un bloc, à côté d'elle dans le dossier\n"
+"(pour l'imprimer ou la voir nette sur de grands écrans)."
 
 msgid ""
 "Una pistola de luz en el segundo puerto, en lugar del mando 2: la Menacer de Sega (T2: The\n"

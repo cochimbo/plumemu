@@ -46,4 +46,19 @@ int FramePacer::framesForTick(double speed) {
     return static_cast<int>(whole);
 }
 
+RefreshLock lockToDisplay(double consoleHz, double displayHz) {
+    RefreshLock lock;
+    if (consoleHz <= 0 || displayHz <= 0) return lock;
+    const int repeats = static_cast<int>(std::lround(displayHz / consoleHz));
+    if (repeats < 1) return lock;
+    const double speed = displayHz / repeats / consoleHz;
+    // Up to 2%: the Neo Geo at 60 (1.4%), not a PAL game at 60 (20%).
+    if (std::fabs(speed - 1.0) > 0.02) return lock;
+    lock.repeats = repeats;
+    lock.speed = speed;
+    return lock;
+}
+
+int wantedRefresh(double consoleHz) { return consoleHz < 55 ? 100 : 120; }
+
 }  // namespace plum

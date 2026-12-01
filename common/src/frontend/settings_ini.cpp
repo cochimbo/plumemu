@@ -163,6 +163,7 @@ void Settings::parse(std::istream& in, Settings& s) {
             else if (key == "widescreen_right") s.wideRight = std::clamp(std::atoi(value.c_str()), 0, VideoFrame::kMaxWideSide);
             else if (key == "window_scale") s.windowScale = std::clamp(std::atoi(value.c_str()), 1, 8);
             else if (key == "fullscreen") s.fullscreen = yes(value);
+            else if (key == "high_refresh") s.highRefresh = std::clamp(std::atoi(value.c_str()), 0, 2);
             else if (key == "menu_bar") s.showMenu = yes(value);
         } else if (section == "audio") {
             if (key == "volume") s.volume = std::clamp(std::atoi(value.c_str()), 0, 100);
@@ -290,6 +291,9 @@ void Settings::write(std::ostream& out) const {
         << "widescreen_right = " << wideRight << "\n"
         << "window_scale = " << windowScale << "\n"
         << "fullscreen = " << flag(fullscreen) << "\n"
+        << "# high_refresh: 0 off, 1 each frame shown twice on a 100 or 120 Hz monitor with vsync, 2 the\n"
+        << "# second refresh black (less motion blur, a darker picture).\n"
+        << "high_refresh = " << highRefresh << "\n"
         << "menu_bar = " << flag(showMenu) << "\n"
         << "\n[audio]\n"
         << "# volume: 0 to 100.\n"
