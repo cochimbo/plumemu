@@ -14,6 +14,24 @@ releases.
   the editor (from the Sonido menu or the game's menu in the library) opens with the game,
   offers its Sacar canciones with its progress, and lists the songs already taken out, each
   opened with a double click in the system's player.
+- **Controls for each console.** Opciones > Controles has a Consola list: Todas keeps the
+  general buttons (and the hotkeys), and each console shows its own page with how many ports
+  for pads it has (none on a handheld), what can be plugged into each one (the Mega Drive's
+  3 or 6-button pads and Menacer or Justifier, the Master System's pad, Light Phaser or
+  paddle, the NES's Zapper, the Super Nintendo's Super Scope, the PC Engine's multitap...),
+  and its buttons by their own names (the Game Boy's A, B, Start and Select; the PC Engine's
+  I, II, Run...), only those it has. "Botones propios de..." gives a console buttons of its
+  own for all its games, kept in `controls/<console>.ini`; a game's own still go first. The
+  Consola menu shows only the ports of the running game's console, and a game's options
+  (Puertos de mando and its Controles tab) only what its console takes. The ports are kept
+  per console in plumemu.ini (`ports_megadrive = 6, menacer`...); the old `pad1`, `pad2` and
+  `nintendo_pad2` are read onto the consoles they were for. `--controls` opens the window on
+  the game's console (or `--controls nes`, any console by its key). Each console, port and
+  thing that can be plugged in has a picture: the console's own pad as ScreenScraper has it
+  (fetched once, when it has your account), photos of the 6-button pad, the Menacer, the
+  Justifier, the Light Phaser, the Zapper and the Super Scope built into plumemu (from
+  Wikimedia Commons), and plumemu's own drawing for the rest.
+
 - **Metroid Fusion's songs.** Sacar canciones gave only 7 of Metroid Fusion's songs, its sound
   effects' table: its song headers keep a number in their second byte, which was taken to
   mean "not a song". Now it gives 55.

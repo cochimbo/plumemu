@@ -80,6 +80,7 @@ const char* const kHelp = N_(
     "  --achievements         abrir la ventana de RetroAchievements\n"
     "  --game-options         abrir las opciones propias del juego\n"
     "  --game-options controls   ...en la pestaña de sus controles\n"
+    "  --controls [consola]   abrir Opciones > Controles en esa consola (megadrive, nes...) o la del juego\n"
     "  --instruments          abrir el editor de instrumentos (del juego, si se da)\n"
     "  --track f.vgm          con --instruments: abrir esa música (.vgm o .vgz)\n"
     "  --seek s               con --track: tocarla desde ese segundo\n"
@@ -103,6 +104,16 @@ bool AppCommandLine::parse(const std::string& a, int& i, int argc, char** argv) 
     else if (a == "--track") track = next();
     else if (a == "--seek") seek = std::atof(next().c_str());
     else if (a == "--score") score = true;
+    else if (a == "--controls" || a == "--controles") {
+        controls = true;
+        // Optionally a console by its key in plumemu.ini (megadrive, nes, gameboy...).
+        for (int s = 0; i + 1 < argc && s < kSystemCount; ++s)
+            if (std::string(argv[i + 1]) == Settings::kSystemKeys[s]) {
+                controlsSystem = s;
+                ++i;
+                break;
+            }
+    }
     else if (a == "--maps") {
         maps = true;
         if (i + 1 < argc && std::string(argv[i + 1]) == "read") readLevel = true, ++i;
@@ -460,6 +471,10 @@ void AppMain::setup(MainContext& m) {
     m.ui.musicBatch().setFolder(m.paths.sound);
     m.ui.setSynth(synth_.get(), m.paths.sound);
     m.ui.levelMaps().setFolder(m.paths.maps);
+    // Each console's own buttons, beside plumemu.ini in controls/.
+    m.ui.setConsoleButtonsFolder(
+        (std::filesystem::u8path(m.paths.ini).parent_path() / "controls").u8string() +
+        static_cast<char>(std::filesystem::path::preferred_separator));
     m.ui.mapViewer().setFolder(m.paths.maps);
 }
 
@@ -477,28 +492,28 @@ void AppMain::applyConsole() {
     neoGeoBiosKind = settings.neoGeoBiosKind;
     GameConsole& console = *m_->app.console;
     console.setRegion(settings.region);
+    // What is plugged into the ports of this console (each takes only its own: controllers.h).
+    const ConsoleSystem system = console.system();
+    const PortDevices& ports = settings.portsOf(system);
     if (MegaDrive* md = console.sega()) {
-        md->setPadType(0, settings.padType[0]);
-        md->setPadType(1, settings.padType[1]);
+        // A Game Gear has its pad built in.
+        const bool own = hasPortChoices(system);
+        md->setPadType(0, own ? segaPadType(ports[0]) : PadType::SixButton);
+        md->setPadType(1, own ? segaPadType(ports[1]) : PadType::SixButton);
         md->setMasterSystemFm(settings.smsFm);
     } else if (plumpce::PcEngine* pce = console.pcEngine()) {
         // The multitap, so that the second pad is there for the games that take two.
-        pce->setMultitap(true);
+        pce->setMultitap(ports[0] == Device::Multitap);
     } else if (console.wonderSwan() || console.atari2600() || console.atari7800() || console.atari5200() || console.lynx() ||
                console.neoGeo() ||
                console.neoGeoPocket() || console.colecoVision() || console.msx()) {
         // A WonderSwan, a Lynx and a Neo Geo Pocket have one player; Atari's two joysticks, the
         // Neo Geo's, the ColecoVision's and the MSX's, always there: nothing to set.
     } else {
-        // The Zapper only goes on the NES and the Super Scope on the Super Nintendo; on
-        // the other consoles the port has a pad.
-        plumnin::PadType two = settings.nintendoPad2;
-        const ConsoleSystem system = console.system();
-        if ((two == plumnin::PadType::Zapper && system != ConsoleSystem::Nes) ||
-            (two == plumnin::PadType::SuperScope && system != ConsoleSystem::Snes))
-            two = plumnin::PadType::Pad;
+        // The NES and the Super Nintendo take a light gun or nothing in the second port; the
+        // handhelds have their pad built in.
         console.nintendo()->setPadType(0, plumnin::PadType::Pad);
-        console.nintendo()->setPadType(1, two);
+        console.nintendo()->setPadType(1, hasPortChoices(system) ? nintendoPadType(ports[1]) : plumnin::PadType::Pad);
     }
 }
 
@@ -644,6 +659,9 @@ void AppMain::openWindows(const AppCommandLine& cmd, int stage) {
     Ui& ui = m_->ui;
     if (stage == 0 && cmd.bios) ui.openBios();
     if (stage != 1) return;
+    if (cmd.controls)
+        ui.openControls(cmd.controlsSystem >= 0 ? cmd.controlsSystem
+                        : m_->app.romLoaded ? static_cast<int>(m_->app.console->system()) : -1);
     if (cmd.mapViewer) ui.mapViewer().open();
     if (cmd.mapOverlay) ui.levelMaps().openOverlay();
     if (cmd.mapWindow) ui.levelMaps().detach();
@@ -699,7 +717,9 @@ void AppMain::netStarted(bool host) {
         if (!plumnin::isLightGun(n->padType(1))) n->setPadType(1, plumnin::PadType::Pad);
         return;
     }
-    if (!sega()) return;  // the PC Engine, the WonderSwan and Atari's: their pads as they are
+    // The PC Engine's second player is on the multitap.
+    if (plumpce::PcEngine* pce = m_->app.console ? m_->app.console->pcEngine() : nullptr) pce->setMultitap(true);
+    if (!sega()) return;  // the WonderSwan and Atari's: their pads as they are
     MegaDrive& console = *sega();
     const PadType two = console.padType(1);
     if (two == PadType::None || isMasterSystemController(two) || (isLightGun(two) && console.isMasterSystem()))

@@ -109,6 +109,12 @@ public:
     // <folder>/_consolas/<SystemKey>.png. consoleIconsSerial() goes up each time some arrive.
     std::string consoleIcon(ConsoleSystem s) const;
     unsigned consoleIconsSerial() const { return consoleIconsSerial_; }
+    // Each console's pad as ScreenScraper has it (its "controller" picture), for Opciones >
+    // Controles: in <folder>/_mandos/<SystemKey>.png, asked for with queuePadPictures (those
+    // still missing, once per run). padPicturesSerial() goes up each time some arrive.
+    std::string padPicture(ConsoleSystem s) const;
+    void queuePadPictures(std::vector<ConsoleSystem> systems);
+    unsigned padPicturesSerial() const { return padPicturesSerial_; }
 
     // "Probar la conexión": asks ScreenScraper about the accounts in use (the user's, if
     // there is one: its requests today), and keeps what it said.
@@ -125,7 +131,7 @@ public:
 
 private:
     struct Task {
-        enum Kind { Show, Download, Search, Preview, Batch, Check, Consoles } kind = Show;
+        enum Kind { Show, Download, Search, Preview, Batch, Check, Consoles, Pads } kind = Show;
         unsigned serial = 0;
         Rom rom;
         int gameId = 0;
@@ -134,7 +140,7 @@ private:
         std::string text;
         ConsoleSystem system = ConsoleSystem::MegaDrive;
         std::string url;  // a preview's
-        std::vector<ConsoleSystem> systems;  // Consoles': whose icons
+        std::vector<ConsoleSystem> systems;  // Consoles' and Pads': whose pictures
     };
     struct Image {
         std::string kind, file;
@@ -170,7 +176,8 @@ private:
     // Queues the icons of `systems` that are not downloaded yet.
     void queueConsoleIcons(std::vector<ConsoleSystem> systems);
     // Worker: one systemesListe.php and the icons; how many it saved.
-    int fetchConsoleIcons(const std::vector<ConsoleSystem>& systems);
+    // The consoles' icons, or (`pads`) their pads' pictures: how many arrived.
+    int fetchConsoleIcons(const std::vector<ConsoleSystem>& systems, bool pads = false);
 
     std::string folder_;
     std::string language_ = "es";
@@ -182,6 +189,8 @@ private:
     int batchTotal_ = 0;
     bool checking_ = false, checkOk_ = false;  // main thread
     unsigned consoleIconsSerial_ = 0;          // main thread
+    unsigned padPicturesSerial_ = 0;           // main thread
+    bool padPicturesAsked_ = false;            // main thread: once a run
     std::string checkStatus_;
 
     mutable std::mutex mutex_;

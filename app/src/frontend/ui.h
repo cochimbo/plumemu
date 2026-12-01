@@ -3,8 +3,10 @@
 #include "frontend/neogeo_music.h"
 #include <SDL.h>
 
+#include <array>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -120,6 +122,7 @@ struct UiState {
     std::string speed;     // badge in the corner while not at normal speed ("<< REBOBINANDO", "x4"...)
     bool hasProfile = false;  // the loaded game has its own 3D profile
     bool hasWideProfile = false;  // the loaded game has its own widescreen
+    bool gameOwnPorts = false;    // the loaded game has its own pads in its ports (Opciones de este juego)
     std::string gameName;     // the ROM's file name, for the profile option
     std::vector<const char*> views;  // Renderer::name() of each available view
     std::vector<SlotInfo> slots;     // one per slot, 0-9
@@ -201,6 +204,19 @@ public:
         return showCheats_ && (cheatDb_.view().busy || cheatDb_.view().game.empty() || cheatsRefit_ > 0);
     }
     void openNetplay() { showNetplay_ = true; }
+    // Opciones > Controles, on that console's page (-1: the general one).
+    void openControls(int system) {
+        showControls_ = true;
+        controlsSystem_ = system;
+        controlsWasOpen_ = true;
+    }
+    // Where each console's own buttons are kept (one .ini per console, as a game's): read now.
+    void setConsoleButtonsFolder(std::string folder);
+    // The console's own buttons, or nullptr when it uses the general ones.
+    const InputConfig* consoleButtons(ConsoleSystem s) const {
+        const auto& b = consoleButtons_[static_cast<size_t>(s)];
+        return b ? &*b : nullptr;
+    }
     // `controls`: on its Controles tab.
     void openGameOptions(bool controls = false) {
         showGameOptions_ = true;
@@ -301,6 +317,7 @@ private:
         int column = 0;       // 0 keyboard player 1, 1 keyboard player 2, 2 gamepad
         bool append = false;  // add to the existing bindings instead of replacing them
         bool game = false;    // for the Opciones de este juego window's buttons, not the general ones
+        int system = -1;      // for that console's own buttons (Opciones > Controles), not the general ones
     };
 
     void drawMenuBar(const UiState& state, UiActions& out);
@@ -314,10 +331,17 @@ private:
     // What withMusic_ was made from, to make it anew only when one of them changed.
     std::map<std::string, int> withMusicSega_, withMusicNintendo_;
     bool withMusicBuilt_ = false;
-    void drawControls(UiActions& out);
-    // The table of bindings of `c`: the console buttons, and the hotkeys too when not `game`.
+    void drawControls(const UiState& state, UiActions& out);
+    void drawConsoleControls(const UiState& state, UiActions& out);
+    // The table of bindings of `c`: the console buttons, and the hotkeys too when neither
+    // `game` nor a console's (`system` >= 0: its own buttons). `names`: the buttons as that
+    // console calls them, only those it has (nullptr: all, by the general names).
     // Returns whether a binding was cleared (a new one arrives later, in finishCapture).
-    bool drawBindings(InputConfig& c, bool game);
+    bool drawBindings(InputConfig& c, bool game, int system = -1, const ConsoleControls* names = nullptr);
+    // What is plugged into the ports of `s`, as combos (`menu`: as menu items); whether one changed.
+    bool drawPorts(ConsoleSystem s, PortDevices& ports, bool menu);
+    // That console's own buttons changed: written to its file and used.
+    void consoleButtonsChanged(int system);
     void drawVideo(const UiState& state, UiActions& out);
     void drawAbout();
     void drawError();
@@ -388,6 +412,21 @@ private:
         int width = 0, height = 0;
     };
     ConsoleIcon consoleIcons_[kSystemCount];
+    // Each console's pad as ScreenScraper has it (Opciones > Controles), and for which of its arrivals.
+    ConsoleIcon padPictures_[kSystemCount];
+    unsigned padPicturesFor_ = ~0u;
+    void loadPadPictures();
+    // The console's pad, `height` tall: ScreenScraper's picture if there is one, else plumemu's drawing.
+    void padPictureItem(ConsoleSystem s, float height);
+    // Photos of what goes in the ports that come with plumemu (assets/pads), as textures.
+    ConsoleIcon devicePhotos_[kDeviceCount];
+    bool devicePhotosLoaded_ = false;
+    void loadDevicePhotos();
+    // What is plugged into a port of console `s`, `height` tall: the console's own pad as
+    // padPictureItem, else its photo, else plumemu's drawing.
+    void deviceItem(Device d, ConsoleSystem s, float height);
+    // A texture in the drawings' box (1.6 by 1), as big as it fits, as an item.
+    static void pictureItem(const ConsoleIcon& p, float height);
     unsigned consoleIconsFor_ = ~0u;
     std::string consoleIconsFolder_;
     // Whether the game is one of the favourites (settings_.favorites, by pathKey).
@@ -494,6 +533,14 @@ private:
     std::map<std::string, std::string> biosFileChecked_;  // the Lynx's boot ROM and the Advance's BIOS
     std::string neoGeoOptionsPath_;  // the game the Opciones de este juego window last looked at
     bool neoGeoOptionsGame_ = false;  // and whether it is a Neo Geo one
+    ConsoleSystem optionsSystem_ = ConsoleSystem::MegaDrive;  // and its console
+    // Each console's own buttons (Opciones > Controles), where they are kept, and which the
+    // input has now (the console, and a count of changes; -1 none).
+    std::array<std::optional<InputConfig>, kSystemCount> consoleButtons_;
+    std::string consoleButtonsFolder_;
+    int consoleButtonsUsed_ = -1, consoleButtonsChanges_ = 0, consoleButtonsUsedChanges_ = -1;
+    int controlsSystem_ = -1;       // the console the Controles window shows (-1: the general buttons)
+    bool controlsWasOpen_ = false;  // to show the running game's console when it opens
     std::map<std::string, std::string> neoGeoBiosChecked_;  // why each chosen neogeo.zip is not one
     std::map<std::string, std::string> systemCardChecked_;  // and each System Card: why it is not one
     bool openRequested_ = false;
