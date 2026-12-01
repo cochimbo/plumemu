@@ -56,6 +56,8 @@ public:
     }
     bool vramWriteBlocked() const { return (lcdc_ & 0x80) && mode_ == 3; }
     bool color() const { return color_; }
+    // The Color's background palettes (8 of 4 colours, 2 bytes each), for the level readers.
+    const uint8_t* bgPalettes() const { return bgPal_; }
 
     uint8_t vram[2][0x2000] = {};
     uint8_t oam[0xA0] = {};
