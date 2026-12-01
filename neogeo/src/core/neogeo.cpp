@@ -361,6 +361,7 @@ void NeoGeo::ioWrite(uint32_t a, uint16_t v, bool high, bool low) {
             if (!high) return;
             syncZ80();
             soundCommand_ = static_cast<uint8_t>(v >> 8);
+            if (onSoundCommand) onSoundCommand(soundCommand_);
             nmiPending_ = true;
             if (nmiEnabled_) z80_.triggerNmi();
             return;

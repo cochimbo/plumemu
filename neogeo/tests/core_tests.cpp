@@ -138,8 +138,13 @@ void testMachine() {
     check(ng.loadGame(testSet(), &error), "the tests' game loads");
     check(ng.ngh() == 0x0999, "its NGH, from its header");
     ng.setSampleRate(44100);
+    std::vector<uint8_t> commands;
+    ng.onSoundCommand = [&](uint8_t c) { commands.push_back(c); };
     for (int i = 0; i < 10; ++i) ng.runFrame();
+    ng.onSoundCommand = nullptr;
     check(ng.ram()[0] == 0x43, "the Z80 answers the 68000's command (0x42 + 1)");
+    check(std::find(commands.begin(), commands.end(), 0x42) != commands.end(),
+          "the 68000's commands to the Z80 are seen as it sends them (the ripper replays its setup ones)");
     const uint32_t vblanks = ramLong(ng, 0x10);
     check(vblanks >= 9 && vblanks <= 10, "one vertical blank interrupt a frame (" + std::to_string(vblanks) + ")");
     const uint32_t timers = ramLong(ng, 0x14);

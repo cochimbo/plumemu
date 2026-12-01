@@ -176,12 +176,27 @@ bool SongRipper::run(const RomSet& set, const Bios& bios, const Options& options
     ng->setSampleRate(44100);
     ng->setDrawing(false);
     const double fps = ng->refreshRate();
-    // The game boots and its sound program starts (the BIOS's first, on an MVS).
+    // The game boots and its sound program starts (the BIOS's first, on an MVS). What the
+    // game tells it once it has reset it (0x03), before any sound, is kept: Art of
+    // Fighting's 0x07, Metal Slug's 0x04. The BIOS's own commands (0x01, 0x02) are not.
+    std::vector<uint8_t> setup;
+    bool setupDone = false;
+    ng->onSoundCommand = [&](uint8_t c) {
+        if (c == 0x03) {
+            setup.clear();
+            setupDone = false;
+        } else if (c >= 0x04 && c <= 0x0F && !setupDone) {
+            if (setup.size() < 8) setup.push_back(c);
+        } else if (c >= 0x10) {
+            setupDone = true;
+        }
+    };
     for (int f = 0; f < static_cast<int>(options.bootSeconds * fps); ++f) {
         if (progress && progress->cancel) return false;
         ng->runFrame();
         ng->clearAudio();
     }
+    ng->onSoundCommand = nullptr;
     std::vector<uint8_t> booted;
     if (!ng->saveState(booted)) {
         if (error) *error = plum::tr("no se pudo guardar el estado del juego");
@@ -197,104 +212,121 @@ bool SongRipper::run(const RomSet& set, const Bios& bios, const Options& options
     const int probeFrames = static_cast<int>(options.probeSeconds * fps);
     const int maxFrames = static_cast<int>(options.maxSeconds * fps);
     const int quietEnd = static_cast<int>(3 * fps);  // this long quiet: the song has ended
-    for (int number = options.first; number <= options.last; ++number) {
-        if (progress) {
-            if (progress->cancel) break;
-            progress->step = number - options.first;
-        }
-        std::string why;
-        if (!ng->loadState(booted, &why)) {
-            if (error) *error = why;
-            return false;
-        }
-        ng->setSoundOnly(true);
-        // The sound program's reset: what was playing stops.
-        ng->sendSoundCommand(0x03);
-        int quiet = 0;
-        for (int f = 0; f < static_cast<int>(2 * fps) && (f < 20 || quiet < 15); ++f) {
-            ng->runFrame();
-            quiet = framePeak(*ng) < kSilent ? quiet + 1 : 0;
-            ng->clearAudio();
-        }
-        rec.begin(ng->ym());
-        const size_t first = rec.events().size();
-        const uint64_t start = rec.startClock();
-        ng->sendSoundCommand(static_cast<uint8_t>(number));
-        LoopFinder finder;
-        LoopFinder::Loop loop;
-        ng->onSoundTick = [&] { finder.tick(ng->z80Ram(), 0x800, ng->ym().clockPosition()); };
-        NoteLoopFinder byNotes;
-        size_t noted = first;
-        bool looped = false;
-        int soundFrom = -1, soundTo = -1, frame = 0;
-        for (; frame < maxFrames; ++frame) {
-            ng->runFrame();
-            if (framePeak(*ng) >= kSilent) {
-                if (soundFrom < 0) soundFrom = frame;
-                soundTo = frame;
+    // Once as the game boots it, and, if nothing came out, again with what the game told the
+    // sound program after its reset said again after each of ours (Metal Slug's 0x04 would
+    // stop its own songs; without its 0x07 Art of Fighting plays none).
+    for (int pass = 0; pass < 2; ++pass) {
+        const bool withSetup = pass == 1;
+        if (withSetup && (!songs->empty() || setup.empty() || (progress && progress->cancel))) break;
+        heard.clear();
+        log.clear();
+        for (int number = options.first; number <= options.last; ++number) {
+            if (progress) {
+                if (progress->cancel) break;
+                progress->step = number - options.first;
             }
-            ng->clearAudio();
-            if (soundFrom < 0 && frame >= probeFrames) break;            // nothing
-            if (soundTo >= 0 && frame - soundTo >= quietEnd) break;      // it ended
-            if (frame % 30 == 29) {  // it repeats
-                for (; noted < rec.events().size(); ++noted) byNotes.write(rec.events()[noted]);
-                NoteLoopFinder::Loop l;
-                if (finder.look(&loop)) looped = true;
-                else if (byNotes.look(ng->ym().clockPosition(), &l)) {
-                    loop = {l.start, l.end};
-                    looped = true;
+            std::string why;
+            if (!ng->loadState(booted, &why)) {
+                if (error) *error = why;
+                return false;
+            }
+            ng->setSoundOnly(true);
+            // The sound program's reset: what was playing stops.
+            ng->sendSoundCommand(0x03);
+            int quiet = 0;
+            for (int f = 0; f < static_cast<int>(2 * fps) && (f < 20 || quiet < 15); ++f) {
+                ng->runFrame();
+                quiet = framePeak(*ng) < kSilent ? quiet + 1 : 0;
+                ng->clearAudio();
+            }
+            if (withSetup)
+                for (uint8_t c : setup) {
+                    ng->sendSoundCommand(c);
+                    for (int f = 0; f < 3; ++f) {
+                        ng->runFrame();
+                        ng->clearAudio();
+                    }
                 }
-                if (looped) break;
+            rec.begin(ng->ym());
+            const size_t first = rec.events().size();
+            const uint64_t start = rec.startClock();
+            ng->sendSoundCommand(static_cast<uint8_t>(number));
+            LoopFinder finder;
+            LoopFinder::Loop loop;
+            ng->onSoundTick = [&] { finder.tick(ng->z80Ram(), 0x800, ng->ym().clockPosition()); };
+            NoteLoopFinder byNotes;
+            size_t noted = first;
+            bool looped = false;
+            int soundFrom = -1, soundTo = -1, frame = 0;
+            for (; frame < maxFrames; ++frame) {
+                ng->runFrame();
+                if (framePeak(*ng) >= kSilent) {
+                    if (soundFrom < 0) soundFrom = frame;
+                    soundTo = frame;
+                }
+                ng->clearAudio();
+                if (soundFrom < 0 && frame >= probeFrames) break;            // nothing
+                if (soundTo >= 0 && frame - soundTo >= quietEnd) break;      // it ended
+                if (frame % 30 == 29) {  // it repeats
+                    for (; noted < rec.events().size(); ++noted) byNotes.write(rec.events()[noted]);
+                    NoteLoopFinder::Loop l;
+                    if (finder.look(&loop)) looped = true;
+                    else if (byNotes.look(ng->ym().clockPosition(), &l)) {
+                        loop = {l.start, l.end};
+                        looped = true;
+                    }
+                    if (looped) break;
+                }
+                if (progress && progress->cancel) break;
             }
+            ng->onSoundTick = nullptr;
             if (progress && progress->cancel) break;
-        }
-        ng->onSoundTick = nullptr;
-        if (progress && progress->cancel) break;
-        const double sounded = soundFrom < 0 ? 0 : (soundTo - soundFrom + 1) / fps;
-        const double loopSeconds = looped ? static_cast<double>(loop.end - loop.start) / kChipHz : 0;
-        if (soundFrom < 0) continue;
-        if (looped ? loopSeconds < options.minSeconds && sounded < options.minSeconds : sounded < options.minSeconds) {
-            std::snprintf(line, sizeof line, "%02X: un sonido de %.1f s\n", number, sounded);
+            const double sounded = soundFrom < 0 ? 0 : (soundTo - soundFrom + 1) / fps;
+            const double loopSeconds = looped ? static_cast<double>(loop.end - loop.start) / kChipHz : 0;
+            if (soundFrom < 0) continue;
+            if (looped ? loopSeconds < options.minSeconds && sounded < options.minSeconds : sounded < options.minSeconds) {
+                std::snprintf(line, sizeof line, "%02X: un sonido de %.1f s\n", number, sounded);
+                log += line;
+                continue;
+            }
+            const uint64_t end = looped ? loop.end
+                                        : std::min(start + static_cast<uint64_t>((soundTo + 1 + fps / 2) / fps * kChipHz),
+                                                   ng->ym().clockPosition());
+            // The same song for another number (or the same music with another start): left out.
+            uint64_t sig = 1469598103934665603ull;
+            size_t counted = 0;
+            for (size_t k = first; k < rec.events().size() && counted < 400; ++k) {
+                const VgmRecorder::Event& e = rec.events()[k];
+                if (e.clock >= end) break;
+                if (!musical(e)) continue;
+                sig = (sig ^ eventKey(e)) * 1099511628211ull;
+                ++counted;
+            }
+            if (!heard.insert(sig).second) {
+                std::snprintf(line, sizeof line, "%02X: la misma canción que otro número\n", number);
+                log += line;
+                continue;
+            }
+            Song song;
+            song.number = number;
+            song.seconds = static_cast<double>(end - start) / kChipHz;
+            song.loopSeconds = loopSeconds;
+            VgmRecorder::Tag tag;
+            tag.title = plum::trf("Canción %02d", static_cast<int>(songs->size() + 1));
+            tag.game = setTitle(set.name);
+            char notes[64];
+            std::snprintf(notes, sizeof notes, "Sound command %02X", number);
+            tag.notes = notes;
+            song.vgz = rec.finish(tag, end, looped ? loop.start : 0, set.vA, set.vB);
+            if (looped)
+                std::snprintf(line, sizeof line, "%02X: canción de %.1f s, vuelve a empezar a los %.1f s\n", number, song.seconds,
+                              static_cast<double>(loop.start - start) / kChipHz);
+            else
+                std::snprintf(line, sizeof line, "%02X: canción de %.1f s, sin bucle\n", number, song.seconds);
             log += line;
-            continue;
+            songs->push_back(std::move(song));
+            if (progress) progress->found = static_cast<int>(songs->size());
         }
-        const uint64_t end = looped ? loop.end
-                                    : std::min(start + static_cast<uint64_t>((soundTo + 1 + fps / 2) / fps * kChipHz),
-                                               ng->ym().clockPosition());
-        // The same song for another number (or the same music with another start): left out.
-        uint64_t sig = 1469598103934665603ull;
-        size_t counted = 0;
-        for (size_t k = first; k < rec.events().size() && counted < 400; ++k) {
-            const VgmRecorder::Event& e = rec.events()[k];
-            if (e.clock >= end) break;
-            if (!musical(e)) continue;
-            sig = (sig ^ eventKey(e)) * 1099511628211ull;
-            ++counted;
-        }
-        if (!heard.insert(sig).second) {
-            std::snprintf(line, sizeof line, "%02X: la misma canción que otro número\n", number);
-            log += line;
-            continue;
-        }
-        Song song;
-        song.number = number;
-        song.seconds = static_cast<double>(end - start) / kChipHz;
-        song.loopSeconds = loopSeconds;
-        VgmRecorder::Tag tag;
-        tag.title = plum::trf("Canción %02d", static_cast<int>(songs->size() + 1));
-        tag.game = setTitle(set.name);
-        char notes[64];
-        std::snprintf(notes, sizeof notes, "Sound command %02X", number);
-        tag.notes = notes;
-        song.vgz = rec.finish(tag, end, looped ? loop.start : 0, set.vA, set.vB);
-        if (looped)
-            std::snprintf(line, sizeof line, "%02X: canción de %.1f s, vuelve a empezar a los %.1f s\n", number, song.seconds,
-                          static_cast<double>(loop.start - start) / kChipHz);
-        else
-            std::snprintf(line, sizeof line, "%02X: canción de %.1f s, sin bucle\n", number, song.seconds);
-        log += line;
-        songs->push_back(std::move(song));
-        if (progress) progress->found = static_cast<int>(songs->size());
     }
     ng->ym().onWrite = nullptr;
     if (progress) progress->step = progress->steps.load();
