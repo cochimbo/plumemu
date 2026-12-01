@@ -1,5 +1,8 @@
 #include "level_reader.h"
 
+#include <iterator>
+
+#include "level_reader_games.h"
 #include "nes/nes.h"
 
 namespace plumnin {
@@ -152,23 +155,11 @@ bool readMario(Nes& nes, std::vector<LevelMap::Scene>& scenes) {
                 }
             }
         }
-    LevelMap::Scene s = LevelMap::sceneOf(std::move(pixels), width, height, ppu.colour(ppu.memory(0x3F00)));
-    s.name = name;
-    s.fromGame = true;
-    scenes.push_back(std::move(s));
+    scenes.push_back(gameScene(std::move(pixels), width, height, ppu.colour(ppu.memory(0x3F00)), name));
     return true;
 }
 
-}  // namespace
-
-std::string levelReaderFor(const Nes& nes) { return isSuperMarioBros(nes) ? "Super Mario Bros." : std::string(); }
-
-bool readLevel(Nes& nes, std::vector<plum::LevelMap::Scene>& scenes) {
-    scenes.clear();
-    return isSuperMarioBros(nes) && readMario(nes, scenes);
-}
-
-bool readCamera(const Nes& nes, LevelCamera& camera) {
+bool marioCamera(const Nes& nes, LevelCamera& camera) {
     camera.level = marioLevelName(nes);
     if (camera.level.empty()) return false;
     camera.x = nes.peek(kScreenLeftPage) * 256 + nes.peek(kScreenLeftX);
@@ -176,6 +167,54 @@ bool readCamera(const Nes& nes, LevelCamera& camera) {
     camera.width = 256;
     camera.height = 240;
     return true;
+}
+
+// Every game with a reader, looked through in this order.
+const LevelGame* const kLevelGames[] = {&kSuperMarioBros, &kZelda,           &kMetroid,       &kMegaMan2,
+                                        &kSuperMetroid,   &kSuperMarioWorld, &kLinksAwakening};
+
+const LevelGame* gameOf(Console& console) {
+    for (const LevelGame* g : kLevelGames)
+        if (g->detect(console)) return g;
+    return nullptr;
+}
+
+}  // namespace
+
+const LevelGame kSuperMarioBros = {
+    "Super Mario Bros.",
+    [](Console& c) {
+        const Nes* nes = dynamic_cast<const Nes*>(&c);
+        return nes && isSuperMarioBros(*nes);
+    },
+    [](Console& c) { return marioLevelName(static_cast<const Nes&>(c)); },
+    [](Console& c, std::vector<LevelMap::Scene>& scenes) { return readMario(static_cast<Nes&>(c), scenes); },
+    [](Console& c, LevelCamera& camera) { return marioCamera(static_cast<const Nes&>(c), camera); },
+};
+
+LevelMap::Scene gameScene(std::vector<uint32_t> pixels, int width, int height, uint32_t backdrop, const std::string& name,
+                          bool background) {
+    LevelMap::Scene s = LevelMap::sceneOf(std::move(pixels), width, height, backdrop);
+    s.name = name;
+    s.fromGame = true;
+    s.background = background;
+    return s;
+}
+
+std::string levelReaderFor(Console& console) {
+    const LevelGame* g = gameOf(console);
+    return g ? g->name : std::string();
+}
+
+bool readLevel(Console& console, std::vector<plum::LevelMap::Scene>& scenes) {
+    scenes.clear();
+    const LevelGame* g = gameOf(console);
+    return g && !g->levelName(console).empty() && g->read(console, scenes) && !scenes.empty();
+}
+
+bool readCamera(Console& console, LevelCamera& camera) {
+    const LevelGame* g = gameOf(console);
+    return g && g->camera(console, camera) && !camera.level.empty();
 }
 
 }  // namespace plumnin

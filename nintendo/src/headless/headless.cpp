@@ -95,7 +95,9 @@ Output
   --png FILE            the last frame as PNG
   --layers PREFIX       also PREFIX_planeB.png, PREFIX_planeA.png, PREFIX_sprites.png
   --read-level PREFIX   the level being played after the last frame, read from the game
-                        (Super Mario Bros.): PREFIX_level.png
+                        (Super Mario Bros., The Legend of Zelda, Metroid, Mega Man 2,
+                        Super Metroid, Super Mario World, Link's Awakening DX):
+                        PREFIX_level.png, and PREFIX_background.png for a background
   --map PREFIX          the level's map, built from the frames run: PREFIX_scene01.png...
   --png-every N         a PNG every N frames, as frame_000123.png in --out-dir
   --out-dir DIR         where screenshots without a name go (default: .)
@@ -196,20 +198,23 @@ public:
     bool writeOutputs() override {
         bool ok = true;
         if (!readLevelOut.empty()) {
-            // --read-level: the level being played, read from the game (Super Mario Bros.).
-            Nes* nes = dynamic_cast<Nes*>(console_.get());
+            // --read-level: the level being played, read from the game (Super Mario Bros.,
+            // Zelda, Metroid, Mega Man 2, Super Metroid, Super Mario World, Link's Awakening).
             std::vector<plum::LevelMap::Scene> scenes;
-            if (!nes || !readLevel(*nes, scenes)) {
+            if (!readLevel(*console_, scenes)) {
                 std::fprintf(stderr, "no level to read (%s)\n",
-                             !nes || levelReaderFor(*nes).empty() ? "the game has no level reader" : "not in a level now");
+                             levelReaderFor(*console_).empty() ? "the game has no level reader" : "not in a level now");
                 ok = false;
             }
             for (const plum::LevelMap::Scene& s : scenes) {
                 std::vector<uint8_t> png;
-                const std::string path = readLevelOut + "_level.png";
+                const std::string path = readLevelOut + (s.background ? "_background.png" : "_level.png");
                 if (!plum::LevelMap::encodePng(s, plum::LevelMap::Look{}, png) || !writeFile(path, png.data(), png.size())) ok = false;
-                else std::printf("level %s: %dx%d\n", s.name.c_str(), s.width, s.height);
+                else std::printf("level %s%s: %dx%d\n", s.name.c_str(), s.background ? " (background)" : "", s.width, s.height);
             }
+            LevelCamera camera;
+            if (readCamera(*console_, camera))
+                std::printf("camera %s: %d,%d %dx%d\n", camera.level.c_str(), camera.x, camera.y, camera.width, camera.height);
         }
         if (!vgmOut.empty()) {
             console_->recordMusic(nullptr);

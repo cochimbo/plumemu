@@ -59,23 +59,35 @@ struct Art {
     }
 };
 
-// The serial number in the cartridge's header (0x180, "GM 00001009-00").
-std::string serial(const MegaDrive& md) {
+// The serial number in the cartridge's header (0x180, "GM 00001009-00"); with `at`, the
+// header of a cartridge locked on to Sonic & Knuckles (its ROM follows S&K's 2 MB).
+std::string serial(const MegaDrive& md, size_t at = 0) {
     const std::vector<uint8_t>& rom = md.cartridge().rom();
-    if (rom.size() < 0x200) return {};
-    return std::string(reinterpret_cast<const char*>(&rom[0x180]), 14);
+    if (rom.size() < at + 0x200) return {};
+    return std::string(reinterpret_cast<const char*>(&rom[at + 0x180]), 14);
 }
+constexpr size_t kLockedOn = 0x200000;
 
 bool isSonic1(const MegaDrive& md) {
     return !md.isMasterSystem() && !md.is32x() && serial(md).find("00001009") != std::string::npos;
 }
+// Sonic 2, and Knuckles in Sonic 2 (Sonic & Knuckles with Sonic 2 locked on: Sonic 2's
+// code and memory, with Sonic & Knuckles' header).
 bool isSonic2(const MegaDrive& md) {
-    return !md.isMasterSystem() && !md.is32x() && serial(md).find("00001051") != std::string::npos;
-}
-// Sonic 3, Sonic & Knuckles, and the two locked on (Sonic & Knuckles' header).
-bool isSonic3(const MegaDrive& md) {
+    if (md.isMasterSystem() || md.is32x()) return false;
     const std::string s = serial(md);
-    return !md.isMasterSystem() && !md.is32x() && (s.find("MK-1079") != std::string::npos || s.find("MK-1563") != std::string::npos);
+    return s.find("00001051") != std::string::npos ||
+           (s.find("MK-1563") != std::string::npos && serial(md, kLockedOn).find("00001051") != std::string::npos);
+}
+// Sonic 3, Sonic & Knuckles, and the two locked on (Sonic & Knuckles' header); not with
+// Sonic 2 locked on (that is Sonic 2) nor Sonic 1 (Blue Sphere, no levels).
+bool isSonic3(const MegaDrive& md) {
+    if (md.isMasterSystem() || md.is32x()) return false;
+    const std::string s = serial(md);
+    if (s.find("MK-1079") != std::string::npos) return true;
+    if (s.find("MK-1563") == std::string::npos) return false;
+    const std::string locked = serial(md, kLockedOn);
+    return locked.find("00001051") == std::string::npos && locked.find("00001009") == std::string::npos;
 }
 
 // In a level: game mode 0x0C, or 0x08 for the demos the title screen plays (bit 7 is set

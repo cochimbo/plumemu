@@ -52,6 +52,14 @@ public:
     // Where a background's tile map starts in VRAM (words), for tests that read the screen.
     uint16_t mapBase(int bg) const { return static_cast<uint16_t>((bgsc_[static_cast<size_t>(bg & 3)] & 0xFC) << 8); }
     uint16_t vramWord(uint16_t address) const { return vram_[address & 0x7FFF]; }
+    // For the level readers: where a background's tiles start in VRAM (words)
+    // as they were in the middle of the last frame drawn (a game may set them otherwise for
+    // a status bar, as Super Metroid does at the top), a CGRAM colour (BGR555) and that
+    // colour as the picture shows it at full brightness (0xAARRGGBB).
+    uint16_t charBaseMid(int bg) const { return static_cast<uint16_t>(midBgnba_[static_cast<size_t>(bg & 3)] << 12); }
+    int modeMid() const { return midMode_; }
+    uint16_t cgramColor(int index) const { return cgram_[static_cast<size_t>(index & 0xFF)] & 0x7FFF; }
+    uint32_t argb(uint16_t bgr555) const { return rgb_[bgr555 & 0x7FFF]; }
 
     template <class Ar>
     void state(Ar& ar) {
@@ -105,6 +113,8 @@ private:
     uint8_t oamLatch_ = 0;
     uint8_t bgmode_ = 0, mosaic_ = 0;
     std::array<uint8_t, 4> bgsc_{}, bgnba_{};
+    std::array<uint8_t, 4> midBgnba_{};  // bgnba_ and the mode as they were on line 112
+    int midMode_ = 0;                    // (not saved: a frame sets them)
     std::array<uint16_t, 4> hofs_{}, vofs_{};
     uint8_t ofsLatch_ = 0, m7Latch_ = 0;
     uint8_t vmain_ = 0;

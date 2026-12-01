@@ -751,21 +751,21 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
     // camera moves more between them, which the maps follow).
     LevelMapsWindow& maps = m_->ui.levelMaps();
     maps.gameChanged(m_->app.romLoaded ? m_->app.romPath : std::string());
-    // The games whose levels plumemu can read whole (Sonic, Super Mario Bros.).
+    // The games whose levels plumemu can read whole (Sonic, Super Mario Bros., Zelda...).
     std::string reader;
-    plumnin::Nes* nes = m_->app.romLoaded ? dynamic_cast<plumnin::Nes*>(nintendo()) : nullptr;
+    plumnin::Console* nin = m_->app.romLoaded ? nintendo() : nullptr;
     if (MegaDrive* md = m_->app.romLoaded ? sega() : nullptr) reader = plumsg::levelReaderFor(*md);
-    else if (nes) reader = plumnin::levelReaderFor(*nes);
+    else if (nin) reader = plumnin::levelReaderFor(*nin);
     if (reader.empty()) maps.setReader({}, {}, {});
-    else if (nes)
+    else if (nin)
         maps.setReader(
             reader,
             [this](std::vector<plum::LevelMap::Scene>& scenes) {
-                plumnin::Nes* n = dynamic_cast<plumnin::Nes*>(nintendo());
+                plumnin::Console* n = nintendo();
                 return n && plumnin::readLevel(*n, scenes);
             },
             [this](LevelMapsWindow::Camera& camera) {
-                plumnin::Nes* n = dynamic_cast<plumnin::Nes*>(nintendo());
+                plumnin::Console* n = nintendo();
                 plumnin::LevelCamera c;
                 if (!n || !plumnin::readCamera(*n, c)) return false;
                 camera = {c.level, c.x, c.y, c.width, c.height};

@@ -686,6 +686,7 @@ void Ppu::shrinkToLowres() {
 }
 
 void Ppu::drawLine(int line, bool drawing) {
+    if (line == 112) midBgnba_ = bgnba_, midMode_ = bgmode_ & 7;
     if (!frame_ || line < 1 || line > visibleLines()) return;
     const int mode = bgmode_ & 7;
     const bool hiresLine = mode == 5 || mode == 6 || (setini_ & 0x08);
