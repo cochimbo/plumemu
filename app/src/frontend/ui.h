@@ -23,6 +23,7 @@
 #include "frontend/file_dialog.h"
 #include "frontend/fps_counter.h"
 #include "frontend/game_info.h"
+#include "frontend/genres.h"
 #include "imgui.h"
 #include "frontend/input.h"
 #include "level_games.h"
@@ -184,6 +185,11 @@ public:
     // Puts the keyboard on the library's search box (Y on the pad): in console mode, with
     // the on-screen keyboard.
     void focusLibrarySearch() { libraryView_.focusSearch = true; }
+    // For screenshots: the library filtered by `genres` (keys), and its list of genres open.
+    void filterLibraryByGenres(std::vector<std::string> genres, bool openList) {
+        libraryView_.genres = std::move(genres);
+        libraryView_.openGenres = openList;
+    }
     // For screenshots: the library's 3D view holding still at that step (see BoxShelf::pose).
     void poseBoxes(int step) { boxesPose_ = step; }
     // The pad's right stick (-1 to 1, down positive), which zooms the library's 3D view.
@@ -225,6 +231,7 @@ public:
     bool browserOpen() const { return browser_.isOpen(); }
     Library& library() { return library_; }
     GameInfo& gameInfo() { return gameInfo_; }
+    GenreIndex& genres() { return genres_; }
     ScreenScraper& scraper() { return scraper_; }
     MusicBatch& musicBatch() { return musicBatch_; }
     // "Medios de ScreenScraper..." for the library's game `game`: what was downloaded of
@@ -393,7 +400,37 @@ private:
     void drawNetplay(const UiState& state, UiActions& out);
     void rescanLibrary();
     bool handleLibrary(const SDL_Event& e);
-    std::vector<size_t> visibleGames();
+    // The games of the chosen tab that match the search and, with `byGenre`, the genres
+    // chosen; sorted unless `sorted` is false.
+    std::vector<size_t> visibleGames(bool byGenre = true, bool sorted = true);
+    // The genres (ui_genres.cpp): a game's own (by hand, else ScreenScraper's, else
+    // libretro-database's), as keys (see genre_data.h).
+    std::vector<std::string> baseGenres(const Library::Game& g, bool* byHand = nullptr);
+    // Those with the genre of each subgenre, for the filter: worked out again for every
+    // game when any of them may have changed.
+    const std::vector<std::string>& gameGenres(size_t game);
+    // Their names to show ("Plataformas / Corre y Salta, Lucha"), empty if none.
+    std::string genresText(size_t game);
+    // Every genre some game has, by name, each genre's subgenres after it.
+    std::vector<std::string> knownGenres();
+    // The button next to the search box and its list of genres to tick, and the chosen
+    // ones as tags to take off.
+    void drawGenreFilter();
+    void drawGenreChips();
+    // "Géneros...": a game's genres by hand.
+    void openGenreEditor(size_t game);
+    // Reads the genres of every game's ScreenScraper sheet again.
+    void readGenres();
+    void drawGenreEditor();
+    std::vector<std::vector<std::string>> gameGenres_;
+    unsigned gameGenresFor_[4] = {~0u, ~0u, ~0u, ~0u};  // library, sheets, libretro, edits
+    unsigned genreEdits_ = 0;                            // goes up with each change by hand
+    bool showGenreEditor_ = false;
+    std::string genreEditorPath_;
+    char genreFind_[64] = "";  // over the filter's list
+    char genreEditFind_[64] = "";
+    char newGenre_[64] = "";
+    bool genresBatch_ = false;  // ScreenScraper was downloading: read the sheets again when it ends
     // How many games the library's tabs have.
     struct LibraryCounts {
         int all = 0, played = 0, favorites = 0;
@@ -465,6 +502,7 @@ private:
     int boxesPose_ = 0;
     float rightStickX_ = 0, rightStickY_ = 0, leftStickX_ = 0, leftStickY_ = 0;
     GameInfo gameInfo_;
+    GenreIndex genres_;
     ScreenScraper scraper_;
     MusicBatch musicBatch_;  // Sacar la música de todos los juegos
     NeoGeoSongJob neoGeoSongs_;  // Sacar las canciones de este juego, for the Neo Geo
@@ -592,6 +630,9 @@ private:
         bool openMenu = false;
         int menuAction = -1;   // item picked with the pad or the keys this frame
         char search[96] = "";
+        std::vector<std::string> genres;  // the genres chosen to filter by (keys)
+        bool genresAll = false;           // the game has every one of them, not just one
+        bool openGenres = false;          // open the list of genres on the next frame
         bool descending = false;  // the order, backwards
         bool syncSort = true;     // show the order on the list's headers
         unsigned order = 0;       // the order last drawn, to keep the chosen game when it changes

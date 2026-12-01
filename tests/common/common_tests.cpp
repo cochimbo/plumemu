@@ -15,6 +15,7 @@
 #include "core/rewind.h"
 #include "core/seven_zip.h"
 #include "frontend/game_info_data.h"
+#include "frontend/genre_data.h"
 #include "frontend/library_names.h"
 #include "frontend/texture_cache.h"
 #include "render/planes.h"
@@ -418,12 +419,38 @@ void testLevelMap() {
           "level map: its picture, twice as large, and as a PNG");
 }
 
+void testGenres() {
+    SsGame g;
+    g.genres = {{{"en", "Platform"}, {"es", "Plataformas"}},
+                {{"fr", "Plates-formes / Course"}, {"en", "Platform / Run & Jump"}, {"es", "Plataformas / Corre y Salta"}},
+                {{"fr", "Combat"}},
+                {{"en", "Platform"}, {"es", "Plataformas"}}};
+    const auto names = ssGenreNames(g, {"es", "en"});
+    check(names.size() == 3 && names[0].key == "Platform" && names[0].name == "Plataformas" &&
+              names[1].key == "Platform / Run & Jump" && names[1].name == "Plataformas / Corre y Salta" && names[2].key == "Combat",
+          "genres: ScreenScraper's English name as the key, the name in the language, once each");
+    check(genreParent("Platform / Run & Jump") == "Platform" && genreParent("Platform").empty(), "genres: a subgenre's genre");
+    check(libretroGenreKey("Role-playing (RPG)") == "Role Playing Game" && libretroGenreKey("Platform") == "Platform" &&
+              std::string(libretroGenreOf("Racing, Driving")) == "Racing" && !libretroGenreOf("Platform"),
+          "genres: libretro-database's as ScreenScraper's");
+    const auto tags = splitGenres(" Platform; Mis juegos ;;Platform; Fighting / Versus");
+    check(tags.size() == 3 && tags[1] == "Mis juegos" && joinGenres(tags) == "Platform; Mis juegos; Fighting / Versus" &&
+              splitGenres("").empty(),
+          "genres: written down and read back");
+    const auto full = withParents({"Fighting / Versus", "Platform", "Fighting / 2D"});
+    check(full == std::vector<std::string>{"Fighting", "Fighting / Versus", "Platform", "Fighting / 2D"}, "genres: with their genres");
+    check(genresMatch(full, {"Fighting", "Puzzle"}, false) && !genresMatch(full, {"Fighting", "Puzzle"}, true) &&
+              genresMatch(full, {"Fighting", "Platform"}, true) && genresMatch({}, {}, true) && !genresMatch({}, {"Puzzle"}, false),
+          "genres: any of the chosen, or all of them");
+}
+
 int main() {
     testRewindBuffer();
     testFramePacer();
     testEdgeDistance();
     testLibraryNames();
     testGameInfo();
+    testGenres();
     testTextureCache();
     testSevenZip();
     testLevelMap();

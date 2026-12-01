@@ -215,9 +215,6 @@ msgstr "Ajouté"
 msgid "Añadido también su código maestro, sin el que el juego no arrancaría"
 msgstr "Son code maître a aussi été ajouté : sans lui, le jeu ne démarrerait pas"
 
-msgid "Añadir"
-msgstr "Ajouter"
-
 msgid "Añadir a favoritos"
 msgstr "Ajouter aux favoris"
 
@@ -323,6 +320,9 @@ msgstr "Boîtes 3D"
 
 msgid "Cambia de vista con V o con Select en el mando."
 msgstr "Changez de vue avec V ou avec Select sur la manette."
+
+msgid "Cambiar..."
+msgstr "Modifier..."
 
 msgid "Capas"
 msgstr "Couches"
@@ -827,6 +827,9 @@ msgstr "Enregistrer l'écran large seulement pour ce jeu"
 
 msgid "Guardar todas"
 msgstr "Tout enregistrer"
+
+msgid "Géneros..."
+msgstr "Genres..."
 
 msgid ""
 "Hace más rápido el procesador de la consola, para los juegos que se ralentizan cuando hay\n"
@@ -1443,6 +1446,9 @@ msgstr "Plan B à plat (comme le ciel)"
 
 msgid "Plano de fondo"
 msgstr "Plan de fond"
+
+msgid "Ponerle géneros..."
+msgstr "Mettre des genres..."
 
 msgid "Por año"
 msgstr "Par année"

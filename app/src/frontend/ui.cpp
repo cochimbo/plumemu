@@ -157,9 +157,17 @@ UiActions Ui::frame(const UiState& state) {
         coversFirstFor_ = -1;
         libraryView_.scroll = true;
         if (shelf_) shelf_->reset();
+        readGenres();
     }
     gameInfo_.update();
+    genres_.setLanguage(language());
+    genres_.update();
     scraper_.update();
+    // ScreenScraper's round of downloads over: the sheets it wrote have genres.
+    if (const bool batch = scraper_.batchLeft() > 0; batch != genresBatch_) {
+        genresBatch_ = batch;
+        if (!batch) readGenres();
+    }
     // A round of downloads that stops on an error says so wherever the user is.
     if (const bool failed = scraper_.batchFailed(); failed != scraperFailed_) {
         scraperFailed_ = failed;
@@ -168,9 +176,12 @@ UiActions Ui::frame(const UiState& state) {
     for (ScreenScraper::ForLibrary f; scraper_.takeForLibrary(f);) {
         library_.useDownloaded(f.path, f.cover, f.label, f.replace);
         gameInfo_.refresh(f.path);  // its description and screenshot, if it is in the panel
+        for (const auto& g : library_.games())
+            if (g.path == f.path) genres_.refresh({g.path, g.stem, g.system});
     }
     if (showLibrary_) drawLibrary(out);
     if (showMedia_) drawMedia(out);
+    if (showGenreEditor_) drawGenreEditor();
     if (showScraping_) drawScraping(out);
     if (showBios_) drawBios(out);
     if (showNetplay_) drawNetplay(state, out);
@@ -2059,6 +2070,9 @@ void Ui::drawLibrary(UiActions& out) {
     ImGui::SetNextItemWidth(260);
     if (ImGui::InputTextWithHint("##buscar", tr("Buscar (Ctrl+F o Y)"), libraryView_.search, sizeof libraryView_.search))
         libraryView_.selected = 0;
+    // The genres to filter by, next to it.
+    ImGui::SameLine();
+    drawGenreFilter();
     // How the games are shown: a grid or a list, in what order, and with the panel or not.
     ImGui::SameLine();
     const int libraryView = settings_.libraryBoxes ? 2 : settings_.libraryList ? 1 : 0;
@@ -2097,6 +2111,7 @@ void Ui::drawLibrary(UiActions& out) {
         ImGui::SetTooltip("%s", tr("Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."));
     ImGui::SameLine();
     drawLibraryBackgroundMenu(out);
+    drawGenreChips();
     const std::vector<size_t> visible = visibleGames();
     // A new order (or the data to sort by arriving) keeps the same game chosen.
     const unsigned order = historyTab              ? 0u
@@ -2168,7 +2183,7 @@ void Ui::drawLibrary(UiActions& out) {
         if (!library_.scanning())
             ImGui::TextDisabled("%s", tr("No hay juegos (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) en estas carpetas."));
     }
-    else if (visible.empty() && libraryView_.search[0]) ImGui::TextDisabled("%s", tr("Ningún juego coincide con la búsqueda."));
+    else if (visible.empty() && (libraryView_.search[0] || !libraryView_.genres.empty())) ImGui::TextDisabled("%s", tr("Ningún juego coincide con la búsqueda."));
     else if (visible.empty() && historyTab)
         ImGui::TextDisabled("%s", tr("Aún no has jugado a ningún juego de la biblioteca: los que abras aparecerán aquí, el último el primero."));
     else if (visible.empty() && settings_.librarySystem == Settings::kTabFavorites)
@@ -2224,7 +2239,7 @@ void Ui::drawLibrary(UiActions& out) {
             ImGui::TextDisabled("%s", g.title.c_str());
             ImGui::Separator();
             // What each item does: the place in `items`, then the favourite and the history.
-            enum { Favorite = 100, Unplayed, WithMap };
+            enum { Favorite = 100, Unplayed, WithMap, Genres };
             static const char* items[] = {N_("Jugar"), N_("Trucos..."), N_("Opciones de este juego..."),
                                           N_("Editor de instrumentos..."), N_("Buscar en ScreenScraper por nombre..."),
                                           N_("Carátula desde imagen..."), N_("Portada completa..."),
@@ -2234,6 +2249,7 @@ void Ui::drawLibrary(UiActions& out) {
             if (hasLevelMaps(g.system, g.title)) entries.push_back({WithMap, tr("Jugar con el mapa")});
             entries.push_back({Favorite, favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos")});
             if (historyTab) entries.push_back({Unplayed, tr("Quitar del histórico")});
+            entries.push_back({Genres, tr("Géneros...")});
             for (int i = 1; i < static_cast<int>(std::size(items)); ++i) entries.push_back({i, tr(items[i])});
             libraryView_.menuItems = static_cast<int>(entries.size());
             int picked = libraryView_.menuAction >= 0 && libraryView_.menuAction < libraryView_.menuItems
@@ -2261,6 +2277,7 @@ void Ui::drawLibrary(UiActions& out) {
                     settings_.removeHistory(g.path);
                     out.settingsChanged = true;
                     break;
+                case Genres: openGenreEditor(visible[static_cast<size_t>(n)]); break;
                 case 0: libraryView_.load = n; break;
                 case WithMap:
                     libraryView_.load = n;
@@ -2797,11 +2814,9 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
     // libretro-database's data, the lines it has.
     ImGui::Spacing();
     if (const GameDetails* d = gameInfo_.details(g.system, g.stem)) {
-        const char* genre = genreName(d->genre);
         const std::pair<const char*, std::string> rows[] = {
             {N_("Desarrolladora"), d->developer},
             {N_("Distribuidora"), d->publisher},
-            {N_("Género"), genre ? tr(genre) : d->genre},
             {N_("Año"), d->year},
             {N_("Jugadores"), d->players},
         };
@@ -2825,6 +2840,18 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         }
     } else if (gameInfo_.detailsBusy()) {
         ImGui::TextDisabled("%s", tr("Descargando los datos de los juegos..."));
+    }
+    // Its genres, from ScreenScraper's sheet or by hand, and the button to change them.
+    {
+        const std::string genres = genresText(visible[static_cast<size_t>(n)]);
+        ImGui::TextDisabled("%s", tr("Géneros"));
+        ImGui::SameLine();
+        if (!genres.empty()) {
+            needGlyphs(genres);
+            ImGui::TextWrapped("%s", genres.c_str());
+            ImGui::SameLine();
+        }
+        if (ImGui::SmallButton(genres.empty() ? tr("Ponerle géneros...") : tr("Cambiar..."))) openGenreEditor(visible[static_cast<size_t>(n)]);
     }
 
     if (sheet.snap && sheet.width > 0 && sheet.height > 0) {

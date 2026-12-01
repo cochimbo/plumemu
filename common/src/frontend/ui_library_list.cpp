@@ -39,11 +39,15 @@ void Ui::rescanLibrary() {
     libraryView_.scroll = true;
 }
 
-std::vector<size_t> Ui::visibleGames() {
+std::vector<size_t> Ui::visibleGames(bool byGenre, bool sorted) {
     const std::string filter = searchKey(libraryView_.search);
     std::vector<size_t> out;
     const auto& games = library_.games();
-    auto matches = [&](size_t i) { return filter.empty() || games[i].key.find(filter) != std::string::npos; };
+    byGenre = byGenre && !libraryView_.genres.empty();
+    auto matches = [&](size_t i) {
+        return (filter.empty() || games[i].key.find(filter) != std::string::npos) &&
+               (!byGenre || genresMatch(gameGenres(i), libraryView_.genres, libraryView_.genresAll));
+    };
     // The history goes the last game played first, whatever the order chosen; only the
     // games in the library's folders.
     if (settings_.librarySystem == Settings::kTabHistory) {
@@ -62,6 +66,7 @@ std::vector<size_t> Ui::visibleGames() {
         if (favorites && !isFavorite(games[i])) continue;
         if (matches(i)) out.push_back(i);
     }
+    if (!sorted) return out;
     // The library is in title order; the other orders keep it among equals, and games
     // with nothing to sort by go last.
     // The 3D shelf keeps each console's games together (in the consoles' own order) and
@@ -85,6 +90,10 @@ std::vector<size_t> Ui::visibleGames() {
         std::string key;
         if (sort == 1) {
             key = systemName(g.system);
+        } else if (sort == 3) {
+            // By the first genre it has (a subgenre by its genre's name first).
+            const std::vector<std::string>& genres = gameGenres(i);
+            if (!genres.empty()) key = searchKey(genres_.name(genres.front()));
         } else if (const GameDetails* d = gameInfo_.details(g.system, g.stem)) {
             if (sort == 2) key = d->year;
             else if (sort == 3) key = d->genre.empty() ? std::string() : searchKey(genreName(d->genre) ? tr(genreName(d->genre)) : d->genre);
@@ -257,9 +266,12 @@ void Ui::drawLibraryList(const std::vector<size_t>& visible) {
             if (d) {
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted(d->year.c_str());
-                ImGui::TableNextColumn();
-                const char* genre = genreName(d->genre);
-                ImGui::TextUnformatted(genre ? tr(genre) : d->genre.c_str());
+            }
+            ImGui::TableSetColumnIndex(3);
+            const std::string genres = genresText(visible[static_cast<size_t>(n)]);
+            ImGui::TextUnformatted(genres.c_str());
+            if (!genres.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", genres.c_str());
+            if (d) {
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted(d->developer.c_str());
                 ImGui::TableNextColumn();
