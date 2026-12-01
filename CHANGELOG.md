@@ -13,9 +13,11 @@ releases.
   Strikers 1945 Plus, Prehistoric Isle 2, Bang Bead, Nightmare in the Dark, Sengoku 3, The
   King of Fighters 2001 and 2000 (its unencrypted-program set), Metal Slug 3 and 4, Rage of
   the Dragons, Pochi and Nyaa, Jockey Grand Prix and the other sets whose program is not
-  encrypted too. The games whose program the NEO-SMA, the KOF 2002 board or the NEO-PVC
-  also encrypt (King of Fighters '99, 2002, 2003, Garou, Metal Slug 5, SNK vs. Capcom, Samurai
-  Shodown V...) still need a decrypted set or a .neo.
+  encrypted too. And the games whose 68000 program is encrypted as well, by the NEO-SMA (with
+  its own ROM, `ka.neo-sma`...), the KOF 2002 board or the NEO-PVC: The King of Fighters '99,
+  2000, 2002 and 2003, Garou, Metal Slug 3 and 5, SNK vs. Capcom, Matrimelee and Samurai
+  Shodown V and V Special. Their bootlegs, each scrambled its own way, still need a
+  decrypted set or a .neo. Garou's home cartridge (garouh) now banks as its own SMA does.
 - **The level map follows the player into the next level.** Over the game, entering another
   act or area reads that one from the game too (or goes back to it if already read), instead
   of staying on the first. Jugar con el mapa no longer also captures frames for games it can

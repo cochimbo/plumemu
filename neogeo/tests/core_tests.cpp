@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -217,6 +218,16 @@ void testVideo() {
           "the chained one right after the shrunk one");
 }
 
+uint32_t fnv(const std::vector<uint8_t>& v) {
+    uint32_t h = 2166136261u;
+    for (uint8_t b : v) h = (h ^ b) * 16777619u;
+    return h;
+}
+std::vector<uint8_t> pattern(size_t n) {
+    std::vector<uint8_t> v(n);
+    for (size_t i = 0; i < n; ++i) v[i] = static_cast<uint8_t>((i * 31 + 7) ^ (i >> 8) ^ (i >> 16));
+    return v;
+}
 void testFiles(const fs::path& dir) {
     check(writeSets(dir), "the tests' sets are written as zips");
     check(isGameFile((dir / "test.zip").u8string()), "a set is a Neo Geo game");
@@ -278,6 +289,17 @@ void testFiles(const fs::path& dir) {
                   n.c == expected.c,
               "a .neo is read as the same set: " + error);
         check(!isGameFile((more / "short.neo").u8string()), "not one cut short");
+
+        // MAME's King of Fighters '99: its program encrypted by the NEO-SMA, whose own ROM
+        // ("ka.neo-sma") comes beside it, and its sprites by the CMC42.
+        const std::vector<uint8_t> p4 = pattern(0x400000), c12 = pattern(0x20000);
+        check(writeZip(more / "kof99.zip", {{"ka.neo-sma", pattern(0x40000)}, {"251-p1.p1", p4}, {"251-p2.p2", p4},
+                                            {"251-m1.m1", t.m1}, {"251-v1.v1", t.v1}, {"251-c1.c1", c12}, {"251-c2.c2", c12}}),
+              "an encrypted set is written");
+        RomSet k;
+        check(isGameFile((more / "kof99.zip").u8string()) && readRomSet((more / "kof99.zip").u8string(), k, &error) &&
+                  k.p.size() == 0x900000 && fnv(k.p) == 0x43EEBDC5 && k.s.size() == 0x20000,
+              "and read with its program decrypted: " + error);
     }
     Bios bios;
     check(readBios((dir / "neogeo.zip").u8string(), BiosKind::Mvs, bios, &error) && bios.romName == "neo-epo.bin" && !bios.mvs,
@@ -587,16 +609,6 @@ void testScores() {
 
 // The CMC and PCM2 encryptions undone as MAME does: known answers from MAME's own code
 // (prot_cmc.cpp, prot_pcm2.cpp) on the same bytes.
-uint32_t fnv(const std::vector<uint8_t>& v) {
-    uint32_t h = 2166136261u;
-    for (uint8_t b : v) h = (h ^ b) * 16777619u;
-    return h;
-}
-std::vector<uint8_t> pattern(size_t n) {
-    std::vector<uint8_t> v(n);
-    for (size_t i = 0; i < n; ++i) v[i] = static_cast<uint8_t>((i * 31 + 7) ^ (i >> 8) ^ (i >> 16));
-    return v;
-}
 void testDecryption() {
     std::vector<uint8_t> c = pattern(0x100000);
     cmc::decryptSprites(c, false, 0xAD);
@@ -631,6 +643,24 @@ void testDecryption() {
     byNgh.p[0x108] = 0x02;
     byNgh.p[0x109] = 0x62;  // The King of Fighters 2001
     check(cmc::decryptSet(byNgh, "") && byNgh.s.size() == 0x20000, "and a set renamed, by its program's NGH number");
+
+    // The 68000's program, as MAME's region ends up (its words in the 68000's order).
+    std::vector<uint8_t> p;
+    const std::vector<uint8_t> sma = pattern(0x40000), p4 = pattern(0x400000);
+    check(cmc::decryptProgram("kof99", {p4, p4}, &sma, p) && p.size() == 0x900000 && fnv(p) == 0x43EEBDC5,
+          "the NEO-SMA's program (King of Fighters '99) decrypts as MAME's");
+    check(!cmc::decryptProgram("kof99", {p4, p4}, nullptr, p), "not without the SMA's own ROM");
+    check(cmc::decryptProgram("kof2002", {pattern(0x100000), p4}, nullptr, p) && fnv(p) == 0xDE2D9DC5,
+          "KOF 2002's sections in their order");
+    check(cmc::decryptProgram("mslug5", {p4, p4}, nullptr, p) && p.size() == 0x800000 && fnv(p) == 0xA21A6DC5,
+          "the NEO-PVC's (Metal Slug 5)");
+    check(cmc::decryptProgram("kof2003", {p4, p4, pattern(0x100000)}, nullptr, p) && p.size() == 0x900000 &&
+              fnv(p) == 0xF21593C5,
+          "and KOF 2003's, with its third chip");
+    std::vector<uint8_t> plain = p4;
+    std::memcpy(&plain[0x100], "EN-OEG", 6);
+    check(!cmc::decryptProgram("mslug5", {plain, p4}, nullptr, p), "a set already decrypted is left as it is");
+    check(!cmc::decryptProgram("mslug5b", {p4, p4}, nullptr, p), "and so are the bootlegs, scrambled their own way");
 }
 }  // namespace
 
