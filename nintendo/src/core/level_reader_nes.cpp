@@ -234,61 +234,126 @@ std::string metroidName(Console& c) {
 
 uint8_t metroidRoomAt(const Nes& nes, int x, int y) { return nes.peek(static_cast<uint16_t>(kMetroidWorldMap + y * 32 + x)); }
 
+// Draws the screen at `at` of the world map with the area's bank `bank`: its nametable
+// (and attributes) as SetupRoom leaves it in the room RAM. The caller puts the state back.
+bool metroidDraw(Nes& nes, int bank, int at, std::array<uint8_t, 0x400>& ram) {
+    mapBank16(nes, bank);
+    nes.poke(kMetroidMapX, static_cast<uint8_t>(at & 31));
+    nes.poke(kMetroidMapY, static_cast<uint8_t>(at >> 5));
+    nes.poke(kMetroidRoomNumber, metroidRoomAt(nes, at & 31, at >> 5));
+    if (!callRoutine(nes, kMetroidSetupRoom)) return false;
+    const uint16_t base = static_cast<uint16_t>(nes.peek(kMetroidRoomRamHigh) << 8);
+    for (size_t i = 0; i < ram.size(); ++i) ram[i] = nes.peek(static_cast<uint16_t>(base + i));
+    return true;
+}
+
+// Samus gets through a tile (or can blast it): 80 and up, as the game's collision test
+// says (A0 is a door's opening, FF nothing).
+bool metroidOpen(uint8_t tile) { return tile >= 0x80; }
+
 // The area's screens. The world map does not say which area a screen is in (each area's
-// bank draws whatever room numbers it is asked for), so they are shared out: each area's
-// special items table (9598 in its bank: per map row, its Y and the next row's entry, then
-// the items of its screens: X, how far the next one is (FF: none), the type, 4 for an
-// elevator...) gives screens that are surely its own, and from those the rest go to the
-// area that reaches them first, screen by screen (not up or down out of an elevator: the
-// next area's is right above or below it).
+// bank draws whatever room numbers it is asked for), so they are found from screens that
+// are surely the area's: its special items table (9598 in its bank: per map row, its Y and
+// the next row's entry, then the items of its screens: X, how far the next one is (FF:
+// none), the type, 4 for an elevator...). From those, the screens Samus can get to, drawn
+// with the area's bank: sideways where both screens leave a row open at their shared edge
+// (a door's opening or a corridor going on), up or down where both leave a column open (a
+// shaft), never up or down out of an elevator (the next area is there). Where only the
+// shaft is open, the screen past it is the wall that closes it, seen when scrolling: it is
+// kept, but not gone on from. Kept for the next calls (the camera asks every frame) while
+// the game and the area stay.
 std::vector<int> metroidAreaScreens(Nes& nes) {
-    std::vector<int> owner(32 * 32, 0);
-    std::vector<bool> elevator(32 * 32, false);
-    std::vector<int> queue;
-    const nes::Mapper::Banks banks = nes.banks();
-    for (int bank = 1; bank <= 5; ++bank) {
-        mapBank16(nes, bank);
-        uint16_t row = static_cast<uint16_t>(nes.peek(kMetroidSpecialItems) | nes.peek(kMetroidSpecialItems + 1) << 8);
-        for (int rows = 0; rows < 40 && row >= 0x8000 && row < 0xC000; ++rows) {
-            const int y = nes.peek(row);
-            uint16_t item = static_cast<uint16_t>(row + 3);
-            for (int items = 0; items < 40; ++items) {
-                const int x = nes.peek(item), next = nes.peek(static_cast<uint16_t>(item + 1));
-                if (x < 32 && y < 32) {
-                    const size_t at = static_cast<size_t>(y * 32 + x);
-                    if ((nes.peek(static_cast<uint16_t>(item + 2)) & 0x0F) == 4) elevator[at] = true;
-                    if (!owner[at] && metroidRoomAt(nes, x, y) != 0xFF) owner[at] = bank, queue.push_back(static_cast<int>(at));
-                }
-                if (next == 0xFF) break;
-                item = static_cast<uint16_t>(item + next);
-            }
-            const uint16_t following =
-                static_cast<uint16_t>(nes.peek(static_cast<uint16_t>(row + 1)) | nes.peek(static_cast<uint16_t>(row + 2)) << 8);
-            if (following == 0xFFFF) break;
-            row = following;
-        }
-    }
-    nes.setBanks(banks);
-    for (size_t i = 0; i < queue.size(); ++i) {
-        const int at = queue[i], x = at & 31, y = at >> 5;
-        const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
-        for (int d = 0; d < 4; ++d) {
-            if (dy[d] && elevator[static_cast<size_t>(at)]) continue;
-            const int nx = x + dx[d], ny = y + dy[d];
-            if (nx < 0 || nx > 31 || ny < 0 || ny > 31) continue;
-            const size_t n = static_cast<size_t>(ny * 32 + nx);
-            if (owner[n] || metroidRoomAt(nes, nx, ny) == 0xFF) continue;
-            owner[n] = owner[static_cast<size_t>(at)];
-            queue.push_back(static_cast<int>(n));
-        }
-    }
     // The area's bank: Brinstar's is 1, Norfair's 2, Tourian's 3, Kraid's 4, Ridley's 5.
     static const int bankOf[] = {1, 2, 4, 3, 5};
     const int bank = bankOf[nes.peek(kMetroidArea) & 0x0F];
-    std::vector<int> screens;
-    for (int at = 0; at < 32 * 32; ++at)
-        if (owner[static_cast<size_t>(at)] == bank) screens.push_back(at);
-    return screens;
+    static const Nes* cachedNes = nullptr;
+    static int cachedBank = 0;
+    static std::vector<uint8_t> cachedMap;
+    static std::vector<int> cached;
+    std::vector<uint8_t> worldMap(32 * 32);
+    for (int at = 0; at < 32 * 32; ++at) worldMap[static_cast<size_t>(at)] = metroidRoomAt(nes, at & 31, at >> 5);
+    if (cachedNes == &nes && cachedBank == bank && cachedMap == worldMap) return cached;
+
+    std::vector<bool> elevator(32 * 32, false), seen(32 * 32, false), wall(32 * 32, false);
+    std::vector<int> queue;
+    const nes::Mapper::Banks banks = nes.banks();
+    mapBank16(nes, bank);
+    uint16_t row = static_cast<uint16_t>(nes.peek(kMetroidSpecialItems) | nes.peek(kMetroidSpecialItems + 1) << 8);
+    for (int rows = 0; rows < 40 && row >= 0x8000 && row < 0xC000; ++rows) {
+        const int y = nes.peek(row);
+        uint16_t item = static_cast<uint16_t>(row + 3);
+        for (int items = 0; items < 40; ++items) {
+            const int x = nes.peek(item), next = nes.peek(static_cast<uint16_t>(item + 1));
+            if (x < 32 && y < 32) {
+                const size_t at = static_cast<size_t>(y * 32 + x);
+                if ((nes.peek(static_cast<uint16_t>(item + 2)) & 0x0F) == 4) elevator[at] = true;
+                if (!seen[at] && worldMap[at] != 0xFF) seen[at] = true, queue.push_back(static_cast<int>(at));
+            }
+            if (next == 0xFF) break;
+            item = static_cast<uint16_t>(item + next);
+        }
+        const uint16_t following =
+            static_cast<uint16_t>(nes.peek(static_cast<uint16_t>(row + 1)) | nes.peek(static_cast<uint16_t>(row + 2)) << 8);
+        if (following == 0xFFFF) break;
+        row = following;
+    }
+    nes.setBanks(banks);
+    if (queue.empty()) return {};
+
+    std::vector<uint8_t> state;
+    if (!nes.saveState(state, true)) return {};
+    std::vector<std::array<uint8_t, 0x400>> drawn(32 * 32);
+    std::vector<bool> isDrawn(32 * 32, false);
+    bool ok = true;
+    auto screen = [&](int at) -> const std::array<uint8_t, 0x400>& {
+        const size_t i = static_cast<size_t>(at);
+        if (!isDrawn[i]) {
+            // A room the bank cannot draw stays closed.
+            if (!metroidDraw(nes, bank, at, drawn[i])) {
+                drawn[i].fill(0);
+                std::string error;
+                ok = nes.loadState(state, &error);
+            }
+            isDrawn[i] = true;
+        }
+        return drawn[i];
+    };
+    for (size_t i = 0; i < queue.size() && ok; ++i) {
+        const int at = queue[i], x = at & 31, y = at >> 5;
+        if (wall[static_cast<size_t>(at)]) continue;
+        const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
+        for (int d = 0; d < 4 && ok; ++d) {
+            if (dy[d] && elevator[static_cast<size_t>(at)]) continue;
+            const int nx = x + dx[d], ny = y + dy[d];
+            if (nx < 0 || nx > 31 || ny < 0 || ny > 31) continue;
+            const int n = ny * 32 + nx;
+            if (seen[static_cast<size_t>(n)] || worldMap[static_cast<size_t>(n)] == 0xFF) continue;
+            const std::array<uint8_t, 0x400>& a = screen(at);
+            const std::array<uint8_t, 0x400>& b = screen(n);
+            bool open = false, halfOpen = false;
+            if (dx[d]) {
+                const int ca = dx[d] > 0 ? 31 : 0, cb = 31 - ca;
+                for (int r = 2; r < 28 && !open; ++r) open = metroidOpen(a[r * 32 + ca]) && metroidOpen(b[r * 32 + cb]);
+            } else {
+                const int ra = dy[d] > 0 ? 29 : 0, rb = 29 - ra;
+                for (int col = 2; col < 30 && !open; ++col) {
+                    open = metroidOpen(a[ra * 32 + col]) && metroidOpen(b[rb * 32 + col]);
+                    halfOpen = halfOpen || metroidOpen(a[ra * 32 + col]);
+                }
+            }
+            if (!open && !halfOpen) continue;
+            seen[static_cast<size_t>(n)] = true;
+            wall[static_cast<size_t>(n)] = !open;
+            queue.push_back(n);
+        }
+    }
+    std::string error;
+    const bool restored = nes.loadState(state, &error);
+    nes.holdInterrupts(false);
+    if (!ok || !restored) return {};
+    std::sort(queue.begin(), queue.end());
+    cachedNes = &nes, cachedBank = bank, cachedMap = worldMap, cached = queue;
+    return queue;
 }
 
 // The map column and row the area's screens start at.
@@ -359,9 +424,18 @@ bool metroidCamera(Console& c, LevelCamera& camera) {
     if (screens.empty()) return false;
     int left, top;
     metroidCorner(screens, &left, &top);
-    const bool horizontal = nes.peek(kMetroidScrollDir) >= 2;
-    camera.x = (nes.peek(kMetroidMapX) - left) * 256 + (horizontal ? nes.peek(kMetroidScrollX) : 0);
-    camera.y = (nes.peek(kMetroidMapY) - top) * 240 + (horizontal ? 0 : nes.peek(kMetroidScrollY));
+    // Scrolling right (3) or down (1), the map position is the screen coming in at the
+    // right or the bottom once the scroll is under way; left (2) or up (0), the one at the
+    // left or the top.
+    const int dir = nes.peek(kMetroidScrollDir) & 3;
+    const int scrollX = nes.peek(kMetroidScrollX), scrollY = nes.peek(kMetroidScrollY);
+    if (dir >= 2) {
+        camera.x = (nes.peek(kMetroidMapX) - (dir == 3 && scrollX ? 1 : 0) - left) * 256 + scrollX;
+        camera.y = (nes.peek(kMetroidMapY) - top) * 240;
+    } else {
+        camera.x = (nes.peek(kMetroidMapX) - left) * 256;
+        camera.y = (nes.peek(kMetroidMapY) - (dir == 1 && scrollY ? 1 : 0) - top) * 240 + scrollY;
+    }
     camera.width = 256;
     camera.height = 240;
     return true;
