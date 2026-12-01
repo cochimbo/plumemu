@@ -34,6 +34,15 @@ public:
     static Print fmPrint(const std::array<uint8_t, 28>& ops, uint8_t algorithmFeedback, int note);
     // A program of the SoundFont (bank 0) playing the same note; silent if it has none.
     static Print fontPrint(tsf* font, int program, int note);
+    // How loud (K-weighted mean square, in the chip's 16-bit units) the FM instrument is
+    // with its carriers at full volume over the first `seconds` (up to half a second) of
+    // a note, and a SoundFont program (or with `drum`, the drum kit's note) at full
+    // velocity, its samples times `scale` (the synthesizer's to the chip's).
+    static double fmLoudness(const std::array<uint8_t, 28>& ops, uint8_t algorithmFeedback, int note, double seconds);
+    static double fontLoudness(tsf* font, int program, int note, double scale, bool drum, double seconds);
+    // The PSG playing MIDI note `note` on a tone channel (control < 0) or its noise with
+    // that control (0-7), at full volume, likewise.
+    static double psgLoudness(int note, int control, double seconds);
     // 0 for the same sound; the larger, the less alike.
     static double distance(const Print& a, const Print& b);
     // The program of the SoundFont closest to the FM instrument, or -1: one of General

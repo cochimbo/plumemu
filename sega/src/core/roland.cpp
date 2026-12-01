@@ -20,6 +20,10 @@ namespace {
 // The synthesizer's samples (-1..1) to the console's (16 bits) before its loudness has
 // been measured: about as loud as the chips with GeneralUser GS.
 constexpr double kStartGain = 9000.0;
+// The notes are played this much under full velocity, so an instrument the SoundFont has
+// quieter than the chip can be brought up to it (see calibrate()); the synthesizer's
+// output is raised as much.
+constexpr double kHeadroom = 4.0;  // 12 dB
 // Its loudness follows the game's over this many seconds, from when it has heard
 // kLoudnessConfident seconds of both, and at most kLoudnessRange times the start gain
 // or that much under it.
@@ -36,7 +40,9 @@ constexpr double kMasterClock = 53693175.0;
 constexpr int kBendRange = 12;  // semitones either way, so slides stay one note
 constexpr int kPsgDefault = 80;  // Lead 1 (square): what a PSG tone sounds like
 // A square lead on a GM module is far louder than the PSG next to the FM, and games
-// use the PSG for harmonies and echoes: at full volume it buries the melody.
+// use the PSG for harmonies and echoes: at full volume it buries the melody. Only where
+// its notes are not calibrated (calibrate(): with a YM2413), which brings them to the
+// chip's loudness.
 constexpr int kPsgVolume = 50;
 
 // The register of channel `ch` (0-5) for a per-channel base (0xA0, 0xA4, 0xB0, 0xB4).
@@ -56,12 +62,19 @@ constexpr uint8_t kCarriers[8] = {0x8, 0x8, 0x8, 0x8, 0xA, 0xE, 0xE, 0xF};
 
 RolandSound::RolandSound() : synth_(std::make_unique<gm::Synth>()) {}
 
-RolandSound::~RolandSound() = default;
+RolandSound::~RolandSound() { dropCalibrations(); }
+
+void RolandSound::dropCalibrations() {
+    if (calFont_) tsf_close(calFont_);
+    calFont_ = nullptr;
+    calibrations_.clear();
+}
 
 bool RolandSound::loadSoundfont(const std::vector<uint8_t>& data) {
     tsf* font = data.empty() ? nullptr : tsf_load_memory(data.data(), static_cast<int>(data.size()));
     if (!font) return false;
     matcher_.reset();
+    dropCalibrations();
     if (synth_->font) tsf_close(synth_->font);
     synth_->font = font;
     synth_->rate = 0;
@@ -77,6 +90,7 @@ bool RolandSound::shareSoundfont(const RolandSound& other) {
     tsf* font = tsf_copy(other.synth_->font);
     if (!font) return false;
     matcher_.reset();
+    dropCalibrations();
     if (synth_->font) tsf_close(synth_->font);
     synth_->font = font;
     synth_->rate = 0;
@@ -247,7 +261,7 @@ RolandSound::Assignment RolandSound::assignmentFor(uint32_t fingerprint) const {
     switch (kindOf(fingerprint)) {
         case Kind::PsgTone:
             rules.program = kPsgDefault;
-            rules.volume = kPsgVolume;
+            rules.volume = opllHeard_ ? kPsgVolume : 100;
             break;
         case Kind::PsgNoise: rules.drum = noiseDrum(static_cast<int>(fingerprint & 7)); break;
         case Kind::Rhythm: rules.drum = kRhythmDrums[fingerprint & 0xFF]; break;
@@ -632,7 +646,54 @@ void RolandSound::see(int voice, uint32_t fingerprint, const Assignment& rules, 
 }
 
 int RolandSound::velocity(const Voice& v, double amplitude) {
-    return std::clamp(static_cast<int>(std::lround(127 * std::sqrt(amplitude) * v.volume / 100.0)), 1, 127);
+    // The loudness (as a gain) the note should have: the chip's, brought to the SoundFont
+    // instrument by its calibration; without one, as before there was any (the square root
+    // of the chip's, which keeps quiet parts from fading away on an instrument whose
+    // loudness is not known).
+    const double gain = (v.calibration > 0 ? amplitude * v.calibration : std::sqrt(amplitude)) * v.volume / 100.0;
+    // A GM module plays a velocity's square as the gain (40 log10 of it in dB), as the
+    // synthesizer here does (apply()).
+    return std::clamp(static_cast<int>(std::lround(127 * std::sqrt(gain / kHeadroom))), 1, 127);
+}
+
+double RolandSound::calibrate(int voice, uint32_t fingerprint, const Assignment& a, double note) {
+    if (!synth_->font || opllHeard_ || (a.drum < 0 && a.program < 0)) return 0;
+    const int chipNote = std::clamp(static_cast<int>(std::lround(note)), 24, 108);
+    const int bucket = chipNote / 12;
+    const uint64_t key = static_cast<uint64_t>(fingerprint) << 32 | static_cast<uint64_t>(a.drum >= 0 ? 0x8000 | a.drum : a.program) << 8 |
+                         static_cast<uint64_t>(bucket);
+    if (auto c = calibrations_.find(key); c != calibrations_.end()) return c->second;
+    double& k = calibrations_[key];
+    k = 0;
+    // Each instrument heard alone, at full volume, half an octave into its octave: the
+    // chip's (in the console's mix, where the PSG is at half the FM's volume) and the
+    // SoundFont's at full velocity. The calibration is the gain between them (in
+    // amplitude): without it each instrument comes out as loud as the SoundFont has it,
+    // and the melody of Sonic 2's second song, on strings, fell some 8 dB under its bass
+    // and drums.
+    const int measureNote = std::clamp(bucket * 12 + 6, 24, 108);
+    // Over the start of a note, as most are short (a slow attack, like strings', counts
+    // for what it is), and a drum's whole hit.
+    const double seconds = a.drum >= 0 ? 0.15 : 0.1;
+    double chip = 0;
+    if (voice < kFmChannels) {
+        const auto r = rules_.find(fingerprint);
+        if (r == rules_.end() || !r->second.fromYm2612) return 0;
+        chip = TimbreMatcher::fmLoudness(r->second.ops, r->second.algorithmFeedback, measureNote, seconds);
+    } else if (voice == kNoise) {
+        chip = 0.25 * TimbreMatcher::psgLoudness(measureNote, static_cast<int>(fingerprint & 7), seconds);
+    } else if (voice >= kPsgFirst && voice < kNoise) {
+        chip = 0.25 * TimbreMatcher::psgLoudness(measureNote, -1, seconds);
+    } else {
+        return 0;
+    }
+    if (!calFont_) calFont_ = tsf_copy(synth_->font);
+    if (!calFont_) return 0;
+    const int fontNote = a.drum >= 0 ? a.drum : std::clamp(measureNote + 12 * a.octave, 0, 127);
+    const double font = TimbreMatcher::fontLoudness(calFont_, a.program, fontNote, kStartGain, a.drum >= 0, seconds);
+    if (chip <= 0 || font <= 0) return 0;
+    k = std::clamp(std::sqrt(chip / font), 1.0 / 16.0, kHeadroom);
+    return k;
 }
 
 void RolandSound::noteOn(int voice, uint32_t fingerprint, const Assignment& a, double note, double amplitude, int pan,
@@ -654,6 +715,7 @@ void RolandSound::noteOn(int voice, uint32_t fingerprint, const Assignment& a, d
     v.midi = !quiet && (v.drum || (a.program >= 0 && voice != kNoise && voice < kRhythmFirst));
     if (!v.midi) return;
     v.volume = a.volume;
+    v.calibration = calibrate(voice, fingerprint, a, note);
     if (v.drum) {
         v.note = a.drum;
         emit(clock, Ev::NoteOn, kDrums, v.note, velocity(v, amplitude));
@@ -725,7 +787,10 @@ void RolandSound::expression(int voice, double amplitude, uint64_t clock) {
     Voice& v = voices_[static_cast<size_t>(voice)];
     if (!v.midi || v.drum || v.amplitude <= 0) return;
     Channel& c = channels_[static_cast<size_t>(voice)];
-    const int e = std::clamp(static_cast<int>(127 * std::sqrt(amplitude / v.amplitude)), 0, 127);
+    // Played as its square (apply()), as a GM module does: the chip's change for a calibrated
+    // instrument, and half as much again (as before calibration) for the others.
+    const double ratio = amplitude / v.amplitude;
+    const int e = std::clamp(static_cast<int>(127 * std::sqrt(v.calibration > 0 ? ratio : std::pow(ratio, 1.5))), 0, 127);
     if (e == c.expression) return;
     c.expression = e;
     emit(clock, Ev::Expression, voice, e);
@@ -881,7 +946,7 @@ void RolandSound::psgWrite(const Psg& psg, uint64_t clock) {
             const uint32_t fp = psgToneFingerprint(c);
             Assignment rules;
             rules.program = kPsgDefault;
-            rules.volume = kPsgVolume;
+            rules.volume = opllHeard_ ? kPsgVolume : 100;
             see(voice, fp, rules, static_cast<int>(std::lround(note)), nullptr, 0);
             // A Game Gear can send each channel left, right or both.
             const bool left = (psg.stereo() >> (4 + c)) & 1, right = (psg.stereo() >> c) & 1;
@@ -978,6 +1043,7 @@ void RolandSound::opllRhythm(const Ym2413& opll, uint64_t clock) {
 
 void RolandSound::opllWrite(int offset, uint8_t value, const Ym2413& opll, uint64_t clock) {
     opllClock_ = opll.sampleRate() * 72.0;
+    opllHeard_ = true;
     if (!(offset & 1)) {
         opllAddress_ = value;
         return;
@@ -1005,12 +1071,21 @@ void RolandSound::apply(const Event& e) {
     tsf* f = synth_->font;
     const int ch = e.channel;
     switch (e.type) {
-        case Ev::NoteOn: tsf_channel_note_on(f, ch, e.value, static_cast<float>(e.extra) / 127.0f); break;
+        case Ev::NoteOn: {
+            // Velocity and expression as a GM module takes them: their squares are the gain.
+            const float velocity = static_cast<float>(e.extra) / 127.0f;
+            tsf_channel_note_on(f, ch, e.value, velocity * velocity);
+            break;
+        }
         case Ev::NoteOff: tsf_channel_note_off(f, ch, e.value); break;
         case Ev::Program: tsf_channel_set_presetnumber(f, ch, e.value, ch == kDrums); break;
         case Ev::Bend: tsf_channel_set_pitchwheel(f, ch, e.value); break;
         case Ev::Pan: tsf_channel_set_pan(f, ch, static_cast<float>(e.value) / 127.0f); break;
-        case Ev::Expression: tsf_channel_midi_control(f, ch, 11, e.value); break;
+        case Ev::Expression: {
+            const float expression = static_cast<float>(e.value) / 127.0f;
+            tsf_channel_set_volume(f, ch, expression * expression);
+            break;
+        }
     }
 }
 
@@ -1026,6 +1101,7 @@ void RolandSound::resetLoudness() {
     synthMeter_.clear();
     originalEnergy_ = synthEnergy_ = heardSeconds_ = 0;
     gain_ = 0;
+    opllHeard_ = false;
 }
 
 void RolandSound::updateLoudness(double seconds) {
@@ -1054,6 +1130,7 @@ void RolandSound::render(int16_t* out, int frames) {
     std::vector<float>& buf = synth_->buffer;
     buf.assign(static_cast<size_t>(frames) * 2, 0.0f);
     tsf_render_float(synth_->font, buf.data(), frames, 0);
+    for (float& x : buf) x *= static_cast<float>(kHeadroom);
     synth_->effects.process(buf.data(), frames);
     // Measured before the equalizer, which stays the player's to change.
     if (synthMeter_.rate() != synth_->rate) synthMeter_.setRate(synth_->rate);
