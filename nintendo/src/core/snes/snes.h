@@ -68,6 +68,7 @@ public:
     // The cartridge's chip, if plumnin runs it (null if none, or without its firmware).
     snes::Coprocessor* coprocessor() { return copro_.get(); }
     uint8_t vramByte(uint32_t address) const { return ppu_.peekVram(address); }
+    const snes::Ppu& ppu() const { return ppu_; }
     std::array<uint8_t, 0x10000>& apuRam() { return apu_.ram(); }
     snes::Apu& apu() { return apu_; }
     // Told of every write to the work RAM (by its index, 0-1FFFF) before it is made, and
