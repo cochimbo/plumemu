@@ -18,6 +18,7 @@ constexpr LevelGame kGames[] = {
     {ConsoleSystem::MegaDrive, "Sonic The Hedgehog 2"},
     {ConsoleSystem::MegaDrive, "Sonic The Hedgehog 3"},
     {ConsoleSystem::MegaDrive, "Sonic & Knuckles"},
+    {ConsoleSystem::MegaDrive, "Sonic & Knuckles + Sonic The Hedgehog 2"},
     {ConsoleSystem::MegaDrive, "Sonic & Knuckles + Sonic The Hedgehog 3"},
     {ConsoleSystem::MegaDrive, "Sonic 3 & Knuckles"},
     {ConsoleSystem::Nes, "Super Mario Bros."},
