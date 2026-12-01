@@ -251,6 +251,12 @@ msgstr "Apagar"
 msgid "Botella soplada"
 msgstr "Garrafa soprada"
 
+msgid "Botones"
+msgstr "Botões"
+
+msgid "Botones propios de %s"
+msgstr "Botões próprios da %s"
+
 msgid "Botones propios de este juego"
 msgstr "Botões próprios deste jogo"
 
@@ -582,8 +588,14 @@ msgstr "O anfitrião não responde. Confira o endereço e se ele está com a por
 msgid "El anfitrión usa otra versión de %s: tenéis que usar la misma."
 msgstr "O anfitrião usa outra versão do %s: vocês precisam usar a mesma."
 
+msgid "El juego abierto tiene sus propios botones (en Opciones de este juego), que van antes que estos."
+msgstr "O jogo aberto tem os seus próprios botões (em Opções deste jogo), que vêm antes destes."
+
 msgid "El juego abierto tiene sus propios botones (en Opciones de este juego); aquí cambias los generales."
 msgstr "O jogo aberto tem seus próprios botões (em Opções deste jogo); aqui você muda os gerais."
+
+msgid "El juego abierto tiene sus propios puertos: se cambian en Opciones de este juego."
+msgstr "O jogo aberto tem as suas próprias portas: mudam-se em Opções deste jogo."
 
 msgid "El juego vuelve a empezar: así se juega en hardcore."
 msgstr "O jogo recomeça: é assim que se joga no hardcore."
@@ -642,6 +654,9 @@ msgstr "Enviando a partida ao outro jogador..."
 msgid "Error del servidor: %s"
 msgstr "Erro do servidor: %s"
 
+msgid "Es una portátil: sus botones van en la consola y no tiene puertos para mandos."
+msgstr "É uma portátil: os botões estão na consola e não tem portas para comandos."
+
 msgid "Escalado"
 msgstr "Escala"
 
@@ -683,6 +698,9 @@ msgstr "Este jogo ainda não tem conquistas."
 
 msgid "Este juego: %u de %u logros"
 msgstr "Este jogo: %u de %u conquistas"
+
+msgid "Estos botones valen para todas las consolas. Elige una arriba para ver qué hay enchufado en sus puertos, cómo se llaman sus botones o darle botones propios."
+msgstr "Estes botões valem para todas as consolas. Escolhe uma acima para ver o que está ligado às suas portas, como se chamam os seus botões ou dar-lhe botões próprios."
 
 msgid "Estrategia"
 msgstr "Estratégia"
@@ -870,6 +888,9 @@ msgstr "L1 / R1 (ou Q / E): mudar de aba   B / Esc: fechar"
 
 msgid "La base de trucos de libretro no tiene listas para este juego."
 msgstr "A base de truques do libretro não tem listas para este jogo."
+
+msgid "La consola del juego abierto tiene sus propios botones; aquí cambias los generales."
+msgstr "A consola do jogo aberto tem os seus próprios botões; aqui mudas os gerais."
 
 msgid "La contraseña no se guarda: %s guarda la sesión que te da el servidor."
 msgstr "A senha não é salva: o %s guarda a sessão que o servidor lhe dá."
@@ -1146,8 +1167,14 @@ msgstr "Quiz"
 msgid "Probar la conexión"
 msgstr "Testar a conexão"
 
+msgid "Puerto %d"
+msgstr "Porta %d"
+
 msgid "Puerto UDP"
 msgstr "Porta UDP"
+
+msgid "Puertos"
+msgstr "Portas"
 
 msgid "Pulsa un botón..."
 msgstr "Aperte um botão..."
@@ -1398,6 +1425,12 @@ msgstr "Teclado (jogador 2)"
 msgid "Teléfono"
 msgstr "Telefone"
 
+msgid "Tiene %d puertos para mandos."
+msgstr "Tem %d portas para comandos."
+
+msgid "Tiene un puerto para mandos."
+msgstr "Tem uma porta para comandos."
+
 msgid "Tienes %u de %u logros (%u de %u puntos)"
 msgstr "Você tem %u de %u conquistas (%u de %u pontos)"
 
@@ -1409,6 +1442,9 @@ msgstr "Timbal grave"
 
 msgid "Timbales"
 msgstr "Tímpanos"
+
+msgid "Todas (botones generales)"
+msgstr "Todas (botões gerais)"
 
 msgid "Todos los ajustes del 3D"
 msgstr "Todos os ajustes do 3D"
@@ -1488,8 +1524,11 @@ msgstr "Entrar"
 msgid "Unirse a una partida (jugador 2)"
 msgstr "Entrar numa partida (jogador 2)"
 
-msgid "Usa los de Opciones > Controles."
-msgstr "Usa os de Opções > Controles."
+msgid "Usa los botones generales (Todas). Así se llaman en esta consola; para cambiarlos solo en ella, marca Botones propios."
+msgstr "Usa os botões gerais (Todas). É assim que se chamam nesta consola; para os mudar só nela, marca Botões próprios."
+
+msgid "Usa los de %s en Opciones > Controles."
+msgstr "Usa os da %s em Opções > Controles."
 
 msgid "Usar el stick izquierdo como cruceta"
 msgstr "Usar o analógico esquerdo como direcional"

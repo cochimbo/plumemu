@@ -199,6 +199,30 @@ std::string ScreenScraper::consoleIcon(ConsoleSystem s) const {
     return folder_ + "_consolas" + static_cast<char>(fs::path::preferred_separator) + systemKey(s) + ".png";
 }
 
+std::string ScreenScraper::padPicture(ConsoleSystem s) const {
+    if (folder_.empty()) return {};
+    return folder_ + "_mandos" + static_cast<char>(fs::path::preferred_separator) + systemKey(s) + ".png";
+}
+
+void ScreenScraper::queuePadPictures(std::vector<ConsoleSystem> systems) {
+    if (padPicturesAsked_) return;
+    std::error_code ec;
+    systems.erase(std::remove_if(systems.begin(), systems.end(),
+                                 [&](ConsoleSystem s) {
+                                     const std::string file = padPicture(s);
+                                     return file.empty() || screenScraperSystem(static_cast<int>(s)) == 0 ||
+                                            fs::is_regular_file(fs::u8path(file), ec);
+                                 }),
+                  systems.end());
+    if (!credentials().usable()) return;
+    padPicturesAsked_ = true;  // what ScreenScraper does not have is asked for again next run
+    if (systems.empty()) return;
+    Task t;
+    t.kind = Task::Pads;
+    t.systems = std::move(systems);
+    queue(std::move(t), false);
+}
+
 void ScreenScraper::queueConsoleIcons(std::vector<ConsoleSystem> systems) {
     std::sort(systems.begin(), systems.end());
     systems.erase(std::unique(systems.begin(), systems.end()), systems.end());
@@ -222,7 +246,7 @@ void ScreenScraper::queueConsoleIcons(std::vector<ConsoleSystem> systems) {
     queue(std::move(t), false);
 }
 
-int ScreenScraper::fetchConsoleIcons(const std::vector<ConsoleSystem>& systems) {
+int ScreenScraper::fetchConsoleIcons(const std::vector<ConsoleSystem>& systems, bool pads) {
     std::string body;
     int status = 0;
     const SsAnswer a = ask("systemesListe.php", "", &body, &status);
@@ -240,11 +264,11 @@ int ScreenScraper::fetchConsoleIcons(const std::vector<ConsoleSystem>& systems) 
         const int id = screenScraperSystem(static_cast<int>(s));
         const auto it = std::find_if(list.begin(), list.end(), [id](const auto& e) { return e.first == id; });
         if (it == list.end()) continue;
-        const SsMedia* m = ssPickSystemIcon(it->second, regions);
+        const SsMedia* m = pads ? ssPickSystemMedia(it->second, "controller", regions) : ssPickSystemIcon(it->second, regions);
         if (!m) continue;
         std::vector<uint8_t> file;
         if (httpRequest(ssWithCredentials(m->url, c), {}, "plumemu", file) != 200 || !isImage(file)) continue;
-        const fs::path to = fs::u8path(consoleIcon(s));
+        const fs::path to = fs::u8path(pads ? padPicture(s) : consoleIcon(s));
         fs::create_directories(to.parent_path(), ec);
         if (writeAll(to, file.data(), file.size())) ++got;
     }
@@ -450,6 +474,10 @@ void ScreenScraper::update() {
         }
         if (r.kind == Task::Consoles) {
             if (r.ok) ++consoleIconsSerial_;
+            continue;
+        }
+        if (r.kind == Task::Pads) {
+            if (r.ok) ++padPicturesSerial_;
             continue;
         }
         if (r.kind == Task::Search) {
@@ -809,6 +837,7 @@ void ScreenScraper::work() {
                 break;
             }
             case Task::Consoles: r.ok = fetchConsoleIcons(task.systems) > 0; break;
+            case Task::Pads: r.ok = fetchConsoleIcons(task.systems, true) > 0; break;
             case Task::Preview: {
                 r.previewId = task.gameId;
                 std::vector<uint8_t> body;

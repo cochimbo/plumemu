@@ -251,6 +251,12 @@ msgstr "Effacer"
 msgid "Botella soplada"
 msgstr "Bouteille soufflée"
 
+msgid "Botones"
+msgstr "Boutons"
+
+msgid "Botones propios de %s"
+msgstr "Boutons propres à %s"
+
 msgid "Botones propios de este juego"
 msgstr "Boutons propres à ce jeu"
 
@@ -582,8 +588,14 @@ msgstr "L'hôte ne répond pas. Vérifiez l'adresse et que son port UDP est ouve
 msgid "El anfitrión usa otra versión de %s: tenéis que usar la misma."
 msgstr "L'hôte utilise une autre version de %s : vous devez utiliser la même."
 
+msgid "El juego abierto tiene sus propios botones (en Opciones de este juego), que van antes que estos."
+msgstr "Le jeu ouvert a ses propres boutons (dans Options de ce jeu), qui passent avant ceux-ci."
+
 msgid "El juego abierto tiene sus propios botones (en Opciones de este juego); aquí cambias los generales."
 msgstr "Le jeu ouvert a ses propres boutons (dans Options de ce jeu) ; ici vous changez les généraux."
+
+msgid "El juego abierto tiene sus propios puertos: se cambian en Opciones de este juego."
+msgstr "Le jeu ouvert a ses propres ports : ils se changent dans Options de ce jeu."
 
 msgid "El juego vuelve a empezar: así se juega en hardcore."
 msgstr "Le jeu recommence : c'est ainsi qu'on joue en hardcore."
@@ -642,6 +654,9 @@ msgstr "Envoi de la partie à l'autre joueur..."
 msgid "Error del servidor: %s"
 msgstr "Erreur du serveur : %s"
 
+msgid "Es una portátil: sus botones van en la consola y no tiene puertos para mandos."
+msgstr "C'est une portable : ses boutons font partie de la console et elle n'a pas de ports pour manettes."
+
 msgid "Escalado"
 msgstr "Mise à l'échelle"
 
@@ -683,6 +698,9 @@ msgstr "Ce jeu n'a pas encore de succès."
 
 msgid "Este juego: %u de %u logros"
 msgstr "Ce jeu : %u succès sur %u"
+
+msgid "Estos botones valen para todas las consolas. Elige una arriba para ver qué hay enchufado en sus puertos, cómo se llaman sus botones o darle botones propios."
+msgstr "Ces boutons valent pour toutes les consoles. Choisissez-en une ci-dessus pour voir ce qui est branché sur ses ports, le nom de ses boutons, ou lui donner ses propres boutons."
 
 msgid "Estrategia"
 msgstr "Stratégie"
@@ -870,6 +888,9 @@ msgstr "L1 / R1 (ou Q / E) : changer d'onglet   B / Échap : fermer"
 
 msgid "La base de trucos de libretro no tiene listas para este juego."
 msgstr "La base de codes de libretro n'a pas de listes pour ce jeu."
+
+msgid "La consola del juego abierto tiene sus propios botones; aquí cambias los generales."
+msgstr "La console du jeu ouvert a ses propres boutons ; ici vous changez les boutons généraux."
 
 msgid "La contraseña no se guarda: %s guarda la sesión que te da el servidor."
 msgstr "Le mot de passe n'est pas enregistré : %s garde la session que le serveur vous donne."
@@ -1146,8 +1167,14 @@ msgstr "Quiz"
 msgid "Probar la conexión"
 msgstr "Tester la connexion"
 
+msgid "Puerto %d"
+msgstr "Port %d"
+
 msgid "Puerto UDP"
 msgstr "Port UDP"
+
+msgid "Puertos"
+msgstr "Ports"
 
 msgid "Pulsa un botón..."
 msgstr "Appuyez sur un bouton..."
@@ -1398,6 +1425,12 @@ msgstr "Clavier (joueur 2)"
 msgid "Teléfono"
 msgstr "Sonnerie de téléphone"
 
+msgid "Tiene %d puertos para mandos."
+msgstr "Elle a %d ports pour manettes."
+
+msgid "Tiene un puerto para mandos."
+msgstr "Elle a un port pour manettes."
+
 msgid "Tienes %u de %u logros (%u de %u puntos)"
 msgstr "Vous avez %u succès sur %u (%u points sur %u)"
 
@@ -1409,6 +1442,9 @@ msgstr "Timbale grave"
 
 msgid "Timbales"
 msgstr "Timbales"
+
+msgid "Todas (botones generales)"
+msgstr "Toutes (boutons généraux)"
 
 msgid "Todos los ajustes del 3D"
 msgstr "Tous les réglages 3D"
@@ -1488,8 +1524,11 @@ msgstr "Rejoindre"
 msgid "Unirse a una partida (jugador 2)"
 msgstr "Rejoindre une partie (joueur 2)"
 
-msgid "Usa los de Opciones > Controles."
-msgstr "Utilise ceux d'Options > Commandes."
+msgid "Usa los botones generales (Todas). Así se llaman en esta consola; para cambiarlos solo en ella, marca Botones propios."
+msgstr "Elle utilise les boutons généraux (Toutes). Voici leur nom sur cette console ; pour les changer seulement pour elle, cochez Boutons propres."
+
+msgid "Usa los de %s en Opciones > Controles."
+msgstr "Utilise ceux de %s dans Options > Commandes."
 
 msgid "Usar el stick izquierdo como cruceta"
 msgstr "Utiliser le stick gauche comme croix"

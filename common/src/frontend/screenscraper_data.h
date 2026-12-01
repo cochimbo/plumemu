@@ -119,6 +119,8 @@ std::vector<std::pair<int, std::vector<SsMedia>>> parseSsSystems(int httpStatus,
 // The console's small icon for the library's tabs: its "icon", else its "minicon", else
 // its logo; in the best of `regions`. Null if it has none (or none in PNG).
 const SsMedia* ssPickSystemIcon(const std::vector<SsMedia>& medias, const std::vector<std::string>& regions);
+// A console's picture of that type ("controller": its pad), in the first of `regions` it has.
+const SsMedia* ssPickSystemMedia(const std::vector<SsMedia>& medias, const std::string& type, const std::vector<std::string>& regions);
 
 // The accounts of a request.
 struct SsCredentials {

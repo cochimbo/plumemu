@@ -2,6 +2,7 @@
 
 #include "frontend/handheld.h"
 #include "frontend/ui_helpers.h"
+#include "controller_icons.h"
 
 #include <algorithm>
 #include <atomic>
@@ -26,6 +27,7 @@
 #include "frontend/theme.h"
 #include "icon_png.h"
 #include "logo_png.h"
+#include "pad_photos.h"
 #include "core/app_info.h"
 #include "core/i18n.h"
 #include "../core/system.h"
@@ -42,8 +44,6 @@
 namespace plumemu {
 
 using namespace ui_helpers;
-using plumsg::PadType;
-using plumsg::isLightGun;
 using plumsg::RolandSound;
 using plumsg::EditorRequests;
 using plumsg::EditorView;
@@ -65,79 +65,6 @@ constexpr const char* kOverclockTip =
        "mucho en pantalla. Cuanto más alto, más pide al ordenador. Algún juego puede ir demasiado\n"
        "rápido o fallar: si pasa, desactívalo para ese juego. En una partida en red manda el del\n"
        "anfitrión, y en modo hardcore se queda desactivado.");
-constexpr const char* kNoPadTip =
-    N_("Como si no hubiera nada enchufado en el segundo puerto. Algunos juegos lo miran: ESPN\n"
-       "Sunday Night NFL pone entonces al ordenador de jugador 2 en vez de esperar al mando 2\n"
-       "(por ejemplo, en el sorteo de la moneda). En una partida en red el mando 2 se enchufa.");
-
-constexpr const char* kLightGunTip =
-    N_("Una pistola de luz en el segundo puerto, en lugar del mando 2: la Menacer de Sega (T2: The\n"
-       "Arcade Game, Menacer 6-Game Cartridge...) o la Justifier de Konami (Lethal Enforcers I y II,\n"
-       "Snatcher), que tiene una segunda pistola para el jugador 2. Se apunta con una mira en\n"
-       "pantalla, movida con el ratón o con el stick izquierdo (o la cruceta) del mando.\n"
-       "Gatillo: clic izquierdo o A. Disparar fuera de la pantalla (recargar): clic derecho o C.\n"
-       "Start: clic central o Start. Botones A y B de la Menacer: B y X del mando.\n"
-       "Los juegos que la usan (Corpse Killer, Crime Patrol, Mad Dog McCree, Lethal Enforcers...)\n"
-       "la tienen ya en el puerto 2 si ahí hay un mando.\n"
-       "Solo los juegos de Mega Drive y Mega CD; en una partida en red se enchufa un mando.");
-
-constexpr const char* kPhaserTip =
-    N_("La pistola de luz de la Master System (Light Phaser), en lugar del mando: Safari Hunt,\n"
-       "Shooting Gallery, Operation Wolf, Rambo III, Wanted... Se apunta con una mira en pantalla,\n"
-       "movida con el ratón o con el stick izquierdo (o la cruceta) del mando de ese jugador.\n"
-       "Gatillo: clic izquierdo o A. Los juegos que la necesitan la tienen ya en el puerto 1 si ahí\n"
-       "hay un mando. Solo los juegos de Master System; en una partida en red se enchufa un mando.");
-constexpr const char* kPaddleTip =
-    N_("El mando de rueda de la Master System japonesa (Paddle Control HPD-200): Woody Pop,\n"
-       "Alex Kidd BMX Trial, Galactic Protector, Megumi Rescue. La rueda se gira moviendo el\n"
-       "ratón a lo ancho de la imagen, o con el stick izquierdo (o la cruceta). Botón: clic\n"
-       "izquierdo, A o B. Los juegos que lo necesitan lo tienen ya en el puerto 1 si ahí hay un\n"
-       "mando. Solo los juegos de Master System; en una partida en red se enchufa un mando.");
-
-// What can go in each port, and its name.
-std::vector<PadType> portTypes(int port) {
-    if (port == 0) return {PadType::ThreeButton, PadType::SixButton, PadType::LightPhaser, PadType::Paddle};
-    return {PadType::ThreeButton, PadType::SixButton, PadType::None,       PadType::Menacer,
-            PadType::Justifier,   PadType::LightPhaser, PadType::Paddle};
-}
-const char* padTypeName(PadType t) {
-    switch (t) {
-        case PadType::ThreeButton: return N_("3 botones");
-        case PadType::SixButton: return N_("6 botones");
-        case PadType::None: return N_("Sin mando");
-        case PadType::Menacer: return N_("Pistola Menacer");
-        case PadType::Justifier: return N_("Pistola Justifier");
-        case PadType::LightPhaser: return N_("Light Phaser (Master System)");
-        case PadType::Paddle: return N_("Paddle (Master System)");
-    }
-    return "";
-}
-// A Nintendo console's second port: a pad, nothing, or a light gun (the Zapper on the NES,
-// the Super Scope on the Super Nintendo; on the other consoles they are a pad).
-const plumnin::PadType kNintendoPad2[] = {plumnin::PadType::Pad, plumnin::PadType::None, plumnin::PadType::Zapper,
-                                          plumnin::PadType::SuperScope};
-const char* const kNintendoPad2Names[] = {N_("Mando"), N_("Sin mando"), N_("Zapper (NES)"),
-                                          N_("Super Scope (Super Nintendo)")};
-const char* const kNintendoPad2Tips[] = {
-    nullptr,
-    N_("Como si no hubiera nada enchufado en el segundo puerto. En una partida en red el mando 2\n"
-       "se enchufa."),
-    N_("La pistola de luz de la NES, solo con juegos de NES (Duck Hunt, Hogan's Alley...). Se apunta\n"
-       "con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, y el derecho o B\n"
-       "disparan fuera de la pantalla."),
-    N_("La pistola de luz de la Super Nintendo, solo con sus juegos (Super Scope 6, Yoshi's Safari...).\n"
-       "Se apunta con el ratón o con la cruceta del mando 1: el botón izquierdo o A disparan, el derecho\n"
-       "o B son Cursor, el central o Start Pausa, y X mantenido el Turbo."),
-};
-
-const char* padTypeTip(PadType t) {
-    if (t == PadType::None) return kNoPadTip;
-    if (isLightGun(t)) return kLightGunTip;
-    if (t == PadType::LightPhaser) return kPhaserTip;
-    if (t == PadType::Paddle) return kPaddleTip;
-    return nullptr;
-}
-
 // The synthesizer equalizer's bands.
 constexpr const char* kEqBandNames[] = {N_("Graves"), N_("Medios graves"), N_("Medios"), N_("Medios agudos"), N_("Agudos")};
 static_assert(std::size(kEqBandNames) == RolandSound::kEqBands, "a name per band");
@@ -192,7 +119,17 @@ UiActions Ui::frame(const UiState& state) {
     ImGui::NewFrame();
 
     drawMenuBar(state, out);
-    if (showControls_) drawControls(out);
+    // Opciones > Controles opens on the running game's console.
+    if (showControls_ && !controlsWasOpen_) controlsSystem_ = state.romLoaded ? static_cast<int>(state.system) : -1;
+    controlsWasOpen_ = showControls_;
+    if (showControls_) drawControls(state, out);
+    // The running game's console's own buttons, if it has them, under the game's own.
+    const int consoleUsed = state.romLoaded && consoleButtons_[static_cast<size_t>(state.system)] ? static_cast<int>(state.system) : -1;
+    if (consoleUsed != consoleButtonsUsed_ || consoleButtonsChanges_ != consoleButtonsUsedChanges_) {
+        consoleButtonsUsed_ = consoleUsed;
+        consoleButtonsUsedChanges_ = consoleButtonsChanges_;
+        input_.setConsoleButtons(consoleUsed >= 0 ? &*consoleButtons_[static_cast<size_t>(consoleUsed)] : nullptr);
+    }
     if (showVideo_) drawVideo(state, out);
     if (showAbout_) drawAbout();
     if (showCheats_) drawCheats(state, out);
@@ -243,7 +180,13 @@ UiActions Ui::frame(const UiState& state) {
         EditorView view = state.editor;
         view.drawSoundfont = [&] { drawSoundfontCombo(out, false); };  // the same list as Sonido's
         view.drawEqualizer = [&] { drawEqualizer(out); };
+        view.ripBusy = neoGeoSongs_.running();
+        view.ripRunning = view.ripBusy && neoGeoSongs_.game() == editor_->game();
+        view.ripFound = neoGeoSongs_.found();
+        view.ripFraction = neoGeoSongs_.fraction();
         editor_->draw(view, r);
+        if (r.ripSongs && !neoGeoSongs_.running()) startSongs(editor_->game(), detectSystem(editor_->game()));
+        if (r.stopRip) neoGeoSongs_.stop();
         if (r.chooseTrack) chooseTrack(false);
         if (!r.load.empty()) out.load = r.load;
         out.startRecording = r.startRecording;
@@ -537,30 +480,14 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("La unidad FM (YM2413) venía en las Master System japonesas; con esto está "
                                        "también en las demás regiones, para los juegos que la usan si la encuentran."));
-        for (int port = 0; port < 2; ++port) {
-            ImGui::SeparatorText(port == 0 ? tr("Mando 1") : tr("Mando 2"));
-            ImGui::PushID(port);
-            for (PadType t : portTypes(port)) {
-                if (ImGui::MenuItem(tr(padTypeName(t)), nullptr, settings_.padType[static_cast<size_t>(port)] == t)) {
-                    settings_.padType[static_cast<size_t>(port)] = t;
-                    out.consoleChanged = out.settingsChanged = true;
-                }
-                if (padTypeTip(t) && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                    ImGui::SetTooltip("%s", tr(padTypeTip(t)));
-            }
-            ImGui::PopID();
-        }
-        ImGui::SeparatorText(tr("Mando 2 de Nintendo"));
-        for (int i = 0; i < static_cast<int>(std::size(kNintendoPad2)); ++i) {
-            const plumnin::PadType t = kNintendoPad2[i];
-            if (ImGui::MenuItem(tr(kNintendoPad2Names[i]), nullptr, settings_.nintendoPad2 == t)) {
-                settings_.nintendoPad2 = t;
-                out.consoleChanged = out.settingsChanged = true;
-            }
-            if (kNintendoPad2Tips[i] && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                ImGui::SetTooltip("%s", tr(kNintendoPad2Tips[i]));
-        }
+        // The ports of the running game's console, with what can be plugged into each.
+        if (state.romLoaded && hasPortChoices(state.system) && drawPorts(state.system, settings_.portsOf(state.system), true))
+            out.consoleChanged = out.settingsChanged = true;
         ImGui::EndDisabled();
+        ImGui::Separator();
+        if (ImGui::MenuItem(state.romLoaded ? trf("Mandos y botones de %s...", systemName(state.system)).c_str()
+                                            : tr("Mandos y botones de cada consola...")))
+            openControls(state.romLoaded ? static_cast<int>(state.system) : -1);
         ImGui::SeparatorText(tr("Overclock"));
         ImGui::BeginDisabled(state.netPlaying || state.hardcore);
         for (int k = 0; k < static_cast<int>(std::size(kOverclocks)); ++k) {
@@ -732,62 +659,39 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
     // The music tools only for the consoles whose songs plumemu takes out: not the oldest
     // (a few crude tones), nor the discs (their music is CD audio).
     const bool musicTools = !state.romLoaded || songsSupported(state.system, state.disc);
-    // (Not for the Game Boy Advance's scores, nor the PC Engine's or WonderSwan's chips, which
-    // the editor does not play.)
-    const bool hunted = state.system == ConsoleSystem::PcEngine || familyOf(state.system) == Family::WonderSwan ||
-                        state.system == ConsoleSystem::Lynx;
-    const bool editor = musicTools && !(state.romLoaded && (state.system == ConsoleSystem::GameBoyAdvance || hunted));
-    if (editor && ImGui::MenuItem(tr("Editor de instrumentos..."))) {
-        if (state.family == Family::Nintendo) {
+    // The consoles whose songs the app takes out itself: the editor (Sega's) offers their
+    // Sacar canciones too, and lists what it left.
+    const bool ripped = state.romLoaded && songsRippedByApp(state.system, state.disc);
+    if (musicTools && ImGui::MenuItem(tr("Editor de instrumentos..."))) {
+        if (state.family == Family::Nintendo && !ripped) {
             nintendoEditor_.open();
         } else {
-            // (Sega's, with the game when it is one: the PC Engine's music is not recorded yet.)
             out.openEditor = true;
-            out.editorFor = state.romLoaded && state.family == Family::Sega ? state.romPath : std::string();
+            out.editorFor = state.romLoaded && (state.family == Family::Sega || ripped) ? state.romPath : std::string();
+            out.editorElsewhere = ripped;
         }
     }
-    if (editor && ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
-                          "y elige con qué instrumento General MIDI suena en el sintetizador."));
-    if (state.romLoaded && state.family == Family::NeoGeo && !isNeoGeoPocketGame(state.romPath)) {
+    if (musicTools && ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", ripped ? tr("Saca las canciones del juego (Sacar canciones) y muestra las que ya están sacadas.")
+                                       : tr("Graba un trozo de la música del juego (o abre un .vgm), escucha cada instrumento\n"
+                                            "y elige con qué instrumento General MIDI suena en el sintetizador."));
+    if (ripped) {
         if (neoGeoSongs_.running()) {
             if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
         } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
-            neoGeoSongs_.start(soundFolder_, state.romPath, settings_.neoGeoBios, settings_.neoGeoBiosKind);
+            startSongs(state.romPath, state.system);
         }
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
-                              "(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás."));
-    }
-    if (state.romLoaded && state.system == ConsoleSystem::GameBoyAdvance) {
-        if (neoGeoSongs_.running()) {
-            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
-        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
-            neoGeoSongs_.start(state.romPath, [folder = soundFolder_, game = state.romPath](SongProgress* p, std::string* e) {
-                return ripGbaSongs(folder, game, p, e);
-            });
-        }
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
-                              "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
-                              "que suenan los MIDI. Quedan en la carpeta tracks del sonido."));
-    }
-    if (state.romLoaded && hunted && !state.disc) {
-        if (neoGeoSongs_.running()) {
-            if (ImGui::MenuItem(tr("Parar de sacar las canciones de este juego"))) neoGeoSongs_.stop();
-        } else if (ImGui::MenuItem(tr("Sacar las canciones de este juego"))) {
-            const bool pce = state.system == ConsoleSystem::PcEngine, lynx = state.system == ConsoleSystem::Lynx;
-            neoGeoSongs_.start(state.romPath, [folder = soundFolder_, game = state.romPath, pce, lynx,
-                                               boot = settings_.lynxBoot](SongProgress* p, std::string* e) {
-                return pce    ? ripPceSongs(folder, game, p, e)
-                       : lynx ? ripLynxSongs(folder, game, boot, p, e)
-                              : ripWonderSwanSongs(folder, game, p, e);
-            });
-        }
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Mira cómo pide el juego su música, le pide cada canción, una a una, y la graba: cada\n"
-                              "una queda en un .vgz (con su bucle) y un MP3 (un minuto o dos, por detrás). Quedan en\n"
-                              "la carpeta tracks del sonido."));
+            ImGui::SetTooltip("%s", state.system == ConsoleSystem::NeoGeo
+                                        ? tr("Pide al programa de sonido del juego cada canción, una a una, y la graba en un .vgz\n"
+                                             "(un minuto o dos, por detrás). Quedan en la carpeta tracks del sonido, con las demás.")
+                                    : state.system == ConsoleSystem::GameBoyAdvance
+                                        ? tr("Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
+                                             "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
+                                             "que suenan los MIDI. Quedan en la carpeta tracks del sonido.")
+                                        : tr("Mira cómo pide el juego su música, le pide cada canción, una a una, y la graba: cada\n"
+                                             "una queda en un .vgz (con su bucle) y un MP3 (un minuto o dos, por detrás). Quedan en\n"
+                                             "la carpeta tracks del sonido."));
     }
     if (musicBatch_.status().running) {
         if (ImGui::MenuItem(tr("Parar de sacar la música de todos los juegos"))) musicBatch_.stop();
@@ -1641,6 +1545,31 @@ void Ui::startMusicBatch() {
     musicBatch_.start(games);
 }
 
+void Ui::startSongs(const std::string& game, ConsoleSystem system) {
+    const std::string folder = soundFolder_;
+    switch (system) {
+    case ConsoleSystem::NeoGeo:
+        neoGeoSongs_.start(folder, game, settings_.neoGeoBios, settings_.neoGeoBiosKind);
+        break;
+    case ConsoleSystem::GameBoyAdvance:
+        neoGeoSongs_.start(game, [folder, game](SongProgress* p, std::string* e) { return ripGbaSongs(folder, game, p, e); });
+        break;
+    case ConsoleSystem::PcEngine:
+        neoGeoSongs_.start(game, [folder, game](SongProgress* p, std::string* e) { return ripPceSongs(folder, game, p, e); });
+        break;
+    case ConsoleSystem::WonderSwan:
+    case ConsoleSystem::WonderSwanColor:
+        neoGeoSongs_.start(game, [folder, game](SongProgress* p, std::string* e) { return ripWonderSwanSongs(folder, game, p, e); });
+        break;
+    case ConsoleSystem::Lynx:
+        neoGeoSongs_.start(game, [folder, game, boot = settings_.lynxBoot](SongProgress* p, std::string* e) {
+            return ripLynxSongs(folder, game, boot, p, e);
+        });
+        break;
+    default: notify(tr("plumemu aún no saca las canciones de los juegos de esta consola.")); break;
+    }
+}
+
 void Ui::drawMusicBatch() {
     // The Neo Geo game's own Sacar canciones: a word when it ends, its progress meanwhile.
     int saved = 0;
@@ -1893,6 +1822,81 @@ void Ui::loadConsoleIcons() {
         icon.width = w;
         icon.height = h;
     }
+}
+
+void Ui::loadPadPictures() {
+    if (padPicturesFor_ == scraper_.padPicturesSerial()) return;
+    padPicturesFor_ = scraper_.padPicturesSerial();
+    for (int i = 0; i < kSystemCount; ++i) {
+        ConsoleIcon& icon = padPictures_[i];
+        const std::string file = scraper_.padPicture(static_cast<ConsoleSystem>(i));
+        std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+        std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::vector<uint32_t> pixels;
+        int w = 0, h = 0;
+        if (file.empty() || data.empty() || !Library::decodeImage(data, pixels, &w, &h) || w <= 0 || h <= 0) {
+            if (icon.texture) gl::DeleteTextures(1, &icon.texture);
+            icon = ConsoleIcon();
+            continue;
+        }
+        icon.texture = Library::uploadTexture(icon.texture, pixels, w, h);
+        icon.width = w;
+        icon.height = h;
+    }
+}
+
+void Ui::pictureItem(const ConsoleIcon& p, float height) {
+    const float boxW = height * 1.6f;
+    const float k = std::min(boxW / static_cast<float>(p.width), height / static_cast<float>(p.height));
+    const ImVec2 size(static_cast<float>(p.width) * k, static_cast<float>(p.height) * k);
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(ImVec2(boxW, height));
+    ImGui::GetWindowDrawList()->AddImage(static_cast<ImTextureID>(p.texture),
+                                         ImVec2(at.x + (boxW - size.x) / 2, at.y + (height - size.y) / 2),
+                                         ImVec2(at.x + (boxW + size.x) / 2, at.y + (height + size.y) / 2));
+}
+
+void Ui::padPictureItem(ConsoleSystem s, float height) {
+    const ConsoleIcon& p = padPictures_[static_cast<size_t>(s)];
+    if (p.texture) pictureItem(p, height);
+    else padIconItem(padIcon(s), height);
+}
+
+void Ui::loadDevicePhotos() {
+    if (devicePhotosLoaded_) return;
+    devicePhotosLoaded_ = true;
+    for (int i = 0; i < kDeviceCount; ++i) {
+        const char* word = deviceIni(static_cast<Device>(i));
+        for (const PadPhoto* photo = kPadPhotos; photo->word; ++photo) {
+            if (std::strcmp(photo->word, word) != 0) continue;
+            const std::vector<uint8_t> data(photo->data, photo->data + photo->size);
+            std::vector<uint32_t> pixels;
+            int w = 0, h = 0;
+            if (!Library::decodeImage(data, pixels, &w, &h) || w <= 0 || h <= 0) break;
+            ConsoleIcon& icon = devicePhotos_[i];
+            icon.texture = Library::uploadTexture(icon.texture, pixels, w, h);
+            icon.width = w;
+            icon.height = h;
+            break;
+        }
+    }
+}
+
+void Ui::deviceItem(Device d, ConsoleSystem s, float height) {
+    // ScreenScraper's Mega Drive pad is the 3-button one: the 6-button one is never it.
+    const ConsoleIcon& own = padPictures_[static_cast<size_t>(s)];
+    if (d == Device::Pad3 && own.texture) {
+        pictureItem(own, height);
+        return;
+    }
+    if (d != Device::Pad6 && d != Device::Pad3 && padIcon(d, s) == padIcon(s)) {
+        padPictureItem(s, height);
+        return;
+    }
+    loadDevicePhotos();
+    const ConsoleIcon& p = devicePhotos_[static_cast<size_t>(d)];
+    if (p.texture) pictureItem(p, height);
+    else padIconItem(padIcon(d, s), height);
 }
 
 // Under a maker's tab: "Todas" (its consoles together) and each of its consoles with
@@ -2265,11 +2269,14 @@ void Ui::drawLibrary(UiActions& out) {
                 case 1: out.cheatsFor = g.path; showCheats_ = true; break;
                 case 2: out.optionsFor = g.path; showGameOptions_ = true; break;
                 case 3:
-                    if (familyOf(g.system) == Family::Nintendo) {
+                    if (familyOf(g.system) == Family::Nintendo && !songsRippedByApp(g.system)) {
                         editorGame_ = g.path;
                         nintendoEditor_.open();
                     } else {
-                        out.editorFor = familyOf(g.system) == Family::Sega ? g.path : std::string();
+                        // (A game whose songs the app takes out: the editor offers its Sacar canciones.)
+                        const bool ripped = songsRippedByApp(g.system) && !isNeoGeoPocketGame(g.path);
+                        out.editorFor = familyOf(g.system) == Family::Sega || ripped ? g.path : std::string();
+                        out.editorElsewhere = ripped;
                         out.openEditor = true;
                     }
                     showLibrary_ = false;
@@ -3439,14 +3446,10 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
     Settings& s = *v.values;
     std::set<std::string>& own = *v.own;
     std::string group;
-    // The Neo Geo's BIOS only for its games (a set is told by its chips, so only when looked at once).
-    if (neoGeoOptionsPath_ != v.path) {
-        neoGeoOptionsPath_ = v.path;
-        neoGeoOptionsGame_ = !v.path.empty() && familyOf(v.path) == Family::NeoGeo && !isNeoGeoPocketGame(v.path);
-    }
     for (const GameOption& opt : gameOptions()) {
         const std::string key = opt.key;
         if (key == "neogeo_bios" && !neoGeoOptionsGame_) continue;
+        if (key == "pads" && !hasPortChoices(optionsSystem_)) continue;  // its pads are always the same
         if (group != opt.group) {
             group = opt.group;
             ImGui::SeparatorText(tr(opt.group));
@@ -3543,36 +3546,11 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
                 edited = true;
             }
         } else if (key == "pads") {
-            for (size_t port = 0; port < 2; ++port) {
-                if (port) ImGui::SameLine();
-                const std::vector<PadType> types = portTypes(static_cast<int>(port));
-                std::vector<const char*> names;
-                int i = 0;
-                for (size_t k = 0; k < types.size(); ++k) {
-                    names.push_back(padTypeName(types[k]));
-                    if (types[k] == s.padType[port]) i = static_cast<int>(k);
-                }
-                ImGui::SetNextItemWidth(110);
-                if (comboTr(port ? tr("Mando 2") : tr("Mando 1"), &i, names.data(), static_cast<int>(names.size()))) {
-                    s.padType[port] = types[static_cast<size_t>(i)];
-                    edited = true;
-                }
-                if (ImGui::IsItemHovered()) {
-                    const char* tip = padTypeTip(s.padType[port]);
-                    if (!tip && port) tip = kNoPadTip;
-                    if (tip) ImGui::SetTooltip("%s", tr(tip));
-                }
-            }
-            ImGui::SameLine();
-            int n = 0;
-            for (int i = 0; i < static_cast<int>(std::size(kNintendoPad2)); ++i)
-                if (s.nintendoPad2 == kNintendoPad2[i]) n = i;
-            ImGui::SetNextItemWidth(110);
-            if (comboTr(tr("Mando 2 de Nintendo"), &n, kNintendoPad2Names, static_cast<int>(std::size(kNintendoPad2)))) {
-                s.nintendoPad2 = kNintendoPad2[n];
-                edited = true;
-            }
-            if (ImGui::IsItemHovered() && kNintendoPad2Tips[n]) ImGui::SetTooltip("%s", tr(kNintendoPad2Tips[n]));
+            // Only what this game's console takes.
+            ImGui::TextUnformatted(tr(opt.label));
+            ImGui::Indent();
+            edited |= drawPorts(optionsSystem_, s.portsOf(optionsSystem_), false);
+            ImGui::Unindent();
         } else if (key == "neogeo_bios") {
             static const char* names[] = {N_("AES (doméstica)"), N_("MVS (recreativa: Select echa monedas)"), N_("Universe BIOS")};
             int i = static_cast<int>(s.neoGeoBiosKind);

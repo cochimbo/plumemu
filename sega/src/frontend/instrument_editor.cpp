@@ -266,9 +266,10 @@ std::vector<RolandSound::Song> InstrumentEditor::songsFor(const std::string& sou
 
 std::string InstrumentEditor::gamePath() const { return folder_ + gameName_ + ".ini"; }
 
-void InstrumentEditor::open(const std::string& game) {
+void InstrumentEditor::open(const std::string& game, bool songsElsewhere) {
     open_ = true;
-    if (game == game_ && !tracks_.empty()) return;
+    songsElsewhere = songsElsewhere && !game.empty();
+    if (game == game_ && songsElsewhere == elsewhere_ && !tracks_.empty()) return;
     stop();
     if (game != game_) {
         endExtraction();
@@ -285,8 +286,15 @@ void InstrumentEditor::open(const std::string& game) {
     message_.clear();
     selected_ = soloInstrument_ = 0;
     mutedVoices_ = soloVoices_ = 0;
+    elsewhere_ = songsElsewhere;
+    wasRipping_ = false;
     loadAssignments();
-    listTracks();
+    if (elsewhere_) {
+        tracks_.clear();  // (its chips are not the YM2612's nor the PSG's: the player does not play them)
+        listElsewhere();
+    } else {
+        listTracks();
+    }
     track_ = Track{};
     player_.load(VgmFile{});
     trackSeen_.clear();
@@ -673,6 +681,11 @@ void InstrumentEditor::draw(const EditorView& view, EditorRequests& out) {
     if (export_ && export_->done) finishExport();
     if (!view.soundfontReady && !soundfontReady_) rolandOutput_ = false;
     ImGui::Text(tr("Juego: %s"), gameName_.empty() ? tr("ninguno (lo que elijas vale para todos los juegos)") : gameName_.c_str());
+    if (elsewhere_) {
+        drawElsewhere(view, out);
+        ImGui::End();
+        return;
+    }
     drawTrack(view, out);
     if (!message_.empty()) ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.4f, 1.0f), "%s", message_.c_str());
     ImGui::Separator();
@@ -704,6 +717,71 @@ void InstrumentEditor::draw(const EditorView& view, EditorRequests& out) {
     ImGui::Separator();
     drawAssignment(list, out);
     ImGui::End();
+}
+
+void InstrumentEditor::listElsewhere() {
+    elsewhereSongs_.clear();
+    std::error_code ec;
+    std::vector<std::string> mp3s, others;
+    for (fs::directory_iterator it(fs::u8path(gameTracksFolder()), ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string name = it->path().filename().u8string();
+        std::string ext = it->path().extension().u8string();
+        for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (ext == ".mp3") mp3s.push_back(name);
+        else if (ext == ".vgz" || ext == ".vgm" || ext == ".mid") others.push_back(name);
+    }
+    // The MP3s when there are (each song has one); else what there is.
+    elsewhereSongs_ = mp3s.empty() ? others : mp3s;
+    std::sort(elsewhereSongs_.begin(), elsewhereSongs_.end());
+}
+
+// A game of a console whose songs the emulator takes out itself: its Sacar canciones, and
+// the songs it left in the game's folder.
+void InstrumentEditor::drawElsewhere(const EditorView& view, EditorRequests& out) {
+    if (wasRipping_ && !view.ripRunning) listElsewhere();  // it ended: what it left
+    wasRipping_ = view.ripRunning;
+    if (view.ripRunning) {
+        if (ImGui::Button(tr("Parar de sacar canciones"))) out.stopRip = true;
+    } else {
+        ImGui::BeginDisabled(view.ripBusy);
+        if (ImGui::Button(tr("Sacar canciones"))) out.ripSongs = true;
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", view.ripBusy ? tr("Ya se están sacando las canciones de otro juego.")
+                                                 : tr("Pide al programa de sonido del juego cada canción, una a una, y la graba\n"
+                                                      "(un minuto o dos, por detrás): cada una queda en un MP3, y además en un\n"
+                                                      ".vgz o un MIDI según la consola, en la carpeta de este juego."));
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Carpeta"))) {
+        std::error_code ec;
+        fs::create_directories(fs::u8path(gameTracksFolder()), ec);
+        openInSystem(gameTracksFolder());
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", gameTracksFolder().c_str());
+    if (view.ripRunning) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", trf("Sacando canciones: %d", view.ripFound).c_str());
+        ImGui::ProgressBar(view.ripFraction, ImVec2(-1, 6.0f), "");
+    }
+    ImGui::Separator();
+    ImGui::TextWrapped("%s", tr("En esta consola las canciones se sacan del programa de sonido del juego y quedan en su carpeta. "
+                                "El editor aún no cambia sus instrumentos: escúchalas desde la carpeta."));
+    if (elsewhereSongs_.empty()) {
+        ImGui::TextDisabled("%s", tr("Aún no hay canciones sacadas de este juego."));
+        return;
+    }
+    ImGui::Text("%s", trf(elsewhereSongs_.size() == 1 ? N_("%d canción:") : N_("%d canciones:"), static_cast<int>(elsewhereSongs_.size())).c_str());
+    ImGui::BeginChild("canciones", ImVec2(0, 0), ImGuiChildFlags_Borders);
+    for (size_t i = 0; i < elsewhereSongs_.size(); ++i) {
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::Selectable(elsewhereSongs_[i].c_str(), false, ImGuiSelectableFlags_AllowDoubleClick) &&
+            ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+            openInSystem(gameTracksFolder() + elsewhereSongs_[i]);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Doble clic: abrirla con el reproductor del sistema."));
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
 }
 
 void InstrumentEditor::drawTrack(const EditorView& view, EditorRequests& out) {

@@ -27,6 +27,12 @@ struct EditorView {
     bool soundfontReady = false;  // the Roland sound can play
     std::function<void()> drawSoundfont;  // the SoundFont drop-down, next to Sintetizador
     std::function<void()> drawEqualizer;  // the synthesizer's equalizer, which the settings keep
+    // For a game whose songs plumemu takes out by its own means (open(game, true)): that
+    // Sacar canciones is running for it, how far, and whether one of another game is.
+    bool ripRunning = false;
+    int ripFound = 0;
+    float ripFraction = 0;
+    bool ripBusy = false;
 };
 
 // What the editor asks of the emulator this frame.
@@ -36,6 +42,8 @@ struct EditorRequests {
     bool startRecording = false;  // record the running game's music
     bool stopRecording = false;   // and hand the file to saveRecording()
     bool assignmentsChanged = false;  // the running game's instruments may sound different now
+    bool ripSongs = false;  // Sacar canciones for a game of another console (open(game, true))
+    bool stopRip = false;   // and stop it
 };
 
 // The instrument editor (Sonido > Editor de instrumentos, or a game's menu in the
@@ -68,8 +76,11 @@ public:
                                                    std::vector<SongRequest>* ways);
 
     // Opens the editor for a game (its path; empty for none: then what is chosen goes
-    // to the shared cache only).
-    void open(const std::string& game);
+    // to the shared cache only). `songsElsewhere`: a game of a console whose songs the
+    // emulator takes out itself (Neo Geo, Game Boy Advance, PC Engine, WonderSwan, Lynx):
+    // the editor offers its Sacar canciones (EditorRequests::ripSongs) and lists what it
+    // left in the game's track folder, which it does not play.
+    void open(const std::string& game, bool songsElsewhere = false);
     bool isOpen() const { return open_; }
     const std::string& game() const { return game_; }
     // Playing a track: the game waits meanwhile and the sound comes from play().
@@ -198,6 +209,12 @@ private:
     std::string game_;
     std::string gameName_;  // file name without extension
     bool smsGame_ = false;  // Master System or Game Gear: Get songs is experimental there
+    // A game of another console (open(game, true)): its songs, as files in its folder.
+    bool elsewhere_ = false;
+    std::vector<std::string> elsewhereSongs_;  // the MP3s (or .vgz) there, by name
+    bool wasRipping_ = false;
+    void listElsewhere();
+    void drawElsewhere(const EditorView& view, EditorRequests& out);
     RolandSound synth_;
     VgmPlayer player_;
     Track track_;               // the open one

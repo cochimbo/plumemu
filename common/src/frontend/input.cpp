@@ -268,6 +268,11 @@ void Input::setGameButtons(const InputConfig* buttons) {
     else gameButtons_.reset();
 }
 
+void Input::setConsoleButtons(const InputConfig* buttons) {
+    if (buttons) consoleButtons_ = *buttons;
+    else consoleButtons_.reset();
+}
+
 void Input::openAll() {
     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
         if (!SDL_IsGameController(i)) continue;
@@ -375,7 +380,7 @@ void Input::leftStick(int player, float* x, float* y) const {
 std::array<bool, InputConfig::kButtons> Input::buttonsDown(int player, bool useKeyboard) const {
     std::array<bool, InputConfig::kButtons> down{};
     const Uint8* kb = SDL_GetKeyboardState(nullptr);
-    const InputConfig& buttons = gameButtons_ ? *gameButtons_ : config_;
+    const InputConfig& buttons = gameButtons_ ? *gameButtons_ : consoleButtons_ ? *consoleButtons_ : config_;
     const auto& keys = player == 0 ? buttons.keys : buttons.keys2;
     SDL_GameController* pad = static_cast<size_t>(player) < pads_.size() ? pads_[static_cast<size_t>(player)] : nullptr;
     for (int b = 0; b < InputConfig::kButtons; ++b) {

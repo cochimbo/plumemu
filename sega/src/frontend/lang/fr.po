@@ -20,6 +20,12 @@ msgstr " (%+d oct.)"
 msgid "%.0f s a la vista"
 msgstr "%.0f s visibles"
 
+msgid "%d canciones:"
+msgstr "%d morceaux :"
+
+msgid "%d canción:"
+msgstr "%d morceau :"
+
 msgid "%s es una carpeta: abre un juego de dentro, o añádela a la biblioteca"
 msgstr "%s est un dossier : ouvrez un jeu qu'il contient, ou ajoutez-le à la bibliothèque"
 
@@ -55,6 +61,9 @@ msgstr "Les notes de la musique s'écrivent ici pendant qu'elle joue : ouvrez un
 
 msgid "Arrancando el juego"
 msgstr "Démarrage du jeu"
+
+msgid "Aún no hay canciones sacadas de este juego."
+msgstr "Aucun morceau extrait de ce jeu pour l'instant."
 
 msgid "Bajo sintetizado"
 msgstr "Basse synthé"
@@ -123,6 +132,9 @@ msgstr "Do"
 msgid "Do#"
 msgstr "Do#"
 
+msgid "Doble clic: abrirla con el reproductor del sistema."
+msgstr "Double clic : l'ouvrir avec le lecteur du système."
+
 msgid "Ecualizador..."
 msgstr "Égaliseur..."
 
@@ -162,6 +174,9 @@ msgstr ""
 
 msgid "En directo"
 msgstr "En direct"
+
+msgid "En esta consola las canciones se sacan del programa de sonido del juego y quedan en su carpeta. El editor aún no cambia sus instrumentos: escúchalas desde la carpeta."
+msgstr "Sur cette console, les morceaux sont extraits du programme sonore du jeu et vont dans son dossier. L'éditeur ne change pas encore leurs instruments : écoutez-les depuis le dossier."
 
 msgid "En esta pista no suena música del YM2612 ni del PSG."
 msgstr "Cette piste ne joue aucune musique du YM2612 ni du PSG."
@@ -389,6 +404,9 @@ msgstr "Arrêté : les morceaux extraits jusqu'ici restent dans la liste."
 msgid "Parar"
 msgstr "Arrêter"
 
+msgid "Parar de sacar canciones"
+msgstr "Arrêter l'extraction des morceaux"
+
 msgid "Parar la grabación"
 msgstr "Arrêter l'enregistrement"
 
@@ -412,6 +430,15 @@ msgstr "Piano"
 
 msgid "Pianos"
 msgstr "Pianos"
+
+msgid ""
+"Pide al programa de sonido del juego cada canción, una a una, y la graba\n"
+"(un minuto o dos, por detrás): cada una queda en un MP3, y además en un\n"
+".vgz o un MIDI según la consola, en la carpeta de este juego."
+msgstr ""
+"Demande au programme sonore du jeu chaque morceau, un par un, et l'enregistre\n"
+"(une minute ou deux, en arrière-plan) : chacun est gardé en MP3, et aussi en\n"
+".vgz ou en MIDI selon la console, dans le dossier de ce jeu."
 
 msgid "Pieza del kit"
 msgstr "Élément du kit"
@@ -480,6 +507,9 @@ msgstr "Extrayez les morceaux de la ROM du jeu (Extraire les morceaux), enregist
 
 msgid "Sacada de la ROM (petición %s)"
 msgstr "Extrait de la ROM (demande %s)"
+
+msgid "Sacando canciones: %d"
+msgstr "Extraction des morceaux : %d"
 
 msgid "Sacar canciones"
 msgstr "Extraire les morceaux"
@@ -581,6 +611,9 @@ msgstr "Revenir à celui du jeu"
 
 msgid "Volver a oír este instrumento"
 msgstr "Entendre à nouveau cet instrument"
+
+msgid "Ya se están sacando las canciones de otro juego."
+msgstr "Les morceaux d'un autre jeu sont déjà en cours d'extraction."
 
 msgid "agudo"
 msgstr "aigu"
