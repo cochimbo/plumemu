@@ -546,7 +546,7 @@ private:
     void drawEqualizer(UiActions& out);
     unsigned int logoTexture_ = 0;  // the PLUMSG marquee, 0 if it could not be decoded
     int logoWidth_ = 0, logoHeight_ = 0;
-    unsigned int iconTexture_ = 0;  // the plum, 0 if it could not be decoded
+    unsigned int iconTexture_ = 0;  // the emu with its plum, 0 if it could not be decoded
 
     bool showControls_ = false;
     bool showVideo_ = false;
