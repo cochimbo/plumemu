@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **The level map opens in a window of its own.** Juego > Mapa del nivel (N), or Jugar con
+  el mapa in the library, shows the map in a separate window, to put next to the game or on
+  another screen. Volver a la ventana del juego, in its menu, brings it back over the game,
+  and it keeps opening there until En otra ventana is picked again.
 - **A new icon: an emu with a plum, in pixel art.** plum-emu: the window, plumemu.exe, the
   installer, the AppImage and the start screen show an emu holding a plum in its beak,
   drawn in pixels with a 24-colour palette and a dark outline, with each size of the Windows

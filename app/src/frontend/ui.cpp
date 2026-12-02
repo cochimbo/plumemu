@@ -401,7 +401,7 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
                               "las pantallas por las que pasas en una imagen que puedes recorrer y guardar."));
-        if (ImGui::MenuItem(tr("Mapa sobre el juego"), "N", levelMaps_.overlayShown(), state.romLoaded))
+        if (ImGui::MenuItem(tr("Mapa del nivel"), "N", levelMaps_.overlayShown(), state.romLoaded))
             toggleLevelMap();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("Solo el mapa, encima de la partida y centrado en ti. En los juegos que plumemu\n"
@@ -1238,7 +1238,7 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
                            },
                            kSave | kRewind});
         options.push_back(toggle(N_("Contador de FPS (F)"), settings_.fpsCounter));
-        options.push_back({tr("Mapa sobre el juego (N)"), onOff(levelMaps_.overlayShown()), state.romLoaded,
+        options.push_back({tr("Mapa del nivel (N)"), onOff(levelMaps_.overlayShown()), state.romLoaded,
                            [this](int) { toggleLevelMap(); }, 0});
         options.push_back(choice(N_("Posición del contador"), settings_.fpsCorner, kFpsCornerNames, Settings::kFpsCorners,
                                  [this](int v) { settings_.fpsCorner = v; }, kSave, settings_.fpsCounter));
@@ -2477,7 +2477,7 @@ void Ui::toggleLevelMap() {
         notify(tr("Mapa oculto"));
     } else {
         levelMaps_.openOverlay();
-        notify(tr("Mapa sobre el juego"));
+        notify(levelMaps_.detached() ? tr("Mapa en otra ventana") : tr("Mapa sobre el juego"));
     }
 }
 

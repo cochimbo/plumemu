@@ -1153,14 +1153,20 @@ msgstr "Level map over the game"
 msgid "Mapa de niveles: plumemu lee sus niveles enteros del juego"
 msgstr "Level maps: plumemu reads its whole levels from the game"
 
+msgid "Mapa del nivel"
+msgstr "Level map"
+
+msgid "Mapa del nivel (N)"
+msgstr "Level map (N)"
+
+msgid "Mapa en otra ventana"
+msgstr "Map in another window"
+
 msgid "Mapa oculto"
 msgstr "Map hidden"
 
 msgid "Mapa sobre el juego"
 msgstr "Map over the game"
-
-msgid "Mapa sobre el juego (N)"
-msgstr "Map over the game (N)"
 
 msgid "Mapas"
 msgstr "Maps"
