@@ -27,6 +27,8 @@ public:
 
     // Draws line `y` (0-159) into the frame.
     void renderLine(int y);
+    static constexpr int kPlaneNone = 0, kPlaneFront = 1, kPlaneBack = 2;
+    int scenery(const bool on[4], const bool affine[4], const int prio[4], int backBg) const;
     // The vertical blank: the rotated backgrounds start from their registers again.
     void vblank();
     // Blanks the frame when nothing was drawn (forced blank is drawn as white lines).

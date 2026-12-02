@@ -235,6 +235,52 @@ void Ppu::spriteLine(int y) {
     }
 }
 
+// Which plane each background makes, 2 bits each (kPlaneFront, kPlaneBack, kPlaneNone):
+// the level is the backgrounds that scroll together (the most of them that share a scroll;
+// among lone ones, not one blended over the rest, not one that stays at 0,0 like a status
+// bar, not the backmost, which is the sky, but the frontmost of what is left), the back
+// plane what is behind it, and what is over it is neither: a status bar, a cloud's shadow.
+int Ppu::scenery(const bool on[4], const bool affine[4], const int prio[4], int backBg) const {
+    if (backBg < 0) return 0;
+    int key[4];
+    for (int b = 0; b < 4; ++b)
+        key[b] = affine[b] ? -1 - b : (reg16(0x10 + static_cast<uint32_t>(b) * 4) & 0x1FF) | (reg16(0x12 + static_cast<uint32_t>(b) * 4) & 0x1FF) << 9;
+    int size[4] = {};
+    for (int b = 0; b < 4; ++b)
+        for (int o = 0; o < 4; ++o)
+            if (on[b] && on[o] && key[o] == key[b]) ++size[b];
+    const uint16_t bldcnt = reg16(0x50);
+    bool cand[4];
+    int most = 0;
+    for (int b = 0; b < 4; ++b) most = std::max(most, on[b] ? size[b] : 0);
+    for (int b = 0; b < 4; ++b) cand[b] = on[b] && size[b] == most;
+    auto keep = [&](auto drop) {
+        bool left = false;
+        for (int b = 0; b < 4; ++b) left = left || (cand[b] && !drop(b));
+        if (left)
+            for (int b = 0; b < 4; ++b) cand[b] = cand[b] && !drop(b);
+    };
+    const bool blending = (bldcnt >> 6 & 3) == 1;
+    keep([&](int b) { return blending && (bldcnt & (1 << b)); });
+    keep([&](int b) { return key[b] == 0; });
+    keep([&](int b) { return key[b] == key[backBg]; });
+    int main = -1;
+    for (int b = 0; b < 4; ++b)
+        if (cand[b] && (main < 0 || prio[b] < prio[main])) main = b;
+    if (main < 0) return 0;
+    // The backmost of the level's backgrounds: what is behind it is the back plane.
+    int last = 0;
+    for (int b = 0; b < 4; ++b)
+        if (on[b] && key[b] == key[main]) last = std::max(last, prio[b] * 4 + b);
+    int planes = 0;
+    for (int b = 0; b < 4; ++b) {
+        if (!on[b]) continue;
+        const int plane = key[b] == key[main] ? kPlaneFront : prio[b] * 4 + b > last ? kPlaneBack : kPlaneNone;
+        planes |= plane << (b * 2);
+    }
+    return planes;
+}
+
 void Ppu::renderLine(int y) {
     const uint16_t disp = dispcnt();
     const int mode = disp & 7;
@@ -284,6 +330,7 @@ void Ppu::renderLine(int y) {
                 prio[b] = reg16(0x08 + static_cast<uint32_t>(b) * 2) & 3;
                 if (on[b] && (backBg < 0 || prio[b] > prio[backBg] || (prio[b] == prio[backBg] && b > backBg))) backBg = b;
             }
+            const int planeOf = scenery(on, isAffine, prio, backBg);
             // The windows: which layers and effects each pixel lets through.
             const bool win0 = disp & 0x2000, win1 = disp & 0x4000, objWin = disp & 0x8000;
             const uint16_t winIn = reg16(0x48), winOut = reg16(0x4A);
@@ -355,17 +402,20 @@ void Ppu::renderLine(int y) {
                 const Layer layer = top == 5 ? Layer::Backdrop : top == 4 ? Layer::Sprite : top == backBg ? Layer::Back : Layer::Front;
                 f.info[i] = Pixel{static_cast<uint8_t>(top == 5 ? 0 : 1), layer, false, plum::Shade::Normal,
                                   static_cast<uint16_t>(top == 4 ? objNumber_[x] : 0)};
-                // The planes the 3D view pulls apart: the back background, the front ones, the sprites.
-                const uint16_t back = backBg >= 0 && (mask & (1 << backBg)) ? bgLine_[backBg][x] : kClear;
+                // The planes the 3D view and the level maps pull apart: the scenery that scrolls
+                // with the level in front, what is behind it at the back, the sprites; neither
+                // a layer over it that stays put (the hearts, the rupees) or drifts on its own (a
+                // cloud's shadow), which only the picture has (scenery()).
+                uint16_t back = kClear, front = kClear;
+                for (int p = 0; p < 4; ++p)
+                    for (int b = 0; b < 4; ++b) {
+                        if (!on[b] || prio[b] != p || !(mask & (1 << b)) || bgLine_[b][x] == kClear) continue;
+                        const int plane = planeOf >> (b * 2) & 3;
+                        if (plane == kPlaneFront && front == kClear) front = bgLine_[b][x];
+                        else if (plane == kPlaneBack && back == kClear) back = bgLine_[b][x];
+                    }
                 f.planeB[i] = back == kClear ? 0 : toRgb(back);
                 f.planeBInfo[i] = back == kClear ? Pixel{} : Pixel{1, Layer::Back, false, plum::Shade::Normal, 0};
-                uint16_t front = kClear;
-                for (int p = 0; p < 4 && front == kClear; ++p)
-                    for (int b = 0; b < 4; ++b)
-                        if (b != backBg && on[b] && prio[b] == p && (mask & (1 << b)) && bgLine_[b][x] != kClear) {
-                            front = bgLine_[b][x];
-                            break;
-                        }
                 f.planeA[i] = front == kClear ? 0 : toRgb(front);
                 f.planeAInfo[i] = front == kClear ? Pixel{} : Pixel{1, Layer::Front, false, plum::Shade::Normal, 0};
                 const bool obj = (mask & 0x10) && objLine_[x] != kClear;

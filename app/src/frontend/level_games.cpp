@@ -39,6 +39,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::Snes, "Donkey Kong Country", N_("Cada nivel entero")},
     {ConsoleSystem::Snes, "The Legend of Zelda - A Link to the Past", N_("El Mundo de la Luz y el Mundo Oscuro enteros, y cada sala por dentro")},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX", N_("Koholint entera y cada mazmorra")},
+    {ConsoleSystem::GameBoyAdvance, "The Legend of Zelda - The Minish Cap", N_("Cada sala entera, con lo que hay encima")},
     {ConsoleSystem::GameBoy, "Pokemon - Red Version", N_("Kanto entera por fuera y cada interior")},
     {ConsoleSystem::GameBoy, "Pokemon - Blue Version", N_("Kanto entera por fuera y cada interior")},
     {ConsoleSystem::GameBoy, "Pokemon - Yellow Version - Special Pikachu Edition", N_("Kanto entera por fuera y cada interior")},
