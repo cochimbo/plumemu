@@ -7,6 +7,15 @@ releases.
 
 ## Unreleased
 
+- **Whole level maps of eleven more games.** Mega Man 3 (the Robot Masters', Doc Robot's and
+  Wily's stages), Mega Man 4 and 5 (every stage with all its paths, the branches included,
+  and Cossack's, Proto Man's and Wily's castles), Castlevania (every stage, its two parts one
+  under the other), Sonic the Hedgehog 2 and Sonic Chaos for the Master System and Sonic
+  Triple Trouble for the Game Gear (every act), Pokémon Red, Blue and Yellow (all of Kanto
+  outside, each town and route where its connections put it, and each indoor map), and
+  A Link to the Past (the whole Light World and Dark World, and each room indoors). Each is
+  read from the game's own data, as the ones before.
+
 - **More games with whole level maps.** Sonic the Hedgehog for the Master System (every act,
   and the special stages), Yoshi's Island (each area of each level, read from the game as
   the Super FX leaves it), Mega Man 2's Wily castle stages besides the eight Robot Masters',

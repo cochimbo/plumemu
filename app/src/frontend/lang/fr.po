@@ -312,11 +312,26 @@ msgstr "Chercher dans les dossiers de la bibliothèque"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada acto entero"
+msgstr "Chaque acte en entier"
+
 msgid "Cada acto entero y las fases especiales"
 msgstr "Chaque acte entier et les niveaux spéciaux"
 
 msgid "Cada acto entero, con su fondo"
 msgstr "Chaque acte entier, avec son arrière-plan"
+
+msgid "Cada fase entera con sus caminos: los robots y los castillos de Cossack y de Wily"
+msgstr "Chaque niveau en entier avec ses chemins : les robots et les châteaux de Cossack et de Wily"
+
+msgid "Cada fase entera con sus caminos: los robots y los castillos de Proto Man y de Wily"
+msgstr "Chaque niveau en entier avec ses chemins : les robots et les châteaux de Proto Man et de Wily"
+
+msgid "Cada fase entera, con sus dos partes"
+msgstr "Chaque niveau en entier, avec ses deux parties"
+
+msgid "Cada fase entera: los robots, Doc Robot y el castillo de Wily"
+msgstr "Chaque niveau en entier : les robots, Doc Robot et le château de Wily"
 
 msgid "Cada fotograma dos veces"
 msgstr "Chaque image deux fois"
@@ -554,6 +569,9 @@ msgstr "Effet 3D"
 
 msgid "El Mega CD necesita la BIOS de la consola para arrancar los discos, y plumemu no la incluye. Indica dónde tienes la de cada región (un archivo de 128 KB, como bios_CD_U.bin); cada disco usa la de su región."
 msgstr "Le Mega CD a besoin du BIOS de la console pour démarrer les disques, et plumemu ne l'inclut pas. Indiquez où vous avez celui de chaque région (un fichier de 128 Ko, comme bios_CD_U.bin) ; chaque disque utilise celui de sa région."
+
+msgid "El Mundo de la Luz y el Mundo Oscuro enteros, y cada sala por dentro"
+msgstr "Le Monde de la Lumière et le Monde des Ténèbres en entier, et chaque salle à l'intérieur"
 
 msgid "El SoundFont del sintetizador"
 msgstr "La SoundFont du synthétiseur"
@@ -925,6 +943,9 @@ msgstr "Jouer avec la carte"
 
 msgid "Jugar en red..."
 msgstr "Jouer en réseau..."
+
+msgid "Kanto entera por fuera y cada interior"
+msgstr "Tout Kanto à l'extérieur, et chaque intérieur"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "Koholint entière et chaque donjon"
