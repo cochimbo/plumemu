@@ -351,6 +351,9 @@ msgstr "Each level and the world map"
 msgid "Cada sala entera"
 msgstr "Each whole room"
 
+msgid "Cada tramo de cada bloque, entero"
+msgstr "Every part of every block, in full"
+
 msgid "Cada zona de cada nivel"
 msgstr "Each area of each level"
 

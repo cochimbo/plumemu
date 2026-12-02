@@ -20,6 +20,13 @@
 //   tiles (top left, bottom left, top right, bottom right) where the pointers at 7E:0FBE
 //   say, in bank 0D. On the overworld, the map as it is in VRAM: its two backgrounds' 64x64
 //   tile maps, the paths and levels over the land (the main map, or all the submaps).
+//
+//   Super Castlevania IV: the block being played. Up to 16x8 screens of 8x8 blocks of 32x32
+//   at 7E:8000 (a word each, row by row, 80 bytes a screen and 800 a row of screens: the
+//   block's number in the low byte, bit 15 flips it across, bit 14 upside down), each block's
+//   4x4 tile map words at 7E:6000 (32 bytes a block), and the part of them the camera goes
+//   over at 7E:00A0 (left, right, top and bottom of the camera). Its name, as the marquee at
+//   the top of the screen has it (BLOCK 1-1).
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -495,7 +502,90 @@ bool alttpCamera(Console& c, LevelCamera& camera) {
     camera.height = 224;
     return true;
 }
+
+// ---- Super Castlevania IV.
+
+constexpr uint32_t kSc4Layout = 0x8000, kSc4Blocks = 0x6000;
+
+// The block's two numbers, from the marquee's BLOCK x-y (BG3's tile map); 0 when not there.
+bool sc4Block(const Snes& s, int& major, int& minor) {
+    const snes::Ppu& ppu = s.ppu();
+    const uint16_t row = static_cast<uint16_t>(ppu.mapBase(2) + 32);
+    static const uint16_t block[] = {0x0C, 0x16, 0x19, 0x0D, 0x15};
+    for (int i = 0; i < 5; ++i)
+        if ((ppu.vramWord(static_cast<uint16_t>(row + 21 + i)) & 0x3FF) != block[i]) return false;
+    major = (ppu.vramWord(static_cast<uint16_t>(row + 28)) & 0x3FF) - 1;
+    minor = (ppu.vramWord(static_cast<uint16_t>(row + 30)) & 0x3FF) - 1;
+    return major >= 0 && major <= 9 && minor >= 0 && minor <= 9;
+}
+
+std::string sc4Name(Console& c) {
+    int major, minor;
+    if (!sc4Block(static_cast<Snes&>(c), major, minor)) return {};
+    return "Bloque " + std::to_string(major) + "-" + std::to_string(minor);
+}
+
+struct Sc4Bounds {
+    int left, top, width, height;
+};
+
+bool sc4Bounds(const Snes& s, Sc4Bounds& b) {
+    const int left = wramWord(s, 0xA0), right = wramWord(s, 0xA2), top = wramWord(s, 0xA4), bottom = wramWord(s, 0xA6);
+    if (left > right || top > bottom || right + 256 > 16 * 256 || bottom + 224 > 8 * 256) return false;
+    b = {left, top, right - left + 256, bottom - top + 224};
+    return true;
+}
+
+bool readSuperCastlevania4(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    Snes& s = static_cast<Snes&>(c);
+    Sc4Bounds b;
+    const std::string name = sc4Name(c);
+    if (name.empty() || !sc4Bounds(s, b)) return false;
+    const SnesArt art(s, 0, 4);
+    // Whole blocks, then the part the camera sees cut out.
+    const int bx0 = b.left / 32, by0 = b.top / 32, bx1 = (b.left + b.width + 31) / 32, by1 = (b.top + b.height + 31) / 32;
+    const int full = (bx1 - bx0) * 32, fullH = (by1 - by0) * 32;
+    std::vector<uint32_t> all(static_cast<size_t>(full) * fullH, 0);
+    for (int by = by0; by < by1; ++by)
+        for (int bx = bx0; bx < bx1; ++bx) {
+            const uint32_t at = kSc4Layout + static_cast<uint32_t>((by >> 3) * 0x800 + (bx >> 3) * 0x80 + (by & 7) * 16 + (bx & 7) * 2);
+            const uint16_t entry = wramWord(s, at);
+            const bool flipX = entry & 0x8000, flipY = entry & 0x4000;
+            for (int t = 0; t < 16; ++t) {
+                const int tx = t & 3, ty = t >> 2;
+                const uint16_t word = wramWord(s, kSc4Blocks + (entry & 0xFFu) * 32u + static_cast<uint32_t>(t) * 2);
+                art.tile(word, flipX, flipY, all, full, (bx - bx0) * 32 + (flipX ? 3 - tx : tx) * 8, (by - by0) * 32 + (flipY ? 3 - ty : ty) * 8);
+            }
+        }
+    std::vector<uint32_t> pixels(static_cast<size_t>(b.width) * b.height, 0);
+    const int dx = b.left - bx0 * 32, dy = b.top - by0 * 32;
+    for (int y = 0; y < b.height; ++y)
+        std::copy_n(all.begin() + static_cast<long>((y + dy) * full + dx), b.width, pixels.begin() + static_cast<long>(y) * b.width);
+    scenes.push_back(gameScene(std::move(pixels), b.width, b.height, art.backdrop(), name));
+    return true;
+}
+
+// The main background's camera (7E:1280 across, 7E:1298 down).
+bool superCastlevania4Camera(Console& c, LevelCamera& camera) {
+    const Snes& s = static_cast<Snes&>(c);
+    Sc4Bounds b;
+    camera.level = sc4Name(c);
+    if (camera.level.empty() || !sc4Bounds(s, b)) return false;
+    camera.x = wramWord(s, 0x1280) - b.left;
+    camera.y = wramWord(s, 0x1298) - b.top;
+    camera.width = 256;
+    camera.height = 224;
+    return true;
+}
 }  // namespace
+
+const LevelGame kSuperCastlevania4 = {
+    "Super Castlevania IV",
+    [](Console& c) { return titleIs(c, "SUPER CASTLEVANIA 4"); },
+    sc4Name,
+    readSuperCastlevania4,
+    superCastlevania4Camera,
+};
 
 const LevelGame kSuperMetroid = {
     "Super Metroid",
