@@ -995,6 +995,9 @@ msgstr ""
 "The camera sways a few degrees following the action,\n"
 "so the layers move against each other even when looking straight on."
 
+msgid "La lámina de colores que cada juego ponía sobre la pantalla: plumemu la busca junto al juego (juego.overlay.png) o en una carpeta overlays (juego.png)."
+msgstr "The coloured sheet each game put over the screen: plumemu looks for it beside the game (game.overlay.png) or in an overlays folder (game.png)."
+
 msgid ""
 "La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
 "módulo SC-55. En la Mega Drive, las notas del YM2612 y del PSG (las voces y la batería\n"
@@ -1127,8 +1130,14 @@ msgstr "Atari 5200 cartridges use the console's BIOS (5200.rom, 2 KB). If none i
 msgid "Los cartuchos de ColecoVision arrancan con la BIOS de la consola (coleco.rom, 8 KB), que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."
 msgstr "ColecoVision cartridges start with the console's BIOS (coleco.rom, 8 KB), which plumemu does not include either. If none is chosen, the one beside the game is used; with none at all they start without Coleco's screen, but the games that use the BIOS do not work."
 
+msgid "Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB), que plumemu tampoco incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."
+msgstr "Vectrex cartridges need the console's BIOS (8 KB), which plumemu does not include either. If none is chosen, vectrex.bin is used when it is beside the game."
+
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Lynx cartridges (.lnx) start with the console's boot ROM (lynxboot.img, 512 bytes), which plumemu does not include either."
+
+msgid "Los cuatro botones del mando de Vectrex van en fila: 1, 2, 3 y 4 en Y, X, B y A."
+msgstr "The Vectrex controller's four buttons sit in a row: 1, 2, 3 and 4 on Y, X, B and A."
 
 msgid ""
 "Los discos de Mega CD y los juegos MSU-MD suenan\n"
@@ -1212,6 +1221,9 @@ msgstr "5200 controller (analogue stick and keypad)"
 
 msgid "Mando de 6 botones"
 msgstr "6-button pad"
+
+msgid "Mando de Vectrex (stick y cuatro botones)"
+msgstr "Vectrex controller (stick and four buttons)"
 
 msgid "Mandos y botones de %s..."
 msgstr "Pads and buttons of %s..."
@@ -1435,6 +1447,9 @@ msgstr "Options for this game..."
 
 msgid "Opciones del mapa"
 msgstr "Map options"
+
+msgid "Overlay del juego"
+msgstr "Game overlay"
 
 msgid "P  pausa"
 msgstr "P  pause"
@@ -1907,6 +1922,9 @@ msgstr "Uses the general value"
 msgid "Valores por defecto"
 msgstr "Defaults"
 
+msgid "Vectrex"
+msgstr "Vectrex"
+
 msgid "Ventana"
 msgstr "Window"
 
@@ -1979,6 +1997,9 @@ msgstr "the included one"
 
 msgid "es demasiado pequeña"
 msgstr "it is too small"
+
+msgid "la Vectrex necesita su BIOS (8 KB): elígela en BIOS o ponla al lado del juego como vectrex.bin"
+msgstr "the Vectrex needs its BIOS (8 KB): choose it in BIOS or put it beside the game as vectrex.bin"
 
 msgid "no tiene 16 KB"
 msgstr "is not 16 KB"
@@ -2147,6 +2168,9 @@ msgstr "a RAM address and its byte (7010:09)"
 
 msgid "una dirección de la RAM y su byte (85:09)"
 msgstr "a RAM address and its byte (85:09)"
+
+msgid "una dirección de la RAM y su byte (C880:09)"
+msgstr "a RAM address and its byte (C880:09)"
 
 msgid "una dirección de la RAM y su byte (E010:09)"
 msgstr "a RAM address and its byte (E010:09)"

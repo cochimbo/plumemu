@@ -16,6 +16,7 @@
 #include "../../../coleco/src/core/game_file.h"
 #include "../../../msx/src/core/game_file.h"
 #include "../../../virtualboy/src/core/game_file.h"
+#include "../../../vectrex/src/core/game_file.h"
 #include "../../../sega/src/core/level_reader.h"
 #include "../../../nintendo/src/core/level_reader.h"
 #include "../../../nintendo/src/core/nes/nes.h"
@@ -24,6 +25,7 @@
 #include "../core/system.h"
 #include "frontend/migrate.h"
 #include "render/profile3d.h"
+#include "stb_image.h"
 
 namespace plumemu {
 
@@ -149,6 +151,31 @@ static plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
 static std::string colecoBios;
 // The Atari 5200's BIOS (5200.rom; empty: the one beside the game, else plumemu's own).
 static std::string atari5200Bios;
+// The Vectrex's BIOS (empty: vectrex.bin beside the game).
+static std::string vectrexBios;
+
+// A Vectrex game's overlay: <game>.overlay.png beside it, or <game>.png in an overlays folder
+// beside it. False if it has none.
+static bool loadVectrexOverlay(const std::string& game, plumvec::Vectrex& vx) {
+    const std::filesystem::path p = std::filesystem::u8path(game);
+    const std::string stem = p.stem().u8string();
+    for (const std::filesystem::path& png : {p.parent_path() / (stem + ".overlay.png"), p.parent_path() / "overlays" / (stem + ".png")}) {
+        std::vector<uint8_t> data;
+        if (!readFile(png.u8string(), data) || data.empty()) continue;
+        int w = 0, h = 0, n = 0;
+        stbi_uc* rgba = stbi_load_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &n, 4);
+        if (!rgba) continue;
+        std::vector<uint32_t> pixels(static_cast<size_t>(w) * static_cast<size_t>(h));
+        for (size_t i = 0; i < pixels.size(); ++i) {
+            const stbi_uc* q = rgba + i * 4;
+            pixels[i] = uint32_t(q[3]) << 24 | uint32_t(q[0]) << 16 | uint32_t(q[1]) << 8 | q[2];
+        }
+        stbi_image_free(rgba);
+        vx.setOverlay(pixels, w, h);
+        return true;
+    }
+    return false;
+}
 
 bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path, int test, std::string* error) {
     if (test < 0 && familyOf(path) == Family::PcEngine && plumpce::isCdGame(path)) {
@@ -212,6 +239,27 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         if (!plumvb::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
         console = std::make_unique<GameConsole>(std::move(next));
         setFamily(Family::VirtualBoy);
+        return true;
+    }
+    if (test < 0 && familyOf(path) == Family::Vectrex) {
+        std::vector<uint8_t> rom, bios;
+        auto next = std::make_unique<plumvec::Vectrex>();
+        // Its BIOS: the one chosen, else vectrex.bin beside the game. Its games need it.
+        std::string biosPath = vectrexBios;
+        if (biosPath.empty()) {
+            const std::filesystem::path beside = std::filesystem::u8path(path).parent_path() / "vectrex.bin";
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(beside, ec)) biosPath = beside.u8string();
+        }
+        if (biosPath.empty() || !readFile(biosPath, bios)) {
+            if (error) *error = tr("la Vectrex necesita su BIOS (8 KB): elígela en BIOS o ponla al lado del juego como vectrex.bin");
+            return false;
+        }
+        if (!next->setBios(std::move(bios), error)) return false;
+        if (!plumvec::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
+        loadVectrexOverlay(path, *next);
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::Vectrex);
         return true;
     }
     if (test < 0 && familyOf(path) == Family::NeoGeo && isNeoGeoPocketGame(path)) {
@@ -327,6 +375,7 @@ std::string consoleTitle(GameConsole& console) {
     if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) return p->info().name;  // its header's
     if (plumcv::ColecoVision* c = console.colecoVision()) return c->title();       // the one its screen shows
     if (plumvb::VirtualBoy* v = console.virtualBoy()) return v->title();            // its header's
+    if (plumvec::Vectrex* v = console.vectrex()) return v->title();                 // the lines under its copyright
     return {};  // a HuCard, a WonderSwan cartridge or a 2600 one has no name in it
 }
 
@@ -532,6 +581,9 @@ void AppMain::applyConsole() {
     } else if (plumvb::VirtualBoy* vb = console.virtualBoy()) {
         // Its one controller is always there; how its two eyes are shown.
         vb->setStereo(settings.vbStereo);
+    } else if (plumvec::Vectrex* vx = console.vectrex()) {
+        // Its two controllers are always there; its overlay, if it has one.
+        vx->setShowOverlay(settings.vectrexOverlay);
     } else {
         // The NES and the Super Nintendo take a light gun or nothing in the second port; the
         // handhelds have their pad built in.
@@ -614,6 +666,7 @@ void AppMain::beforeLoad(const std::string& path) {
     lynxBoot = m_->settings.lynxBoot;
     colecoBios = m_->settings.colecoBios;
     atari5200Bios = m_->settings.atari5200Bios;
+    vectrexBios = m_->settings.vectrexBios;
     neoGeoBios = m_->settings.neoGeoBios;
     neoGeoBiosKind = m_->settings.neoGeoBiosKind;
     plumnin::GameBoyAdvance::setBiosFile(m_->settings.gbaBios);
@@ -762,6 +815,8 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
     // How the Virtual Boy's eyes are shown: it changes the picture only, whenever it is chosen.
     if (m_->app.console)
         if (plumvb::VirtualBoy* vb = m_->app.console->virtualBoy()) vb->setStereo(settings.vbStereo);
+    if (m_->app.console)
+        if (plumvec::Vectrex* vx = m_->app.console->vectrex()) vx->setShowOverlay(settings.vectrexOverlay);
     if (MegaDrive* md = sega()) {
         md->vdp().setUnlimitedSprites(settings.unlimitedSprites);
         if (plumsg::MasterSystem* sms = md->masterSystem()) sms->vdp().setUnlimitedSprites(settings.unlimitedSprites);

@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **The Vectrex.** Its 6809, its VIA and its AY-3-8912, and the beam: plumemu follows it as
+  the integrators move it and draws its lines, with the phosphor's glow and a little of the
+  frame before. Each game's overlay goes over the screen if it is beside it (`game.overlay.png`)
+  or in an `overlays` folder (`game.png`), and can be hidden (Console menu). It needs the
+  console's BIOS (chosen in the BIOS window, or `vectrex.bin` beside the game). It has its own
+  tab, its place on the 3D shelf, savestates, netplay, achievements and cheats (`C880:09`).
 - **The Virtual Boy.** Its V810, its VIP (the worlds: normal, H-bias, affine and objects, drawn
   into each eye's frame buffers) and its sound, with the cartridge's battery saves. The two
   eyes show at once in red and cyan for anaglyph glasses, or one of them alone in red (Console

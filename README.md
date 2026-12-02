@@ -2,12 +2,12 @@
 
 # plumemu
 
-**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan, de las Atari 2600, 5200, 7800 y Lynx, de la Neo Geo, de la Neo Geo Pocket, de la ColecoVision, del MSX y de la Virtual Boy** para Windows
+**Un emulador de las consolas de 8 y 16 bits de Sega y Nintendo, de la PC Engine, de la WonderSwan, de las Atari 2600, 5200, 7800 y Lynx, de la Neo Geo, de la Neo Geo Pocket, de la ColecoVision, del MSX, de la Virtual Boy y de la Vectrex** para Windows
 y Linux (también la Steam Deck), con un efecto **pseudo-3D** que separa las capas de la consola y las pone a
 distintas profundidades, una biblioteca con carátulas y una estantería 3D donde las consolas
 y las cajas de los juegos están en la misma sala.
 
-Un solo programa, un solo instalador y una sola carpeta de ajustes para las veinticuatro consolas:
+Un solo programa, un solo instalador y una sola carpeta de ajustes para las veinticinco consolas:
 
 | Familia | Consola | Ficheros |
 |---|---|---|
@@ -36,6 +36,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | Coleco | ColecoVision (con su BIOS `coleco.rom` aparte) | `.col` `.cv` |
 | MSX | MSX2 (mappers Konami, Konami SCC y ASCII; también juega los del MSX) | `.rom` `.mx2` |
 | MSX | MSX (el primero) | `.mx1`, o un `.rom` en una carpeta `msx1` |
+| GCE | Vectrex (con su BIOS aparte, y el overlay de cada juego si lo pones a su lado) | `.vec` `.gam`, o un `.bin` de Vectrex |
 
 Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. plumemu no trae juegos ni BIOS, salvo la del MSX: [C-BIOS](https://cbios.sourceforge.net/), que es libre, y una propia para la Atari 5200.
 
@@ -44,7 +45,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - **Vista pseudo-3D** por planos o en vóxeles, con perfiles 3D por juego, luz lateral,
   cámara viva, pantalla ancha (16:9, 16:10 o a medida) y sprites sin límite.
 - **Biblioteca** con varias carpetas, una pestaña por consola, carátulas y vídeos de
-  ScreenScraper, manuales en PDF y una **estantería 3D** con las veinticuatro consolas, sus cajas y
+  ScreenScraper, manuales en PDF y una **estantería 3D** con las veinticinco consolas, sus cajas y
   sus cartuchos.
 - **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
   cámara lenta, *run-ahead* y overclock.
@@ -79,7 +80,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
   letra grande (Steam Deck, ROG Ally...).
 
-La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 5200, 7800 y Lynx, la Neo Geo, las Neo Geo Pocket, la ColecoVision, el MSX y la Virtual Boy son las últimas en llegar: todavía no tienen las funciones de
+La PC Engine, la PC Engine CD, la WonderSwan, las Atari 2600, 5200, 7800 y Lynx, la Neo Geo, las Neo Geo Pocket, la ColecoVision, el MSX, la Virtual Boy y la Vectrex son las últimas en llegar: todavía no tienen las funciones de
 música (el sonido Roland, el sintetizador y la Partitura; de la Neo Geo sí se sacan sus canciones a VGM, MP3 y MIDI, con sus instrumentos en un SoundFont). Los juegos de la WonderSwan y de la Lynx que se juegan con la consola girada salen en
 vertical.
 
@@ -104,7 +105,7 @@ al juego o en la carpeta `firmware` junto a `plumemu.ini`.
 ## Desde la línea de órdenes
 
 ```sh
-plumemu juego.md                 # abre un juego (de cualquiera de las veinticuatro consolas)
+plumemu juego.md                 # abre un juego (de cualquiera de las veinticinco consolas)
 plumemu --library ~/roms --boxes # la biblioteca como estantería 3D
 plumemu --help                   # todas las opciones
 ```

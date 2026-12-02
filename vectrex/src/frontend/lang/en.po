@@ -1,0 +1,39 @@
+# plumemu (the Vectrex's texts) in English. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "el .zip está dañado"
+msgstr "the .zip is damaged"
+
+msgid "el .zip no tiene ningún cartucho de Vectrex (.vec)"
+msgstr "the .zip has no Vectrex cartridge (.vec)"
+
+msgid "el archivo no es un estado de Vectrex"
+msgstr "the file is not a Vectrex state"
+
+msgid "el estado es de otro cartucho"
+msgstr "the state is from another cartridge"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "the state is from a newer version of plumemu"
+
+msgid "el estado está dañado"
+msgstr "the state is damaged"
+
+msgid "la BIOS de la Vectrex tiene que ser de 8 KB"
+msgstr "the Vectrex BIOS must be 8 KB"
+
+msgid "la dirección no es de la RAM (C800-CBFF)"
+msgstr "the address is not in RAM (C800-CBFF)"
+
+msgid "no es un cartucho de Vectrex"
+msgstr "it is not a Vectrex cartridge"
+
+msgid "no se pudo leer el archivo"
+msgstr "the file could not be read"
+
+msgid "un código de Vectrex es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "a Vectrex code is a RAM address and its byte: XXXX:YY"

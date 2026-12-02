@@ -170,6 +170,12 @@ std::array<ConsoleControls, kSystemCount> makeControls() {
     ConsoleControls& vb = at(ConsoleSystem::VirtualBoy);
     vb = nintendoPads(nullptr, "B", "A", "Start", "L", nullptr, "R", "Select");
     vb.note = N_("La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la cruceta del mando 2.");
+
+    ConsoleControls& vectrex = at(ConsoleSystem::Vectrex);
+    vectrex = nintendoPads("1", "3", "4", nullptr, nullptr, "2", nullptr, nullptr);
+    vectrex.realPorts = 2;
+    vectrex.ports = {{{}, N_("Mando de Vectrex (stick y cuatro botones)")}, {{}, N_("Mando de Vectrex (stick y cuatro botones)")}};
+    vectrex.note = N_("Los cuatro botones del mando de Vectrex van en fila: 1, 2, 3 y 4 en Y, X, B y A.");
     return all;
 }
 

@@ -16,8 +16,8 @@ namespace plum {
 const AppInfo& appInfo() {
     static const AppInfo info{
         "plumemu", PLUM_VERSION, "plumemu", "plumemu", "plumemu.ini", "https://github.com/cochimbo/plumemu",
-        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.a52, *.lnx, *.gba, *.ngp, *.ngc, *.neo, *.col, *.rom, *.mx1, *.mx2, *.vb, *.zip, *.7z)",
-        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.a52;*.lnx;*.lyx;*.gba;*.ngp;*.ngc;*.npc;*.neo;*.col;*.cv;*.rom;*.mx1;*.mx2;*.vb;*.vboy;*.zip;*.7z",
+        "(*.md, *.gen, *.smd, *.bin, *.32x, *.sms, *.gg, *.cue, *.chd, *.iso, *.gb, *.gbc, *.nes, *.sfc, *.smc, *.pce, *.ws, *.wsc, *.a26, *.a78, *.a52, *.lnx, *.gba, *.ngp, *.ngc, *.neo, *.col, *.rom, *.mx1, *.mx2, *.vb, *.vec, *.zip, *.7z)",
+        "*.md;*.gen;*.smd;*.bin;*.32x;*.sms;*.gg;*.cue;*.chd;*.iso;*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.pce;*.ws;*.wsc;*.a26;*.a78;*.a52;*.lnx;*.lyx;*.gba;*.ngp;*.ngc;*.npc;*.neo;*.col;*.cv;*.rom;*.mx1;*.mx2;*.vb;*.vboy;*.vec;*.gam;*.zip;*.7z",
         plumemu::isGameFile,
         "Game Genie, Action Replay o Pro Action Replay"};
     return info;
@@ -26,7 +26,7 @@ const AppInfo& appInfo() {
 // The consoles as the common code sees them (core/systems.h), by plumemu's numbers
 // (core/system.h): Sega's, then Nintendo's, then the PC Engine, then the WonderSwans, then
 // Atari's, the Neo Geo, then the Game Boy Advance and the Neo Geo Pockets, the ColecoVision
-// and the MSXs, the Atari 5200 and the Virtual Boy.
+// and the MSXs, the Atari 5200, the Virtual Boy and the Vectrex.
 namespace {
 const SystemInfo kSystems[] = {
     {"Mega Drive", "MegaDrive", 1, "Sega - Mega Drive - Genesis", "Sega - Mega Drive - Genesis"},
@@ -55,6 +55,7 @@ const SystemInfo kSystems[] = {
     {"MSX2", "MSX2", 116, "Microsoft - MSX2", nullptr},
     {"Atari 5200", "Atari5200", 40, "Atari - 5200", "Atari - 5200"},
     {"Virtual Boy", "VirtualBoy", 11, "Nintendo - Virtual Boy", "Nintendo - Virtual Boy"},
+    {"Vectrex", "Vectrex", 102, "GCE - Vectrex", "GCE - Vectrex"},
 };
 static_assert(std::size(kSystems) == plumemu::kSystemCount);
 }  // namespace
@@ -73,8 +74,8 @@ const PadButtons& padButtons() {
                                          &PadState::l,  &PadState::x,    &PadState::r,    &PadState::select};
     // The PC Engine's I and II, Select and Run, the WonderSwan's A, B and Start, the Neo
     // Geo's and the Neo Geo Pocket's buttons, the 2600's fire and switches, the 5200's fire buttons and keys, the
-    // ColecoVision's fire buttons and keypad, the MSX's triggers and keys and the Virtual Boy's
-    // A, B, L, R, Start and Select are where a
+    // ColecoVision's fire buttons and keypad, the MSX's triggers and keys, the Virtual Boy's
+    // A, B, L, R, Start and Select and the Vectrex's four buttons are where a
     // Nintendo pad has them.
     return plumemu::family() == plumemu::Family::Sega ? kSega : kNintendo;
 }

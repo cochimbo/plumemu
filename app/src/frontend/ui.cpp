@@ -277,6 +277,7 @@ UiActions Ui::frame(const UiState& state) {
                  : biosSlot_ == kGbaBiosSlot  ? settings_.gbaBios
                  : biosSlot_ == kColecoBiosSlot ? settings_.colecoBios
                  : biosSlot_ == k5200BiosSlot ? settings_.atari5200Bios
+                 : biosSlot_ == kVectrexBiosSlot ? settings_.vectrexBios
                                               : settings_.cdBios[static_cast<size_t>(biosSlot_)]) = picked;
                 out.settingsChanged = true;
                 break;
@@ -502,6 +503,17 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
                     settings_.vbStereo = static_cast<plumvb::Stereo>(i);
                     out.settingsChanged = true;
                 }
+        }
+        // The Vectrex's overlays: the game's picture over the screen, as its plastic sheet was.
+        if (state.romLoaded && state.system == ConsoleSystem::Vectrex) {
+            ImGui::SeparatorText(tr("Vectrex"));
+            if (ImGui::MenuItem(tr("Overlay del juego"), nullptr, settings_.vectrexOverlay)) {
+                settings_.vectrexOverlay = !settings_.vectrexOverlay;
+                out.settingsChanged = true;
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s", tr("La lámina de colores que cada juego ponía sobre la pantalla: plumemu la busca "
+                                           "junto al juego (juego.overlay.png) o en una carpeta overlays (juego.png)."));
         }
         // The ports of the running game's console, with what can be plugged into each.
         if (state.romLoaded && hasPortChoices(state.system) && drawPorts(state.system, settings_.portsOf(state.system), true))
@@ -2616,6 +2628,7 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
                                  : g.system == ConsoleSystem::Msx          ? IM_COL32(150, 110, 40, 230)
                                  : g.system == ConsoleSystem::Msx2         ? IM_COL32(170, 80, 30, 230)
                                  : g.system == ConsoleSystem::VirtualBoy   ? IM_COL32(180, 20, 30, 230)
+                                 : g.system == ConsoleSystem::Vectrex      ? IM_COL32(30, 30, 34, 230)
                                                                           : IM_COL32(40, 110, 200, 230);
             draw->AddRectFilled(b0, ImVec2(b0.x + size.x + 8, b0.y + size.y + 4), colour, 3.0f);
             draw->AddText(ImVec2(b0.x + 4, b0.y + 2), IM_COL32(255, 255, 255, 255), badge);
@@ -3085,6 +3098,7 @@ void Ui::drawBios(UiActions& out) {
     drawGbaBios(out);
     drawColecoBios(out);
     draw5200Bios(out);
+    drawVectrexBios(out);
     ImGui::End();
 }
 
@@ -3185,6 +3199,16 @@ void Ui::draw5200Bios(UiActions& out) {
     ImGui::TextWrapped("%s", tr("Los cartuchos de Atari 5200 usan la BIOS de la consola (5200.rom, 2 KB). Sin elegirla se "
                        "usa la que esté junto al juego; sin ninguna, plumemu usa la suya, que hace lo mismo."));
     drawBiosFile(out, "a5200bios", tr("BIOS"), settings_.atari5200Bios, k5200BiosSlot, 0x800, tr("no tiene 2 KB"),
+                 tr("No parece una BIOS: %s"));
+}
+
+// The Vectrex's: its BIOS (the executive and Mine Storm), which every cartridge calls.
+void Ui::drawVectrexBios(UiActions& out) {
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr("Vectrex"));
+    ImGui::TextWrapped("%s", tr("Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB), que plumemu tampoco "
+                       "incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."));
+    drawBiosFile(out, "vectrexbios", tr("BIOS"), settings_.vectrexBios, kVectrexBiosSlot, 0x2000, tr("no tiene 8 KB"),
                  tr("No parece una BIOS: %s"));
 }
 

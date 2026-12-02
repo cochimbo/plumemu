@@ -16,6 +16,7 @@
 #include "../../../coleco/src/headless/headless.h"
 #include "../../../msx/src/headless/headless.h"
 #include "../../../virtualboy/src/headless/headless.h"
+#include "../../../vectrex/src/headless/headless.h"
 #include "../../../sega/src/headless/headless.h"
 #include "../core/system.h"
 
@@ -34,7 +35,7 @@ bool endsWith(const std::string& s, const char* end) {
 // the PC Engine's for a HuCard or its options; the WonderSwan's for a .ws or .wsc or its
 // options; Atari's for a .a26; the Neo Geo's for a MAME set or --vgm-wav; the ColecoVision's for
 // a .col; the MSX's for an MSX cartridge or its options; the Virtual Boy's for a .vb or --stereo;
-// else Sega's.
+// the Vectrex's for a .vec; else Sega's.
 plumemu::Family familyOf(int argc, char** argv) {
     static const char* const kNintendoOnly[] = {"--system",    "--firmware", "--synth",  "--synth-chip",
                                                  "--rip-songs", "--spc",      "--zapper", "--super-scope"};
@@ -84,7 +85,8 @@ int main(int argc, char** argv) {
                   "list of options, a Nintendo one (Game Boy, Game Boy Color, NES, Super Nintendo) the\n"
                   "second, a PC Engine one the third, a WonderSwan one the fourth, an Atari one the\n"
                   "fifth, a Neo Geo one the sixth, a Neo Geo Pocket one the seventh, a ColecoVision one\n"
-                  "the eighth, an MSX one the ninth, a Virtual Boy one the tenth. --test-rom alone is\n"
+                  "the eighth, an MSX one the ninth, a Virtual Boy one the tenth, a Vectrex one the\n"
+                  "eleventh. --test-rom alone is\n"
                   "Sega's test program; with\n"
                   "--system, Nintendo's.\n\n"
                   "== Sega ==\n");
@@ -116,7 +118,10 @@ int main(int argc, char** argv) {
         plummsx::headlessMain(argc, argv);
         std::puts("\n== Virtual Boy ==\n");
         std::fflush(stdout);
-        return plumvb::headlessMain(argc, argv);
+        plumvb::headlessMain(argc, argv);
+        std::puts("\n== Vectrex ==\n");
+        std::fflush(stdout);
+        return plumvec::headlessMain(argc, argv);
     }
     if (neoGeoPocket(argc, argv)) {
         plumemu::setFamily(plumemu::Family::NeoGeo);
@@ -133,6 +138,7 @@ int main(int argc, char** argv) {
         case plumemu::Family::Coleco: return plumcv::headlessMain(argc, argv);
         case plumemu::Family::Msx: return plummsx::headlessMain(argc, argv);
         case plumemu::Family::VirtualBoy: return plumvb::headlessMain(argc, argv);
+        case plumemu::Family::Vectrex: return plumvec::headlessMain(argc, argv);
         default: return plumsg::headlessMain(argc, argv);
     }
 }

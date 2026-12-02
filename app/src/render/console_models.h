@@ -1,9 +1,10 @@
 #pragma once
 
 // The consoles of the library's 3D view, Sega's, Nintendo's, the PC Engine, the WonderSwans
-// Atari's, the Neo Geo, the Neo Geo Pockets, the ColecoVision and the MSXs in one list: each
+// Atari's, the Neo Geo, the Neo Geo Pockets, the ColecoVision, the MSXs, the Virtual Boy and
+// the Vectrex in one list: each
 // core's own models (sega/, nintendo/, pcengine/, wonderswan/, atari/, neogeo/, ngpocket/,
-// coleco/ and msx/src/render, 13.5 cm = 1 in all), numbered one after the other.
+// coleco/, msx/, virtualboy/ and vectrex/src/render, 13.5 cm = 1 in all), numbered one after the other.
 #include <vector>
 
 #include "../../../nintendo/src/render/console_models.h"
@@ -16,6 +17,7 @@
 #include "../../../coleco/src/render/console_models.h"
 #include "../../../msx/src/render/console_models.h"
 #include "../../../virtualboy/src/render/console_models.h"
+#include "../../../vectrex/src/render/console_models.h"
 #include "../core/system.h"
 
 namespace plumemu {
@@ -31,6 +33,7 @@ enum class ConsoleModel {
     ColecoVision,                                                    // plumcv::ConsoleModel's
     Msx, Msx2,                                                       // plummsx::ConsoleModel's
     VirtualBoy,                                                      // plumvb::ConsoleModel's
+    Vectrex,                                                         // plumvec::ConsoleModel's
     Count
 };
 constexpr int kNintendoModelFirst = static_cast<int>(plumsg::ConsoleModel::Count);
@@ -42,6 +45,7 @@ constexpr int kNeoGeoPocketModelFirst = kNeoGeoModelFirst + static_cast<int>(plu
 constexpr int kColecoModelFirst = kNeoGeoPocketModelFirst + static_cast<int>(plumngp::ConsoleModel::Count);
 constexpr int kMsxModelFirst = kColecoModelFirst + static_cast<int>(plumcv::ConsoleModel::Count);
 constexpr int kVirtualBoyModelFirst = kMsxModelFirst + static_cast<int>(plummsx::ConsoleModel::Count);
+constexpr int kVectrexModelFirst = kVirtualBoyModelFirst + static_cast<int>(plumvb::ConsoleModel::Count);
 static_assert(static_cast<int>(ConsoleModel::GameBoy) == kNintendoModelFirst &&
               static_cast<int>(ConsoleModel::PcEngine) == kPcEngineModelFirst &&
               static_cast<int>(ConsoleModel::WonderSwan) == kWonderSwanModelFirst &&
@@ -51,7 +55,8 @@ static_assert(static_cast<int>(ConsoleModel::GameBoy) == kNintendoModelFirst &&
               static_cast<int>(ConsoleModel::ColecoVision) == kColecoModelFirst &&
               static_cast<int>(ConsoleModel::Msx) == kMsxModelFirst &&
               static_cast<int>(ConsoleModel::VirtualBoy) == kVirtualBoyModelFirst &&
-              static_cast<int>(ConsoleModel::Count) == kVirtualBoyModelFirst + static_cast<int>(plumvb::ConsoleModel::Count));
+              static_cast<int>(ConsoleModel::Vectrex) == kVectrexModelFirst &&
+              static_cast<int>(ConsoleModel::Count) == kVectrexModelFirst + static_cast<int>(plumvec::ConsoleModel::Count));
 static_assert(plumsg::kConsoleVertexFloats == plumnin::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumpce::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumws::kConsoleVertexFloats &&
@@ -60,9 +65,11 @@ static_assert(plumsg::kConsoleVertexFloats == plumnin::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumngp::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumcv::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plummsx::kConsoleVertexFloats &&
-              plumsg::kConsoleVertexFloats == plumvb::kConsoleVertexFloats);
+              plumsg::kConsoleVertexFloats == plumvb::kConsoleVertexFloats &&
+              plumsg::kConsoleVertexFloats == plumvec::kConsoleVertexFloats);
 
-inline bool virtualBoyModel(ConsoleModel m) { return static_cast<int>(m) >= kVirtualBoyModelFirst; }
+inline bool vectrexModel(ConsoleModel m) { return static_cast<int>(m) >= kVectrexModelFirst; }
+inline bool virtualBoyModel(ConsoleModel m) { return static_cast<int>(m) >= kVirtualBoyModelFirst && !vectrexModel(m); }
 inline bool msxModel(ConsoleModel m) { return static_cast<int>(m) >= kMsxModelFirst && !virtualBoyModel(m); }
 inline bool colecoModel(ConsoleModel m) { return static_cast<int>(m) >= kColecoModelFirst && !msxModel(m); }
 inline bool neoGeoPocketModel(ConsoleModel m) { return static_cast<int>(m) >= kNeoGeoPocketModelFirst && static_cast<int>(m) < kColecoModelFirst; }
@@ -80,7 +87,7 @@ constexpr int kConsoleVertexFloats = plumsg::kConsoleVertexFloats;
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out);
 
 // The console a Nintendo game goes into (plumnin::consoleModelOf), the PC Engine, a WonderSwan, an Atari, the Neo Geo, a
-// Neo Geo Pocket, the ColecoVision, an MSX or the Virtual Boy.
+// Neo Geo Pocket, the ColecoVision, an MSX, the Virtual Boy or the Vectrex.
 ConsoleModel consoleModelOf(ConsoleSystem s);
 
 // The cores measure their cartridges the same way.
