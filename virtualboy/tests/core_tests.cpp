@@ -298,6 +298,20 @@ void testPadAndCheats() {
     check(vb.ram()[0] == 0x40, "cheat: held every frame");
 }
 
+void testTimer() {
+    VirtualBoy vb;
+    std::string error;
+    vb.loadRom(testCartridge(), &error);
+    auto tcr = [&] { return vb.busRead32(0x02000020) & 0xFF; };
+    vb.busWrite16(0x0200001C, 0);
+    vb.busWrite16(0x02000018, 1);
+    vb.busWrite16(0x02000020, 0x01);  // on, every 100 microseconds, no interrupt
+    vb.runFrame();
+    check(tcr() & 2, "timer: it reaches 0 (Z-Stat)");
+    vb.busWrite16(0x02000020, 0x00);
+    check(!(tcr() & 2), "timer: switched off with its interrupt off, Z-Stat goes (what Mario Clash's answer is)");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -312,6 +326,7 @@ int main(int argc, char** argv) {
     testMachine();
     testStates();
     testPadAndCheats();
+    testTimer();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

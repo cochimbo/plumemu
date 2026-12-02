@@ -177,8 +177,12 @@ void VirtualBoy::writeHw(uint32_t a, uint8_t v) {
         timerCount_ = timerReload_;
         break;
     case 0x20:
-        if (v & 4) timerZero_ = false;  // Z-Stat-Clr
+        // Z-Stat-Clr (which does nothing while the running timer sits at 0), and the
+        // interrupt switched off, which takes the zero away too: how the games answer it.
+        if ((v & 4) && !((tcr_ & 1) && timerCount_ == 0)) timerZero_ = false;
+        if ((v & 1) && !(tcr_ & 1)) timerSub_ = (v & 0x10) ? 400 : 2000;
         tcr_ = v & 0x19;
+        if (!(tcr_ & 8)) timerZero_ = false;
         break;
     case 0x24: wcr_ = v & 3; break;
     case 0x28:
