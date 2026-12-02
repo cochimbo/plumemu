@@ -353,6 +353,7 @@ private:
     void consoleButtonsChanged(int system);
     void drawVideo(const UiState& state, UiActions& out);
     void drawAbout();
+    void drawMapGames();  // Ayuda > Juegos con mapas: a table a system
     void drawError();
     void drawCheats(const UiState& state, UiActions& out);
     void drawCheatDatabase(const UiState& state, UiActions& out);
@@ -551,6 +552,7 @@ private:
     bool showControls_ = false;
     bool showVideo_ = false;
     bool showAbout_ = false;
+    bool showMapGames_ = false;
     bool showCheats_ = false;
     bool showLibrary_ = false;
     bool romLoaded_ = false;  // a game is running: B in the library goes back to it

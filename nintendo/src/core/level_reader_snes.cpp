@@ -8,11 +8,18 @@
 //   tile map words) at 7E:A000. The room's header in bank 8F (7E:079B points to it) says
 //   its area and where it is on the area's map.
 //
+//   Yoshi's Island: the room being played, up to 16x8 screens of 16x16 tiles of 16x16
+//   pixels. Which screen of the 16x8 is where in 7F:8000 (a byte each at 70:0CAA, bit 7
+//   for none), each one's tiles there (a word each, row by row: its page in the high byte),
+//   and each tile's four tile map words in the ROM (from 18:B3F2, where the page's word at
+//   18:B2A4 says, 8 bytes a tile).
+//
 //   Super Mario World: the level being played. Its Map16 tiles' numbers at 7E:C800 (low
 //   byte) and 7F:C800 (high byte), a screen at a time (16 wide and 27 tall in a level that
 //   scrolls sideways; 16x16 in one that goes up, two screens a row); each Map16 tile's four
 //   tiles (top left, bottom left, top right, bottom right) where the pointers at 7E:0FBE
-//   say, in bank 0D.
+//   say, in bank 0D. On the overworld, the map as it is in VRAM: its two backgrounds' 64x64
+//   tile maps, the paths and levels over the land (the main map, or all the submaps).
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -155,6 +162,9 @@ bool superMetroidCamera(Console& c, LevelCamera& camera) {
 
 // In a level: game mode 0x14 (0x13 while it fades in, 0x07 the title screen's demo).
 bool smwInLevel(const Snes& s) { return s.wramByte(0x0100) == 0x14; }
+// On the overworld: game mode 0x0E. Its two backgrounds' tile maps are 64x64 in VRAM, whole:
+// the main map, or (on a submap) all the submaps side by side.
+bool smwOnMap(const Snes& s) { return s.wramByte(0x0100) == 0x0E && s.ppu().mapSize(0) == 3 && s.ppu().mapSize(1) == 3; }
 
 // The level's name as the overworld shows it, put together from the game's own pieces as
 // it does (bank 04): LevelNames has a word per level (7E:13BF), whose high byte picks the
@@ -195,6 +205,8 @@ std::string smwLevelTitle(Snes& s, int translevel) {
 
 std::string smwName(Console& c) {
     Snes& s = static_cast<Snes&>(c);
+    // The submap the player is on (7E:1F11, 0 the main map).
+    if (smwOnMap(s)) return s.wramByte(0x1F11) == 0 ? "Mapa del mundo" : "Mapa del mundo: submapas";
     if (!smwInLevel(s)) return {};
     const int translevel = s.wramByte(0x13BF);
     std::string title = translevel > 0 && translevel < 0x5D ? smwLevelTitle(s, translevel) : std::string();
@@ -206,8 +218,30 @@ std::string smwName(Console& c) {
     return title;
 }
 
+// The overworld as it is in VRAM: the paths and levels (BG1) over the land (BG2).
+bool readSmwMap(Snes& s, std::vector<LevelMap::Scene>& scenes, const std::string& name) {
+    const snes::Ppu& ppu = s.ppu();
+    constexpr int kSide = 512;
+    std::vector<uint32_t> pixels(static_cast<size_t>(kSide) * kSide, 0);
+    for (int bg = 1; bg >= 0; --bg) {
+        const SnesArt art(s, bg, 4);
+        const uint16_t base = ppu.mapBase(bg);
+        for (int ty = 0; ty < 64; ++ty)
+            for (int tx = 0; tx < 64; ++tx) {
+                // Four 32x32 maps: top left, top right, bottom left, bottom right.
+                const int quarter = (tx >> 5) + (ty >> 5) * 2;
+                const uint16_t word = ppu.vramWord(static_cast<uint16_t>(base + quarter * 0x400 + (ty & 31) * 32 + (tx & 31)));
+                art.tile(word, false, false, pixels, kSide, tx * 8, ty * 8);
+            }
+    }
+    const SnesArt art(s, 0, 4);
+    scenes.push_back(gameScene(std::move(pixels), kSide, kSide, art.backdrop(), name));
+    return true;
+}
+
 bool readSuperMarioWorld(Console& c, std::vector<LevelMap::Scene>& scenes) {
     Snes& s = static_cast<Snes&>(c);
+    if (smwOnMap(s)) return readSmwMap(s, scenes, smwName(c));
     if (!smwInLevel(s)) return false;
     const bool vertical = s.wramByte(0x5B) & 1;
     const int screens = std::clamp<int>(s.wramByte(0x5D), 1, 0x20);
@@ -247,11 +281,102 @@ bool superMarioWorldCamera(Console& c, LevelCamera& camera) {
     if (camera.level.empty()) return false;
     camera.x = wramWord(s, 0x1A);
     camera.y = wramWord(s, 0x1C);
+    if (smwOnMap(s)) {
+        // A submap is seen from a little above and left of its corner.
+        camera.x = static_cast<int16_t>(camera.x);
+        camera.y = static_cast<int16_t>(camera.y);
+    }
     camera.width = 256;
     camera.height = 224;
     return true;
 }
 
+
+// ---- Yoshi's Island.
+
+// The SNES address of a byte of a LoROM ROM, from where it is in the file.
+uint32_t loRom(uint32_t at) { return (at >> 15) << 16 | 0x8000u | (at & 0x7FFF); }
+uint32_t loRomOffset(uint32_t address) { return (address >> 16 & 0x7F) << 15 | (address & 0x7FFF); }
+
+constexpr uint32_t kYiScreens = 0x700CAA;    // a byte per screen of the 16x8, its slot in 7F:8000 (bit 7: none)
+constexpr uint32_t kYiMap16Pages = 0x18B2A4;  // a word per page of tiles: where it starts after kYiMap16
+constexpr uint32_t kYiMap16 = 0x18B3F2;
+
+bool yiInLevel(const Snes& s) {
+    const int mode = s.wramByte(0x0118), irq = s.wramByte(0x011C);
+    return (mode == 0x0E || mode == 0x0F) && (irq == 0x02 || irq == 0x04);
+}
+
+struct YiBounds {
+    int left = 16, top = 8, right = 0, bottom = 0;  // in screens
+};
+
+YiBounds yiBounds(Snes& s) {
+    YiBounds b;
+    for (int n = 0; n < 0x80; ++n)
+        if (!(s.peek(kYiScreens + static_cast<uint32_t>(n)) & 0x80)) {
+            const int x = n & 15, y = n >> 4;
+            b.left = std::min(b.left, x), b.top = std::min(b.top, y), b.right = std::max(b.right, x + 1), b.bottom = std::max(b.bottom, y + 1);
+        }
+    return b;
+}
+
+std::string yiName(Console& c) {
+    Snes& s = static_cast<Snes&>(c);
+    if (!yiInLevel(s) || yiBounds(s).right == 0) return {};
+    // The world (7E:0218, two a world) and the level chosen on its map (7E:1112: 0 to 7,
+    // then the extra and the bonus levels).
+    const int world = s.wramByte(0x0218) / 2 + 1, slot = s.wramByte(0x1112);
+    char buf[48];
+    if (slot < 8) std::snprintf(buf, sizeof buf, "Mundo %d-%d", world, slot + 1);
+    else if (slot == 8) std::snprintf(buf, sizeof buf, "Mundo %d-Extra", world);
+    else std::snprintf(buf, sizeof buf, "Mundo %d, nivel %d", world, slot + 1);
+    return buf;
+}
+
+bool readYoshisIsland(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    Snes& s = static_cast<Snes&>(c);
+    if (!yiInLevel(s)) return false;
+    const YiBounds b = yiBounds(s);
+    if (b.right == 0) return false;
+    const SnesArt art(s, 0, 4);
+    const int width = (b.right - b.left) * 256, height = (b.bottom - b.top) * 256;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    const uint32_t map16 = loRomOffset(kYiMap16);
+    for (int sy = b.top; sy < b.bottom; ++sy)
+        for (int sx = b.left; sx < b.right; ++sx) {
+            const uint8_t id = s.peek(kYiScreens + static_cast<uint32_t>(sy * 16 + sx));
+            if (id & 0x80) continue;
+            for (int r = 0; r < 16; ++r)
+                for (int col = 0; col < 16; ++col) {
+                    const uint16_t tile = wramWord(s, 0x18000u + id * 0x200u + static_cast<uint32_t>(r * 32 + col * 2));
+                    const uint32_t pageAt = kYiMap16Pages + (tile >> 8) * 2u;
+                    const uint16_t page = static_cast<uint16_t>(s.peek(pageAt) | s.peek(pageAt + 1) << 8);
+                    const uint32_t at = map16 + page + (tile & 0xFF) * 8u;
+                    for (int t = 0; t < 4; ++t) {
+                        // Top left, top right, bottom left, bottom right.
+                        const uint32_t a = loRom(at + static_cast<uint32_t>(t * 2));
+                        const uint16_t word = static_cast<uint16_t>(s.peek(a) | s.peek(loRom(at + static_cast<uint32_t>(t * 2 + 1))) << 8);
+                        art.tile(word, false, false, pixels, width, (sx - b.left) * 256 + col * 16 + (t & 1) * 8,
+                                 (sy - b.top) * 256 + r * 16 + (t >> 1) * 8);
+                    }
+                }
+        }
+    scenes.push_back(gameScene(std::move(pixels), width, height, art.backdrop(), yiName(c)));
+    return true;
+}
+
+bool yoshisIslandCamera(Console& c, LevelCamera& camera) {
+    Snes& s = static_cast<Snes&>(c);
+    camera.level = yiName(c);
+    if (camera.level.empty()) return false;
+    const YiBounds b = yiBounds(s);
+    camera.x = wramWord(s, 0x39) - b.left * 256;
+    camera.y = wramWord(s, 0x3B) - b.top * 256;
+    camera.width = 256;
+    camera.height = 224;
+    return true;
+}
 }  // namespace
 
 const LevelGame kSuperMetroid = {
@@ -268,6 +393,14 @@ const LevelGame kSuperMarioWorld = {
     smwName,
     readSuperMarioWorld,
     superMarioWorldCamera,
+};
+
+const LevelGame kYoshisIsland = {
+    "Super Mario World 2 - Yoshi's Island",
+    [](Console& c) { return titleIs(c, "YOSHI'S ISLAND"); },
+    yiName,
+    readYoshisIsland,
+    yoshisIslandCamera,
 };
 
 }  // namespace plumnin

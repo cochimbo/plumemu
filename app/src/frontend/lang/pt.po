@@ -312,8 +312,32 @@ msgstr "Procurar nas pastas da biblioteca"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada acto entero y las fases especiales"
+msgstr "Cada ato inteiro e as fases especiais"
+
+msgid "Cada acto entero, con su fondo"
+msgstr "Cada ato inteiro, com o seu fundo"
+
 msgid "Cada fotograma dos veces"
 msgstr "Cada quadro duas vezes"
+
+msgid "Cada nivel entero"
+msgstr "Cada nível inteiro"
+
+msgid "Cada nivel y el mapa de cada mundo"
+msgstr "Cada nível e o mapa de cada mundo"
+
+msgid "Cada nivel y el mapa del mundo"
+msgstr "Cada nível e o mapa do mundo"
+
+msgid "Cada sala entera"
+msgstr "Cada sala inteira"
+
+msgid "Cada zona de cada nivel"
+msgstr "Cada zona de cada nível"
+
+msgid "Cada zona entera"
+msgstr "Cada zona inteira"
 
 msgid "Cajas 3D"
 msgstr "Caixas 3D"
@@ -569,6 +593,9 @@ msgstr "O monitor está a %d Hz."
 msgid "El monitor va a %d Hz: hace falta uno de 100 Hz o más."
 msgstr "O monitor está a %d Hz: é preciso um de 100 Hz ou mais."
 
+msgid "El mundo entero y cada mazmorra"
+msgstr "O mundo inteiro e cada masmorra"
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
@@ -605,6 +632,9 @@ msgstr "Escolha um jogo para ver seus dados."
 
 msgid "Elige un mapa de la lista: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "Escolha um mapa da lista: arraste-o para se mover e use a roda para aproximar."
+
+msgid "En estos juegos plumemu lee el nivel entero del propio juego, no solo lo que ha pasado por la pantalla. En la biblioteca llevan el icono del mapa. Mientras juegas, pulsa N (o Juego > Mapa del nivel) y el mapa se abre en otra ventana, siguiendo a la cámara."
+msgstr "Nestes jogos o plumemu lê o nível inteiro do próprio jogo, não só o que passou pelo ecrã. Na biblioteca têm o ícone do mapa. Enquanto jogas, carrega em N (ou Juego > Mapa del nivel) e o mapa abre-se noutra janela, a seguir a câmara."
 
 msgid "En favoritos"
 msgstr "Nos favoritos"
@@ -884,6 +914,9 @@ msgstr "Joystick da Neo Geo"
 msgid "Juego"
 msgstr "Jogo"
 
+msgid "Juegos con mapas de niveles"
+msgstr "Jogos com mapas de níveis"
+
 msgid "Jugar"
 msgstr "Jogar"
 
@@ -892,6 +925,9 @@ msgstr "Jogar com o mapa"
 
 msgid "Jugar en red..."
 msgstr "Jogar em rede..."
+
+msgid "Koholint entera y cada mazmorra"
+msgstr "Koholint inteira e cada masmorra"
 
 msgid ""
 "LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
@@ -978,6 +1014,9 @@ msgstr "A unidade FM (YM2413) vinha nos Master System japoneses; com isto ela ta
 
 msgid "Las cajas de los juegos en 3D: ábrelas y lleva el cartucho a la consola para jugar."
 msgstr "As caixas dos jogos em 3D: abra uma e leve o cartucho ao console para jogar."
+
+msgid "Las fases de los ocho robots y el castillo de Wily"
+msgstr "As fases dos oito robôs e o castelo de Wily"
 
 msgid ""
 "Las notas de la música en pentagramas, un instrumento en cada uno, mientras suena:\n"
@@ -1524,6 +1563,9 @@ msgstr "Remover imagem"
 
 msgid "Qué descargar..."
 msgstr "O que baixar..."
+
+msgid "Qué mapas salen"
+msgstr "Que mapas saem"
 
 msgid "ROM de arranque"
 msgstr "ROM de inicialização"

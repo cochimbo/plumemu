@@ -15,11 +15,12 @@
 //   the area's bank, mapped while it is played. Which screens are the area's: see
 //   metroidAreaScreens.
 //
-//   Mega Man 2: the whole stage being played (a Robot Master's), read from its bank (the
-//   stage's number, 002A): a screen is 8x8 blocks of 32x32 (64 bytes from 0500, a column
-//   after another), a block four 16x16 tiles (4 bytes from 0000: top left, bottom left,
-//   top right, bottom right) and its palettes (a byte from 0400, as the nametable's
-//   attributes), and a 16x16 tile n is the patterns 4n to 4n+3. The screens follow each
+//   Mega Man 2: the whole stage being played (a Robot Master's or one of Wily's castle),
+//   read from its bank (the stage's number, 002A, its low 3 bits): a screen is 8x8 blocks
+//   of 32x32 (64 bytes from 0500, a column after another), a block four 16x16 tiles (4
+//   bytes from 0000: top left, bottom left, top right, bottom right) and its palettes (a
+//   byte from 0400, as the nametable's attributes), and a 16x16 tile n is the patterns 4n
+//   to 4n+3. The screens follow each
 //   other in sections that scroll sideways (3400: a byte per section, its screens after the
 //   first in the low 5 bits, and how the next one is reached: 20 to the right, 40 down,
 //   80 up).
@@ -469,22 +470,32 @@ struct MegaManScreen {
     int number, x, y;  // in screens
 };
 
-// The stage's screens, where each one is. Empty when not in a Robot Master's stage.
+// The stage's screens, where each one is. Empty when not in a stage. A Wily stage (8 to
+// 13) is in the bank of the Robot Master's stage 8 below it, after it: its sections follow
+// that stage's in the table, and its screens' numbers follow that stage's screens.
 std::vector<MegaManScreen> megaManLayout(Nes& nes) {
     std::vector<MegaManScreen> screens;
     const int stage = nes.peek(kMegaManStage);
-    if (stage > 7) return screens;
+    if (stage > 13) return screens;
     const nes::Mapper::Banks banks = nes.banks();
-    mapBank16(nes, stage);
+    mapBank16(nes, stage & 7);
     // In a stage: the section being played is where the game says, as long as the table.
     const int section = nes.peek(kMegaManSection), first = nes.peek(kMegaManSectionFirst), last = nes.peek(kMegaManSectionLast);
     const int screen = nes.peek(kMegaManScreen);
     const bool playing = section < 0x40 && first <= screen && screen <= last &&
                          last - first == (nes.peek(static_cast<uint16_t>(kMegaManSections + section)) & 0x1F);
     int x = 0, y = 0, number = 0;
+    // A stage ends with a section that leads nowhere; a Wily stage starts after the first.
+    int skip = stage > 7 ? 1 : 0;
     for (int s = 0; playing && s < 0x40 && number < 0x40; ++s) {
         const uint8_t b = nes.peek(static_cast<uint16_t>(kMegaManSections + s));
         if (b == 0xFF) break;
+        const bool last = (b & 0xE0) == 0;
+        if (skip) {
+            number += (b & 0x1F) + 1;
+            if (last) --skip;
+            continue;
+        }
         for (int i = 0; i <= (b & 0x1F) && number < 0x40; ++i) {
             if (i) ++x;
             screens.push_back({number++, x, y});
@@ -494,6 +505,12 @@ std::vector<MegaManScreen> megaManLayout(Nes& nes) {
         else if (b & 0x80) --y;
         else break;
     }
+    // The section being played must be the stage's (else it is another stage's table).
+    if (playing && stage > 7) {
+        bool found = false;
+        for (const MegaManScreen& m : screens) found = found || m.number == screen;
+        if (!found) screens.clear();
+    }
     nes.setBanks(banks);
     return screens;
 }
@@ -502,7 +519,9 @@ std::string megaManName(Console& c) {
     Nes& nes = static_cast<Nes&>(c);
     if (megaManLayout(nes).empty()) return {};
     static const char* const stages[] = {"Heat Man", "Air Man", "Wood Man", "Bubble Man", "Quick Man", "Flash Man", "Metal Man", "Crash Man"};
-    return std::string("Fase de ") + stages[nes.peek(kMegaManStage) & 7];
+    const int stage = nes.peek(kMegaManStage);
+    if (stage > 7) return "Castillo de Wily " + std::to_string(stage - 7);
+    return std::string("Fase de ") + stages[stage];
 }
 
 bool readMegaMan2(Console& c, std::vector<LevelMap::Scene>& scenes) {

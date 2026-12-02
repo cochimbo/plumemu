@@ -189,6 +189,7 @@ public:
     Mars* mars() { return mars_.get(); }  // null unless the game is a 32X one
     bool is32x() const { return mars_ != nullptr; }
     MasterSystem* masterSystem() { return sms_.get(); }  // null unless the game is a Master System one
+    const MasterSystem* masterSystem() const { return sms_.get(); }
     bool isMasterSystem() const { return sms_ != nullptr; }  // the Game Gear too
     bool isGameGear() const { return sms_ && sms_->gameGear(); }
     // The Master System's FM sound unit is built into Japanese consoles; this puts it in
