@@ -1127,8 +1127,8 @@ msgstr ""
 msgid "Los cartuchos de Atari 5200 usan la BIOS de la consola (5200.rom, 2 KB). Sin elegirla se usa la que esté junto al juego; sin ninguna, plumemu usa la suya, que hace lo mismo."
 msgstr "Les cartouches Atari 5200 utilisent le BIOS de la console (5200.rom, 2 Ko). Sans le choisir, celui qui est à côté du jeu est utilisé ; sans aucun, plumemu utilise le sien, qui fait la même chose."
 
-msgid "Los cartuchos de ColecoVision arrancan con la BIOS de la consola (coleco.rom, 8 KB), que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."
-msgstr "Les cartouches ColecoVision démarrent avec le BIOS de la console (coleco.rom, 8 Ko), que plumemu n'inclut pas non plus. Sans choix, celui qui se trouve à côté du jeu est utilisé ; sans aucun, elles démarrent sans l'écran de Coleco, mais les jeux qui utilisent le BIOS ne fonctionnent pas."
+msgid "Los cartuchos de ColecoVision necesitan la BIOS de la consola (coleco.rom, 8 KB), que plumemu tampoco incluye. Sin elegirla se busca junto al juego o en una carpeta bios, como coleco.rom o con un nombre que diga ColecoVision; sin ninguna, los juegos no arrancan."
+msgstr "Les cartouches ColecoVision ont besoin du BIOS de la console (coleco.rom, 8 Ko), que plumemu n'inclut pas non plus. Sans choix, il est cherché à côté du jeu ou dans un dossier bios, sous le nom coleco.rom ou un nom qui contient ColecoVision ; sans aucun, les jeux ne démarrent pas."
 
 msgid "Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB), que plumemu tampoco incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."
 msgstr "Les cartouches Vectrex ont besoin du BIOS de la console (8 Ko), que plumemu n'inclut pas non plus. Sans choix, vectrex.bin est utilisé s'il est à côté du jeu."
@@ -2192,3 +2192,9 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
+
+msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
+msgstr "les jeux ColecoVision ont besoin de leur BIOS (coleco.rom, 8 Ko) : choisissez-le dans BIOS ou placez-le dans un dossier bios à côté de vos jeux"
+
+msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
+msgstr "Impossible de lire le BIOS ColecoVision %s : choisissez-en un autre dans BIOS"

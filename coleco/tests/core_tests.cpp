@@ -4,11 +4,14 @@
 // --write-cartridge).
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "colecovision.h"
+#include "game_file.h"
 #include "core/video_frame.h"
 #include "sn76489.h"
 #include "tms9918.h"
@@ -210,6 +213,29 @@ void testCheats() {
 
 }  // namespace
 
+// Coleco's BIOS near a game: coleco.rom, or an 8 KB file named for it in a bios folder, as a
+// romset keeps it ("ColecoVision BIOS (1982).col" in roms/bios beside roms/colecovision).
+void testFindBios() {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "plumcv_find_bios";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "colecovision");
+    fs::create_directories(root / "bios");
+    const auto write = [](const fs::path& p, size_t size) { std::ofstream(p, std::ios::binary) << std::string(size, '\xFF'); };
+    const std::string game = (root / "colecovision" / "Zaxxon (1982) (Sega).col").u8string();
+    write(game, 0x6000);
+    write(root / "colecovision" / "ColecoVision Demo (1982).col", 0x2000);  // a game, not the BIOS
+    check(plumcv::findBiosBeside(game).empty(), "bios: none near the game");
+    write(root / "bios" / "Coleco Bios (bad).col", 0x1000);
+    check(plumcv::findBiosBeside(game).empty(), "bios: not one that is not 8 KB");
+    write(root / "bios" / "ColecoVision BIOS (1982).col", 0x2000);
+    check(fs::u8path(plumcv::findBiosBeside(game)).filename() == "ColecoVision BIOS (1982).col", "bios: in the bios folder up");
+    write(root / "colecovision" / "coleco.rom", 0x2000);
+    check(fs::u8path(plumcv::findBiosBeside(game)).filename() == "coleco.rom", "bios: coleco.rom beside the game first");
+    fs::remove_all(root, ec);
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-cartridge") {
         const std::vector<uint8_t> rom = countingCartridge();
@@ -223,6 +249,7 @@ int main(int argc, char** argv) {
     testSound();
     testMachine();
     testControllers();
+    testFindBios();
     testMegaCart();
     testCheats();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");

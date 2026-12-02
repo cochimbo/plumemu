@@ -147,7 +147,7 @@ static std::string lynxBoot;
 // The Neo Geo's BIOS set (neogeo.zip; empty: the one beside the game) and which of its BIOS.
 static std::string neoGeoBios;
 static plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
-// The ColecoVision's BIOS (coleco.rom; empty: the one beside the game, if there is one).
+// The ColecoVision's BIOS (coleco.rom; empty: the one near the game, see plumcv::findBiosBeside).
 static std::string colecoBios;
 // The Atari 5200's BIOS (5200.rom; empty: the one beside the game, else plumemu's own).
 static std::string atari5200Bios;
@@ -208,15 +208,18 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
     if (test < 0 && familyOf(path) == Family::Coleco) {
         std::vector<uint8_t> rom, bios;
         auto next = std::make_unique<plumcv::ColecoVision>();
-        // Coleco's BIOS: the one chosen, else coleco.rom beside the game. Without it, plumemu's
-        // few bytes start the cartridge.
-        std::string biosPath = colecoBios;
+        // Coleco's BIOS: the one chosen, else one near the game (coleco.rom, or a bios folder).
+        // Almost every cartridge calls it, so without it they would stay on a black screen.
+        const std::string biosPath = !colecoBios.empty() ? colecoBios : plumcv::findBiosBeside(path);
         if (biosPath.empty()) {
-            const std::filesystem::path beside = std::filesystem::u8path(path).parent_path() / "coleco.rom";
-            std::error_code ec;
-            if (std::filesystem::is_regular_file(beside, ec)) biosPath = beside.u8string();
+            if (error) *error = tr("los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos");
+            return false;
         }
-        if (!biosPath.empty() && readFile(biosPath, bios) && !next->setBios(std::move(bios), error)) return false;
+        if (!readFile(biosPath, bios)) {
+            if (error) *error = trf("No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS", biosPath.c_str());
+            return false;
+        }
+        if (!next->setBios(std::move(bios), error)) return false;
         if (!plumcv::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
         console = std::make_unique<GameConsole>(std::move(next));
         setFamily(Family::Coleco);

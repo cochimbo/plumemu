@@ -3180,13 +3180,13 @@ void Ui::drawGbaBios(UiActions& out) {
 }
 
 // The ColecoVision's: Coleco's BIOS, which shows its screen and then starts the cartridge.
-// Without it plumemu's few bytes start it (the games that call the BIOS need Coleco's).
+// Without one the games do not start (nearly all of them call it).
 void Ui::drawColecoBios(UiActions& out) {
     ImGui::Spacing();
     ImGui::SeparatorText(tr("ColecoVision"));
-    ImGui::TextWrapped("%s", tr("Los cartuchos de ColecoVision arrancan con la BIOS de la consola (coleco.rom, 8 KB), "
-                       "que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, "
-                       "arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."));
+    ImGui::TextWrapped("%s", tr("Los cartuchos de ColecoVision necesitan la BIOS de la consola (coleco.rom, 8 KB), "
+                       "que plumemu tampoco incluye. Sin elegirla se busca junto al juego o en una carpeta bios, "
+                       "como coleco.rom o con un nombre que diga ColecoVision; sin ninguna, los juegos no arrancan."));
     drawBiosFile(out, "colecobios", tr("BIOS"), settings_.colecoBios, kColecoBiosSlot, 0x2000, tr("no tiene 8 KB"),
                  tr("No parece una BIOS: %s"));
 }
