@@ -114,6 +114,7 @@ add_library(plumnin_core STATIC
   src/core/level_reader.cpp
   src/core/level_reader_nes.cpp
   src/core/level_reader_megaman.cpp
+  src/core/level_reader_pokemon.cpp
   src/core/level_reader_snes.cpp
   src/core/level_reader_gb.cpp
   src/core/songs_snes.cpp

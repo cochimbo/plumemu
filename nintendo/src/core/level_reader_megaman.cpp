@@ -14,8 +14,6 @@
 //   and a table in the fixed bank (C8B9) the bank with its screens (F00), blocks (1700),
 //   tiles (1B00) and palettes (1F00): Wily's castle 2, 3 and 5 share theirs.
 #include <algorithm>
-#include <cstdio>
-#include <cstdlib>
 #include <string>
 
 #include "level_reader_games.h"
@@ -139,7 +137,6 @@ void bounds(const std::vector<Screen>& screens, int& left, int& top, int& right,
 bool readStage(const Nes& nes, const Stage& st, std::vector<LevelMap::Scene>& scenes) {
     const std::vector<Screen> screens = layout(nes, st);
     if (screens.empty()) return false;
-    if (getenv("MMDBG")) for (const Screen& s : screens) fprintf(stderr, "%d (%d,%d)\n", s.number, s.x, s.y);
     int left, top, right, bottom;
     bounds(screens, left, top, right, bottom);
     const int width = (right - left) * 256, height = (bottom - top) * kScreenHeight;

@@ -58,6 +58,7 @@ public:
     // The ROM bank mapped at 4000-7FFF.
     size_t romBankNumber() const { return romOffsetN() / 0x4000; }
     size_t romSize() const { return rom_.size(); }
+    uint8_t romAt(size_t offset) const { return rom_.empty() ? 0 : rom_[offset % rom_.size()]; }
     // The banks mapped now, for the achievements' map.
     const uint8_t* romBank0() const { return &rom_[romOffset0()]; }
     const uint8_t* romBankN() const { return &rom_[romOffsetN()]; }

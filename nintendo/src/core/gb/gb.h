@@ -90,6 +90,8 @@ public:
     const gb::Ppu& ppu() const { return ppu_; }
     size_t romBank() const { return cart_.romBankNumber(); }
     size_t romSize() const { return cart_.romSize(); }
+    // A byte of the ROM by its offset in it, whatever is mapped.
+    uint8_t romAt(size_t offset) const { return cart_.romAt(offset); }
     // One instruction, or an interrupt served.
     void stepInstruction() { step(); }
     // `dots` of the sound chip's clock with nothing else running: only the sound chip
