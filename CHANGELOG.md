@@ -18,9 +18,10 @@ releases.
   indoors), Donkey Kong Country (every level) and Super Castlevania IV (each part of each
   block, as the game holds it while it is played). Each is read from the game's own data, as
   the ones before.
-- **The Minish Cap, the first Game Boy Advance game with level maps.** Each room whole, the
-  ground and what stands over it (tree tops, roofs), read from the game while it is played,
-  with the graphics it has loaded at the time.
+- **The Minish Cap, the first Game Boy Advance game with level maps.** All of Hyrule's
+  overworld at once, and each dungeon and each set of houses and caves with all its rooms,
+  read from the cartridge the first time one of its rooms is entered: the ground and what
+  stands over it (tree tops, roofs), each room with its own graphics and colours.
 - **The live level map works with Game Boy Advance backgrounds.** It keeps the scenery the
   player walks on and leaves out the status bar and layers that move on their own, such as
   Minish Cap's clouds.

@@ -351,9 +351,6 @@ msgstr "Cada nível e o mapa do mundo"
 msgid "Cada sala entera"
 msgstr "Cada sala inteira"
 
-msgid "Cada sala entera, con lo que hay encima"
-msgstr "Cada sala inteira, com o que fica por cima"
-
 msgid "Cada tramo de cada bloque, entero"
 msgstr "Cada troço de cada bloco, inteiro"
 
@@ -904,6 +901,9 @@ msgstr ""
 
 msgid "Histórico"
 msgstr "Histórico"
+
+msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
+msgstr "Hyrule inteira, e cada masmorra e cada grupo de casas e cavernas com todas as suas salas"
 
 msgid "Identificando el juego..."
 msgstr "A identificar o jogo..."

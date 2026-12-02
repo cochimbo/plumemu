@@ -69,9 +69,9 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
   Triple Trouble de Game Gear, Pokémon Rojo, Azul y Amarillo (Kanto entera), Super Metroid,
   Super Mario World (y el mapa del mundo), Yoshi's Island, Super Castlevania IV, Donkey Kong
   Country, A Link to the Past (los dos mundos enteros), Link's Awakening DX (Koholint y sus
-  mazmorras) y The Minish Cap (cada sala entera) (los del icono del mapa en la biblioteca; la
-  lista, con lo que sale de cada uno, en Ayuda > Juegos con mapas de niveles) lee el nivel
-  entero del propio juego, y lo guarda solo.
+  mazmorras) y The Minish Cap (Hyrule entera y cada mazmorra) (los del icono del mapa en la
+  biblioteca; la lista, con lo que sale de cada uno, en Ayuda > Juegos con mapas de niveles)
+  lee el nivel entero del propio juego, y lo guarda solo.
   Con N, el mapa sale en una ventana aparte para ponerla al lado o en otra pantalla, centrado en
   ti y siguiéndote de nivel en nivel, o encima de la partida si lo prefieres. Juego > Visor de
   mapas enseña los guardados sin tener que jugar.
