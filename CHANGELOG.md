@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **Metroid's songs (NES).** Sacar canciones gave only one of Metroid's songs, and not well:
+  Metroid keeps a copy of its sound driver in each area's bank, with that area's music, and
+  the copy running in the other bank was taken for the game, so the bytes the game asks for
+  its songs with were missed. A copy of the driver (the same code at the same address in
+  another bank) now counts as the driver, and every number is asked for again with each
+  copy's bank mapped in: Metroid gives 11 songs.
+
 - **The emu everywhere.** The installer's pages (the big image on the first and last ones and
   the small one in the corner of the rest) show the pixel-art emu instead of the plum, and
   the main logo carries it next to the PLUMEMU marquee: on the start screen, in Acerca de

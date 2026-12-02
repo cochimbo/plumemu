@@ -80,6 +80,26 @@ public:
     virtual void interrupts(bool on) = 0;  // the game's own interrupts let in, or held off
     virtual void idleSound(uint64_t clocks, bool chip) = 0;
     virtual double frameRate() const { return const_cast<Machine*>(this)->console().refreshRate(); }
+    // Where a routine's code is in the ROM file, or -1 (in RAM, or out of it).
+    virtual long romOffset(uint32_t routine) const = 0;
+    // The ROM's banks that `routine`'s bank may be swapped for (each the size of the one it
+    // is in), with its address, as banks() gives them: for a routine called with one of
+    // them mapped there.
+    virtual std::vector<uint32_t> banksWith(const std::vector<uint32_t>& banks, uint32_t routine, uint32_t bank) const = 0;
+    virtual uint32_t bankCount(uint32_t routine) const = 0;
+    const std::vector<uint8_t>* rom = nullptr;
+    // The same code as `routine` at its address in another bank: a copy of it. Some games
+    // keep one of their sound driver in each bank with music (Metroid, in each area's),
+    // each bank with its own songs.
+    bool sameCode(uint32_t a, uint32_t b) const {
+        if ((a & 0xFFFF) != (b & 0xFFFF)) return false;
+        if (a == b) return true;
+        const long x = romOffset(a), y = romOffset(b);
+        if (x < 0 || y < 0 || !rom) return false;
+        constexpr long kLength = 128;
+        if (static_cast<size_t>(std::max(x, y) + kLength) > rom->size()) return false;
+        return std::equal(rom->begin() + x, rom->begin() + x + kLength, rom->begin() + y);
+    }
 };
 
 // Work RAM (and its echo), high RAM, and the cartridge's RAM (some keep it there).
@@ -210,6 +230,14 @@ public:
         if (!on) gb.setInterruptEnable(0);
     }
     void idleSound(uint64_t clocks, bool chip) override { gb.idleSound(clocks, chip); }
+    long romOffset(uint32_t id) const override {
+        const uint32_t bank = id >> 16, a = id & 0xFFFF;
+        if (a < 0x4000) return static_cast<long>(a);
+        if (a >= 0x8000 || bank >= 0xFFFF) return -1;
+        return static_cast<long>(bank) * 0x4000 + static_cast<long>(a - 0x4000);
+    }
+    std::vector<uint32_t> banksWith(const std::vector<uint32_t>& banks, uint32_t, uint32_t) const override { return banks; }
+    uint32_t bankCount(uint32_t) const override { return 0; }  // (its banks() are not the ROM's: left as they are)
 };
 
 // The NES.
@@ -332,6 +360,28 @@ public:
     void step() override { nes.stepInstruction(); }
     void interrupts(bool on) override { nes.holdInterrupts(!on); }
     void idleSound(uint64_t clocks, bool chip) override { nes.idleSound(clocks, chip); }
+    long romOffset(uint32_t id) const override {
+        const uint32_t bank = id >> 16, a = id & 0xFFFF;
+        if (a < 0x8000 || bank >= 0xFFFE || !rom || rom->size() < 16) return -1;
+        const long prg = 16 + (((*rom)[6] & 4) ? 512 : 0);
+        return prg + static_cast<long>(bank) * 0x2000 + static_cast<long>(a & 0x1FFF);
+    }
+    uint32_t bankCount(uint32_t) const override {
+        return rom && rom->size() >= 16 ? static_cast<uint32_t>((*rom)[4]) * 2 : 0;  // of 8 KB
+    }
+    // The driver's 8 KB bank swapped, and with it the others mapped next to it as in the ROM
+    // (a 16 or 32 KB bank switched as one), not those apart (the fixed one).
+    std::vector<uint32_t> banksWith(const std::vector<uint32_t>& banks, uint32_t routine, uint32_t bank) const override {
+        std::vector<uint32_t> out = banks;
+        const int slot = static_cast<int>((routine & 0xFFFF) >> 13) & 3;
+        const long now = static_cast<long>(banks[static_cast<size_t>(slot)] / 0x2000);
+        const long shift = static_cast<long>(bank) - now;
+        for (int t = 0; t < 4; ++t) {
+            const long b = static_cast<long>(banks[static_cast<size_t>(t)] / 0x2000);
+            if (b - now == t - slot) out[static_cast<size_t>(t)] = static_cast<uint32_t>((b + shift) * 0x2000);
+        }
+        return out;
+    }
 };
 
 std::string hexId(uint32_t id) {
@@ -380,7 +430,9 @@ public:
     void call(uint16_t to, uint16_t sp, bool interrupt) override {
         sp_ = sp;
         while (!stack_.empty() && sp >= stack_.back().sp) pop();  // a routine jumped out of
-        const uint32_t id = m_.routineId(to);
+        uint32_t id = m_.routineId(to);
+        // (A copy of the driver in another bank is the driver.)
+        if (driver && id != driver && m_.sameCode(id, driver)) id = driver;
         Routine& r = routines[id];
         const uint64_t now = m_.soundClock();
         if (!r.calls) r.firstClock = now;
@@ -678,6 +730,7 @@ private:
         if (system_ == ConsoleSystem::Nes) m = std::make_unique<NesMachine>();
         else m = std::make_unique<GbMachine>();
         if (!m->console().loadRomData(rom_, error)) return nullptr;
+        m->rom = &rom_;
         m->console().setSampleRate(44100);
         if (!m_) m_ = m.get();
         return m;
@@ -1177,6 +1230,7 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
     struct Found {
         const Way* way;
         int number;
+        std::vector<uint32_t> banks;  // the driver's
     };
     std::vector<Found> found;
     std::set<uint32_t> signatures, openings;
@@ -1237,6 +1291,7 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
     }
     std::vector<std::pair<const Way*, int>> shorts;  // numbers that played a sound effect
     std::set<uint32_t> shortOpenings;  // (each sound once: past a table, the same one again and again)
+    const auto everyNumber = [&](bool effectsToo) {
     for (int number = 0; number < 256 && !cancelled(); ++number) {
         for (const Way* way : real) {
             const Way& w = *way;
@@ -1252,7 +1307,7 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
             // music that played anyway, with something else over its start: most drivers
             // play their effects over the music, on one of its channels for a moment.
             const Heard& before = baseline[&w];
-            if (shorts.size() < 40 && h.triggers >= 2 &&
+            if (effectsToo && shorts.size() < 40 && h.triggers >= 2 &&
                 ((!h.song(mostNotes_) && !sameAsBefore(w, h)) || (sameAsBefore(w, h) && h.opening != before.opening)) &&
                 shortOpenings.insert(h.opening).second)
                 shorts.push_back({&w, number});
@@ -1263,7 +1318,7 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
             if (sameAsBefore(w, h)) continue;
             // The same song again, or started a moment sooner or later.
             if (!signatures.insert(h.signature).second || !openings.insert(h.opening).second) continue;
-            found.push_back({&w, number});
+            found.push_back({&w, number, driver_.banks});
             ++songsHere;
             if (std::getenv("PLUMNIN_RIP_DEBUG"))
                 std::fprintf(stderr, "found %d via %s: %d notes on %d channels\n", number, w.describe(*m_).c_str(), h.triggers,
@@ -1272,6 +1327,33 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
             break;
         }
         step();
+    }
+    };
+    everyNumber(true);
+    // The same driver in other banks, each with songs of its own (Metroid keeps one in
+    // each area's bank, with the area's music): every number again with each of them, the
+    // same songs again left out.
+    if (!found.empty()) {
+        const std::vector<uint32_t> banks = driver_.banks;
+        const uint32_t count = probe.bankCount(driver_.routine);
+        const int slot = static_cast<int>((driver_.routine & 0xFFFF) >> 13) & 3;
+        std::vector<uint32_t> copies;
+        for (uint32_t b = 0; b < count && copies.size() < 16; ++b) {
+            const uint32_t id = b << 16 | (driver_.routine & 0xFFFF);
+            if (id != driver_.routine && probe.sameCode(id, driver_.routine) &&
+                b != (system_ == ConsoleSystem::Nes ? banks[static_cast<size_t>(slot)] / 0x2000 : driver_.routine >> 16))
+                copies.push_back(b);
+        }
+        if (progress_ && !copies.empty()) progress_->steps = progress_->steps + 256 * static_cast<int>(copies.size());
+        for (uint32_t b : copies) {
+            if (cancelled()) break;
+            driver_.banks = probe.banksWith(banks, driver_.routine, b);
+            if (std::getenv("PLUMNIN_RIP_DEBUG")) std::fprintf(stderr, "driver's copy in bank %X\n", b);
+            for (const Way* w : real) baseline[w] = listen(probe, *w, -1);
+            tally.clear();
+            everyNumber(false);
+        }
+        driver_.banks = banks;
     }
     if (found.empty()) {
         if (error) *error = tr("Se ha encontrado el controlador de sonido, pero no cómo pide el juego las canciones.");
@@ -1341,9 +1423,11 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
         return false;
     };
     std::map<const Way*, int> byWay;
+    const std::vector<uint32_t> mainBanks = driver_.banks;
     for (const Found& f : found) {
         if (cancelled()) return false;
         Take take;
+        driver_.banks = f.banks;
         if (record(probe, *f.way, f.number, &take)) {
             const bool before = again(take.played);
             if (std::getenv("PLUMNIN_RIP_DEBUG"))
@@ -1368,6 +1452,7 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
         }
         step();
     }
+    driver_.banks = mainBanks;
     // The ways the game asks for its sound effects (not songs): their numbers too.
     for (const Way* w : effectWays) {
         if (std::find(real.begin(), real.end(), w) != real.end()) continue;
