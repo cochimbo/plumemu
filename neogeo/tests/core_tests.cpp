@@ -151,6 +151,8 @@ void testMachine() {
         set.p[0x108] = static_cast<uint8_t>(ngh >> 8);
         set.p[0x109] = static_cast<uint8_t>(ngh);
         check(mvs.loadGame(std::move(set), &error), "an MVS game loads");
+        check(mvs.video().fixBankType() == (ngh == 0x0256 ? 1 : 0),
+              ngh == 0x0256 ? "Metal Slug 3 banks its fix tiles by rows" : "the tests' game does not bank them");
         mvs.setSaveData(sav);
         check(mvs.saveData()[0x101] == (ngh == 0x0256 ? 0 : 1),
               ngh == 0x0256 ? "Metal Slug 3's stuck flag is cleared" : "another game's backup RAM is kept");
