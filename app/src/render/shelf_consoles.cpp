@@ -217,6 +217,12 @@ bool wonderSwan(ConsoleSystem s) { return familyOf(s) == Family::WonderSwan; }
 bool smallBox(ConsoleSystem s) { return wonderSwan(s) || isNeoGeoPocket(s); }
 // An Atari 2600, 5200 or 7800 game's box: a cardboard one standing up, 14 x 19 x 3.8 cm.
 constexpr float kVcsBoxW = 14.0f / 13.5f, kVcsBoxH = 19.0f / 13.5f, kVcsBoxD = 3.8f / 13.5f;
+// The consoles whose games come in a box like that: Atari's, the ColecoVision, the Virtual Boy and
+// the Vectrex.
+bool vcsBox(ConsoleSystem s) {
+    return familyOf(s) == Family::Atari || familyOf(s) == Family::Coleco || familyOf(s) == Family::VirtualBoy ||
+           familyOf(s) == Family::Vectrex;
+}
 // A game on a disc: the Mega CD's and the PC Engine CD's.
 bool cdDisc(ConsoleSystem s) { return s == ConsoleSystem::MegaCD || s == ConsoleSystem::PcEngineCd; }
 // A WonderSwan game's box: a cardboard one standing up, 10.2 x 13.3 x 2.3 cm.
@@ -326,7 +332,7 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         return s;
     }
     if (smallBox(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
-    if (familyOf(item.system) == Family::Atari || familyOf(item.system) == Family::Coleco) return {kVcsBoxW, kVcsBoxH, kVcsBoxD};
+    if (vcsBox(item.system)) return {kVcsBoxW, kVcsBoxH, kVcsBoxD};
     if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
@@ -439,7 +445,7 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
     }
     if (width < height * 6 / 5) return 0;
     if (smallBox(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
-    if (familyOf(system) == Family::Atari || familyOf(system) == Family::Coleco)
+    if (vcsBox(system))
         return std::clamp(1 - kVcsBoxW / kVcsBoxH * h / w, 0.0f, 0.9f);
     return std::clamp(1 - kBoxW / kBoxH * h / w, 0.0f, 0.9f);
 }
@@ -624,6 +630,8 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         case ConsoleSystem::ColecoVision: lidColour = {0.08f, 0.08f, 0.09f}; break;
         case ConsoleSystem::Msx:
         case ConsoleSystem::Msx2: lidColour = {0.1f, 0.1f, 0.11f}; break;
+        case ConsoleSystem::VirtualBoy: lidColour = {0.5f, 0.04f, 0.05f}; break;
+        case ConsoleSystem::Vectrex: lidColour = {0.06f, 0.06f, 0.07f}; break;
         default: break;
     }
     const Mat4 hinge = translate(-bw / 2, 0, bd / 2 - kWall / 2) * rotateY(-lid * kLidOpen);
@@ -837,6 +845,38 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             const ConsoleModel m = s == ConsoleSystem::Msx2 ? ConsoleModel::Msx2 : ConsoleModel::Msx;
             mesh(m, identity());
             const Vec3 slot = slotOf(m, M::kSlot[0], M::kSlot[1], M::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
+        }
+        case ConsoleSystem::VirtualBoy: {
+            // On its stand; the cartridge goes into the unit from below at the back, its label
+            // to the front, and hangs under it.
+            using V = plumvb::ConsoleLayout;
+            mesh(ConsoleModel::VirtualBoy, identity());
+            const Vec3 slot = slotOf(ConsoleModel::VirtualBoy, V::kSlot[0], V::kSlot[1], V::kSlot[2]);
+            return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
+        }
+        case ConsoleSystem::Vectrex: {
+            // Standing up, its screen in front, which shows the game's cover once it is on; the
+            // cartridge goes in from above, its label to the front.
+            using V = plumvec::ConsoleLayout;
+            mesh(ConsoleModel::Vectrex, identity());
+            const bool own = custom_[static_cast<int>(ConsoleModel::Vectrex)].vao != 0;
+            if (!own) {
+                Part screen;
+                screen.model = base * translate(V::kScreen[0], V::kScreen[1], V::kDepth / 2 + 0.004f) *
+                               scale(V::kScreen[2], V::kScreen[3], 0.002f);
+                screen.colour = {0.03f, 0.035f, 0.04f};
+                screen.shine = 1.0f;
+                if (light > 0 && item.texture) {
+                    screen.texture = item.texture;
+                    screen.texFaces = 1 << 4;
+                    screen.texRect = sleeve(item.width, item.height, item.system).front;
+                    screen.colour = {1, 1, 1};
+                    screen.glow = 0.6f;
+                }
+                parts_.push_back(screen);
+            }
+            const Vec3 slot = slotOf(ConsoleModel::Vectrex, V::kSlot[0], V::kSlot[1], V::kSlot[2]);
             return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);
         }
         case ConsoleSystem::Atari2600: {
@@ -1075,6 +1115,8 @@ void BoxShelf::consoleView(ConsoleSystem s, Vec3* eye, Vec3* target) {
         case ConsoleSystem::ColecoVision: *eye = {0.6f, 1.3f, 5.6f}, *target = {0.2f, -0.3f, 1.5f}; break;
         case ConsoleSystem::Msx:
         case ConsoleSystem::Msx2: *eye = {0.6f, 1.4f, 6.0f}, *target = {0.2f, -0.3f, 1.4f}; break;
+        case ConsoleSystem::VirtualBoy: *eye = {0.6f, 1.5f, 6.4f}, *target = {0.0f, 0.2f, 1.4f}; break;
+        case ConsoleSystem::Vectrex: *eye = {0.8f, 2.2f, 7.4f}, *target = {0.0f, 0.6f, 1.3f}; break;
         default: break;
     }
 }

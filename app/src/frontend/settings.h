@@ -10,6 +10,7 @@
 #include "../../../sega/src/core/io.h"
 #include "../core/system.h"
 #include "../../../neogeo/src/core/game_file.h"
+#include "../../../virtualboy/src/core/vip.h"
 #include "render/renderer.h"
 #include "controllers.h"
 #include "frontend/input.h"
@@ -39,17 +40,19 @@ struct Settings : SettingsBase {
                                                               "gameboy",   "gameboycolor", "nes",    "snes",         "pcengine",
                                                               "pcenginecd", "wonderswan",  "wonderswancolor", "atari2600", "atari7800", "lynx",
                                                               "neogeo", "gba", "neogeopocket", "neogeopocketcolor",
-                                                              "colecovision", "msx", "msx2", "atari5200"};
+                                                              "colecovision", "msx", "msx2", "atari5200", "virtualboy", "vectrex"};
     // [library] system: a maker's consoles together, by Family.
-    static constexpr int kGroupCount = 8;
-    static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari", "snk", "coleco", "msxs"};
+    static constexpr int kGroupCount = 10;
+    // (The Virtual Boy's family has no tab of its own: it is under Nintendo's.)
+    static constexpr const char* kGroupKeys[kGroupCount] = {"sega", "nintendo", "nec", "bandai", "atari", "snk", "coleco", "msxs",
+                                                            "nintendovb", "gce"};
     // What [library]'s comment says after the program's name.
     static constexpr const char* kLibraryComment =
         " opens without a game. system: the chosen tab (all, history, favorites, sega, nintendo, nec,\n"
-        "# bandai, atari, snk, coleco, msxs, megadrive, 32x,\n"
+        "# bandai, atari, snk, coleco, msxs, gce, megadrive, 32x,\n"
         "# megacd, mastersystem, gamegear, gameboy, gameboycolor, nes, snes, pcengine, pcenginecd,\n"
         "# wonderswan, wonderswancolor, atari2600, atari7800, lynx, neogeo, gba, neogeopocket\n"
-        "# neogeopocketcolor, colecovision, msx, msx2 or atari5200). view: grid, list or boxes.\n"
+        "# neogeopocketcolor, colecovision, msx, msx2, atari5200, virtualboy or vectrex). view: grid, list or boxes.\n"
         "# details: the right-hand panel with the chosen game's data.\n";
 
     // The synthesizer: the music played as General MIDI instruments on a SoundFont (Sega's
@@ -68,6 +71,10 @@ struct Settings : SettingsBase {
     PortDevices& portsOf(ConsoleSystem s) { return ports[static_cast<size_t>(s)]; }
     const PortDevices& portsOf(ConsoleSystem s) const { return ports[static_cast<size_t>(s)]; }
     bool smsFm = false;  // the Master System's FM sound unit on every console, not only Japanese ones
+    // How the Virtual Boy's two eyes are shown: both in red and cyan, or one of them in red.
+    plumvb::Stereo vbStereo = plumvb::Stereo::Anaglyph;
+    // The Vectrex's overlays (the game's picture over the screen, when there is one).
+    bool vectrexOverlay = true;
     // The Mega CD's BIOS for each region (Japan, USA, Europe); plumemu does not include them.
     std::array<std::string, 3> cdBios;
     // The PC Engine CD's: a System Card (a HuCard image), which its discs boot from.
@@ -86,6 +93,8 @@ struct Settings : SettingsBase {
     // The Atari 5200's BIOS (5200.rom, 2 KB; empty: the one beside each game, else plumemu's
     // own, which games call the same way).
     std::string atari5200Bios;
+    // The Vectrex's BIOS (8 KB; empty: vectrex.bin beside each game). Its games need it.
+    std::string vectrexBios;
 
     // Reads the sections it knows from `path`, ignoring the rest.
     static Settings load(const std::string& path);

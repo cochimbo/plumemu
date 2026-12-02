@@ -14,6 +14,8 @@ plum::ConsoleBase& GameConsole::base() const {
     if (ngp_) return *ngp_;
     if (cv_) return *cv_;
     if (msx_) return *msx_;
+    if (vb_) return *vb_;
+    if (vec_) return *vec_;
     return *vcs_;
 }
 
@@ -29,6 +31,8 @@ ConsoleSystem GameConsole::system() const {
     if (ngp_) return ngp_->color() ? ConsoleSystem::NeoGeoPocketColor : ConsoleSystem::NeoGeoPocket;
     if (cv_) return ConsoleSystem::ColecoVision;
     if (msx_) return msx_->msx2() ? ConsoleSystem::Msx2 : ConsoleSystem::Msx;
+    if (vb_) return ConsoleSystem::VirtualBoy;
+    if (vec_) return ConsoleSystem::Vectrex;
     const plumsg::MegaDrive& md = *md_;
     if (md.isGameGear()) return ConsoleSystem::GameGear;
     if (md.isMasterSystem()) return ConsoleSystem::MasterSystem;
@@ -49,6 +53,8 @@ void GameConsole::setCheats(const std::vector<plum::CheatPatch>& cheats) {
     else if (ngp_) ngp_->setCheats(cheats);
     else if (cv_) cv_->setCheats(cheats);
     else if (msx_) msx_->setCheats(cheats);
+    else if (vb_) vb_->setCheats(cheats);
+    else if (vec_) vec_->setCheats(cheats);
     else vcs_->setCheats(cheats);
 }
 
@@ -77,6 +83,8 @@ const std::vector<int16_t>& GameConsole::samples() const {
     if (ngp_) return ngp_->audioSamples();
     if (cv_) return cv_->audioSamples();
     if (msx_) return msx_->audioSamples();
+    if (vb_) return vb_->audioSamples();
+    if (vec_) return vec_->audioSamples();
     return vcs_->audioSamples();
 }
 
@@ -92,6 +100,8 @@ void GameConsole::clearSamples() {
     else if (ngp_) ngp_->clearAudio();
     else if (cv_) cv_->clearAudio();
     else if (msx_) msx_->clearAudio();
+    else if (vb_) vb_->clearAudio();
+    else if (vec_) vec_->clearAudio();
     else vcs_->clearAudio();
 }
 
@@ -107,7 +117,9 @@ bool GameConsole::stateThumbnail(const std::vector<uint8_t>& state, std::vector<
            plumneo::NeoGeo::stateThumbnail(state, pixels, width, height) ||
            plumngp::NeoGeoPocket::stateThumbnail(state, pixels, width, height) ||
            plumcv::ColecoVision::stateThumbnail(state, pixels, width, height) ||
-           plummsx::Msx::stateThumbnail(state, pixels, width, height);
+           plummsx::Msx::stateThumbnail(state, pixels, width, height) ||
+           plumvb::VirtualBoy::stateThumbnail(state, pixels, width, height) ||
+           plumvec::Vectrex::stateThumbnail(state, pixels, width, height);
 }
 
 }  // namespace plumemu

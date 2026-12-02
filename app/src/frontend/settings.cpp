@@ -102,6 +102,11 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             }
         } else if (key == "fm_master_system") {
             s.smsFm = yes(value);
+        } else if (key == "virtualboy_stereo") {
+            const std::string v = lower(value);
+            s.vbStereo = v == "left" ? plumvb::Stereo::LeftEye : v == "right" ? plumvb::Stereo::RightEye : plumvb::Stereo::Anaglyph;
+        } else if (key == "vectrex_overlay") {
+            s.vectrexOverlay = yes(value);
         } else if (key == "overclock") {
             s.overclock = std::clamp(std::atoi(value.c_str()), 100, kMaxOverclock);
         }
@@ -118,6 +123,7 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
         if (key == "gba_bios") s.gbaBios = value;
         if (key == "coleco_bios") s.colecoBios = value;
         if (key == "atari5200_bios") s.atari5200Bios = value;
+        if (key == "vectrex_bios") s.vectrexBios = value;
     }
 }
 
@@ -160,6 +166,11 @@ void Settings::writeConsole(std::ostream& out) const {
     out
         << "# fm_master_system: yes, the Master System FM unit outside Japan too.\n"
         << "fm_master_system = " << flag(smsFm) << "\n"
+        << "# virtualboy_stereo: how the Virtual Boy's two eyes are shown: anaglyph (red and cyan), left or right.\n"
+        << "virtualboy_stereo = "
+        << (vbStereo == plumvb::Stereo::LeftEye ? "left" : vbStereo == plumvb::Stereo::RightEye ? "right" : "anaglyph") << "\n"
+        << "# vectrex_overlay: yes, each Vectrex game's overlay over the screen (its .png, beside it or in overlays).\n"
+        << "vectrex_overlay = " << flag(vectrexOverlay) << "\n"
         << "# overclock: the console's processor speed in percent, from 100 (the console's) to 400.\n"
         << "# It removes slowdown in some games; a few may run too fast or fail.\n"
         << "overclock = " << overclock << "\n";
@@ -168,7 +179,7 @@ void Settings::writeConsole(std::ostream& out) const {
 void Settings::writeAfterLibrary(std::ostream& out) const {
     out << "\n[bios]\n"
         << "# The Mega CD BIOS for each region, the PC Engine CD's System Card, the Lynx's boot ROM, the Neo\n"
-        << "# Geo's BIOS set, MAME's neogeo.zip, the Game Boy Advance's BIOS, the ColecoVision's and the Atari 5200's (they do not\n"
+        << "# Geo's BIOS set, MAME's neogeo.zip, the Game Boy Advance's BIOS, the ColecoVision's, the Atari 5200's and the Vectrex's (they do not\n"
         << "# come with plumemu;\n"
         << "# empty neogeo: the one beside each game). neogeo_bios: aes (a home console's), mvs (an arcade\n"
         << "# board's: coins) or unibios.\n";
@@ -181,6 +192,7 @@ void Settings::writeAfterLibrary(std::ostream& out) const {
     out << "gba_bios = " << gbaBios << "\n";
     out << "coleco_bios = " << colecoBios << "\n";
     out << "atari5200_bios = " << atari5200Bios << "\n";
+    out << "vectrex_bios = " << vectrexBios << "\n";
 }
 
 std::vector<GameOption> soundGameOptions() {

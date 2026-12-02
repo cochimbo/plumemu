@@ -154,6 +154,9 @@ msgstr "Ajuster"
 msgid "Alejar"
 msgstr "Dézoomer"
 
+msgid "Anaglifo (gafas rojo y cian)"
+msgstr "Anaglyphe (lunettes rouge et cyan)"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "La carte s'affichera ici : faites-la glisser pour vous déplacer et zoomez avec la molette."
 
@@ -982,12 +985,18 @@ msgstr ""
 "cela n'affecte ni le jeu en réseau, ni les succès, ni les états. Si un jeu scintille encore,\n"
 "c'est lui qui le fait."
 
+msgid "La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la cruceta del mando 2."
+msgstr "La croix est celle de gauche de la manette Virtual Boy ; celle de droite va sur la croix de la manette 2."
+
 msgid ""
 "La cámara se balancea unos grados siguiendo la acción,\n"
 "así las capas se mueven entre sí aunque mires de frente."
 msgstr ""
 "La caméra oscille de quelques degrés en suivant l'action,\n"
 "ainsi les couches bougent entre elles même vues de face."
+
+msgid "La lámina de colores que cada juego ponía sobre la pantalla: plumemu la busca junto al juego (juego.overlay.png) o en una carpeta overlays (juego.png)."
+msgstr "La feuille colorée que chaque jeu posait sur l'écran : plumemu la cherche à côté du jeu (jeu.overlay.png) ou dans un dossier overlays (jeu.png)."
 
 msgid ""
 "La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
@@ -1121,8 +1130,14 @@ msgstr "Les cartouches Atari 5200 utilisent le BIOS de la console (5200.rom, 2 K
 msgid "Los cartuchos de ColecoVision arrancan con la BIOS de la consola (coleco.rom, 8 KB), que plumemu tampoco incluye. Sin elegirla se usa la que esté junto al juego; sin ninguna, arrancan sin la pantalla de Coleco, pero los juegos que usan la BIOS no van."
 msgstr "Les cartouches ColecoVision démarrent avec le BIOS de la console (coleco.rom, 8 Ko), que plumemu n'inclut pas non plus. Sans choix, celui qui se trouve à côté du jeu est utilisé ; sans aucun, elles démarrent sans l'écran de Coleco, mais les jeux qui utilisent le BIOS ne fonctionnent pas."
 
+msgid "Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB), que plumemu tampoco incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."
+msgstr "Les cartouches Vectrex ont besoin du BIOS de la console (8 Ko), que plumemu n'inclut pas non plus. Sans choix, vectrex.bin est utilisé s'il est à côté du jeu."
+
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Les cartouches Lynx (.lnx) démarrent avec la ROM de démarrage de la console (lynxboot.img, 512 octets), que plumemu n'inclut pas non plus."
+
+msgid "Los cuatro botones del mando de Vectrex van en fila: 1, 2, 3 y 4 en Y, X, B y A."
+msgstr "Les quatre boutons de la manette Vectrex sont alignés : 1, 2, 3 et 4 sur Y, X, B et A."
 
 msgid ""
 "Los discos de Mega CD y los juegos MSU-MD suenan\n"
@@ -1206,6 +1221,9 @@ msgstr "Manette 5200 (stick analogique et clavier)"
 
 msgid "Mando de 6 botones"
 msgstr "Manette 6 boutons"
+
+msgid "Mando de Vectrex (stick y cuatro botones)"
+msgstr "Manette Vectrex (stick et quatre boutons)"
 
 msgid "Mandos y botones de %s..."
 msgstr "Manettes et boutons de %s..."
@@ -1429,6 +1447,9 @@ msgstr "Options de ce jeu..."
 
 msgid "Opciones del mapa"
 msgstr "Options de la carte"
+
+msgid "Overlay del juego"
+msgstr "Overlay du jeu"
 
 msgid "P  pausa"
 msgstr "P  pause"
@@ -1786,6 +1807,12 @@ msgstr ""
 "Seulement la carte, par-dessus la partie et centrée sur vous. Dans les jeux que plumemu\n"
 "sait lire (ceux avec l'icône de carte dans la bibliothèque), le niveau entier s'affiche."
 
+msgid "Solo el ojo derecho"
+msgstr "Œil droit seulement"
+
+msgid "Solo el ojo izquierdo"
+msgstr "Œil gauche seulement"
+
 msgid "Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."
 msgstr "Seulement les jeux dont plumemu lit les niveaux entiers : ils se jouent avec la carte par-dessus."
 
@@ -1895,6 +1922,9 @@ msgstr "Utilise la valeur générale"
 msgid "Valores por defecto"
 msgstr "Valeurs par défaut"
 
+msgid "Vectrex"
+msgstr "Vectrex"
+
 msgid "Ventana"
 msgstr "Fenêtre"
 
@@ -1906,6 +1936,9 @@ msgstr "Afficher toute la fenêtre"
 
 msgid "Versión %s"
 msgstr "Version %s"
+
+msgid "Virtual Boy: las dos pantallas"
+msgstr "Virtual Boy : les deux écrans"
 
 msgid "Visor de mapas"
 msgstr "Visionneuse de cartes"
@@ -1964,6 +1997,9 @@ msgstr "celle incluse"
 
 msgid "es demasiado pequeña"
 msgstr "elle est trop petite"
+
+msgid "la Vectrex necesita su BIOS (8 KB): elígela en BIOS o ponla al lado del juego como vectrex.bin"
+msgstr "la Vectrex a besoin de son BIOS (8 Ko) : choisissez-le dans BIOS ou placez-le à côté du jeu sous le nom vectrex.bin"
 
 msgid "no tiene 16 KB"
 msgstr "ne fait pas 16 Ko"
@@ -2132,6 +2168,9 @@ msgstr "une adresse de la RAM et son octet (7010:09)"
 
 msgid "una dirección de la RAM y su byte (85:09)"
 msgstr "une adresse de la RAM et son octet (85:09)"
+
+msgid "una dirección de la RAM y su byte (C880:09)"
+msgstr "une adresse de la RAM et son octet (C880:09)"
 
 msgid "una dirección de la RAM y su byte (E010:09)"
 msgstr "une adresse de la RAM et son octet (E010:09)"

@@ -2,14 +2,17 @@ cmake_minimum_required(VERSION 3.16)
 # plumemu: one emulator for Sega's consoles (the core in sega/), Nintendo's (nintendo/)
 # NEC's PC Engine (pcengine/), Bandai's WonderSwan and WonderSwan Color (wonderswan/) and
 # Atari's 2600, 7800 and Lynx (atari/), SNK's Neo Geo (neogeo/) and Neo Geo Pocket (ngpocket/),
-# the ColecoVision (coleco/) and the MSX and MSX2 (msx/),
+# the ColecoVision (coleco/), the MSX and MSX2 (msx/), Nintendo's Virtual Boy (virtualboy/)
+# and the Vectrex (vectrex/),
 # with the code they share in common/ and the program itself in app/. One build folder:
 #   build/app/plumemu, build/app/plumemu-headless
 #   build/sega/core_tests, build/nintendo/core_tests, build/pcengine/core_tests,
 #   build/wonderswan/core_tests, build/atari/core_tests, build/neogeo/core_tests,
-#   build/ngpocket/core_tests, build/coleco/core_tests, build/msx/core_tests (each core's tests)
+#   build/ngpocket/core_tests, build/coleco/core_tests, build/msx/core_tests,
+#   build/virtualboy/core_tests, build/vectrex/core_tests (each core's tests)
 #   build/tests/common/common_tests (the shared code's)
-# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO, PLUM_BUILD_PCENGINE, PLUM_BUILD_WONDERSWAN, PLUM_BUILD_ATARI, PLUM_BUILD_NEOGEO, PLUM_BUILD_NGPOCKET, PLUM_BUILD_COLECO or PLUM_BUILD_MSX off builds the others with
+# PLUM_BUILD_SEGA, PLUM_BUILD_NINTENDO, PLUM_BUILD_PCENGINE, PLUM_BUILD_WONDERSWAN, PLUM_BUILD_ATARI, PLUM_BUILD_NEOGEO, PLUM_BUILD_NGPOCKET, PLUM_BUILD_COLECO, PLUM_BUILD_MSX,
+# PLUM_BUILD_VIRTUALBOY or PLUM_BUILD_VECTREX off builds the others with
 # their tests (no plumemu).
 project(plumemu LANGUAGES C CXX)
 
@@ -30,6 +33,8 @@ option(PLUM_BUILD_ATARI "Build the Atari core (2600)" ON)
 option(PLUM_BUILD_NEOGEO "Build the Neo Geo core (needs the Sega core's processors)" ON)
 option(PLUM_BUILD_NGPOCKET "Build the Neo Geo Pocket / Color core (needs the Sega core's Z80)" ON)
 option(PLUM_BUILD_COLECO "Build the ColecoVision core (needs the Sega core's Z80)" ON)
+option(PLUM_BUILD_VIRTUALBOY "Build the Virtual Boy core" ON)
+option(PLUM_BUILD_VECTREX "Build the Vectrex core (needs the MSX core's AY-3-8910)" ON)
 option(PLUM_BUILD_MSX "Build the MSX / MSX2 core (needs the Sega core's Z80)" ON)
 option(PLUM_FETCH_SDL2 "Download and build SDL2 if it is not installed" ON)
 option(PLUM_BUILD_TESTS "Build the test programs" ON)
@@ -77,9 +82,15 @@ endif()
 if(PLUM_BUILD_MSX)
   add_subdirectory(msx)
 endif()
+if(PLUM_BUILD_VIRTUALBOY)
+  add_subdirectory(virtualboy)
+endif()
+if(PLUM_BUILD_VECTREX AND PLUM_BUILD_MSX)
+  add_subdirectory(vectrex)
+endif()
 # plumemu, the one program with every core (app/), when they are all built.
 if(PLUM_BUILD_SEGA AND PLUM_BUILD_NINTENDO AND PLUM_BUILD_PCENGINE AND PLUM_BUILD_WONDERSWAN AND PLUM_BUILD_ATARI AND PLUM_BUILD_NEOGEO AND PLUM_BUILD_NGPOCKET AND
-   PLUM_BUILD_COLECO AND PLUM_BUILD_MSX)
+   PLUM_BUILD_COLECO AND PLUM_BUILD_MSX AND PLUM_BUILD_VIRTUALBOY AND PLUM_BUILD_VECTREX)
   set(PLUM_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
   set(PLUM_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/common)
   add_subdirectory(app)

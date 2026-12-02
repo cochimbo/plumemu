@@ -21,10 +21,12 @@ PadIcon padIcon(ConsoleSystem s) {
         case ConsoleSystem::Atari2600:
         case ConsoleSystem::Atari7800:
         case ConsoleSystem::Msx:
-        case ConsoleSystem::Msx2: return PadIcon::Joystick;
+        case ConsoleSystem::Msx2:
+        case ConsoleSystem::Vectrex: return PadIcon::Joystick;
         case ConsoleSystem::Atari5200:
         case ConsoleSystem::ColecoVision: return PadIcon::Keypad;
         case ConsoleSystem::NeoGeo: return PadIcon::ArcadeStick;
+        case ConsoleSystem::VirtualBoy: return PadIcon::Snes;
         default: return PadIcon::Landscape;  // Game Gear, Lynx, Game Boy Advance, Neo Geo Pocket
     }
 }

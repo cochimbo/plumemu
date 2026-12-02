@@ -15,7 +15,9 @@
 // and the Neo Geo Pocket and the Neo Geo Pocket Color later still: 18 and 19, SNK's with the
 // Neo Geo (a family is a maker: its tab in the library); then the ColecoVision, 20, and the
 // MSX and MSX2, 21 and 22, each with a tab of its own; and the Atari 5200, 23, Atari's with
-// the others.
+// the others; then the Virtual Boy (the virtualboy/ core, namespace plumvb), 24, a family of
+// its own (its core) under Nintendo's tab (makerOf); then the Vectrex (the vectrex/ core,
+// namespace plumvec), 25, with a tab of its own.
 #include <cstdint>
 #include <string>
 
@@ -27,10 +29,10 @@ namespace plumemu {
 
 // Who made the console a game is for, which says the core that runs it (SNK's: the Neo
 // Geo's or the Neo Geo Pocket's, by the console).
-enum class Family { Sega, Nintendo, PcEngine, WonderSwan, Atari, NeoGeo, Coleco, Msx };
-constexpr int kFamilyCount = 8;
+enum class Family { Sega, Nintendo, PcEngine, WonderSwan, Atari, NeoGeo, Coleco, Msx, VirtualBoy, Vectrex };
+constexpr int kFamilyCount = 10;
 // Who made the family's consoles, for the library's tabs: "Sega", "Nintendo", "NEC", "Bandai",
-// "Atari", "SNK", "Coleco", "MSX" (a standard many made).
+// "Atari", "SNK", "Coleco", "MSX" (a standard many made), "Vectrex" (GCE's and Milton Bradley's).
 inline const char* familyName(Family f) {
     switch (f) {
         case Family::Sega: return "Sega";
@@ -41,6 +43,8 @@ inline const char* familyName(Family f) {
         case Family::NeoGeo: return "SNK";
         case Family::Coleco: return "Coleco";
         case Family::Msx: return "MSX";
+        case Family::VirtualBoy: return "Nintendo";
+        case Family::Vectrex: return "Vectrex";
     }
     return "";
 }
@@ -57,7 +61,9 @@ constexpr int kNeoGeoPocketFirst = kGameBoyAdvance + 1;
 constexpr int kColecoVision = kNeoGeoPocketFirst + 2;
 constexpr int kMsxFirst = kColecoVision + 1;
 constexpr int kAtari5200 = kMsxFirst + 2;
-constexpr int kSystemCount = kAtari5200 + 1;
+constexpr int kVirtualBoy = kAtari5200 + 1;
+constexpr int kVectrex = kVirtualBoy + 1;
+constexpr int kSystemCount = kVectrex + 1;
 
 // plumemu's consoles, by those numbers.
 enum class ConsoleSystem : uint8_t {
@@ -71,7 +77,9 @@ enum class ConsoleSystem : uint8_t {
     NeoGeoPocket = 18, NeoGeoPocketColor = 19,
     ColecoVision = 20,
     Msx = 21, Msx2 = 22,
-    Atari5200 = 23
+    Atari5200 = 23,
+    VirtualBoy = 24,
+    Vectrex = 25
 };
 static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && static_cast<int>(ConsoleSystem::Snes) == kPcEngineFirst - 1 &&
               static_cast<int>(ConsoleSystem::PcEngine) == kPcEngineFirst &&
@@ -84,7 +92,8 @@ static_assert(static_cast<int>(ConsoleSystem::GameBoy) == kNintendoFirst && stat
               static_cast<int>(ConsoleSystem::NeoGeoPocket) == kNeoGeoPocketFirst &&
               static_cast<int>(ConsoleSystem::ColecoVision) == kColecoVision &&
               static_cast<int>(ConsoleSystem::Msx) == kMsxFirst && static_cast<int>(ConsoleSystem::Atari5200) == kAtari5200 &&
-              kSystemCount == kAtari5200 + 1);
+              static_cast<int>(ConsoleSystem::VirtualBoy) == kVirtualBoy &&
+              static_cast<int>(ConsoleSystem::Vectrex) == kVectrex && kSystemCount == kVectrex + 1);
 
 // Which television the console is made for, as both cores number it.
 enum class Region : uint8_t { Auto = 0, JapanNtsc = 1, UsaNtsc = 2, EuropePal = 3 };
@@ -98,7 +107,9 @@ inline ConsoleSystem fromNintendo(plumnin::ConsoleSystem s) {
 }
 inline Family familyOf(ConsoleSystem s) {
     const int n = static_cast<int>(s);
-    return n == kAtari5200 ? Family::Atari
+    return n == kVectrex ? Family::Vectrex
+           : n == kVirtualBoy ? Family::VirtualBoy
+           : n == kAtari5200 ? Family::Atari
            : n >= kMsxFirst ? Family::Msx
            : n == kColecoVision ? Family::Coleco
            : n >= kNeoGeoPocketFirst ? Family::NeoGeo
@@ -110,6 +121,10 @@ inline Family familyOf(ConsoleSystem s) {
            : n >= kNintendoFirst ? Family::Nintendo
                                  : Family::Sega;
 }
+// Who made it, for the library's tabs and the lists of consoles: its family, but the Virtual
+// Boy's is Nintendo (a core of its own, the same maker).
+inline Family makerOf(Family f) { return f == Family::VirtualBoy ? Family::Nintendo : f; }
+inline Family makerOf(ConsoleSystem s) { return makerOf(familyOf(s)); }
 // The core's own number of a console of its family.
 inline plumsg::ConsoleSystem toSega(ConsoleSystem s) { return static_cast<plumsg::ConsoleSystem>(s); }
 // A Neo Geo Pocket of either kind (the Neo Geo Pocket's core), not the Neo Geo.
@@ -124,7 +139,7 @@ inline plumnin::ConsoleSystem toNintendo(ConsoleSystem s) {
 // "Mega Drive", "32X", "Mega CD", "Master System", "Game Gear", "Game Boy", "Game Boy Color",
 // "NES", "Super Nintendo", "PC Engine", "PC Engine CD", "WonderSwan", "WonderSwan Color",
 // "Atari 2600", "Atari 7800", "Atari Lynx", "Neo Geo", "Game Boy Advance", "Neo Geo Pocket",
-// "Neo Geo Pocket Color", "ColecoVision", "MSX", "MSX2", "Atari 5200".
+// "Neo Geo Pocket Color", "ColecoVision", "MSX", "MSX2", "Atari 5200", "Virtual Boy", "Vectrex".
 const char* systemName(ConsoleSystem s);
 // The same without spaces, for file and folder names: "MegaDrive"... "SNES".
 const char* systemKey(ConsoleSystem s);
@@ -138,7 +153,8 @@ ConsoleSystem detectSystem(const std::string& path);
 // with one) Atari's, as is a .a52 (or a 5200 cartridge in a .bin), a MAME set of a Neo Geo game (a .zip) and a .ngp, .ngc or .npc (or a
 // .zip with one) SNK's, a .col or .cv (or a .zip with one) the ColecoVision's, an MSX
 // cartridge (.rom with its header, .mx1, .mx2, or a .zip with one) the MSX's (an MSX2's but
-// for a .mx1 or a game in an msx1 folder), anything else
+// for a .mx1 or a game in an msx1 folder), a .vb (or a .zip with one) the Virtual Boy's, a .vec or .gam (or a
+// .bin that starts like one, or a .zip with one) the Vectrex's, anything else
 // Sega's (which says so if it cannot open it either).
 Family familyOf(const std::string& path);
 // A Neo Geo Pocket's game (.ngp, .ngc, .npc, or a .zip with one).

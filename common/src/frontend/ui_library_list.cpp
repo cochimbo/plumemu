@@ -63,7 +63,7 @@ std::vector<size_t> Ui::visibleGames(bool byGenre, bool sorted) {
     const int group = Settings::tabGroup(settings_.librarySystem);  // a maker's consoles (Family)
     for (size_t i = 0; i < games.size(); ++i) {
         if (settings_.librarySystem >= 0 && static_cast<int>(games[i].system) != settings_.librarySystem) continue;
-        if (group >= 0 && static_cast<int>(familyOf(games[i].system)) != group) continue;
+        if (group >= 0 && static_cast<int>(makerOf(games[i].system)) != group) continue;
         if (favorites && !isFavorite(games[i])) continue;
         if (matches(i)) out.push_back(i);
     }
