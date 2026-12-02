@@ -217,12 +217,14 @@ bool wonderSwan(ConsoleSystem s) { return familyOf(s) == Family::WonderSwan; }
 bool smallBox(ConsoleSystem s) { return wonderSwan(s) || isNeoGeoPocket(s); }
 // An Atari 2600, 5200 or 7800 game's box: a cardboard one standing up, 14 x 19 x 3.8 cm.
 constexpr float kVcsBoxW = 14.0f / 13.5f, kVcsBoxH = 19.0f / 13.5f, kVcsBoxD = 3.8f / 13.5f;
-// The consoles whose games come in a box like that: Atari's, the ColecoVision, the Virtual Boy and
-// the Vectrex.
+// The consoles whose games come in a box like that: Atari's, the ColecoVision and the Vectrex.
 bool vcsBox(ConsoleSystem s) {
-    return familyOf(s) == Family::Atari || familyOf(s) == Family::Coleco || familyOf(s) == Family::VirtualBoy ||
-           familyOf(s) == Family::Vectrex;
+    return familyOf(s) == Family::Atari || familyOf(s) == Family::Coleco || familyOf(s) == Family::Vectrex;
 }
+// A Virtual Boy game's box: a little wider than tall, 16.2 x 14 x 3.8 cm (its front, as
+// ScreenScraper's whole sleeves have it, 1.16 times as wide as tall).
+bool vbBox(ConsoleSystem s) { return familyOf(s) == Family::VirtualBoy; }
+constexpr float kVbBoxW = 16.2f / 13.5f, kVbBoxH = 14.0f / 13.5f, kVbBoxD = 3.8f / 13.5f;
 // A game on a disc: the Mega CD's and the PC Engine CD's.
 bool cdDisc(ConsoleSystem s) { return s == ConsoleSystem::MegaCD || s == ConsoleSystem::PcEngineCd; }
 // A WonderSwan game's box: a cardboard one standing up, 10.2 x 13.3 x 2.3 cm.
@@ -333,6 +335,13 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     }
     if (smallBox(item.system)) return {kWsBoxW, kWsBoxH, kWsBoxD};
     if (vcsBox(item.system)) return {kVcsBoxW, kVcsBoxH, kVcsBoxD};
+    if (vbBox(item.system)) {
+        // As wide as its cover's front says (a front alone, or the front of a whole sleeve).
+        if (!item.texture || item.width <= 0 || item.height <= 0) return {kVbBoxW, kVbBoxH, kVbBoxD};
+        const float f = coverFront(item.width, item.height, item.system);
+        const float aspect = static_cast<float>(item.width) * (1 - f) / static_cast<float>(item.height);
+        return {std::clamp(aspect, 0.7f, 1.5f) * kVbBoxH, kVbBoxH, kVbBoxD};
+    }
     if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
     const float w = static_cast<float>(item.width), h = static_cast<float>(item.height);
@@ -442,6 +451,12 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
         // wider; its front is half of it but for the spine (about an eighth of its height).
         if (w < h * 1.35f) return 0;
         return std::clamp(1 - (w - 0.12f * h) / 2 / w, 0.0f, 0.9f);
+    }
+    if (vbBox(system)) {
+        // A whole sleeve (ScreenScraper's, 2.38 times as wide as tall): back, a thin spine
+        // (about a fifteenth of its height) and the front, which is half of the rest.
+        if (w < h * 1.8f) return 0;
+        return std::clamp(1 - (w - 0.065f * h) / 2 / w, 0.0f, 0.9f);
     }
     if (width < height * 6 / 5) return 0;
     if (smallBox(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);

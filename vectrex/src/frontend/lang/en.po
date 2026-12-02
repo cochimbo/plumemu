@@ -5,6 +5,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
+msgid "el .7z no tiene ningún cartucho de Vectrex (.vec)"
+msgstr "the .7z has no Vectrex cartridge (.vec)"
+
 msgid "el .zip está dañado"
 msgstr "the .zip is damaged"
 
