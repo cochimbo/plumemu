@@ -1383,13 +1383,8 @@ void Ui::drawAbout() {
         ImGui::End();
         return;
     }
-    if (iconTexture_) {
-        const float w = ImGui::GetFontSize() * 6.0f;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (ImGui::GetContentRegionAvail().x - w) * 0.5f));
-        ImGui::Image(static_cast<ImTextureID>(iconTexture_), ImVec2(w, w));
-    }
-    if (logoTexture_) {
-        const float w = ImGui::GetFontSize() * 22.0f;
+    if (logoTexture_) {  // the emu with its plum and the marquee
+        const float w = ImGui::GetFontSize() * 29.0f;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (ImGui::GetContentRegionAvail().x - w) * 0.5f));
         ImGui::Image(static_cast<ImTextureID>(logoTexture_), ImVec2(w, w * logoHeight_ / logoWidth_));
     }
@@ -1473,18 +1468,10 @@ void Ui::drawOverlays(const UiState& state) {
         const float logoW = logoTexture_ ? std::min(static_cast<float>(logoWidth_), vp->Size.x * 0.6f) : 0.0f;
         const float logoH = logoTexture_ ? logoW * logoHeight_ / logoWidth_ : 0.0f;
         const float gap = logoTexture_ ? size.y * 1.5f : 0.0f;
-        // The plum above it, if the window is tall enough to leave the game area some room.
+        // The logo (the emu and the marquee) and the hint, centred in what the menu bar leaves.
         const float room = vp->Size.y - menuHeight_ - logoH - gap - size.y;
-        const float iconS = iconTexture_ ? std::min(logoW * 0.45f, room * 0.45f) : 0.0f;
-        const float iconGap = iconS > size.y * 3.0f ? size.y : 0.0f;
-        const float plum = iconGap > 0.0f ? iconS : 0.0f;
-        const float y = top + (room - plum - iconGap) * 0.5f;
+        const float logoY = top + room * 0.5f;
         ImDrawList* draw = ImGui::GetBackgroundDrawList();
-        if (plum > 0.0f) {
-            const ImVec2 a(vp->Pos.x + (vp->Size.x - plum) * 0.5f, y);
-            draw->AddImage(static_cast<ImTextureID>(iconTexture_), a, ImVec2(a.x + plum, a.y + plum));
-        }
-        const float logoY = y + plum + iconGap;
         if (logoTexture_) {
             const ImVec2 a(vp->Pos.x + (vp->Size.x - logoW) * 0.5f, logoY);
             draw->AddImage(static_cast<ImTextureID>(logoTexture_), a, ImVec2(a.x + logoW, a.y + logoH));
