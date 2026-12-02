@@ -82,6 +82,7 @@ public:
     void setCpu(const Cpu& c) { a_ = c.a, x_ = c.x, y_ = c.y, p_ = c.p, sp_ = c.sp, pc_ = c.pc, jammed_ = false; }
     // The PRG banks mapped now, as the mapper left them.
     nes::Mapper::Banks banks() const { return cart_ ? cart_->banks() : nes::Mapper::Banks{}; }
+    uint8_t chrByte(uint32_t offset) const { return cart_ ? cart_->chrByte(offset) : 0; }
     void setBanks(const nes::Mapper::Banks& b) {
         if (cart_) cart_->setBanks(b);
     }

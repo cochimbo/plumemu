@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include "tsf.h"
+#include "loudness.h"
+#include "psg.h"
 #include "ym2612.h"
 
 namespace plumsg {
@@ -72,30 +74,8 @@ void bands(const std::vector<float>& x, size_t from, double rate, double hz,
         out[static_cast<size_t>(band)] = level(energy[static_cast<size_t>(band)], loudest);
 }
 
-}  // namespace
-
-TimbreMatcher::Print TimbreMatcher::measure(const std::vector<float>& x, double rate, double hz) {
-    Print p;
-    const size_t window = static_cast<size_t>(rate * 0.025);
-    std::array<double, kWindows> rms{};
-    double peak = 0;
-    for (int w = 0; w < kWindows; ++w) {
-        double sum = 0;
-        const size_t from = static_cast<size_t>(w) * window, to = std::min(x.size(), from + window);
-        for (size_t i = from; i < to; ++i) sum += static_cast<double>(x[i]) * x[i];
-        rms[static_cast<size_t>(w)] = to > from ? std::sqrt(sum / static_cast<double>(to - from)) : 0.0;
-        peak = std::max(peak, rms[static_cast<size_t>(w)]);
-    }
-    if (peak < 1e-5) return p;
-    p.silent = false;
-    for (int w = 0; w < kWindows; ++w) p.envelope[static_cast<size_t>(w)] = level(rms[static_cast<size_t>(w)] * rms[static_cast<size_t>(w)], peak * peak);
-    // Early: just past the attack. Late: what is left of the note.
-    bands(x, static_cast<size_t>(rate * 0.03), rate, hz, p.early);
-    bands(x, static_cast<size_t>(rate * 0.30), rate, hz, p.late);
-    return p;
-}
-
-TimbreMatcher::Print TimbreMatcher::fmPrint(const std::array<uint8_t, 28>& ops, uint8_t algorithmFeedback, int note) {
+std::vector<int16_t> renderFm(const std::array<uint8_t, 28>& ops, uint8_t algorithmFeedback, int note, double seconds,
+                              double* rate) {
     static constexpr uint8_t kCarriers[8] = {0x8, 0x8, 0x8, 0x8, 0xA, 0xE, 0xE, 0xF};
     static constexpr int kSlot[4] = {0, 8, 4, 12};  // the chip orders operators 1, 3, 2, 4
     Ym2612 ym;
@@ -129,11 +109,90 @@ TimbreMatcher::Print TimbreMatcher::fmPrint(const std::array<uint8_t, 28>& ops, 
     reg(0xA4, block << 3 | f >> 8);
     reg(0xA0, f & 0xFF);
     reg(0x28, 0xF0);
-    ym.runUntil(static_cast<uint64_t>(kMasterClock * kSeconds));
-    const std::vector<int16_t>& s = ym.samples();
+    ym.runUntil(static_cast<uint64_t>(kMasterClock * seconds));
+    *rate = chipRate;
+    return ym.samples();
+}
+
+}  // namespace
+
+TimbreMatcher::Print TimbreMatcher::measure(const std::vector<float>& x, double rate, double hz) {
+    Print p;
+    const size_t window = static_cast<size_t>(rate * 0.025);
+    std::array<double, kWindows> rms{};
+    double peak = 0;
+    for (int w = 0; w < kWindows; ++w) {
+        double sum = 0;
+        const size_t from = static_cast<size_t>(w) * window, to = std::min(x.size(), from + window);
+        for (size_t i = from; i < to; ++i) sum += static_cast<double>(x[i]) * x[i];
+        rms[static_cast<size_t>(w)] = to > from ? std::sqrt(sum / static_cast<double>(to - from)) : 0.0;
+        peak = std::max(peak, rms[static_cast<size_t>(w)]);
+    }
+    if (peak < 1e-5) return p;
+    p.silent = false;
+    for (int w = 0; w < kWindows; ++w) p.envelope[static_cast<size_t>(w)] = level(rms[static_cast<size_t>(w)] * rms[static_cast<size_t>(w)], peak * peak);
+    // Early: just past the attack. Late: what is left of the note.
+    bands(x, static_cast<size_t>(rate * 0.03), rate, hz, p.early);
+    bands(x, static_cast<size_t>(rate * 0.30), rate, hz, p.late);
+    return p;
+}
+
+TimbreMatcher::Print TimbreMatcher::fmPrint(const std::array<uint8_t, 28>& ops, uint8_t algorithmFeedback, int note) {
+    double rate = 0;
+    const std::vector<int16_t> s = renderFm(ops, algorithmFeedback, note, kSeconds, &rate);
     std::vector<float> mono(s.size() / 2);
     for (size_t i = 0; i < mono.size(); ++i) mono[i] = (s[i * 2] + s[i * 2 + 1]) / 65536.0f;
-    return measure(mono, chipRate, hz);
+    return measure(mono, rate, noteHz(note));
+}
+
+double TimbreMatcher::fmLoudness(const std::array<uint8_t, 28>& ops, uint8_t algorithmFeedback, int note, double seconds) {
+    double rate = 0;
+    const std::vector<int16_t> s = renderFm(ops, algorithmFeedback, note, std::min(seconds, kSeconds), &rate);
+    LoudnessMeter meter;
+    meter.setRate(rate);
+    for (size_t i = 0; i + 1 < s.size(); i += 2) meter.add(s[i], s[i + 1]);
+    return meter.meanSquare();
+}
+
+double TimbreMatcher::psgLoudness(int note, int control, double seconds) {
+    Psg psg;
+    psg.setSampleRate(kFontRate);
+    if (control >= 0) {
+        psg.write(static_cast<uint8_t>(0xE0 | (control & 7)));
+        psg.write(0xF0);  // noise at full volume
+        if ((control & 3) == 3) {  // at tone 3's rate: give it the note, silent
+            const int period = std::clamp(static_cast<int>(std::lround(Psg::kClockNtsc / (32.0 * noteHz(note)))), 1, 1023);
+            psg.write(static_cast<uint8_t>(0xC0 | (period & 0x0F)));
+            psg.write(static_cast<uint8_t>(period >> 4));
+        }
+    } else {
+        const int period = std::clamp(static_cast<int>(std::lround(Psg::kClockNtsc / (32.0 * noteHz(note)))), 2, 1023);
+        psg.write(static_cast<uint8_t>(0x80 | (period & 0x0F)));
+        psg.write(static_cast<uint8_t>(period >> 4));
+        psg.write(0x90);  // tone 1 at full volume
+    }
+    psg.run(static_cast<int>(Psg::kClockNtsc * seconds));
+    const std::vector<int16_t>& s = psg.samples();
+    LoudnessMeter meter;
+    meter.setRate(kFontRate);
+    for (size_t i = 0; i + 1 < s.size(); i += 2) meter.add(s[i], s[i + 1]);
+    return meter.meanSquare();
+}
+
+double TimbreMatcher::fontLoudness(tsf* font, int program, int note, double scale, bool drum, double seconds) {
+    const int preset = tsf_get_presetindex(font, drum ? 128 : 0, drum ? 0 : program);
+    if (preset < 0) return 0;
+    tsf_reset(font);
+    tsf_set_output(font, TSF_STEREO_INTERLEAVED, static_cast<int>(kFontRate), 0.0f);
+    tsf_note_on(font, preset, note, 1.0f);
+    std::vector<float> s(static_cast<size_t>(kFontRate * seconds) * 2);
+    tsf_render_float(font, s.data(), static_cast<int>(s.size() / 2), 0);
+    tsf_note_off_all(font);
+    tsf_reset(font);
+    LoudnessMeter meter;
+    meter.setRate(kFontRate);
+    for (size_t i = 0; i + 1 < s.size(); i += 2) meter.add(s[i] * scale, s[i + 1] * scale);
+    return meter.meanSquare();
 }
 
 TimbreMatcher::Print TimbreMatcher::fontPrint(tsf* font, int program, int note) {
