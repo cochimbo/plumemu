@@ -2758,6 +2758,14 @@ void testRoland() {
         check(TimbreMatcher::distance(fmBright, sawPrint) < TimbreMatcher::distance(fm, sawPrint),
               "Timbre: modulado fuerte se acerca al diente de sierra");
         check(TimbreMatcher::closest(nullptr, pure, 0x00, 60, -1) == -1, "Timbre: sin SoundFont no elige nada");
+        // How loud an instrument is on the chip, to bring the SoundFont's to it: with its
+        // carriers at full volume, whatever their total level, so four carriers in step
+        // are louder than one (not four times: the chip's channel output saturates).
+        const double one = TimbreMatcher::fmLoudness(pure, 0x00, 60, 0.1), four = TimbreMatcher::fmLoudness(pure, 0x07, 60, 0.1);
+        check(one > 0 && four > one * 1.5, "Timbre: cuatro portadoras suenan más que una");
+        const double tone = TimbreMatcher::psgLoudness(69, -1, 0.1), noise = TimbreMatcher::psgLoudness(69, 4, 0.15);
+        check(tone > 0 && noise > 0, "Timbre: el PSG, un tono y el ruido, a todo volumen se oyen");
+        check(TimbreMatcher::psgLoudness(69, -1, 0.1) == tone, "Timbre: medir lo mismo da lo mismo");
     }
 
     // Instruments chosen by hand: a drum, an octave up, the chip's own sound.

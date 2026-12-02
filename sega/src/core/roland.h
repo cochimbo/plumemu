@@ -13,6 +13,8 @@
 #include "core/score_notes.h"
 #include "loudness.h"
 
+struct tsf;
+
 namespace plumsg {
 
 class Ym2612;
@@ -261,6 +263,7 @@ private:
         int volume = 100;
         uint32_t fingerprint = 0;
         double amplitude = 1.0;  // at note on, for the expression after it
+        double calibration = 0;  // calibrate()'s for the note, 0 for none
         uint64_t start = 0;      // the clock of the note on
         double startNote = 0, lowest = 0;  // the chip's pitch then, and its lowest since
         int scored = -1;          // the score note it is playing, as a MIDI note (-1 none)
@@ -292,6 +295,12 @@ private:
                 uint64_t clock);
     void noteOff(int voice, uint64_t clock);
     static int velocity(const Voice& v, double amplitude);
+    // How much the instrument a voice plays has to be raised (or lowered, under 1), as a
+    // gain, to sound on the SoundFont as loud as on the chip: measured once for each
+    // instrument, what it plays as and octave. 0 when it cannot be told (no SoundFont, a
+    // YM2413's instrument, or a game with one, where the PSG is left as before too).
+    double calibrate(int voice, uint32_t fingerprint, const Assignment& a, double note);
+    void dropCalibrations();
     void updateChipChannels();
     void expression(int voice, double amplitude, uint64_t clock);
     void see(int voice, uint32_t fingerprint, const Assignment& rules, int note, const std::array<uint8_t, 28>* ops,
@@ -321,6 +330,9 @@ private:
     double opllClock_ = 53693175.0 / 15.0;
     std::map<uint32_t, Rule> rules_;    // FM fingerprint -> what the rules give it
     std::unique_ptr<TimbreMatcher> matcher_;
+    tsf* calFont_ = nullptr;  // a copy of the SoundFont, for calibrate()
+    std::map<uint64_t, double> calibrations_;
+    bool opllHeard_ = false;
     bool matching_ = true;
     Assignments assigned_;              // chosen by hand
     std::map<uint32_t, std::set<uint32_t>> legacy_;  // FM fingerprint -> its old ones heard
