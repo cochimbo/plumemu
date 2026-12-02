@@ -395,6 +395,9 @@ msgstr "With a black frame (BFI)"
 msgid "Con la BIOS de la Game Boy Advance (gba_bios.bin, 16 KB) los juegos arrancan con el logo de la consola, como en ella. Sin la BIOS arrancan igual: plumemu hace lo que ella haría."
 msgstr "With the Game Boy Advance BIOS (gba_bios.bin, 16 KB) games start with the console's logo, as on it. Without the BIOS they start all the same: plumemu does what the BIOS would."
 
+msgid "Con mapa"
+msgstr "With map"
+
 msgid ""
 "Con menos opacidad, la ventana y el mapa dejan ver el juego detrás:\n"
 "ponla encima de la partida para jugar con el mapa a la vista."
@@ -1704,6 +1707,9 @@ msgid ""
 msgstr ""
 "Only the map, over the game and centred on you. In the games plumemu can\n"
 "read (the ones with the map icon in the library) the whole level shows."
+
+msgid "Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."
+msgstr "Only the games whose whole levels plumemu reads: they are played with the map over them."
 
 msgid "Sombra de los sprites"
 msgstr "Sprite shadows"

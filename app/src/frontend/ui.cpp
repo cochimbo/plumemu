@@ -2073,6 +2073,14 @@ void Ui::drawLibrary(UiActions& out) {
     // The genres to filter by, next to it.
     ImGui::SameLine();
     drawGenreFilter();
+    // Only the games plumemu can draw the maps of.
+    ImGui::SameLine();
+    if (ImGui::Checkbox(tr("Con mapa"), &libraryView_.withMaps)) {
+        libraryView_.selected = 0;
+        libraryView_.scroll = true;
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."));
     // How the games are shown: a grid or a list, in what order, and with the panel or not.
     ImGui::SameLine();
     const int libraryView = settings_.libraryBoxes ? 2 : settings_.libraryList ? 1 : 0;
@@ -2183,7 +2191,7 @@ void Ui::drawLibrary(UiActions& out) {
         if (!library_.scanning())
             ImGui::TextDisabled("%s", tr("No hay juegos (.md, .bin, .gen, .smd, .32x, .sms, .gg, .cue, .chd, .iso, .gb, .gbc, .nes, .sfc, .smc, .zip) en estas carpetas."));
     }
-    else if (visible.empty() && (libraryView_.search[0] || !libraryView_.genres.empty())) ImGui::TextDisabled("%s", tr("Ningún juego coincide con la búsqueda."));
+    else if (visible.empty() && (libraryView_.search[0] || !libraryView_.genres.empty() || libraryView_.withMaps)) ImGui::TextDisabled("%s", tr("Ningún juego coincide con la búsqueda."));
     else if (visible.empty() && historyTab)
         ImGui::TextDisabled("%s", tr("Aún no has jugado a ningún juego de la biblioteca: los que abras aparecerán aquí, el último el primero."));
     else if (visible.empty() && settings_.librarySystem == Settings::kTabFavorites)

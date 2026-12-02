@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- **Only the games with maps.** A Con mapa box next to the library's search box leaves only
+  the games whose whole levels plumemu reads (the ones with the map icon), to play with the map.
 - **The Roland sound keeps the game's balance between instruments.** Each instrument came
   out as loud as the SoundFont has it, not as the chip plays it: in Sonic 2's second song
   the melody, on strings, sounded some 8 dB under the bass and the snare. Now each one
