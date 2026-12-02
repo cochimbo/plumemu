@@ -13,6 +13,11 @@ releases.
   its songs with were missed. A copy of the driver (the same code at the same address in
   another bank) now counts as the driver, and every number is asked for again with each
   copy's bank mapped in: Metroid gives 11 songs.
+
+- **The emu everywhere.** The installer's pages (the big image on the first and last ones and
+  the small one in the corner of the rest) show the pixel-art emu instead of the plum, and
+  the main logo carries it next to the PLUMEMU marquee: on the start screen, in Acerca de
+  and at the top of the README.
 - **A new icon: an emu with a plum, in pixel art.** plum-emu: the window, plumemu.exe, the
   installer, the AppImage and the start screen show an emu holding a plum in its beak,
   drawn in pixels with a 24-colour palette and a dark outline, with each size of the Windows
