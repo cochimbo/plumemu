@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/video_frame.h"
+#include "game_file.h"
 #include "vectrex.h"
 
 using namespace plumvec;
@@ -337,6 +338,16 @@ bool writeTo(const char* path, const std::vector<uint8_t>& data) {
 
 }  // namespace
 
+void testDumpNames() {
+    using plumvec::dumpRank;
+    check(dumpRank("Scramble (1982).vec") == 0, "files: the good dump first");
+    check(dumpRank("Scramble (1982).vec") < dumpRank("Star Trek (1982) [a1].vec") &&
+              dumpRank("Star Trek (1982) [a1].vec") < dumpRank("Star Trek (1982) [o1].vec") &&
+              dumpRank("Star Trek (1982) [o1].vec") < dumpRank("Armor Attack (1982) (Spinner Hack).vec") &&
+              dumpRank("Armor Attack (1982) (Spinner Hack).vec") < dumpRank("Scramble (1982) [b1].vec"),
+          "files: then variants, overdumps, hacks and bad dumps");
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-cartridge") return writeTo(argv[2], testCartridge()) ? 0 : 1;
     if (argc == 3 && std::string(argv[1]) == "--write-bios") return writeTo(argv[2], testBios()) ? 0 : 1;
@@ -344,6 +355,7 @@ int main(int argc, char** argv) {
     testMachine();
     testStates();
     testPadAndCheats();
+    testDumpNames();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

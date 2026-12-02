@@ -127,6 +127,7 @@ Family familyOf(const std::string& path) {
         for (const std::string& name : plumatari::zipNames(path)) {
             if (plumatari::hasRomExtension(name)) return Family::Atari;
             if (plumnin::hasRomExtension(name)) return Family::Nintendo;
+            if (plumvec::hasRomExtension(name)) return Family::Vectrex;
         }
     if (plumnin::isGameFile(path))  // a .zip: Nintendo's, the PC Engine's, the WonderSwan's or Atari's if it has one of their games
         for (const std::string& name : zipNames(path)) {
