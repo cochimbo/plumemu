@@ -377,6 +377,124 @@ bool yoshisIslandCamera(Console& c, LevelCamera& camera) {
     camera.height = 224;
     return true;
 }
+
+// ---- The Legend of Zelda: A Link to the Past.
+//
+// The overworld being played (the Light World or the Dark World), all of it: 8x8 areas of
+// 512x512, each 16x16 blocks of 32x32 packed in the ROM (two streams, the blocks' low and
+// high bytes, at the addresses of the tables at 02:F94D and 02:FB2D, 3 bytes an area; the
+// game's LZ2: a command and a length in a byte, 7 for a longer one in two, then the bytes
+// to copy, a byte or two to fill with, a byte counted up, or where to copy from in what is
+// already unpacked, big end first; FF ends). A block of 32x32 is four of 16x16 (the corners'
+// tables at 03:8000, 03:B400, 04:8000, 04:B400: 6 bytes for four blocks, their low bytes and
+// then two of nibbles), and one of 16x16 four tile map words (0F:8000, 8 bytes each). Drawn
+// with the tiles and colours in VRAM and CGRAM now: those of the area being played.
+// Indoors, the room being played.
+
+uint8_t alttpRom(Snes& s, uint32_t offset) { return s.peek(loRom(offset)); }
+
+std::vector<uint8_t> alttpUnpack(Snes& s, uint32_t at) {
+    std::vector<uint8_t> out;
+    for (int guard = 0; guard < 4096 && out.size() < 0x1000; ++guard) {
+        const uint8_t b = alttpRom(s, at++);
+        if (b == 0xFF) break;
+        int cmd = b >> 5, length = (b & 0x1F) + 1;
+        if (cmd == 7) cmd = (b >> 2) & 7, length = (((b & 3) << 8) | alttpRom(s, at++)) + 1;
+        if (cmd == 0) {
+            for (int i = 0; i < length; ++i) out.push_back(alttpRom(s, at++));
+        } else if (cmd == 1) {
+            const uint8_t v = alttpRom(s, at++);
+            out.insert(out.end(), static_cast<size_t>(length), v);
+        } else if (cmd == 2) {
+            const uint8_t a = alttpRom(s, at), b2 = alttpRom(s, at + 1);
+            at += 2;
+            for (int i = 0; i < length; ++i) out.push_back(i & 1 ? b2 : a);
+        } else if (cmd == 3) {
+            const uint8_t v = alttpRom(s, at++);
+            for (int i = 0; i < length; ++i) out.push_back(static_cast<uint8_t>(v + i));
+        } else if (cmd == 4) {
+            const size_t from = static_cast<size_t>(alttpRom(s, at) << 8 | alttpRom(s, at + 1));
+            at += 2;
+            for (int i = 0; i < length; ++i) out.push_back(from + static_cast<size_t>(i) < out.size() ? out[from + static_cast<size_t>(i)] : 0);
+        } else {
+            break;
+        }
+    }
+    return out;
+}
+
+uint32_t alttpLong(Snes& s, uint32_t at) {
+    return loRomOffset(static_cast<uint32_t>(alttpRom(s, at) | alttpRom(s, at + 1) << 8 | alttpRom(s, at + 2) << 16));
+}
+
+bool alttpOverworld(const Snes& s) { return s.wramByte(0x10) == 0x09 && s.wramByte(0x1B) == 0 && s.wramByte(0x8A) < 0x80; }
+// Indoors (a dungeon or a house): the room's 512x512 as the game lays it in 7E:2000 (BG2) and
+// 7E:4000 (BG1), 64x64 tile map words each.
+bool alttpIndoors(const Snes& s) { return s.wramByte(0x10) == 0x07 && s.wramByte(0x1B) != 0; }
+
+std::string alttpName(Console& c) {
+    const Snes& s = static_cast<Snes&>(c);
+    if (alttpIndoors(s)) return "Interior, sala " + std::to_string(wramWord(s, 0xA0));
+    if (!alttpOverworld(s)) return {};
+    return s.wramByte(0x8A) & 0x40 ? "Mundo Oscuro" : "Mundo de la Luz";
+}
+
+bool readAlttpRoom(Snes& s, std::vector<LevelMap::Scene>& scenes, const std::string& name) {
+    const SnesArt art(s, 1, 4);
+    constexpr int kSize = 512;
+    std::vector<uint32_t> pixels(static_cast<size_t>(kSize) * kSize, 0);
+    for (uint32_t layer : {0x2000u, 0x4000u})
+        for (int i = 0; i < 64 * 64; ++i)
+            art.tile(wramWord(s, layer + static_cast<uint32_t>(i) * 2), false, false, pixels, kSize, (i & 63) * 8, (i >> 6) * 8);
+    scenes.push_back(gameScene(std::move(pixels), kSize, kSize, art.backdrop(), name));
+    return true;
+}
+
+bool readAlttp(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    Snes& s = static_cast<Snes&>(c);
+    if (alttpIndoors(s)) return readAlttpRoom(s, scenes, alttpName(c));
+    if (!alttpOverworld(s)) return false;
+    const int world = s.wramByte(0x8A) & 0x40;
+    const SnesArt art(s, 1, 4);
+    constexpr int kSize = 8 * 512;
+    std::vector<uint32_t> pixels(static_cast<size_t>(kSize) * kSize, 0);
+    static const uint32_t corners[] = {0x18000, 0x1B400, 0x20000, 0x23400};
+    for (int area = 0; area < 64; ++area) {
+        const std::vector<uint8_t> high = alttpUnpack(s, alttpLong(s, 0x1794D + static_cast<uint32_t>(world + area) * 3));
+        const std::vector<uint8_t> low = alttpUnpack(s, alttpLong(s, 0x17B2D + static_cast<uint32_t>(world + area) * 3));
+        if (high.size() < 256 || low.size() < 256) continue;
+        for (int i = 0; i < 256; ++i) {
+            const int block32 = low[static_cast<size_t>(i)] | high[static_cast<size_t>(i)] << 8;
+            for (int k = 0; k < 4; ++k) {
+                const uint32_t at = corners[k] + static_cast<uint32_t>(block32 >> 2) * 6;
+                const int j = block32 & 3;
+                const int nibble = (alttpRom(s, at + 4 + static_cast<uint32_t>(j >> 1)) >> ((j & 1) ? 0 : 4)) & 15;
+                const int block16 = alttpRom(s, at + static_cast<uint32_t>(j)) | nibble << 8;
+                const int x0 = (area & 7) * 512 + (i & 15) * 32 + (k & 1) * 16, y0 = (area >> 3) * 512 + (i >> 4) * 32 + (k >> 1) * 16;
+                for (int t = 0; t < 4; ++t) {
+                    const uint32_t w = 0x78000 + static_cast<uint32_t>(block16) * 8 + static_cast<uint32_t>(t) * 2;
+                    const uint16_t word = static_cast<uint16_t>(alttpRom(s, w) | alttpRom(s, w + 1) << 8);
+                    art.tile(word, false, false, pixels, kSize, x0 + (t & 1) * 8, y0 + (t >> 1) * 8);
+                }
+            }
+        }
+    }
+    scenes.push_back(gameScene(std::move(pixels), kSize, kSize, art.backdrop(), alttpName(c)));
+    return true;
+}
+
+bool alttpCamera(Console& c, LevelCamera& camera) {
+    const Snes& s = static_cast<Snes&>(c);
+    camera.level = alttpName(c);
+    if (camera.level.empty()) return false;
+    // The scroll of the main background (BG2), in the world's pixels (indoors, in the room's).
+    const int mask = alttpIndoors(s) ? 0x1FF : 0xFFF;
+    camera.x = wramWord(s, 0xE2) & mask;
+    camera.y = wramWord(s, 0xE8) & mask;
+    camera.width = 256;
+    camera.height = 224;
+    return true;
+}
 }  // namespace
 
 const LevelGame kSuperMetroid = {
@@ -393,6 +511,14 @@ const LevelGame kSuperMarioWorld = {
     smwName,
     readSuperMarioWorld,
     superMarioWorldCamera,
+};
+
+const LevelGame kLinkToThePast = {
+    "The Legend of Zelda: A Link to the Past",
+    [](Console& c) { return titleIs(c, "THE LEGEND OF ZELDA"); },
+    alttpName,
+    readAlttp,
+    alttpCamera,
 };
 
 const LevelGame kYoshisIsland = {
