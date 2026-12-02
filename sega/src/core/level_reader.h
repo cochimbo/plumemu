@@ -18,6 +18,9 @@
 //   Sonic 3 and Sonic & Knuckles: the same chunks and blocks; the layout at 0xFF8000 starts
 //   with the planes' widths and heights, then a pointer to each row. What the VDP does not
 //   hold the art of now (an act's opening stretch drawn with other tiles) comes out wrong.
+//
+//   Sonic the Hedgehog for the Master System: the act's layout of 32x32 blocks at C000, its
+//   blocks' tiles in the ROM where the act's header says (see readSonicSms).
 #include <string>
 #include <vector>
 

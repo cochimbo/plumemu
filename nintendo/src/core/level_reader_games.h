@@ -27,6 +27,7 @@ extern const LevelGame kZelda;
 extern const LevelGame kMetroid;
 extern const LevelGame kMegaMan2;
 extern const LevelGame kSuperMarioBros3;
+extern const LevelGame kYoshisIsland;
 extern const LevelGame kSuperMetroid;
 extern const LevelGame kSuperMarioWorld;
 extern const LevelGame kLinksAwakening;

@@ -333,7 +333,7 @@ void LevelMapsWindow::draw() {
         ImGui::SetTooltip("%s", tr("Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
                                    "El resto queda en el desplegable de su esquina."));
     ImGui::SameLine();
-    if (ImGui::Button(tr("En otra ventana"))) mapOnly_ = detached_ = follow_ = zoomToCamera_ = true;
+    if (ImGui::Button(tr("En otra ventana"))) mapOnly_ = detached_ = ownWindow_ = follow_ = zoomToCamera_ = true;
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("El mapa en una ventana aparte, que puedes llevar a otra pantalla."));
 
@@ -390,9 +390,9 @@ void LevelMapsWindow::drawMapMenu() {
     if (!ImGui::BeginPopup("map menu")) return;
     if (ImGui::MenuItem(tr("Ver la ventana entera"))) mapOnly_ = detached_ = false;
     if (detached_) {
-        if (ImGui::MenuItem(tr("Volver a la ventana del juego"))) detached_ = false;
+        if (ImGui::MenuItem(tr("Volver a la ventana del juego"))) detached_ = ownWindow_ = false;
     } else if (ImGui::MenuItem(tr("En otra ventana"))) {
-        detached_ = true;
+        detached_ = ownWindow_ = true;
     }
     if (ImGui::IsItemHovered() && !detached_)
         ImGui::SetTooltip("%s", tr("El mapa en una ventana aparte, que puedes llevar a otra pantalla."));

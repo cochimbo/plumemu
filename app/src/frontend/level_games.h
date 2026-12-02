@@ -12,4 +12,13 @@ namespace plumemu {
 // By the game's title as the library names it (the file's name without its tags).
 bool hasLevelMaps(ConsoleSystem system, const std::string& title);
 
+// Each of them, as Ayuda > Juegos con mapas lists it: its title and what is seen of it (a
+// text in Spanish, for tr()).
+struct LevelMapGame {
+    ConsoleSystem system;
+    const char* title;
+    const char* what;
+};
+const LevelMapGame* levelMapGames(size_t& count);
+
 }  // namespace plumemu

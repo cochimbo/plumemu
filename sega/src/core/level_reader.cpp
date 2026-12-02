@@ -243,16 +243,112 @@ bool readSonic3(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
     return !scenes.empty();
 }
 
+
+// ---- Sonic the Hedgehog for the Master System: the level's layout of 32x32 blocks at
+// C000 (a byte each, FloorWidth blocks a row: 256, 128, 64, 32 or 16, 4 KB in all), each
+// block 4x4 tiles (16 bytes of tile numbers, row by row) from the level's block mappings
+// in the ROM (the level header's word at 19, from 0x10000). The level headers: a table of
+// offsets at 0x15580, a header 37 bytes. The level's number at D23E, its width and height
+// in blocks at D238 and D23A, the camera at D25A and D25D.
+
+constexpr size_t kSmsSonicHeaders = 0x15580;
+constexpr int kSmsSonicLevels = 36;
+
+bool isSonicSms(const MegaDrive& md) {
+    if (!md.isMasterSystem() || md.isGameGear()) return false;
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    static const uint8_t table[] = {0x4A, 0x00, 0x6F, 0x00, 0x94, 0x00, 0xDE, 0x00, 0x03, 0x01};
+    return rom.size() == 0x40000 && std::memcmp(&rom[kSmsSonicHeaders], table, sizeof table) == 0;
+}
+
+struct SmsSonicLevel {
+    int number = -1, width = 0, height = 0;  // in blocks
+    size_t blocks = 0;                       // the block mappings in the ROM
+};
+
+// The level being played, if any: its header's width and height are what the game has.
+SmsSonicLevel smsSonicLevel(const MegaDrive& md) {
+    SmsSonicLevel level;
+    const MasterSystem& sms = *md.masterSystem();
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    const int number = sms.read(0xD23E);
+    if (number >= kSmsSonicLevels) return level;
+    const size_t offset = rom[kSmsSonicHeaders + number * 2] | rom[kSmsSonicHeaders + number * 2 + 1] << 8;
+    if (!offset) return level;
+    const uint8_t* h = &rom[kSmsSonicHeaders + offset];
+    const int width = h[1] | h[2] << 8, height = h[3] | h[4] << 8;
+    if (width * height != 0x1000 || sms.read(0xD238) != (width & 0xFF) || sms.read(0xD239) != (width >> 8) ||
+        sms.read(0xD23A) != (height & 0xFF))
+        return level;
+    level.number = number;
+    level.width = width;
+    level.height = height;
+    level.blocks = 0x10000 + static_cast<size_t>(h[19] | h[20] << 8);
+    return level;
+}
+
+std::string smsSonicName(int number) {
+    static const char* const zones[] = {"Green Hill Zone", "Bridge Zone", "Jungle Zone", "Labyrinth Zone", "Scrap Brain Zone", "Sky Base Zone"};
+    if (number < 18) return std::string(zones[number / 3]) + " " + std::to_string(number % 3 + 1);
+    if (number == 18) return "Green Hill Zone (final)";
+    if (number >= 20 && number <= 25) return "Scrap Brain Zone 2";
+    if (number == 26 || number == 27) return "Sky Base Zone 3";
+    if (number >= 28 && number < kSmsSonicLevels) return "Fase especial " + std::to_string(number - 27);
+    return {};
+}
+
+bool readSonicSms(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
+    const SmsSonicLevel level = smsSonicLevel(md);
+    if (level.number < 0) return false;
+    const MasterSystem& sms = *md.masterSystem();
+    const VdpSms& vdp = sms.vdp();
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    std::array<uint32_t, 16> colors{};
+    for (size_t i = 0; i < 16; ++i) {
+        // 2 bits a channel (VdpSms::cacheColors).
+        const uint8_t c = vdp.cram()[i];
+        colors[i] = 0xFF000000u | (c & 3) * 85u << 16 | (c >> 2 & 3) * 85u << 8 | (c >> 4 & 3) * 85u;
+    }
+    const int width = level.width * 32, height = level.height * 32;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (int by = 0; by < level.height; ++by)
+        for (int bx = 0; bx < level.width; ++bx) {
+            const size_t block = level.blocks + static_cast<size_t>(sms.read(static_cast<uint16_t>(0xC000 + by * level.width + bx))) * 16;
+            if (block + 16 > rom.size()) continue;
+            for (int t = 0; t < 16; ++t) {
+                const uint8_t* pattern = &vdp.vram()[static_cast<size_t>(rom[block + t]) * 32];
+                const int x0 = bx * 32 + (t & 3) * 8, y0 = by * 32 + (t >> 2) * 8;
+                for (int y = 0; y < 8; ++y)
+                    for (int x = 0; x < 8; ++x) {
+                        const int bit = 7 - x;
+                        const int index = (pattern[y * 4] >> bit & 1) | (pattern[y * 4 + 1] >> bit & 1) << 1 |
+                                          (pattern[y * 4 + 2] >> bit & 1) << 2 | (pattern[y * 4 + 3] >> bit & 1) << 3;
+                        pixels[static_cast<size_t>(y0 + y) * width + x0 + x] = colors[static_cast<size_t>(index)];
+                    }
+            }
+        }
+    LevelMap::Scene s = LevelMap::sceneOf(std::move(pixels), width, height, colors[0]);
+    s.name = smsSonicName(level.number);
+    s.fromGame = true;
+    scenes.push_back(std::move(s));
+    return true;
+}
+
 }  // namespace
 
 std::string levelReaderFor(const MegaDrive& md) {
     if (isSonic1(md)) return "Sonic the Hedgehog";
     if (isSonic2(md)) return "Sonic the Hedgehog 2";
     if (isSonic3(md)) return "Sonic 3 / Sonic & Knuckles";
+    if (isSonicSms(md)) return "Sonic the Hedgehog (Master System)";
     return {};
 }
 
 std::string levelName(const MegaDrive& md) {
+    if (isSonicSms(md)) {
+        const SmsSonicLevel level = smsSonicLevel(md);
+        return level.number < 0 ? std::string() : smsSonicName(level.number);
+    }
     const std::array<uint8_t, 0x10000>& ram = md.workRam();
     const int zone = ram[0xFE10], act = ram[0xFE11];
     if (!inLevel(ram)) return {};
@@ -268,6 +364,14 @@ std::string levelName(const MegaDrive& md) {
 bool readCamera(MegaDrive& md, LevelCamera& camera) {
     camera.level = levelName(md);
     if (camera.level.empty()) return false;
+    if (isSonicSms(md)) {
+        const MasterSystem& sms = *md.masterSystem();
+        camera.x = sms.read(0xD25A) | sms.read(0xD25B) << 8;
+        camera.y = sms.read(0xD25D) | sms.read(0xD25E) << 8;
+        camera.width = 256;
+        camera.height = 192;
+        return true;
+    }
     const std::array<uint8_t, 0x10000>& ram = md.workRam();
     // The screen's top left corner in the level, in pixels (the high word of a long in 2 and 3).
     const size_t at = isSonic1(md) ? 0xF700 : isSonic2(md) ? 0xEE00 : 0xEE78;
@@ -283,6 +387,7 @@ bool readLevel(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
     if (isSonic1(md)) return readSonic1(md, scenes);
     if (isSonic2(md)) return readSonic2(md, scenes);
     if (isSonic3(md)) return readSonic3(md, scenes);
+    if (isSonicSms(md)) return readSonicSms(md, scenes);
     return false;
 }
 

@@ -7,6 +7,16 @@ releases.
 
 ## Unreleased
 
+- **More games with whole level maps.** Sonic the Hedgehog for the Master System (every act,
+  and the special stages), Yoshi's Island (each area of each level, read from the game as
+  the Super FX leaves it), Mega Man 2's Wily castle stages besides the eight Robot Masters',
+  and Super Mario World's overworld map besides its levels.
+- **Ayuda > Juegos con mapas de niveles.** A table for each system with the games whose
+  levels plumemu reads whole, and what comes out of each.
+- **The level map opens in a window of its own.** Juego > Mapa del nivel (N), or Jugar con
+  el mapa in the library, shows the map in a separate window, to put next to the game or on
+  another screen. Volver a la ventana del juego, in its menu, brings it back over the game,
+  and it keeps opening there until En otra ventana is picked again.
 - **Metroid's songs (NES).** Sacar canciones gave only one of Metroid's songs, and not well:
   Metroid keeps a copy of its sound driver in each area's bank, with that area's music, and
   the copy running in the other bank was taken for the game, so the bytes the game asks for

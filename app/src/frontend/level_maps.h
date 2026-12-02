@@ -28,10 +28,12 @@ public:
         if (read) readPending_ = true;
     }
     bool isOpen() const { return open_; }
-    // Over the game: the window with only the map, on the player, reading the level from
-    // the game as soon as there is one (when the game has a reader).
+    // The window with only the map, on the player, reading the level from the game as soon
+    // as there is one (when the game has a reader): in a window of its own unless it was
+    // last brought back over the game.
     void openOverlay() {
         open_ = mapOnly_ = follow_ = zoomToCamera_ = true;
+        detached_ = ownWindow_;
         readPending_ = true;
         // Made while played if the game has no reader: known once the game is running
         // (this is called before the game it opens is loaded).
@@ -120,6 +122,7 @@ private:
     bool zoomToCamera_ = false;  // on the next draw, zoom to a few screens around the camera
     float opacity_ = 1;  // of the window and the map in it, to play with it over the game
     bool detached_ = false;
+    bool ownWindow_ = true;  // where the map alone opens: in its own window or over the game
     float opacity() const { return detached_ ? 1.0f : opacity_; }
     bool readPending_ = false;
     int pendingFrames_ = 0;  // draws in a level while a read is pending

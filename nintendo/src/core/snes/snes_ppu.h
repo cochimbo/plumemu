@@ -51,6 +51,8 @@ public:
     bool forceBlank() const { return inidisp_ & 0x80; }
     // Where a background's tile map starts in VRAM (words), for tests that read the screen.
     uint16_t mapBase(int bg) const { return static_cast<uint16_t>((bgsc_[static_cast<size_t>(bg & 3)] & 0xFC) << 8); }
+    // And its size: bit 0, two screens across; bit 1, two down.
+    int mapSize(int bg) const { return bgsc_[static_cast<size_t>(bg & 3)] & 3; }
     uint16_t vramWord(uint16_t address) const { return vram_[address & 0x7FFF]; }
     // For the level readers: where a background's tiles start in VRAM (words)
     // as they were in the middle of the last frame drawn (a game may set them otherwise for

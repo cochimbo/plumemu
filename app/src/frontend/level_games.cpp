@@ -3,32 +3,31 @@
 #include <cctype>
 #include <iterator>
 
+#include "core/i18n.h"
+
 namespace plumemu {
 
 namespace {
 
-struct LevelGame {
-    ConsoleSystem system;
-    const char* title;
-};
-
 // Each title as its file is named (No-Intro), compared without case, spaces or signs.
-constexpr LevelGame kGames[] = {
-    {ConsoleSystem::MegaDrive, "Sonic The Hedgehog"},
-    {ConsoleSystem::MegaDrive, "Sonic The Hedgehog 2"},
-    {ConsoleSystem::MegaDrive, "Sonic The Hedgehog 3"},
-    {ConsoleSystem::MegaDrive, "Sonic & Knuckles"},
-    {ConsoleSystem::MegaDrive, "Sonic & Knuckles + Sonic The Hedgehog 2"},
-    {ConsoleSystem::MegaDrive, "Sonic & Knuckles + Sonic The Hedgehog 3"},
-    {ConsoleSystem::MegaDrive, "Sonic 3 & Knuckles"},
-    {ConsoleSystem::Nes, "Super Mario Bros."},
-    {ConsoleSystem::Nes, "The Legend of Zelda"},
-    {ConsoleSystem::Nes, "Metroid"},
-    {ConsoleSystem::Nes, "Mega Man 2"},
-    {ConsoleSystem::Nes, "Super Mario Bros. 3"},
-    {ConsoleSystem::Snes, "Super Metroid"},
-    {ConsoleSystem::Snes, "Super Mario World"},
-    {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX"},
+constexpr LevelMapGame kGames[] = {
+    {ConsoleSystem::MegaDrive, "Sonic The Hedgehog", N_("Cada acto entero, con su fondo")},
+    {ConsoleSystem::MegaDrive, "Sonic The Hedgehog 2", N_("Cada acto entero, con su fondo")},
+    {ConsoleSystem::MegaDrive, "Sonic The Hedgehog 3", N_("Cada acto entero, con su fondo")},
+    {ConsoleSystem::MegaDrive, "Sonic & Knuckles", N_("Cada acto entero, con su fondo")},
+    {ConsoleSystem::MegaDrive, "Sonic & Knuckles + Sonic The Hedgehog 2", N_("Cada acto entero, con su fondo")},
+    {ConsoleSystem::MegaDrive, "Sonic & Knuckles + Sonic The Hedgehog 3", N_("Cada acto entero, con su fondo")},
+    {ConsoleSystem::MegaDrive, "Sonic 3 & Knuckles", N_("Cada acto entero, con su fondo")},
+    {ConsoleSystem::MasterSystem, "Sonic The Hedgehog", N_("Cada acto entero y las fases especiales")},
+    {ConsoleSystem::Nes, "Super Mario Bros.", N_("Cada nivel entero")},
+    {ConsoleSystem::Nes, "The Legend of Zelda", N_("El mundo entero y cada mazmorra")},
+    {ConsoleSystem::Nes, "Metroid", N_("Cada zona entera")},
+    {ConsoleSystem::Nes, "Mega Man 2", N_("Las fases de los ocho robots y el castillo de Wily")},
+    {ConsoleSystem::Nes, "Super Mario Bros. 3", N_("Cada nivel y el mapa de cada mundo")},
+    {ConsoleSystem::Snes, "Super Metroid", N_("Cada sala entera")},
+    {ConsoleSystem::Snes, "Super Mario World", N_("Cada nivel y el mapa del mundo")},
+    {ConsoleSystem::Snes, "Super Mario World 2 - Yoshi's Island", N_("Cada zona de cada nivel")},
+    {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX", N_("Koholint entera y cada mazmorra")},
 };
 
 std::string normalized(const std::string& s) {
@@ -42,9 +41,14 @@ std::string normalized(const std::string& s) {
 
 bool hasLevelMaps(ConsoleSystem system, const std::string& title) {
     const std::string t = normalized(title);
-    for (const LevelGame& g : kGames)
+    for (const LevelMapGame& g : kGames)
         if (g.system == system && normalized(g.title) == t) return true;
     return false;
+}
+
+const LevelMapGame* levelMapGames(size_t& count) {
+    count = std::size(kGames);
+    return kGames;
 }
 
 }  // namespace plumemu

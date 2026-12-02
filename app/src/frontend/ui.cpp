@@ -132,6 +132,7 @@ UiActions Ui::frame(const UiState& state) {
     }
     if (showVideo_) drawVideo(state, out);
     if (showAbout_) drawAbout();
+    if (showMapGames_) drawMapGames();
     if (showCheats_) drawCheats(state, out);
     if (out.cheatsChanged) cheatsRead_ = -1;  // the library's marks, once it is saved
     if (showGameOptions_) drawGameOptions(state, out);
@@ -320,7 +321,7 @@ void Ui::drawCrosshairs(const UiState& state) {
 // The backend reads the cursor ImGui asks for at the start of the next frame and hides
 // the system pointer when it is None.
 void Ui::hideIdleCursor(const UiState& state) {
-    const bool windowOpen = showControls_ || showVideo_ || showAbout_ || showCheats_ || showGameOptions_ || showLibrary_ ||
+    const bool windowOpen = showControls_ || showVideo_ || showAbout_ || showMapGames_ || showCheats_ || showGameOptions_ || showLibrary_ ||
                             showScraping_ || showBios_ || showNetplay_ || stateMenu_.open || browser_.isOpen() ||
                             (editor_ && editor_->isOpen()) || nintendoEditor_.isOpen() || score_.isOpen() || (achievements_ && achievements_->windowOpen()) ||
                             !error_.empty() || capture_.active ||
@@ -401,7 +402,7 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
                               "las pantallas por las que pasas en una imagen que puedes recorrer y guardar."));
-        if (ImGui::MenuItem(tr("Mapa sobre el juego"), "N", levelMaps_.overlayShown(), state.romLoaded))
+        if (ImGui::MenuItem(tr("Mapa del nivel"), "N", levelMaps_.overlayShown(), state.romLoaded))
             toggleLevelMap();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("Solo el mapa, encima de la partida y centrado en ti. En los juegos que plumemu\n"
@@ -602,6 +603,7 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("Ayuda"))) {
+        if (ImGui::MenuItem(tr("Juegos con mapas de niveles"))) showMapGames_ = true;
         if (ImGui::MenuItem(tr("Acerca de plumemu"))) showAbout_ = true;
         ImGui::EndMenu();
     }
@@ -1238,7 +1240,7 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
                            },
                            kSave | kRewind});
         options.push_back(toggle(N_("Contador de FPS (F)"), settings_.fpsCounter));
-        options.push_back({tr("Mapa sobre el juego (N)"), onOff(levelMaps_.overlayShown()), state.romLoaded,
+        options.push_back({tr("Mapa del nivel (N)"), onOff(levelMaps_.overlayShown()), state.romLoaded,
                            [this](int) { toggleLevelMap(); }, 0});
         options.push_back(choice(N_("Posición del contador"), settings_.fpsCorner, kFpsCornerNames, Settings::kFpsCorners,
                                  [this](int v) { settings_.fpsCorner = v; }, kSave, settings_.fpsCounter));
@@ -1409,6 +1411,43 @@ void Ui::drawAbout() {
     ImGui::SeparatorText(tr("Mando (teclado)"));
     ImGui::BulletText("%s", tr("Flechas  cruceta;  A S D  botones A B C;  Q W E  botones X Y Z"));
     ImGui::BulletText("%s", tr("Intro  Start;  Mayús derecha  Mode"));
+    ImGui::End();
+}
+
+// The games whose levels plumemu reads whole, a table for each system that has some.
+void Ui::drawMapGames() {
+    ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 40, ImGui::GetFontSize() * 30), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin(tr("Juegos con mapas de niveles"), &showMapGames_)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::TextWrapped("%s", tr("En estos juegos plumemu lee el nivel entero del propio juego, no solo lo que ha pasado por "
+                                "la pantalla. En la biblioteca llevan el icono del mapa. Mientras juegas, pulsa N (o Juego > "
+                                "Mapa del nivel) y el mapa se abre en otra ventana, siguiendo a la cámara."));
+    size_t count = 0;
+    const LevelMapGame* games = levelMapGames(count);
+    for (int system = 0; system < kSystemCount; ++system) {
+        bool any = false;
+        for (size_t i = 0; i < count; ++i) any = any || static_cast<int>(games[i].system) == system;
+        if (!any) continue;
+        ImGui::SeparatorText(systemName(static_cast<ConsoleSystem>(system)));
+        ImGui::PushID(system);
+        if (ImGui::BeginTable("games", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn(tr("Juego"));
+            ImGui::TableSetupColumn(tr("Qué mapas salen"));
+            ImGui::TableHeadersRow();
+            for (size_t i = 0; i < count; ++i) {
+                if (static_cast<int>(games[i].system) != system) continue;
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(games[i].title);
+                ImGui::TableNextColumn();
+                ImGui::TextWrapped("%s", tr(games[i].what));
+            }
+            ImGui::EndTable();
+        }
+        ImGui::PopID();
+    }
     ImGui::End();
 }
 
@@ -2464,7 +2503,7 @@ void Ui::toggleLevelMap() {
         notify(tr("Mapa oculto"));
     } else {
         levelMaps_.openOverlay();
-        notify(tr("Mapa sobre el juego"));
+        notify(levelMaps_.detached() ? tr("Mapa en otra ventana") : tr("Mapa sobre el juego"));
     }
 }
 
