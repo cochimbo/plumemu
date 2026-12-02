@@ -29,6 +29,7 @@ extern const LevelGame kMegaMan2;
 extern const LevelGame kMegaMan3;
 extern const LevelGame kMegaMan4;
 extern const LevelGame kMegaMan5;
+extern const LevelGame kMegaMan6;
 extern const LevelGame kSuperMarioBros3;
 extern const LevelGame kYoshisIsland;
 extern const LevelGame kSuperMetroid;

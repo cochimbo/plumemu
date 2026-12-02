@@ -29,6 +29,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::Nes, "Mega Man 3", N_("Cada fase entera: los robots, Doc Robot y el castillo de Wily")},
     {ConsoleSystem::Nes, "Mega Man 4", N_("Cada fase entera con sus caminos: los robots y los castillos de Cossack y de Wily")},
     {ConsoleSystem::Nes, "Mega Man 5", N_("Cada fase entera con sus caminos: los robots y los castillos de Proto Man y de Wily")},
+    {ConsoleSystem::Nes, "Mega Man 6", N_("Cada fase entera con sus caminos: los robots, la fortaleza de Mr. X y el castillo de Wily")},
     {ConsoleSystem::Nes, "Castlevania", N_("Cada fase entera, con sus dos partes")},
     {ConsoleSystem::Nes, "Super Mario Bros. 3", N_("Cada nivel y el mapa de cada mundo")},
     {ConsoleSystem::Snes, "Super Metroid", N_("Cada sala entera")},

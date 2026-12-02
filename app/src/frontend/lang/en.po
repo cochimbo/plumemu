@@ -327,6 +327,9 @@ msgstr "Every stage in full with its paths: the robots and Cossack's and Wily's 
 msgid "Cada fase entera con sus caminos: los robots y los castillos de Proto Man y de Wily"
 msgstr "Every stage in full with its paths: the robots and Proto Man's and Wily's castles"
 
+msgid "Cada fase entera con sus caminos: los robots, la fortaleza de Mr. X y el castillo de Wily"
+msgstr "Every stage in full with its paths: the robots, Mr. X's fortress and Wily's castle"
+
 msgid "Cada fase entera, con sus dos partes"
 msgstr "Every stage in full, with both its parts"
 

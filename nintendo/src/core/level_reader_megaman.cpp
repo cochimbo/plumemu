@@ -13,6 +13,10 @@
 //   Mega Man 3: the stage (0022) is the 8 KB bank with its list and sections (A00, A40),
 //   and a table in the fixed bank (C8B9) the bank with its screens (F00), blocks (1700),
 //   tiles (1B00) and palettes (1F00): Wily's castle 2, 3 and 5 share theirs.
+//
+//   Mega Man 6 lays its stages otherwise (further below): the screens one after another in
+//   a strip, and the objects that move the screen up, down or to another screen say where
+//   each goes.
 #include <algorithm>
 #include <string>
 
@@ -315,7 +319,200 @@ bool mm5Camera(Console& c, LevelCamera& camera) {
     return stageCamera(nes, st, nes.peek(0x00F9), nes.peek(0x00FC), nes.peek(0x00FA), camera);
 }
 
+// ---- Mega Man 6.
+//
+// The stage (0051) is a strip of up to 32 screens of 8x8 blocks, a row of the strip every
+// 100 bytes (the screens' rows one after another), at the address that two tables in the
+// fixed bank give (DF31, DF41) in the 8 KB bank that a third one gives (DF21); the blocks,
+// patterns and palettes, as in Mega Man 3, in the bank of another (DF51), at the pages of two
+// more (DF71 the blocks, DF61 the patterns, the palettes 4 pages after them).
+//
+// The screens follow one another to the right, but for those an object of the stage's
+// (bank 3A: a list per stage of their screens, x, y and kinds) of kind 80 joins otherwise:
+// its y is a script (bank 39, at 82EB and 836B) with the ways out of its screen, each its
+// kind (1: down to the next screen, 2: up to the next, 3: down to the one before, 4: up to
+// the one before, 5: right, 6: left) and maybe another screen (80 set) to count from.
+
+constexpr uint16_t kMm6Stage = 0x0051;
+constexpr uint32_t kMm6Fixed = 0x7C000, kMm6Objects = 0x74000, kMm6Scripts = 0x72000;
+
+bool isMegaMan6(const Nes& nes) {
+    if (nes.prgRomSize() != 0x80000) return false;
+    // The code that takes the stage's strip (lda $DF31,y; sta $52; lda $DF41,y; sta $53).
+    static const uint8_t code[] = {0xB9, 0x31, 0xDF, 0x85, 0x52, 0xB9, 0x41, 0xDF, 0x85, 0x53};
+    for (size_t i = 0; i < sizeof code; ++i)
+        if (nes.prgRom(0x7DC01 + static_cast<uint32_t>(i)) != code[i]) return false;
+    return true;
+}
+
+uint8_t mm6Fixed(const Nes& nes, uint16_t cpu) { return nes.prgRom(kMm6Fixed + (cpu - 0xC000u)); }
+
+std::string mm6StageName(int stage) {
+    static const char* const names[] = {"Blizzard Man", "Wind Man", "Plant Man", "Flame Man", "Yamato Man", "Knight Man", "Tomahawk Man", "Centaur Man"};
+    if (stage < 8) return std::string("Fase de ") + names[stage];
+    if (stage < 12) return "Fortaleza de Mr. X " + std::to_string(stage - 7);
+    return "Castillo de Wily " + std::to_string(stage - 11);
+}
+
+int mm6Stage(const Nes& nes) {
+    const int stage = nes.peek(kMm6Stage);
+    return stage < 16 ? stage : -1;
+}
+
+// Each screen's place, in screens; -1 for those not in the stage.
+std::vector<std::pair<int, int>> mm6Layout(const Nes& nes, int stage, int& count) {
+    const uint32_t list = kMm6Objects + ((nes.prgRom(kMm6Objects + 0xBF + static_cast<uint32_t>(stage)) |
+                                          nes.prgRom(kMm6Objects + 0xCF + static_cast<uint32_t>(stage)) << 8) -
+                                         0x8000u);
+    const uint32_t n = nes.prgRom(kMm6Objects + 0xDF + static_cast<uint32_t>(stage));
+    struct Way {
+        int from, dx, dy, to;
+    };
+    std::vector<Way> ways;
+    count = 0;
+    for (uint32_t i = 0; i < n; ++i) {
+        const int screen = nes.prgRom(list + 1 + i);
+        if (screen >= 32) continue;
+        count = std::max(count, screen + 1);
+    }
+    for (uint32_t i = 0; i < n; ++i) {
+        const int screen = nes.prgRom(list + 1 + i);
+        if (screen >= 32 || nes.prgRom(list + 4 + 3 * n + i) != 0x80) continue;
+        const uint32_t script = nes.prgRom(list + 3 + 2 * n + i);
+        if (script >= 0x80) continue;
+        const uint32_t at = kMm6Scripts + ((nes.prgRom(kMm6Scripts + 0x2EB + script) | nes.prgRom(kMm6Scripts + 0x36B + script) << 8) - 0x8000u);
+        uint32_t j = ((nes.prgRom(at) & 0x80) ? 3 : 1) + 2;
+        for (int k = 0; k < 8; ++k) {
+            const int kind = nes.prgRom(at + j);
+            if (kind == 0 || kind > 6) break;
+            j += 3;
+            int base = screen;
+            if (nes.prgRom(at + j) & 0x80) base = nes.prgRom(at + j++) & 0x7F;
+            static const int dx[] = {0, 0, 0, 0, 0, 1, -1}, dy[] = {0, 1, -1, 1, -1, 0, 0}, step[] = {0, 1, 1, -1, -1, 1, -1};
+            const int to = base + step[kind];
+            if (to < 0 || to >= count) continue;
+            ways.push_back({screen, dx[kind], dy[kind], to});
+            ways.push_back({to, -dx[kind], -dy[kind], screen});
+        }
+    }
+    auto joined = [&](int a, int b) {
+        for (const Way& w : ways)
+            if (w.from == a && w.to == b) return true;
+        return false;
+    };
+    std::vector<std::pair<int, int>> at(static_cast<size_t>(count), {-1000, -1000});
+    std::vector<bool> placed(static_cast<size_t>(count), false);
+    auto taken = [&](int x, int y) {
+        for (int s = 0; s < count; ++s)
+            if (placed[s] && at[s].first == x && at[s].second == y) return true;
+        return false;
+    };
+    auto put = [&](int s, int x, int y) {
+        if (placed[s] || taken(x, y)) return false;
+        at[s] = {x, y}, placed[s] = true;
+        return true;
+    };
+    if (count == 0) return at;
+    put(0, 0, 0);
+    // The objects' ways first, then a screen after another to the right where none joins them.
+    for (bool more = true; more;) {
+        more = false;
+        for (bool grew = true; grew;) {
+            grew = false;
+            for (const Way& w : ways)
+                if (placed[w.from] && put(w.to, at[w.from].first + w.dx, at[w.from].second + w.dy)) grew = true;
+        }
+        for (int s = 0; s + 1 < count && !more; ++s) {
+            if (joined(s, s + 1)) continue;
+            if (placed[s] && put(s + 1, at[s].first + 1, at[s].second)) more = true;
+            else if (placed[s + 1] && put(s, at[s + 1].first - 1, at[s + 1].second)) more = true;
+        }
+    }
+    for (int s = 0; s < count; ++s)
+        if (!placed[s]) at[s] = {-1000, -1000};
+    return at;
+}
+
+void mm6Bounds(const std::vector<std::pair<int, int>>& at, int& left, int& top, int& right, int& bottom) {
+    left = top = 1000, right = bottom = -1000;
+    for (const auto& [x, y] : at)
+        if (x > -1000) left = std::min(left, x), top = std::min(top, y), right = std::max(right, x + 1), bottom = std::max(bottom, y + 1);
+}
+
+std::string mm6Name(Console& c) {
+    const int stage = mm6Stage(static_cast<Nes&>(c));
+    return stage < 0 ? std::string() : mm6StageName(stage);
+}
+
+bool readMm6(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    const Nes& nes = static_cast<Nes&>(c);
+    const int stage = mm6Stage(nes);
+    if (stage < 0) return false;
+    int count = 0;
+    const std::vector<std::pair<int, int>> at = mm6Layout(nes, stage, count);
+    if (count == 0) return false;
+    int left, top, right, bottom;
+    mm6Bounds(at, left, top, right, bottom);
+    const uint16_t s = static_cast<uint16_t>(stage);
+    const uint32_t strip = mm6Fixed(nes, 0xDF21 + s) * 0x2000u + ((mm6Fixed(nes, 0xDF41 + s) << 8 | mm6Fixed(nes, 0xDF31 + s)) & 0x1FFFu);
+    const uint32_t gfx = mm6Fixed(nes, 0xDF51 + s) * 0x2000u;
+    const uint32_t tiles = gfx + ((mm6Fixed(nes, 0xDF61 + s) << 8) & 0x1FFFu), palettes = tiles + 0x400;
+    const uint32_t blocks = gfx + ((mm6Fixed(nes, 0xDF71 + s) << 8) & 0x1FFFu);
+    const int width = (right - left) * 256, height = (bottom - top) * kScreenHeight;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (int n = 0; n < count; ++n) {
+        if (at[n].first == -1000) continue;
+        const int x0 = (at[n].first - left) * 256, y0 = (at[n].second - top) * kScreenHeight;
+        for (int row = 0; row < 8; ++row)
+            for (int col = 0; col < 8; ++col) {
+                const uint8_t block = nes.prgRom(strip + static_cast<uint32_t>(row * 0x100 + n * 8 + col));
+                for (int q = 0; q < 4; ++q) {
+                    const uint8_t tile = nes.prgRom(blocks + block * 4u + static_cast<uint32_t>(q));
+                    const int palette = nes.prgRom(palettes + tile) & 3;
+                    for (int t = 0; t < 4; ++t) {
+                        const int px = col * 32 + (q & 1) * 16 + (t & 1) * 8, py = row * 32 + (q >> 1) * 16 + (t >> 1) * 8;
+                        if (py >= kScreenHeight) continue;
+                        bgTile(nes, nes.prgRom(tiles + static_cast<uint32_t>(t) * 0x100 + tile), palette, pixels, width, x0 + px, y0 + py);
+                    }
+                }
+            }
+    }
+    scenes.push_back(gameScene(std::move(pixels), width, height, nes.ppu().colour(nes.ppu().memory(0x3F00)), mm6StageName(stage)));
+    return true;
+}
+
+// The screen being shown (0057), how far it is scrolled to the right (0056) and down (0058).
+bool mm6Camera(Console& c, LevelCamera& camera) {
+    const Nes& nes = static_cast<Nes&>(c);
+    const int stage = mm6Stage(nes);
+    if (stage < 0) return false;
+    int count = 0;
+    const std::vector<std::pair<int, int>> at = mm6Layout(nes, stage, count);
+    const int screen = nes.peek(0x0057);
+    if (screen >= count || at[screen].first == -1000) return false;
+    int left, top, right, bottom;
+    mm6Bounds(at, left, top, right, bottom);
+    const int y = nes.peek(0x0058);
+    camera.level = mm6StageName(stage);
+    camera.x = (at[screen].first - left) * 256 + nes.peek(0x0056);
+    camera.y = (at[screen].second - top) * kScreenHeight + (y < kScreenHeight ? y : 0);
+    camera.width = 256;
+    camera.height = kScreenHeight;
+    return true;
+}
+
 }  // namespace
+
+const LevelGame kMegaMan6 = {
+    "Mega Man 6",
+    [](Console& c) {
+        const Nes* nes = dynamic_cast<const Nes*>(&c);
+        return nes && isMegaMan6(*nes);
+    },
+    mm6Name,
+    readMm6,
+    mm6Camera,
+};
 
 const LevelGame kMegaMan5 = {
     "Mega Man 5",

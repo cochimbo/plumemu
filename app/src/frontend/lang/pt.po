@@ -327,6 +327,9 @@ msgstr "Cada fase inteira com os seus caminhos: os robôs e os castelos de Cossa
 msgid "Cada fase entera con sus caminos: los robots y los castillos de Proto Man y de Wily"
 msgstr "Cada fase inteira com os seus caminhos: os robôs e os castelos de Proto Man e de Wily"
 
+msgid "Cada fase entera con sus caminos: los robots, la fortaleza de Mr. X y el castillo de Wily"
+msgstr "Cada fase inteira com os seus caminhos: os robôs, a fortaleza de Mr. X e o castelo de Wily"
+
 msgid "Cada fase entera, con sus dos partes"
 msgstr "Cada fase inteira, com as suas duas partes"
 

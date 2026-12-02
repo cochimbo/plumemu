@@ -327,6 +327,9 @@ msgstr "Chaque niveau en entier avec ses chemins : les robots et les châteaux d
 msgid "Cada fase entera con sus caminos: los robots y los castillos de Proto Man y de Wily"
 msgstr "Chaque niveau en entier avec ses chemins : les robots et les châteaux de Proto Man et de Wily"
 
+msgid "Cada fase entera con sus caminos: los robots, la fortaleza de Mr. X y el castillo de Wily"
+msgstr "Chaque niveau en entier avec ses chemins : les robots, la forteresse de Mr. X et le château de Wily"
+
 msgid "Cada fase entera, con sus dos partes"
 msgstr "Chaque niveau en entier, avec ses deux parties"
 
