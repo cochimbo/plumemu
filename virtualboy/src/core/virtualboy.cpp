@@ -34,12 +34,51 @@ bool VirtualBoy::loadRom(std::vector<uint8_t> data, std::string* error) {
     return true;
 }
 
+namespace {
+
+// The two-byte characters of Shift-JIS, 189 to a lead byte (0x81-0x9F, then 0xE0-0xFC).
+const uint16_t kShiftJis[] = {
+#include "shift_jis_table.inc"
+};
+
+void putUtf8(std::string& s, uint32_t c) {
+    if (c < 0x80) {
+        s += static_cast<char>(c);
+    } else if (c < 0x800) {
+        s += static_cast<char>(0xC0 | c >> 6);
+        s += static_cast<char>(0x80 | (c & 0x3F));
+    } else {
+        s += static_cast<char>(0xE0 | c >> 12);
+        s += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        s += static_cast<char>(0x80 | (c & 0x3F));
+    }
+}
+
+}  // namespace
+
+std::string shiftJisToUtf8(const uint8_t* text, size_t size) {
+    std::string out;
+    for (size_t i = 0; i < size && text[i]; ++i) {
+        const uint8_t c = text[i];
+        if (c < 0x80) {
+            out += (c >= 0x20 && c < 0x7F) ? static_cast<char>(c) : ' ';
+        } else if (c >= 0xA1 && c <= 0xDF) {  // half-width katakana
+            putUtf8(out, 0xFF61u + (c - 0xA1u));
+        } else if (((c >= 0x81 && c <= 0x9F) || (c >= 0xE0 && c <= 0xFC)) && i + 1 < size && text[i + 1] >= 0x40 &&
+                   text[i + 1] <= 0xFC) {
+            const size_t row = c <= 0x9F ? c - 0x81u : c - 0xE0u + 0x1Fu;
+            const uint16_t u = kShiftJis[row * 189 + (text[++i] - 0x40u)];
+            if (u == 0x3000) out += ' ';  // the wide space
+            else if (u) putUtf8(out, u);
+        }
+    }
+    return out;
+}
+
 std::string VirtualBoy::title() const {
-    // The header, 544 bytes from the end: the title (20 bytes, in Shift-JIS; its ASCII part).
+    // The header, 544 bytes from the end: the title, 20 bytes of Shift-JIS.
     if (rom_.size() < 0x220) return {};
-    const uint8_t* h = &rom_[rom_.size() - 0x220];
-    std::string t;
-    for (int i = 0; i < 20 && h[i]; ++i) t += (h[i] >= 0x20 && h[i] < 0x7F) ? static_cast<char>(h[i]) : ' ';
+    std::string t = shiftJisToUtf8(&rom_[rom_.size() - 0x220], 20);
     while (!t.empty() && t.back() == ' ') t.pop_back();
     size_t start = 0;
     while (start < t.size() && t[start] == ' ') ++start;

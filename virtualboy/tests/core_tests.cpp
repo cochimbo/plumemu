@@ -298,6 +298,14 @@ void testPadAndCheats() {
     check(vb.ram()[0] == 0x40, "cheat: held every frame");
 }
 
+void testShiftJis() {
+    // Wario Land's title (half-width katakana) and a wide one with a kanji.
+    const uint8_t wario[] = {'V', 'B', ' ', 0xDC, 0xD8, 0xB5, 0xD7, 0xDD, 0xC4, 0xDE, ' ', ' '};
+    check(shiftJisToUtf8(wario, sizeof wario) == u8"VB \uFF9C\uFF98\uFF75\uFF97\uFF9D\uFF84\uFF9E  ", "title: half-width katakana");
+    const uint8_t wide[] = {0x83, 0x43, 0x83, 0x93, 0x82, 0xCC, 0x8A, 0xD9, 0x81, 0x40, 'X', 0};
+    check(shiftJisToUtf8(wide, sizeof wide) == u8"\u30A4\u30F3\u306E\u9928 X", "title: katakana, hiragana, a kanji and the wide space");
+}
+
 void testTimer() {
     VirtualBoy vb;
     std::string error;
@@ -327,6 +335,7 @@ int main(int argc, char** argv) {
     testStates();
     testPadAndCheats();
     testTimer();
+    testShiftJis();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }
