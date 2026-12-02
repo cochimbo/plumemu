@@ -15,6 +15,7 @@
 #include "../../../ngpocket/src/core/game_file.h"
 #include "../../../coleco/src/core/game_file.h"
 #include "../../../msx/src/core/game_file.h"
+#include "../../../virtualboy/src/core/game_file.h"
 #include "../../../sega/src/core/level_reader.h"
 #include "../../../nintendo/src/core/level_reader.h"
 #include "../../../nintendo/src/core/nes/nes.h"
@@ -205,6 +206,14 @@ bool openConsole(std::unique_ptr<GameConsole>& console, const std::string& path,
         setFamily(Family::Msx);
         return true;
     }
+    if (test < 0 && familyOf(path) == Family::VirtualBoy) {
+        std::vector<uint8_t> rom;
+        auto next = std::make_unique<plumvb::VirtualBoy>();
+        if (!plumvb::readGameFile(path, rom, error) || !next->loadRom(std::move(rom), error)) return false;
+        console = std::make_unique<GameConsole>(std::move(next));
+        setFamily(Family::VirtualBoy);
+        return true;
+    }
     if (test < 0 && familyOf(path) == Family::NeoGeo && isNeoGeoPocketGame(path)) {
         std::vector<uint8_t> rom;
         auto next = std::make_unique<plumngp::NeoGeoPocket>();
@@ -317,6 +326,7 @@ std::string consoleTitle(GameConsole& console) {
     if (plumneo::NeoGeo* n = console.neoGeo()) return plumneo::setTitle(n->game().name);  // a set's, by its name
     if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) return p->info().name;  // its header's
     if (plumcv::ColecoVision* c = console.colecoVision()) return c->title();       // the one its screen shows
+    if (plumvb::VirtualBoy* v = console.virtualBoy()) return v->title();            // its header's
     return {};  // a HuCard, a WonderSwan cartridge or a 2600 one has no name in it
 }
 
@@ -348,6 +358,10 @@ void saveBattery(GameConsole& console, const std::string& path) {
     }
     if (plumpce::PcEngine* pce = console.pcEngine()) {  // HuCards keep nothing; CD games, the BRAM
         if (pce->hasSave() && pce->saveChanged() && writeFile(path, pce->saveData())) pce->clearSaveChanged();
+        return;
+    }
+    if (plumvb::VirtualBoy* v = console.virtualBoy()) {  // the cartridge's RAM, if the game used it
+        if (v->hasSave() && v->saveChanged() && writeFile(path, v->saveData())) v->clearSaveChanged();
         return;
     }
     if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) {  // what it wrote to its flash
@@ -387,6 +401,12 @@ void loadBattery(GameConsole& console, const std::string& path) {
         std::vector<uint8_t> data;
         if (pce->hasSave() && readFile(path, data)) pce->setSaveData(data);
         pce->clearSaveChanged();
+        return;
+    }
+    if (plumvb::VirtualBoy* v = console.virtualBoy()) {
+        std::vector<uint8_t> data;
+        if (readFile(path, data)) v->setSaveData(data);
+        v->clearSaveChanged();
         return;
     }
     if (plumngp::NeoGeoPocket* p = console.neoGeoPocket()) {
@@ -509,6 +529,9 @@ void AppMain::applyConsole() {
                console.neoGeoPocket() || console.colecoVision() || console.msx()) {
         // A WonderSwan, a Lynx and a Neo Geo Pocket have one player; Atari's two joysticks, the
         // Neo Geo's, the ColecoVision's and the MSX's, always there: nothing to set.
+    } else if (plumvb::VirtualBoy* vb = console.virtualBoy()) {
+        // Its one controller is always there; how its two eyes are shown.
+        vb->setStereo(settings.vbStereo);
     } else {
         // The NES and the Super Nintendo take a light gun or nothing in the second port; the
         // handhelds have their pad built in.
@@ -736,6 +759,9 @@ void AppMain::netStopped() {
 
 void AppMain::everyTurn(bool canOverclock, int overclock) {
     const Settings& settings = m_->settings;
+    // How the Virtual Boy's eyes are shown: it changes the picture only, whenever it is chosen.
+    if (m_->app.console)
+        if (plumvb::VirtualBoy* vb = m_->app.console->virtualBoy()) vb->setStereo(settings.vbStereo);
     if (MegaDrive* md = sega()) {
         md->vdp().setUnlimitedSprites(settings.unlimitedSprites);
         if (plumsg::MasterSystem* sms = md->masterSystem()) sms->vdp().setUnlimitedSprites(settings.unlimitedSprites);

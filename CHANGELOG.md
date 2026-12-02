@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **The Virtual Boy.** Its V810, its VIP (the worlds: normal, H-bias, affine and objects, drawn
+  into each eye's frame buffers) and its sound, with the cartridge's battery saves. The two
+  eyes show at once in red and cyan for anaglyph glasses, or one of them alone in red (Console
+  menu). It sits in the Nintendo tab, on the 3D shelf with its stand and visor, with
+  savestates, netplay, achievements and cheats (`1A2B:09`, an address of the RAM and its byte).
+  The controller's right cross goes on pad 2's cross.
 - **Whole level maps of fourteen more games.** Mega Man 3 (the Robot Masters', Doc Robot's and
   Wily's stages), Mega Man 4 and 5 (every stage with all its paths, the branches included, and
   Cossack's, Proto Man's and Wily's castles), Mega Man 6 (every stage with its paths, Mr. X's

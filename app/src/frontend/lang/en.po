@@ -154,6 +154,9 @@ msgstr "Fit"
 msgid "Alejar"
 msgstr "Zoom out"
 
+msgid "Anaglifo (gafas rojo y cian)"
+msgstr "Anaglyph (red-cyan glasses)"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "The map will show here: drag it to move around and use the wheel to zoom in."
 
@@ -982,6 +985,9 @@ msgstr ""
 "netplay, achievements and states are not affected. If a game still flickers, it does\n"
 "that on its own."
 
+msgid "La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la cruceta del mando 2."
+msgstr "The D-pad is the Virtual Boy controller's left one; the right one goes on pad 2's D-pad."
+
 msgid ""
 "La cámara se balancea unos grados siguiendo la acción,\n"
 "así las capas se mueven entre sí aunque mires de frente."
@@ -1786,6 +1792,12 @@ msgstr ""
 "Only the map, over the game and centred on you. In the games plumemu can\n"
 "read (the ones with the map icon in the library) the whole level shows."
 
+msgid "Solo el ojo derecho"
+msgstr "Right eye only"
+
+msgid "Solo el ojo izquierdo"
+msgstr "Left eye only"
+
 msgid "Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."
 msgstr "Only the games whose whole levels plumemu reads: they are played with the map over them."
 
@@ -1906,6 +1918,9 @@ msgstr "Show the whole window"
 
 msgid "Versión %s"
 msgstr "Version %s"
+
+msgid "Virtual Boy: las dos pantallas"
+msgstr "Virtual Boy: the two screens"
 
 msgid "Visor de mapas"
 msgstr "Map viewer"

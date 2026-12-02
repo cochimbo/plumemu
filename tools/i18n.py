@@ -3,7 +3,7 @@
 
 The texts are written in Spanish in the code, inside tr("..."), trf("...", ...) or
 N_("..."). Each .po has one entry per text, sorted, with its translation in msgstr.
-There are nine sets of them:
+There are thirteen sets of them:
 
   common    common/src/frontend/lang: the texts of common/src
   sega      sega/src/frontend/lang: the Sega windows' own (the texts of sega/src not in common)
@@ -15,6 +15,8 @@ There are nine sets of them:
   ngpocket  ngpocket/src/frontend/lang: the Neo Geo Pocket core's own
   coleco    coleco/src/frontend/lang: the ColecoVision core's own
   msx       msx/src/frontend/lang: the MSX core's own
+  virtualboy virtualboy/src/frontend/lang: the Virtual Boy core's own
+  vectrex   vectrex/src/frontend/lang: the Vectrex core's own
   app       app/src/frontend/lang: plumemu's own (the texts of app/src in none of the others)
 
 plumemu is built with them all, one after the other, in one file per language.
@@ -45,6 +47,8 @@ SETS = {
     "ngpocket": ("ngpocket/src", "ngpocket/src/frontend/lang", "plumemu (the Neo Geo Pocket's texts)"),
     "coleco": ("coleco/src", "coleco/src/frontend/lang", "plumemu (the ColecoVision's texts)"),
     "msx": ("msx/src", "msx/src/frontend/lang", "plumemu (the MSX's texts)"),
+    "virtualboy": ("virtualboy/src", "virtualboy/src/frontend/lang", "plumemu (the Virtual Boy's texts)"),
+    "vectrex": ("vectrex/src", "vectrex/src/frontend/lang", "plumemu (the Vectrex's texts)"),
     "app": ("app/src", "app/src/frontend/lang", "plumemu"),
 }
 LANGUAGES = {"en": "English", "fr": "French", "pt": "Portuguese"}
@@ -179,11 +183,11 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--missing", action="store_true")
-    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket, coleco, msx or app (default: all)")
+    ap.add_argument("sets", nargs="*", help="common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket, coleco, msx, virtualboy, vectrex or app (default: all)")
     args = ap.parse_args()
     for which in args.sets:
         if which not in SETS:
-            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket, coleco, msx or app)" % which)
+            ap.error("unknown set %r (common, sega, nintendo, pcengine, wonderswan, atari, neogeo, ngpocket, coleco, msx, virtualboy, vectrex or app)" % which)
     common = texts_in_code(SETS["common"][0])
     problems = 0
     total = 0
@@ -196,7 +200,8 @@ def main():
                      **texts_in_code(SETS["pcengine"][0]), **texts_in_code(SETS["wonderswan"][0]),
                      **texts_in_code(SETS["atari"][0]), **texts_in_code(SETS["neogeo"][0]),
                      **texts_in_code(SETS["ngpocket"][0]), **texts_in_code(SETS["coleco"][0]),
-                     **texts_in_code(SETS["msx"][0]), **common}
+                     **texts_in_code(SETS["msx"][0]), **texts_in_code(SETS["virtualboy"][0]),
+                     **texts_in_code(SETS["vectrex"][0]), **common}
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in cores}
         else:
             code_texts = {k: v for k, v in texts_in_code(src).items() if k not in common}

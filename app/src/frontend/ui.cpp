@@ -492,6 +492,17 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr("La unidad FM (YM2413) venía en las Master System japonesas; con esto está "
                                        "también en las demás regiones, para los juegos que la usan si la encuentran."));
+        // The Virtual Boy's two screens, one for each eye: how they are shown on one.
+        if (state.romLoaded && state.system == ConsoleSystem::VirtualBoy) {
+            ImGui::SeparatorText(tr("Virtual Boy: las dos pantallas"));
+            static const char* const kStereo[] = {N_("Anaglifo (gafas rojo y cian)"), N_("Solo el ojo izquierdo"),
+                                                  N_("Solo el ojo derecho")};
+            for (int i = 0; i < 3; ++i)
+                if (ImGui::MenuItem(tr(kStereo[i]), nullptr, static_cast<int>(settings_.vbStereo) == i)) {
+                    settings_.vbStereo = static_cast<plumvb::Stereo>(i);
+                    out.settingsChanged = true;
+                }
+        }
         // The ports of the running game's console, with what can be plugged into each.
         if (state.romLoaded && hasPortChoices(state.system) && drawPorts(state.system, settings_.portsOf(state.system), true))
             out.consoleChanged = out.settingsChanged = true;
@@ -1814,7 +1825,7 @@ Ui::LibraryCounts Ui::libraryCounts() {
     std::set<std::string> inLibrary;
     for (const auto& g : games) {
         ++n.system[static_cast<int>(g.system)];
-        ++n.group[static_cast<int>(familyOf(g.system))];
+        ++n.group[static_cast<int>(makerOf(g.system))];
         n.favorites += isFavorite(g);
         inLibrary.insert(Settings::pathKey(g.path));
     }
@@ -1828,7 +1839,7 @@ std::vector<int> Ui::shownLibraryTabs(const LibraryCounts& n) const {
     for (int f = 0; f < kFamilyCount; ++f) {
         std::vector<int> consoles;
         for (int i = 0; i < kSystemCount; ++i)
-            if (static_cast<int>(familyOf(static_cast<ConsoleSystem>(i))) == f && (n.system[i] > 0 || i == chosen)) consoles.push_back(i);
+            if (static_cast<int>(makerOf(static_cast<ConsoleSystem>(i))) == f && (n.system[i] > 0 || i == chosen)) consoles.push_back(i);
         if (consoles.empty() && chosen != Settings::groupTab(f)) continue;
         tabs.push_back(Settings::groupTab(f));
         // A maker with one console: its tab is that console's already.
@@ -1942,7 +1953,7 @@ void Ui::drawLibraryConsoles(int group, const LibraryCounts& n) {
     loadConsoleIcons();
     std::vector<int> consoles;
     for (int i = 0; i < kSystemCount; ++i)
-        if (static_cast<int>(familyOf(static_cast<ConsoleSystem>(i))) == group && (n.system[i] > 0 || i == settings_.librarySystem))
+        if (static_cast<int>(makerOf(static_cast<ConsoleSystem>(i))) == group && (n.system[i] > 0 || i == settings_.librarySystem))
             consoles.push_back(i);
     if (consoles.empty()) return;
     const bool together = consoles.size() > 1;  // one console alone is its maker's tab
@@ -2053,7 +2064,7 @@ void Ui::drawLibrary(UiActions& out) {
     // Nintendo, NEC, Bandai, Atari) with games; under a maker's tab, a row with all of its
     // consoles together and each one of them that has games, with its icon from ScreenScraper.
     const LibraryCounts n = libraryCounts();
-    const int chosenGroup = settings_.librarySystem >= 0 ? static_cast<int>(familyOf(static_cast<ConsoleSystem>(settings_.librarySystem)))
+    const int chosenGroup = settings_.librarySystem >= 0 ? static_cast<int>(makerOf(static_cast<ConsoleSystem>(settings_.librarySystem)))
                                                          : Settings::tabGroup(settings_.librarySystem);
     const int topChosen = chosenGroup >= 0 ? Settings::groupTab(chosenGroup) : settings_.librarySystem;
     if (ImGui::BeginTabBar("sistemas", ImGuiTabBarFlags_FittingPolicyScroll)) {
@@ -2604,6 +2615,7 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
                                  : g.system == ConsoleSystem::ColecoVision ? IM_COL32(70, 70, 80, 230)
                                  : g.system == ConsoleSystem::Msx          ? IM_COL32(150, 110, 40, 230)
                                  : g.system == ConsoleSystem::Msx2         ? IM_COL32(170, 80, 30, 230)
+                                 : g.system == ConsoleSystem::VirtualBoy   ? IM_COL32(180, 20, 30, 230)
                                                                           : IM_COL32(40, 110, 200, 230);
             draw->AddRectFilled(b0, ImVec2(b0.x + size.x + 8, b0.y + size.y + 4), colour, 3.0f);
             draw->AddText(ImVec2(b0.x + 4, b0.y + 2), IM_COL32(255, 255, 255, 255), badge);

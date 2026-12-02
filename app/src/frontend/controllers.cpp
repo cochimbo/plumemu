@@ -166,6 +166,10 @@ std::array<ConsoleControls, kSystemCount> makeControls() {
         msx.ports = {{{}, N_("Joystick")}, {{}, N_("Joystick")}};
         msx.note = N_("Las teclas son del teclado del MSX, las que más usan los juegos (con el mando 1).");
     }
+
+    ConsoleControls& vb = at(ConsoleSystem::VirtualBoy);
+    vb = nintendoPads(nullptr, "B", "A", "Start", "L", nullptr, "R", "Select");
+    vb.note = N_("La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la cruceta del mando 2.");
     return all;
 }
 

@@ -154,6 +154,9 @@ msgstr "Ajuster"
 msgid "Alejar"
 msgstr "Dézoomer"
 
+msgid "Anaglifo (gafas rojo y cian)"
+msgstr "Anaglyphe (lunettes rouge et cyan)"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "La carte s'affichera ici : faites-la glisser pour vous déplacer et zoomez avec la molette."
 
@@ -982,6 +985,9 @@ msgstr ""
 "cela n'affecte ni le jeu en réseau, ni les succès, ni les états. Si un jeu scintille encore,\n"
 "c'est lui qui le fait."
 
+msgid "La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la cruceta del mando 2."
+msgstr "La croix est celle de gauche de la manette Virtual Boy ; celle de droite va sur la croix de la manette 2."
+
 msgid ""
 "La cámara se balancea unos grados siguiendo la acción,\n"
 "así las capas se mueven entre sí aunque mires de frente."
@@ -1786,6 +1792,12 @@ msgstr ""
 "Seulement la carte, par-dessus la partie et centrée sur vous. Dans les jeux que plumemu\n"
 "sait lire (ceux avec l'icône de carte dans la bibliothèque), le niveau entier s'affiche."
 
+msgid "Solo el ojo derecho"
+msgstr "Œil droit seulement"
+
+msgid "Solo el ojo izquierdo"
+msgstr "Œil gauche seulement"
+
 msgid "Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."
 msgstr "Seulement les jeux dont plumemu lit les niveaux entiers : ils se jouent avec la carte par-dessus."
 
@@ -1906,6 +1918,9 @@ msgstr "Afficher toute la fenêtre"
 
 msgid "Versión %s"
 msgstr "Version %s"
+
+msgid "Virtual Boy: las dos pantallas"
+msgstr "Virtual Boy : les deux écrans"
 
 msgid "Visor de mapas"
 msgstr "Visionneuse de cartes"

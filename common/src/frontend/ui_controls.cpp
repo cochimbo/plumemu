@@ -202,9 +202,10 @@ void Ui::drawControls(const UiState& state, UiActions& out) {
                           ImGuiComboFlags_HeightLarge)) {
         if (ImGui::Selectable(all, controlsSystem_ < 0)) controlsSystem_ = -1;
         for (int f = 0; f < kFamilyCount; ++f) {
+            if (makerOf(static_cast<Family>(f)) != static_cast<Family>(f)) continue;  // under another's
             ImGui::SeparatorText(familyName(static_cast<Family>(f)));
             for (int s = 0; s < kSystemCount; ++s) {
-                if (familyOf(static_cast<ConsoleSystem>(s)) != static_cast<Family>(f)) continue;
+                if (makerOf(static_cast<ConsoleSystem>(s)) != static_cast<Family>(f)) continue;
                 ImGui::PushID(s);
                 padPictureItem(static_cast<ConsoleSystem>(s), ImGui::GetTextLineHeight());
                 ImGui::SameLine();

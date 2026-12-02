@@ -102,6 +102,9 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             }
         } else if (key == "fm_master_system") {
             s.smsFm = yes(value);
+        } else if (key == "virtualboy_stereo") {
+            const std::string v = lower(value);
+            s.vbStereo = v == "left" ? plumvb::Stereo::LeftEye : v == "right" ? plumvb::Stereo::RightEye : plumvb::Stereo::Anaglyph;
         } else if (key == "overclock") {
             s.overclock = std::clamp(std::atoi(value.c_str()), 100, kMaxOverclock);
         }
@@ -160,6 +163,9 @@ void Settings::writeConsole(std::ostream& out) const {
     out
         << "# fm_master_system: yes, the Master System FM unit outside Japan too.\n"
         << "fm_master_system = " << flag(smsFm) << "\n"
+        << "# virtualboy_stereo: how the Virtual Boy's two eyes are shown: anaglyph (red and cyan), left or right.\n"
+        << "virtualboy_stereo = "
+        << (vbStereo == plumvb::Stereo::LeftEye ? "left" : vbStereo == plumvb::Stereo::RightEye ? "right" : "anaglyph") << "\n"
         << "# overclock: the console's processor speed in percent, from 100 (the console's) to 400.\n"
         << "# It removes slowdown in some games; a few may run too fast or fail.\n"
         << "overclock = " << overclock << "\n";

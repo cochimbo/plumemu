@@ -15,6 +15,7 @@
 #include "../../../ngpocket/src/render/console_models.h"
 #include "../../../coleco/src/render/console_models.h"
 #include "../../../msx/src/render/console_models.h"
+#include "../../../virtualboy/src/render/console_models.h"
 #include "../core/system.h"
 
 namespace plumemu {
@@ -29,6 +30,7 @@ enum class ConsoleModel {
     NeoGeoPocket, NeoGeoPocketColor,                                 // plumngp::ConsoleModel's
     ColecoVision,                                                    // plumcv::ConsoleModel's
     Msx, Msx2,                                                       // plummsx::ConsoleModel's
+    VirtualBoy,                                                      // plumvb::ConsoleModel's
     Count
 };
 constexpr int kNintendoModelFirst = static_cast<int>(plumsg::ConsoleModel::Count);
@@ -39,6 +41,7 @@ constexpr int kNeoGeoModelFirst = kAtariModelFirst + static_cast<int>(plumatari:
 constexpr int kNeoGeoPocketModelFirst = kNeoGeoModelFirst + static_cast<int>(plumneo::ConsoleModel::Count);
 constexpr int kColecoModelFirst = kNeoGeoPocketModelFirst + static_cast<int>(plumngp::ConsoleModel::Count);
 constexpr int kMsxModelFirst = kColecoModelFirst + static_cast<int>(plumcv::ConsoleModel::Count);
+constexpr int kVirtualBoyModelFirst = kMsxModelFirst + static_cast<int>(plummsx::ConsoleModel::Count);
 static_assert(static_cast<int>(ConsoleModel::GameBoy) == kNintendoModelFirst &&
               static_cast<int>(ConsoleModel::PcEngine) == kPcEngineModelFirst &&
               static_cast<int>(ConsoleModel::WonderSwan) == kWonderSwanModelFirst &&
@@ -47,7 +50,8 @@ static_assert(static_cast<int>(ConsoleModel::GameBoy) == kNintendoModelFirst &&
               static_cast<int>(ConsoleModel::NeoGeoPocket) == kNeoGeoPocketModelFirst &&
               static_cast<int>(ConsoleModel::ColecoVision) == kColecoModelFirst &&
               static_cast<int>(ConsoleModel::Msx) == kMsxModelFirst &&
-              static_cast<int>(ConsoleModel::Count) == kMsxModelFirst + static_cast<int>(plummsx::ConsoleModel::Count));
+              static_cast<int>(ConsoleModel::VirtualBoy) == kVirtualBoyModelFirst &&
+              static_cast<int>(ConsoleModel::Count) == kVirtualBoyModelFirst + static_cast<int>(plumvb::ConsoleModel::Count));
 static_assert(plumsg::kConsoleVertexFloats == plumnin::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumpce::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumws::kConsoleVertexFloats &&
@@ -55,9 +59,11 @@ static_assert(plumsg::kConsoleVertexFloats == plumnin::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumneo::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumngp::kConsoleVertexFloats &&
               plumsg::kConsoleVertexFloats == plumcv::kConsoleVertexFloats &&
-              plumsg::kConsoleVertexFloats == plummsx::kConsoleVertexFloats);
+              plumsg::kConsoleVertexFloats == plummsx::kConsoleVertexFloats &&
+              plumsg::kConsoleVertexFloats == plumvb::kConsoleVertexFloats);
 
-inline bool msxModel(ConsoleModel m) { return static_cast<int>(m) >= kMsxModelFirst; }
+inline bool virtualBoyModel(ConsoleModel m) { return static_cast<int>(m) >= kVirtualBoyModelFirst; }
+inline bool msxModel(ConsoleModel m) { return static_cast<int>(m) >= kMsxModelFirst && !virtualBoyModel(m); }
 inline bool colecoModel(ConsoleModel m) { return static_cast<int>(m) >= kColecoModelFirst && !msxModel(m); }
 inline bool neoGeoPocketModel(ConsoleModel m) { return static_cast<int>(m) >= kNeoGeoPocketModelFirst && static_cast<int>(m) < kColecoModelFirst; }
 inline bool neoGeoModel(ConsoleModel m) { return static_cast<int>(m) >= kNeoGeoModelFirst && !neoGeoPocketModel(m); }
@@ -74,7 +80,7 @@ constexpr int kConsoleVertexFloats = plumsg::kConsoleVertexFloats;
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out);
 
 // The console a Nintendo game goes into (plumnin::consoleModelOf), the PC Engine, a WonderSwan, an Atari, the Neo Geo, a
-// Neo Geo Pocket, the ColecoVision or an MSX.
+// Neo Geo Pocket, the ColecoVision, an MSX or the Virtual Boy.
 ConsoleModel consoleModelOf(ConsoleSystem s);
 
 // The cores measure their cartridges the same way.

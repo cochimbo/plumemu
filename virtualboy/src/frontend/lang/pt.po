@@ -1,0 +1,36 @@
+# plumemu (the Virtual Boy's texts) in Portuguese. The msgid is the Spanish text in the code; msgstr its translation.
+# Keep the %-specifiers (%d, %s...) in the same order. Updated with tools/i18n.py --update.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+
+msgid "el .zip está dañado"
+msgstr "o .zip está danificado"
+
+msgid "el .zip no tiene ningún cartucho de Virtual Boy (.vb)"
+msgstr "o .zip não tem nenhum cartucho de Virtual Boy (.vb)"
+
+msgid "el archivo no es un estado de Virtual Boy"
+msgstr "o arquivo não é um estado de Virtual Boy"
+
+msgid "el estado es de otro cartucho"
+msgstr "o estado é de outro cartucho"
+
+msgid "el estado es de una versión más nueva de plumemu"
+msgstr "o estado é de uma versão mais nova do plumemu"
+
+msgid "el estado está dañado"
+msgstr "o estado está danificado"
+
+msgid "la dirección no es de la RAM (0000-FFFF)"
+msgstr "o endereço não é da RAM (0000-FFFF)"
+
+msgid "no es un cartucho de Virtual Boy"
+msgstr "não é um cartucho de Virtual Boy"
+
+msgid "no se pudo leer el archivo"
+msgstr "não foi possível ler o arquivo"
+
+msgid "un código de Virtual Boy es una dirección de la RAM y su byte: XXXX:YY"
+msgstr "um código de Virtual Boy é um endereço da RAM e seu byte: XXXX:YY"

@@ -154,6 +154,9 @@ msgstr "Ajustar"
 msgid "Alejar"
 msgstr "Afastar"
 
+msgid "Anaglifo (gafas rojo y cian)"
+msgstr "Anáglifo (óculos vermelho e ciano)"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "O mapa aparecerá aqui: arraste-o para se mover e use a roda para aproximar."
 
@@ -982,6 +985,9 @@ msgstr ""
 "não afeta jogos em rede, conquistas nem estados. Se um jogo continuar a cintilar, é ele\n"
 "próprio que o faz."
 
+msgid "La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la cruceta del mando 2."
+msgstr "O direcional é o esquerdo do comando da Virtual Boy; o direito vai no direcional do comando 2."
+
 msgid ""
 "La cámara se balancea unos grados siguiendo la acción,\n"
 "así las capas se mueven entre sí aunque mires de frente."
@@ -1786,6 +1792,12 @@ msgstr ""
 "Só o mapa, por cima da partida e centrado em ti. Nos jogos que o plumemu\n"
 "sabe ler (os do ícone do mapa na biblioteca) aparece o nível inteiro."
 
+msgid "Solo el ojo derecho"
+msgstr "Só o olho direito"
+
+msgid "Solo el ojo izquierdo"
+msgstr "Só o olho esquerdo"
+
 msgid "Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."
 msgstr "Apenas os jogos cujos níveis inteiros o plumemu lê: jogam-se com o mapa por cima."
 
@@ -1906,6 +1918,9 @@ msgstr "Ver a janela inteira"
 
 msgid "Versión %s"
 msgstr "Versão %s"
+
+msgid "Virtual Boy: las dos pantallas"
+msgstr "Virtual Boy: os dois ecrãs"
 
 msgid "Visor de mapas"
 msgstr "Visualizador de mapas"

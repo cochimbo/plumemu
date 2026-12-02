@@ -3,7 +3,9 @@
 namespace plumemu {
 
 void buildConsoleModel(ConsoleModel model, std::vector<float>& out) {
-    if (msxModel(model))
+    if (virtualBoyModel(model))
+        plumvb::buildConsoleModel(static_cast<plumvb::ConsoleModel>(static_cast<int>(model) - kVirtualBoyModelFirst), out);
+    else if (msxModel(model))
         plummsx::buildConsoleModel(static_cast<plummsx::ConsoleModel>(static_cast<int>(model) - kMsxModelFirst), out);
     else if (colecoModel(model))
         plumcv::buildConsoleModel(static_cast<plumcv::ConsoleModel>(static_cast<int>(model) - kColecoModelFirst), out);
@@ -37,6 +39,7 @@ ConsoleModel consoleModelOf(ConsoleSystem s) {
     if (s == ConsoleSystem::ColecoVision) return ConsoleModel::ColecoVision;
     if (s == ConsoleSystem::Msx) return ConsoleModel::Msx;
     if (s == ConsoleSystem::Msx2) return ConsoleModel::Msx2;
+    if (s == ConsoleSystem::VirtualBoy) return ConsoleModel::VirtualBoy;
     return fromNintendo(plumnin::consoleModelOf(toNintendo(s)));
 }
 
@@ -52,6 +55,10 @@ CartridgeShape cartridgeShape(ConsoleSystem s) {
     }
     if (familyOf(s) == Family::Coleco) {
         const plumcv::CartridgeShape c = plumcv::cartridgeShape();
+        return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
+    }
+    if (familyOf(s) == Family::VirtualBoy) {
+        const plumvb::CartridgeShape c = plumvb::cartridgeShape();
         return {c.w, c.h, c.d, c.labelW, c.labelH, c.labelY, c.insert, c.slotW};
     }
     if (familyOf(s) == Family::Msx) {
@@ -82,6 +89,7 @@ void buildCartridgeModel(ConsoleSystem s, std::vector<float>& out) {
     else if (familyOf(s) == Family::WonderSwan) plumws::buildCartridgeModel(s == ConsoleSystem::WonderSwanColor, out);
     else if (familyOf(s) == Family::Coleco) plumcv::buildCartridgeModel(out);
     else if (familyOf(s) == Family::Msx) plummsx::buildCartridgeModel(out);
+    else if (familyOf(s) == Family::VirtualBoy) plumvb::buildCartridgeModel(out);
     else if (isNeoGeoPocket(s)) plumngp::buildCartridgeModel(s == ConsoleSystem::NeoGeoPocketColor, out);
     else if (familyOf(s) == Family::NeoGeo) plumneo::buildCartridgeModel(out);
     else if (s == ConsoleSystem::Lynx) plumatari::buildLynxCartridgeModel(out);
