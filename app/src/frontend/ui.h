@@ -400,7 +400,7 @@ private:
     void drawVectrexBios(UiActions& out);
     void draw5200Bios(UiActions& out);
     void drawBiosFile(UiActions& out, const char* id, const char* label, std::string& path, int slot, uintmax_t size,
-                      const char* wrongSize, const char* problem);
+                      const char* wrongSize, const char* problem, uintmax_t otherSize = 0);
     void drawNetplay(const UiState& state, UiActions& out);
     void rescanLibrary();
     bool handleLibrary(const SDL_Event& e);

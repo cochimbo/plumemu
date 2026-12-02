@@ -239,7 +239,13 @@ std::vector<uint8_t> testCartridge() {
 void testMachine() {
     Vectrex v;
     std::string error;
-    check(!v.setBios(std::vector<uint8_t>(100), &error), "machine: a BIOS of 8 KB only");
+    check(!v.setBios(std::vector<uint8_t>(100), &error), "machine: a BIOS of 8 KB (or 4 KB) only");
+    {
+        Vectrex half;
+        const std::vector<uint8_t> whole = testBios();
+        std::vector<uint8_t> top(whole.begin() + 0x1000, whole.end());
+        check(half.setBios(top, &error), "machine: the executive alone (4 KB)");
+    }
     check(v.setBios(testBios(), &error), "machine: the BIOS");
     check(v.loadRom(testCartridge(), &error), "machine: the cartridge loads");
     check(v.title() == "PLUMEMU TEST", "machine: the title from the header (" + v.title() + ")");

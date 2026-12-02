@@ -33,7 +33,7 @@ public:
     template <class Ar>
     void state(Ar& ar) {
         ar(ora_, orb_, ddra_, ddrb_, acr_, pcr_, ifr_, ier_, sr_, srBits_, srCount_, srClock_, t1Count_, t1Latch_,
-           t2Count_, t2Latch_, t1On_, t1Int_, t2On_, t2Int_, t1pb7_, ca2_, cb2h_, cb2s_);
+           t2Count_, t2Latch_, t1On_, t1Int_, t2On_, t2Int_, t1pb7_, ca2_, cb2h_, cb2s_, srHalf_);
     }
 
 private:
@@ -42,6 +42,7 @@ private:
     int32_t srBits_ = 0;    // bits shifted so far (8: done)
     int32_t srCount_ = 0;   // timer 2's low byte, counting the shifts under its control
     bool srClock_ = false;
+    bool srHalf_ = false;  // under the clock, the half of a bit's two cycles
     uint16_t t1Count_ = 0, t1Latch_ = 0, t2Count_ = 0;
     uint8_t t2Latch_ = 0;   // timer 2's low latch
     bool t1On_ = false, t1Int_ = false, t2On_ = false, t2Int_ = false;

@@ -28,7 +28,7 @@ endfunction()
 
 # The same picture and sound on every build: a change here means the console or the way
 # a frame is hashed changed (on purpose or not; if on purpose, update them).
-set(hash 56051a3e)
+set(hash 0471143c)
 run(0 "${card}" --bios "${bios}" --frames 120 --expect-hash ${hash} --expect-audio b9034e0d --quiet)
 run(3 "${card}" --bios "${bios}" --frames 120 --expect-hash 00000000 --quiet)
 run(0 "${card}" --bios "${bios}" --frames 10 --json "${WORK}/run.json" --quiet)

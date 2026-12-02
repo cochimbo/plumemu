@@ -7,7 +7,7 @@ void Via6522::reset() {
     sr_ = 0;
     srBits_ = 8;
     srCount_ = 0;
-    srClock_ = false;
+    srClock_ = srHalf_ = false;
     t1Count_ = t1Latch_ = t2Count_ = 0;
     t2Latch_ = 0;
     t1On_ = t1Int_ = t2On_ = t2Int_ = false;
@@ -85,6 +85,7 @@ void Via6522::write(int reg, uint8_t v) {
         sr_ = v;
         ifr_ &= static_cast<uint8_t>(~0x04);
         if (acr_ & 0x1C) srBits_ = 0;
+        srHalf_ = false;
         break;
     case 0xB: acr_ = v; break;
     case 0xC:
@@ -132,7 +133,10 @@ void Via6522::tick() {
         switch (acr_ & 0x1C) {
         case 0x10: shift = t2Shift, count = false; break;  // out, free running at timer 2's rate
         case 0x14: shift = t2Shift; break;                  // out at timer 2's rate
-        case 0x18: shift = true; break;                     // out at the clock's rate
+        case 0x18:  // out at the clock's rate: CB1 ticks at half of it, a bit each two cycles
+            srHalf_ = !srHalf_;
+            shift = !srHalf_;
+            break;
         default: break;                                     // in, or under CB1: not used
         }
         if (shift) {
