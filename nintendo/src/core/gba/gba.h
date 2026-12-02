@@ -60,6 +60,8 @@ public:
     // For tests: the processor, and the memory as the processor sees it.
     const gba::Arm7& cpu() const { return cpu_; }
     uint32_t peek32(uint32_t address);
+    // The cartridge's ROM, as loaded.
+    const std::vector<uint8_t>& rom() const { return cart_.rom(); }
     // Runs from `entry` without a BIOS even if there is one (the test ROMs).
     void setForceHle(bool on) { forceHle_ = on; }
 

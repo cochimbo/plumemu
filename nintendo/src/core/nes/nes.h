@@ -83,6 +83,8 @@ public:
     // The PRG banks mapped now, as the mapper left them.
     nes::Mapper::Banks banks() const { return cart_ ? cart_->banks() : nes::Mapper::Banks{}; }
     uint8_t chrByte(uint32_t offset) const { return cart_ ? cart_->chrByte(offset) : 0; }
+    uint8_t prgRom(uint32_t offset) const { return cart_ ? cart_->prgRomByte(offset) : 0; }
+    size_t prgRomSize() const { return cart_ ? cart_->prgRomSize() : 0; }
     void setBanks(const nes::Mapper::Banks& b) {
         if (cart_) cart_->setBanks(b);
     }

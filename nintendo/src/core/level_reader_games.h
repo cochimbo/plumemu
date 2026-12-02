@@ -26,11 +26,21 @@ extern const LevelGame kSuperMarioBros;
 extern const LevelGame kZelda;
 extern const LevelGame kMetroid;
 extern const LevelGame kMegaMan2;
+extern const LevelGame kMegaMan3;
+extern const LevelGame kMegaMan4;
+extern const LevelGame kMegaMan5;
+extern const LevelGame kMegaMan6;
 extern const LevelGame kSuperMarioBros3;
 extern const LevelGame kYoshisIsland;
 extern const LevelGame kSuperMetroid;
 extern const LevelGame kSuperMarioWorld;
 extern const LevelGame kLinksAwakening;
+extern const LevelGame kPokemon;
+extern const LevelGame kCastlevania;
+extern const LevelGame kLinkToThePast;
+extern const LevelGame kSuperCastlevania4;
+extern const LevelGame kDonkeyKongCountry;
+extern const LevelGame kMinishCap;
 
 // A finished picture as a scene read from the game.
 plum::LevelMap::Scene gameScene(std::vector<uint32_t> pixels, int width, int height, uint32_t backdrop, const std::string& name,

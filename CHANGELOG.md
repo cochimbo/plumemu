@@ -7,6 +7,25 @@ releases.
 
 ## Unreleased
 
+- **Whole level maps of fourteen more games.** Mega Man 3 (the Robot Masters', Doc Robot's and
+  Wily's stages), Mega Man 4 and 5 (every stage with all its paths, the branches included, and
+  Cossack's, Proto Man's and Wily's castles), Mega Man 6 (every stage with its paths, Mr. X's
+  fortress and Wily's castle, put together from the objects that move the screen), Castlevania
+  (every stage, its two parts one under the other), Sonic the Hedgehog 2 and Sonic Chaos for
+  the Master System and Sonic Triple Trouble for the Game Gear (every act), Pokémon Red, Blue
+  and Yellow (all of Kanto outside, each town and route where its connections put it, and each
+  indoor map), A Link to the Past (the whole Light World and Dark World, and each room
+  indoors), Donkey Kong Country (every level) and Super Castlevania IV (each part of each
+  block, as the game holds it while it is played). Each is read from the game's own data, as
+  the ones before.
+- **The Minish Cap, the first Game Boy Advance game with level maps.** All of Hyrule's
+  overworld at once, and each dungeon and each set of houses and caves with all its rooms,
+  read from the cartridge the first time one of its rooms is entered: the ground and what
+  stands over it (tree tops, roofs), each room with its own graphics and colours.
+- **The live level map works with Game Boy Advance backgrounds.** It keeps the scenery the
+  player walks on and leaves out the status bar and layers that move on their own, such as
+  Minish Cap's clouds.
+
 - **More games with whole level maps.** Sonic the Hedgehog for the Master System (every act,
   and the special stages), Yoshi's Island (each area of each level, read from the game as
   the Super FX leaves it), Mega Man 2's Wily castle stages besides the eight Robot Masters',

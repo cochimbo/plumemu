@@ -58,6 +58,8 @@ public:
     bool color() const { return color_; }
     // The Color's background palettes (8 of 4 colours, 2 bytes each), for the level readers.
     const uint8_t* bgPalettes() const { return bgPal_; }
+    // The background's colour `index` (0-3) as the original Game Boy shows it now (BGP).
+    uint32_t dmgBgColour(int index) const { return dmg_[static_cast<size_t>((bgp_ >> (index * 2)) & 3)]; }
 
     uint8_t vram[2][0x2000] = {};
     uint8_t oam[0xA0] = {};

@@ -312,11 +312,29 @@ msgstr "Procurar nas pastas da biblioteca"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada acto entero"
+msgstr "Cada ato inteiro"
+
 msgid "Cada acto entero y las fases especiales"
 msgstr "Cada ato inteiro e as fases especiais"
 
 msgid "Cada acto entero, con su fondo"
 msgstr "Cada ato inteiro, com o seu fundo"
+
+msgid "Cada fase entera con sus caminos: los robots y los castillos de Cossack y de Wily"
+msgstr "Cada fase inteira com os seus caminhos: os robôs e os castelos de Cossack e de Wily"
+
+msgid "Cada fase entera con sus caminos: los robots y los castillos de Proto Man y de Wily"
+msgstr "Cada fase inteira com os seus caminhos: os robôs e os castelos de Proto Man e de Wily"
+
+msgid "Cada fase entera con sus caminos: los robots, la fortaleza de Mr. X y el castillo de Wily"
+msgstr "Cada fase inteira com os seus caminhos: os robôs, a fortaleza de Mr. X e o castelo de Wily"
+
+msgid "Cada fase entera, con sus dos partes"
+msgstr "Cada fase inteira, com as suas duas partes"
+
+msgid "Cada fase entera: los robots, Doc Robot y el castillo de Wily"
+msgstr "Cada fase inteira: os robôs, Doc Robot e o castelo de Wily"
 
 msgid "Cada fotograma dos veces"
 msgstr "Cada quadro duas vezes"
@@ -332,6 +350,9 @@ msgstr "Cada nível e o mapa do mundo"
 
 msgid "Cada sala entera"
 msgstr "Cada sala inteira"
+
+msgid "Cada tramo de cada bloque, entero"
+msgstr "Cada troço de cada bloco, inteiro"
 
 msgid "Cada zona de cada nivel"
 msgstr "Cada zona de cada nível"
@@ -554,6 +575,9 @@ msgstr "Efeito 3D"
 
 msgid "El Mega CD necesita la BIOS de la consola para arrancar los discos, y plumemu no la incluye. Indica dónde tienes la de cada región (un archivo de 128 KB, como bios_CD_U.bin); cada disco usa la de su región."
 msgstr "O Mega CD precisa da BIOS do console para iniciar os discos, e o plumemu não a inclui. Indique onde está a de cada região (um arquivo de 128 KB, como bios_CD_U.bin); cada disco usa a da sua região."
+
+msgid "El Mundo de la Luz y el Mundo Oscuro enteros, y cada sala por dentro"
+msgstr "O Mundo da Luz e o Mundo das Trevas inteiros, e cada sala por dentro"
 
 msgid "El SoundFont del sintetizador"
 msgstr "O SoundFont do sintetizador"
@@ -878,6 +902,9 @@ msgstr ""
 msgid "Histórico"
 msgstr "Histórico"
 
+msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
+msgstr "Hyrule inteira, e cada masmorra e cada grupo de casas e cavernas com todas as suas salas"
+
 msgid "Identificando el juego..."
 msgstr "A identificar o jogo..."
 
@@ -925,6 +952,9 @@ msgstr "Jogar com o mapa"
 
 msgid "Jugar en red..."
 msgstr "Jogar em rede..."
+
+msgid "Kanto entera por fuera y cada interior"
+msgstr "Kanto inteira por fora e cada interior"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "Koholint inteira e cada masmorra"

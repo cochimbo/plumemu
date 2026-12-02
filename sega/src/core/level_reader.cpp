@@ -334,6 +334,115 @@ bool readSonicSms(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
     return true;
 }
 
+
+// ---- Sonic the Hedgehog 2 and Sonic Chaos (Master System) and Sonic Triple Trouble (Game
+// Gear), which keep their levels alike: the layout of 32x32 blocks at C000 (a byte each, the
+// level's width a row, 4 KB in all), each block 4x4 tiles of nametable words (bits 0-8 the
+// tile, 9 flipped across, 10 upside down, 11 the second palette), its address in a table
+// of words; the table and the layout's packed bytes are in banks mapped at 8000. The level's
+// header (per zone a word to three acts' headers, a word each) starts with those banks and
+// addresses as the game keeps them in its memory: the table's bank, the layout's bank, the
+// table's address, the layout's (and then the header's width in blocks).
+
+struct AspectSonic {
+    const char* title;
+    uint8_t product[3];            // the cartridge's header, at 7FFC
+    size_t zones;                  // the table of zones
+    int zoneCount;
+    uint16_t level;                // where the banks and addresses are in its memory
+    uint16_t cameraX, cameraY;
+    const char* const* names;
+    int names_;
+};
+
+const char* const kSms2Zones[] = {"Under Ground Zone", "Sky High Zone", "Aqua Lake Zone", "Green Hills Zone", "Gimmick Mt. Zone", "Scrambled Egg Zone", "Crystal Egg Zone"};
+const char* const kChaosZones[] = {"Turquoise Hill Zone", "Gigalopolis Zone", "Sleeping Egg Zone", "Mecha Green Hill Zone", "Aqua Planet Zone", "Electric Egg Zone"};
+const char* const kTripleZones[] = {"Great Turquoise Zone", "Sunset Park Zone", "Meta Junglira Zone", "Robotnik Winter Zone", "Tidal Plant Zone", "Atomic Destroyer Zone"};
+
+const AspectSonic kAspectSonics[] = {
+    {"Sonic the Hedgehog 2 (Master System)", {0x15, 0x90, 0x00}, 0x55E5, 10, 0xD162, 0xD284, 0xD286, kSms2Zones, 7},
+    {"Sonic Chaos", {0x21, 0x90, 0x00}, 0x5082, 14, 0xD162, 0xD284, 0xD286, kChaosZones, 6},
+    {"Sonic Triple Trouble", {0x30, 0x25, 0x00}, 0x434F, 10, 0xD188, 0xD3A6, 0xD3B4, kTripleZones, 6},
+};
+
+const AspectSonic* aspectSonic(const MegaDrive& md) {
+    if (!md.isMasterSystem()) return nullptr;
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    if (rom.size() < 0x80000) return nullptr;
+    for (const AspectSonic& g : kAspectSonics)
+        if (std::memcmp(&rom[0x7FFC], g.product, 3) == 0 && (g.level == 0xD188) == md.isGameGear()) return &g;
+    return nullptr;
+}
+
+struct AspectLevel {
+    std::string name;
+    int width = 0, height = 0;   // in blocks
+    size_t table = 0;            // the blocks' addresses in the ROM
+    int tableBank = 0;
+};
+
+// The level being played: the act whose header has the banks and addresses the game has now.
+AspectLevel aspectLevel(const MegaDrive& md, const AspectSonic& g) {
+    AspectLevel level;
+    const MasterSystem& sms = *md.masterSystem();
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    uint8_t now[6];
+    for (int i = 0; i < 6; ++i) now[i] = sms.read(static_cast<uint16_t>(g.level + i));
+    // In the header: the table's bank, its address, the layout's bank, its address.
+    const uint8_t want[6] = {now[0], now[2], now[3], now[1], now[4], now[5]};
+    auto word = [&](size_t at) { return static_cast<size_t>(rom[at] | rom[at + 1] << 8); };
+    for (int z = 0; z < g.zoneCount && level.name.empty(); ++z)
+        for (int a = 0; a < 3; ++a) {
+            const size_t header = word(word(g.zones + static_cast<size_t>(z) * 2) + static_cast<size_t>(a) * 2);
+            if (header + 8 > rom.size() || std::memcmp(&rom[header], want, 6) != 0) continue;
+            level.width = static_cast<int>(word(header + 6));
+            if (level.width <= 0 || level.width > 0x1000) return {};
+            level.height = 0x1000 / level.width;
+            level.tableBank = now[0];
+            level.table = static_cast<size_t>(now[0]) * 0x4000 + (static_cast<size_t>(now[2] | now[3] << 8) & 0x3FFF);
+            level.name = z < g.names_ ? std::string(g.names[z]) + " " + std::to_string(a + 1) : "Fase especial " + std::to_string(z - g.names_ + 1);
+            break;
+        }
+    return level;
+}
+
+bool readAspectSonic(MegaDrive& md, const AspectSonic& g, std::vector<LevelMap::Scene>& scenes) {
+    const AspectLevel level = aspectLevel(md, g);
+    if (level.name.empty()) return false;
+    const MasterSystem& sms = *md.masterSystem();
+    const VdpSms& vdp = sms.vdp();
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    const size_t bank = static_cast<size_t>(level.tableBank) * 0x4000;
+    const int width = level.width * 32, height = level.height * 32;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (int by = 0; by < level.height; ++by)
+        for (int bx = 0; bx < level.width; ++bx) {
+            const size_t entry = level.table + static_cast<size_t>(sms.read(static_cast<uint16_t>(0xC000 + by * level.width + bx))) * 2;
+            if (entry + 2 > rom.size()) continue;
+            const size_t block = bank + ((rom[entry] | rom[entry + 1] << 8) & 0x3FFF);
+            if (block + 32 > rom.size()) continue;
+            for (int t = 0; t < 16; ++t) {
+                const int w = rom[block + static_cast<size_t>(t) * 2] | rom[block + static_cast<size_t>(t) * 2 + 1] << 8;
+                const uint8_t* pattern = &vdp.vram()[static_cast<size_t>(w & 0x1FF) * 32];
+                const int palette = (w >> 11 & 1) * 16;
+                const int x0 = bx * 32 + (t & 3) * 8, y0 = by * 32 + (t >> 2) * 8;
+                for (int y = 0; y < 8; ++y) {
+                    const int row = (w & 0x400) ? 7 - y : y;
+                    for (int x = 0; x < 8; ++x) {
+                        const int bit = (w & 0x200) ? x : 7 - x;
+                        const int index = (pattern[row * 4] >> bit & 1) | (pattern[row * 4 + 1] >> bit & 1) << 1 |
+                                          (pattern[row * 4 + 2] >> bit & 1) << 2 | (pattern[row * 4 + 3] >> bit & 1) << 3;
+                        pixels[static_cast<size_t>(y0 + y) * width + x0 + x] = vdp.color(palette + index);
+                    }
+                }
+            }
+        }
+    LevelMap::Scene s = LevelMap::sceneOf(std::move(pixels), width, height, vdp.color(16));
+    s.name = level.name;
+    s.fromGame = true;
+    scenes.push_back(std::move(s));
+    return true;
+}
 }  // namespace
 
 std::string levelReaderFor(const MegaDrive& md) {
@@ -341,6 +450,7 @@ std::string levelReaderFor(const MegaDrive& md) {
     if (isSonic2(md)) return "Sonic the Hedgehog 2";
     if (isSonic3(md)) return "Sonic 3 / Sonic & Knuckles";
     if (isSonicSms(md)) return "Sonic the Hedgehog (Master System)";
+    if (const AspectSonic* g = aspectSonic(md)) return g->title;
     return {};
 }
 
@@ -349,6 +459,7 @@ std::string levelName(const MegaDrive& md) {
         const SmsSonicLevel level = smsSonicLevel(md);
         return level.number < 0 ? std::string() : smsSonicName(level.number);
     }
+    if (const AspectSonic* g = aspectSonic(md)) return aspectLevel(md, *g).name;
     const std::array<uint8_t, 0x10000>& ram = md.workRam();
     const int zone = ram[0xFE10], act = ram[0xFE11];
     if (!inLevel(ram)) return {};
@@ -372,6 +483,20 @@ bool readCamera(MegaDrive& md, LevelCamera& camera) {
         camera.height = 192;
         return true;
     }
+    if (const AspectSonic* g = aspectSonic(md)) {
+        const MasterSystem& sms = *md.masterSystem();
+        camera.x = sms.read(g->cameraX) | sms.read(static_cast<uint16_t>(g->cameraX + 1)) << 8;
+        camera.y = sms.read(g->cameraY) | sms.read(static_cast<uint16_t>(g->cameraY + 1)) << 8;
+        // What the game keeps is 33 and 17 pixels up and left of the screen's corner.
+        camera.x += 33, camera.y += 17;
+        camera.width = 256;
+        camera.height = 192;
+        if (md.isGameGear()) {
+            // The Game Gear's screen: the middle 160x144 of the 256x192.
+            camera.x += 48, camera.y += 24, camera.width = 160, camera.height = 144;
+        }
+        return true;
+    }
     const std::array<uint8_t, 0x10000>& ram = md.workRam();
     // The screen's top left corner in the level, in pixels (the high word of a long in 2 and 3).
     const size_t at = isSonic1(md) ? 0xF700 : isSonic2(md) ? 0xEE00 : 0xEE78;
@@ -388,6 +513,7 @@ bool readLevel(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
     if (isSonic2(md)) return readSonic2(md, scenes);
     if (isSonic3(md)) return readSonic3(md, scenes);
     if (isSonicSms(md)) return readSonicSms(md, scenes);
+    if (const AspectSonic* g = aspectSonic(md)) return readAspectSonic(md, *g, scenes);
     return false;
 }
 

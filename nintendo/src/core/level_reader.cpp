@@ -170,8 +170,8 @@ bool marioCamera(const Nes& nes, LevelCamera& camera) {
 }
 
 // Every game with a reader, looked through in this order.
-const LevelGame* const kLevelGames[] = {&kSuperMarioBros, &kZelda,           &kMetroid,       &kMegaMan2, &kSuperMarioBros3, &kYoshisIsland,
-                                        &kSuperMetroid,   &kSuperMarioWorld, &kLinksAwakening};
+const LevelGame* const kLevelGames[] = {&kSuperMarioBros, &kZelda,           &kMetroid,       &kMegaMan2, &kMegaMan3, &kMegaMan4, &kMegaMan5, &kMegaMan6, &kSuperMarioBros3, &kYoshisIsland,
+                                        &kSuperMetroid,   &kSuperMarioWorld, &kLinksAwakening, &kPokemon, &kCastlevania, &kLinkToThePast, &kSuperCastlevania4, &kDonkeyKongCountry, &kMinishCap};
 
 const LevelGame* gameOf(Console& console) {
     for (const LevelGame* g : kLevelGames)
