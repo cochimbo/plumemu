@@ -185,6 +185,8 @@ public:
     // Puts the keyboard on the library's search box (Y on the pad): in console mode, with
     // the on-screen keyboard.
     void focusLibrarySearch() { libraryView_.focusSearch = true; }
+    // For screenshots: only the games with maps.
+    void filterLibraryByMaps() { libraryView_.withMaps = true; }
     // For screenshots: the library filtered by `genres` (keys), and its list of genres open.
     void filterLibraryByGenres(std::vector<std::string> genres, bool openList) {
         libraryView_.genres = std::move(genres);
@@ -633,6 +635,7 @@ private:
         std::vector<std::string> genres;  // the genres chosen to filter by (keys)
         bool genresAll = false;           // the game has every one of them, not just one
         bool openGenres = false;          // open the list of genres on the next frame
+        bool withMaps = false;            // only the games whose levels plumemu can map (Con mapa)
         bool descending = false;  // the order, backwards
         bool syncSort = true;     // show the order on the list's headers
         unsigned order = 0;       // the order last drawn, to keep the chosen game when it changes

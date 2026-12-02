@@ -12,6 +12,8 @@ releases.
   drawn in pixels with a 24-colour palette and a dark outline, with each size of the Windows
   icon (16, 24, 32, 48, 64, 128 and 256 px) made on its own so it still reads in the
   taskbar. On the start screen and in Acerca de it is enlarged with square pixels.
+- **Only the games with maps.** A Con mapa box next to the library's search box leaves only
+  the games whose whole levels plumemu reads (the ones with the map icon), to play with the map.
 - **The Roland sound keeps the game's balance between instruments.** Each instrument came
   out as loud as the SoundFont has it, not as the chip plays it: in Sonic 2's second song
   the melody, on strings, sounded some 8 dB under the bass and the snare. Now each one
