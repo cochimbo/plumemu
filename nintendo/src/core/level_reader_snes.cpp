@@ -27,6 +27,13 @@
 //   4x4 tile map words at 7E:6000 (32 bytes a block), and the part of them the camera goes
 //   over at 7E:00A0 (left, right, top and bottom of the camera). Its name, as the marquee at
 //   the top of the screen has it (BLOCK 1-1).
+//
+//   Donkey Kong Country: the level being played, read from the ROM. A column of 16 blocks of
+//   32x32 after another (a word each: the block's number, bit 14 flips it across, bit 15
+//   upside down) from where 7E:00D3 points (its bank at 00D5), each block's 4x4 tile map words
+//   in the same bank from 7E:1B11 (32 bytes a block, row by row), as wide as the camera goes
+//   (7E:1B25, its right). The level's number at 7E:003E, its name in the table the map uses
+//   (bank B8).
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -577,7 +584,91 @@ bool superCastlevania4Camera(Console& c, LevelCamera& camera) {
     camera.height = 224;
     return true;
 }
+
+// ---- Donkey Kong Country.
+
+struct DkcLevel {
+    uint32_t columns;  // where the first column is, on the bus
+    uint32_t blocks;   // where block 0 is
+    int width;         // pixels
+};
+
+bool dkcLevel(const Snes& s, DkcLevel& l) {
+    const int bank = s.wramByte(0xD5);
+    const int right = wramWord(s, 0x1B25);
+    if (bank < 0xC0 || right <= 0 || right > 0x8000) return false;
+    l.columns = static_cast<uint32_t>(bank) << 16 | wramWord(s, 0xD3);
+    l.blocks = static_cast<uint32_t>(bank) << 16 | wramWord(s, 0x1B11);
+    l.width = right + 256;
+    return true;
+}
+
+std::string dkcName(Console& c) {
+    Snes& s = static_cast<Snes&>(c);
+    DkcLevel l;
+    if (!dkcLevel(s, l)) return {};
+    auto word = [&](uint32_t at) { return static_cast<uint32_t>(s.peek(at) | s.peek(at + 1) << 8); };
+    const int level = s.wramByte(0x3E);
+    const uint32_t table = 0xB80000u | word(0xB8A29C);
+    const uint32_t index = s.peek(0xB8A19C + static_cast<uint32_t>(level));
+    const uint32_t at = 0xB80000u | word(table + index * 2);
+    std::string name;
+    for (uint32_t i = 0; i < 40; ++i) {
+        const uint8_t ch = s.peek(at + i);
+        if ((ch & 0x7F) < 0x20) break;
+        name += static_cast<char>(ch & 0x7F);
+        if (ch & 0x80) break;
+    }
+    return name.empty() ? "Nivel " + std::to_string(level) : name;
+}
+
+bool readDonkeyKongCountry(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    Snes& s = static_cast<Snes&>(c);
+    DkcLevel l;
+    if (!dkcLevel(s, l)) return false;
+    const SnesArt art(s, 0, 4);
+    constexpr int kHeight = 16 * 32;
+    const int columns = l.width / 32;
+    const int width = columns * 32;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * kHeight, 0);
+    for (int col = 0; col < columns; ++col)
+        for (int row = 0; row < 16; ++row) {
+            const uint32_t at = l.columns + static_cast<uint32_t>(col * 32 + row * 2);
+            const uint16_t entry = static_cast<uint16_t>(s.peek(at) | s.peek(at + 1) << 8);
+            const bool flipX = entry & 0x4000, flipY = entry & 0x8000;
+            const uint32_t block = l.blocks + static_cast<uint32_t>((entry * 32) & 0xFFFF);
+            for (int t = 0; t < 16; ++t) {
+                const int tx = t & 3, ty = t >> 2;
+                const uint32_t w = (block & 0xFF0000) | ((block + static_cast<uint32_t>(t) * 2) & 0xFFFF);
+                const uint16_t word = static_cast<uint16_t>(s.peek(w) | s.peek((w & 0xFF0000) | ((w + 1) & 0xFFFF)) << 8);
+                art.tile(word, flipX, flipY, pixels, width, col * 32 + (flipX ? 3 - tx : tx) * 8, row * 32 + (flipY ? 3 - ty : ty) * 8);
+            }
+        }
+    scenes.push_back(gameScene(std::move(pixels), width, kHeight, art.backdrop(), dkcName(c)));
+    return true;
+}
+
+// The level's camera (7E:088B across, 7E:0895 down).
+bool donkeyKongCountryCamera(Console& c, LevelCamera& camera) {
+    Snes& s = static_cast<Snes&>(c);
+    DkcLevel l;
+    if (!dkcLevel(s, l)) return false;
+    camera.level = dkcName(c);
+    camera.x = wramWord(s, 0x088B);
+    camera.y = wramWord(s, 0x0895);
+    camera.width = 256;
+    camera.height = 224;
+    return true;
+}
 }  // namespace
+
+const LevelGame kDonkeyKongCountry = {
+    "Donkey Kong Country",
+    [](Console& c) { return titleIs(c, "DONKEY KONG COUNTRY"); },
+    dkcName,
+    readDonkeyKongCountry,
+    donkeyKongCountryCamera,
+};
 
 const LevelGame kSuperCastlevania4 = {
     "Super Castlevania IV",

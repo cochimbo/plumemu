@@ -67,13 +67,13 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
   Bros. 3 (y el mapa de cada mundo), The Legend of Zelda, Metroid, Mega Man 2 (con el castillo
   de Wily), Mega Man 3, 4, 5 y 6, Castlevania, Sonic 2 y Sonic Chaos de Master System, Sonic
   Triple Trouble de Game Gear, Pokémon Rojo, Azul y Amarillo (Kanto entera), Super Metroid,
-  Super Mario World (y el mapa del mundo), Yoshi's Island, Super Castlevania IV, A Link to the
-  Past (los dos mundos enteros) y Link's Awakening DX (Koholint y sus mazmorras) (los del icono
-  del mapa en la biblioteca; la lista, con lo que sale de cada uno, en Ayuda > Juegos con mapas
-  de niveles) lee el nivel entero del propio juego, y lo guarda solo. Con N, el mapa sale en una
-  ventana aparte para ponerla al lado o en otra pantalla, centrado en ti y siguiéndote de nivel
-  en nivel, o encima de la partida si lo prefieres. Juego > Visor de mapas enseña los guardados
-  sin tener que jugar.
+  Super Mario World (y el mapa del mundo), Yoshi's Island, Super Castlevania IV, Donkey Kong
+  Country, A Link to the Past (los dos mundos enteros) y Link's Awakening DX (Koholint y sus
+  mazmorras) (los del icono del mapa en la biblioteca; la lista, con lo que sale de cada uno, en
+  Ayuda > Juegos con mapas de niveles) lee el nivel entero del propio juego, y lo guarda solo.
+  Con N, el mapa sale en una ventana aparte para ponerla al lado o en otra pantalla, centrado en
+  ti y siguiéndote de nivel en nivel, o encima de la partida si lo prefieres. Juego > Visor de
+  mapas enseña los guardados sin tener que jugar.
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y
   letra grande (Steam Deck, ROG Ally...).
 
