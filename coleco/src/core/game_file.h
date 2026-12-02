@@ -19,5 +19,10 @@ bool isGameFile(const std::string& path);
 std::vector<std::string> zipNames(const std::string& path);
 // The cartridge in a file: the file itself, or the first cartridge of a zip. False, with why.
 bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::string* error);
+// Coleco's BIOS near a game, empty if there is none: coleco.rom in the game's folder or the one
+// above it, or in a bios folder in either; or an 8 KB file named for it there ("ColecoVision
+// BIOS (1982).col", "[BIOS] ColecoVision.rom"): in a bios folder any name with "coleco", beside
+// the games only one with "bios" too, so a game is never taken for it.
+std::string findBiosBeside(const std::string& gamePath);
 
 }  // namespace plumcv

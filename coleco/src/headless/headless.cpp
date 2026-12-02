@@ -23,8 +23,9 @@ const char* kUsage = R"(usage: plumemu-headless <game.col> [options]
 
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
-  --bios FILE           Coleco's BIOS (coleco.rom, 8 KB); without it, plumemu's few bytes
-                        start the cartridge
+  --bios FILE           Coleco's BIOS (coleco.rom, 8 KB); without it, the one near the game
+                        (coleco.rom, or in a bios folder), else plumemu's few bytes start
+                        the cartridge
   --load-state FILE     start from this savestate (after loading the game)
 
 Input
@@ -86,6 +87,7 @@ int headlessMain(int argc, char** argv) {
     CvGame run;
     ColecoVision& cv = run.cv;
     std::string error;
+    if (biosPath.empty()) biosPath = findBiosBeside(o.game);  // coleco.rom or a bios folder near it
     if (!biosPath.empty()) {
         std::vector<uint8_t> bios;
         if (!readFile(biosPath, bios) || !cv.setBios(std::move(bios), &error)) {
