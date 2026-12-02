@@ -31,9 +31,15 @@ Vectrex::Vectrex() : frame_(std::make_unique<plum::VideoFrame>()) {
 }
 
 bool Vectrex::setBios(std::vector<uint8_t> bios, std::string* error) {
-    if (bios.size() != kBiosSize) {
-        if (error) *error = plum::tr("la BIOS de la Vectrex tiene que ser de 8 KB");
+    if (bios.size() != kBiosSize && bios.size() != kBiosSize / 2) {
+        if (error) *error = plum::tr("la BIOS de la Vectrex tiene que ser de 8 KB (o de 4 KB, sin Mine Storm)");
         return false;
+    }
+    // A dump of the executive alone (4 KB, without Mine Storm) is seen twice, as a 4 KB chip
+    // in the 8 KB socket would be.
+    if (bios.size() == kBiosSize / 2) {
+        const std::vector<uint8_t> half = bios;
+        bios.insert(bios.end(), half.begin(), half.end());
     }
     bios_ = std::move(bios);
     if (loaded()) powerCycle();

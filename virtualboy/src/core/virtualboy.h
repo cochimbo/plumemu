@@ -33,7 +33,7 @@ public:
     bool loaded() const { return !rom_.empty(); }
     const std::vector<uint8_t>& rom() const { return rom_; }
     uint32_t romCrc() const { return romCrc_; }
-    // The title in the cartridge's header (its ASCII part).
+    // The title in the cartridge's header (Shift-JIS, in UTF-8).
     std::string title() const;
 
     // How the two eyes are shown.
@@ -122,6 +122,9 @@ private:
     std::unique_ptr<plum::VideoFrame> frame_;
     std::vector<plum::CheatPatch> cheats_;
 };
+
+// Shift-JIS text (a header's, up to `size` bytes or a 0) in UTF-8.
+std::string shiftJisToUtf8(const uint8_t* text, size_t size);
 
 // A Virtual Boy cheat code: an address of the RAM (0000-FFFF, 0x05000000 on) and its byte,
 // "XXXX:YY". False, with why, if it is not one.

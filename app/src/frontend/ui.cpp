@@ -3206,16 +3206,16 @@ void Ui::draw5200Bios(UiActions& out) {
 void Ui::drawVectrexBios(UiActions& out) {
     ImGui::Spacing();
     ImGui::SeparatorText(tr("Vectrex"));
-    ImGui::TextWrapped("%s", tr("Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB), que plumemu tampoco "
-                       "incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."));
-    drawBiosFile(out, "vectrexbios", tr("BIOS"), settings_.vectrexBios, kVectrexBiosSlot, 0x2000, tr("no tiene 8 KB"),
-                 tr("No parece una BIOS: %s"));
+    ImGui::TextWrapped("%s", tr("Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB, o 4 KB sin Mine Storm), "
+                       "que plumemu tampoco incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."));
+    drawBiosFile(out, "vectrexbios", tr("BIOS"), settings_.vectrexBios, kVectrexBiosSlot, 0x2000, tr("no tiene 8 KB ni 4 KB"),
+                 tr("No parece una BIOS: %s"), 0x1000);
 }
 
 // One BIOS file of the window: its name and whether it looks right (`size` bytes), and the
 // buttons to choose it and to take it away.
 void Ui::drawBiosFile(UiActions& out, const char* id, const char* label, std::string& path, int slot, uintmax_t size,
-                      const char* wrongSize, const char* problem) {
+                      const char* wrongSize, const char* problem, uintmax_t otherSize) {
     ImGui::PushID(id);
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
@@ -3231,7 +3231,7 @@ void Ui::drawBiosFile(UiActions& out, const char* id, const char* label, std::st
             const auto bytes = std::filesystem::file_size(std::filesystem::u8path(path), ec);
             std::string why;
             if (ec) why = tr("no se pudo leer el archivo");
-            else if (bytes != size) why = wrongSize;
+            else if (bytes != size && (!otherSize || bytes != otherSize)) why = wrongSize;
             checked = biosFileChecked_.emplace(path, why).first;
         }
         ImGui::SameLine();

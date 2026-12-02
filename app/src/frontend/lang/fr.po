@@ -1130,8 +1130,8 @@ msgstr "Les cartouches Atari 5200 utilisent le BIOS de la console (5200.rom, 2 K
 msgid "Los cartuchos de ColecoVision necesitan la BIOS de la consola (coleco.rom, 8 KB), que plumemu tampoco incluye. Sin elegirla se busca junto al juego o en una carpeta bios, como coleco.rom o con un nombre que diga ColecoVision; sin ninguna, los juegos no arrancan."
 msgstr "Les cartouches ColecoVision ont besoin du BIOS de la console (coleco.rom, 8 Ko), que plumemu n'inclut pas non plus. Sans choix, il est cherché à côté du jeu ou dans un dossier bios, sous le nom coleco.rom ou un nom qui contient ColecoVision ; sans aucun, les jeux ne démarrent pas."
 
-msgid "Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB), que plumemu tampoco incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."
-msgstr "Les cartouches Vectrex ont besoin du BIOS de la console (8 Ko), que plumemu n'inclut pas non plus. Sans choix, vectrex.bin est utilisé s'il est à côté du jeu."
+msgid "Los cartuchos de Vectrex necesitan la BIOS de la consola (8 KB, o 4 KB sin Mine Storm), que plumemu tampoco incluye. Sin elegirla se usa vectrex.bin, si está junto al juego."
+msgstr "Les cartouches Vectrex ont besoin du BIOS de la console (8 Ko, ou 4 Ko sans Mine Storm), que plumemu n'inclut pas non plus. Sans choix, vectrex.bin est utilisé s'il est à côté du jeu."
 
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Les cartouches Lynx (.lnx) démarrent avec la ROM de démarrage de la console (lynxboot.img, 512 octets), que plumemu n'inclut pas non plus."
@@ -2012,6 +2012,9 @@ msgstr "elle ne fait pas 512 octets"
 
 msgid "no tiene 8 KB"
 msgstr "il ne fait pas 8 Ko"
+
+msgid "no tiene 8 KB ni 4 KB"
+msgstr "il ne fait ni 8 Ko ni 4 Ko"
 
 msgid "palabra"
 msgstr "mot"

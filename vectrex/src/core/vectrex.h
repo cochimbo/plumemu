@@ -37,7 +37,8 @@ public:
 
     Vectrex();
 
-    // The BIOS (8 KB). False, with why, if it is not one.
+    // The BIOS (8 KB: Mine Storm and the executive; or the executive alone, 4 KB). False, with
+    // why, if it is not one.
     bool setBios(std::vector<uint8_t> bios, std::string* error = nullptr);
     bool hasBios() const { return !bios_.empty(); }
     // A cartridge's image (.vec). False, with why, if it is not one.

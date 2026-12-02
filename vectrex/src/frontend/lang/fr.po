@@ -23,8 +23,8 @@ msgstr "l'état provient d'une version plus récente de plumemu"
 msgid "el estado está dañado"
 msgstr "l'état est endommagé"
 
-msgid "la BIOS de la Vectrex tiene que ser de 8 KB"
-msgstr "le BIOS de la Vectrex doit faire 8 Ko"
+msgid "la BIOS de la Vectrex tiene que ser de 8 KB (o de 4 KB, sin Mine Storm)"
+msgstr "le BIOS de la Vectrex doit faire 8 Ko (ou 4 Ko, sans Mine Storm)"
 
 msgid "la dirección no es de la RAM (C800-CBFF)"
 msgstr "l'adresse n'est pas dans la RAM (C800-CBFF)"
