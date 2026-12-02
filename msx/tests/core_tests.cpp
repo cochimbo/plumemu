@@ -120,6 +120,23 @@ void testVdp() {
     reg(v, 0, 0x16);  // the line interrupt on
     for (int line = 0; line <= 30; ++line) v.runLine(line, false, *f);
     check(v.irq() && (v.readStatus() & 1) && !v.irq(), "vdp: the line interrupt, cleared by S1");
+    // Sprite mode 2's CC: a sprite with it ORs its colour into the one before it where both
+    // have a dot, and shows its own where only it has one (Vampire Killer's Simon).
+    reg(v, 8, 0x00);   // sprites on
+    reg(v, 1, 0x40);   // 8 x 8 sprites
+    reg(v, 5, 0xEF);   // the attributes at 7600h, the colours at 7400h
+    reg(v, 11, 0);
+    reg(v, 6, 0x0F);   // the patterns at 7800h
+    for (int i = 0; i < 0x800; ++i) v.vram()[0x7400 + i] = 0;
+    const uint8_t sprites[] = {29, 20, 0, 0, 29, 22, 1, 0, 216};
+    for (size_t i = 0; i < sizeof sprites; ++i) v.vram()[0x7600 + i] = sprites[i];
+    v.vram()[0x7800] = 0xF0;       // sprite 0: dots 20-23
+    v.vram()[0x7808] = 0xF0;       // sprite 1: dots 22-25
+    v.vram()[0x7400] = 0x02;       // sprite 0's first line: colour 2
+    v.vram()[0x7410] = 0x40 | 4;   // sprite 1's: colour 4, CC
+    for (int line = 0; line < 212; ++line) v.runLine(line, true, *f);
+    check(f->pixel(21, 30) == v.color(2) && f->pixel(23, 30) == v.color(6) && f->pixel(25, 30) == v.color(4),
+          "vdp: sprite mode 2's CC ORs the colours and shows its own dots");
     // As a TMS9918A: 16 KB and its fixed colours.
     V9938 t;
     t.reset();

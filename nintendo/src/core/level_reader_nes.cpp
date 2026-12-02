@@ -23,6 +23,14 @@
 //   other in sections that scroll sideways (3400: a byte per section, its screens after the
 //   first in the low 5 bits, and how the next one is reached: 20 to the right, 40 down,
 //   80 up).
+//
+//   Super Mario Bros. 3: the level being played, or the map of the world being played. The
+//   game lays the whole level out in Tile_Mem (6000: screens of 16x27 tiles, 1B0 bytes each,
+//   or 16x15 tiles, F0 bytes, in vertical levels) and the map in its rows 16 to 26. A tile is
+//   four patterns, from the tileset's bank (four tables of 256 bytes at A000: top left,
+//   bottom left, top right, bottom right), and its palette is its top two bits. The patterns
+//   are read from the CHR ROM banks the game selects for the play area (PatTable_BankSel,
+//   0719), since the status bar's interrupt changes them while the frame is drawn.
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -234,61 +242,126 @@ std::string metroidName(Console& c) {
 
 uint8_t metroidRoomAt(const Nes& nes, int x, int y) { return nes.peek(static_cast<uint16_t>(kMetroidWorldMap + y * 32 + x)); }
 
+// Draws the screen at `at` of the world map with the area's bank `bank`: its nametable
+// (and attributes) as SetupRoom leaves it in the room RAM. The caller puts the state back.
+bool metroidDraw(Nes& nes, int bank, int at, std::array<uint8_t, 0x400>& ram) {
+    mapBank16(nes, bank);
+    nes.poke(kMetroidMapX, static_cast<uint8_t>(at & 31));
+    nes.poke(kMetroidMapY, static_cast<uint8_t>(at >> 5));
+    nes.poke(kMetroidRoomNumber, metroidRoomAt(nes, at & 31, at >> 5));
+    if (!callRoutine(nes, kMetroidSetupRoom)) return false;
+    const uint16_t base = static_cast<uint16_t>(nes.peek(kMetroidRoomRamHigh) << 8);
+    for (size_t i = 0; i < ram.size(); ++i) ram[i] = nes.peek(static_cast<uint16_t>(base + i));
+    return true;
+}
+
+// Samus gets through a tile (or can blast it): 80 and up, as the game's collision test
+// says (A0 is a door's opening, FF nothing).
+bool metroidOpen(uint8_t tile) { return tile >= 0x80; }
+
 // The area's screens. The world map does not say which area a screen is in (each area's
-// bank draws whatever room numbers it is asked for), so they are shared out: each area's
-// special items table (9598 in its bank: per map row, its Y and the next row's entry, then
-// the items of its screens: X, how far the next one is (FF: none), the type, 4 for an
-// elevator...) gives screens that are surely its own, and from those the rest go to the
-// area that reaches them first, screen by screen (not up or down out of an elevator: the
-// next area's is right above or below it).
+// bank draws whatever room numbers it is asked for), so they are found from screens that
+// are surely the area's: its special items table (9598 in its bank: per map row, its Y and
+// the next row's entry, then the items of its screens: X, how far the next one is (FF:
+// none), the type, 4 for an elevator...). From those, the screens Samus can get to, drawn
+// with the area's bank: sideways where both screens leave a row open at their shared edge
+// (a door's opening or a corridor going on), up or down where both leave a column open (a
+// shaft), never up or down out of an elevator (the next area is there). Where only the
+// shaft is open, the screen past it is the wall that closes it, seen when scrolling: it is
+// kept, but not gone on from. Kept for the next calls (the camera asks every frame) while
+// the game and the area stay.
 std::vector<int> metroidAreaScreens(Nes& nes) {
-    std::vector<int> owner(32 * 32, 0);
-    std::vector<bool> elevator(32 * 32, false);
-    std::vector<int> queue;
-    const nes::Mapper::Banks banks = nes.banks();
-    for (int bank = 1; bank <= 5; ++bank) {
-        mapBank16(nes, bank);
-        uint16_t row = static_cast<uint16_t>(nes.peek(kMetroidSpecialItems) | nes.peek(kMetroidSpecialItems + 1) << 8);
-        for (int rows = 0; rows < 40 && row >= 0x8000 && row < 0xC000; ++rows) {
-            const int y = nes.peek(row);
-            uint16_t item = static_cast<uint16_t>(row + 3);
-            for (int items = 0; items < 40; ++items) {
-                const int x = nes.peek(item), next = nes.peek(static_cast<uint16_t>(item + 1));
-                if (x < 32 && y < 32) {
-                    const size_t at = static_cast<size_t>(y * 32 + x);
-                    if ((nes.peek(static_cast<uint16_t>(item + 2)) & 0x0F) == 4) elevator[at] = true;
-                    if (!owner[at] && metroidRoomAt(nes, x, y) != 0xFF) owner[at] = bank, queue.push_back(static_cast<int>(at));
-                }
-                if (next == 0xFF) break;
-                item = static_cast<uint16_t>(item + next);
-            }
-            const uint16_t following =
-                static_cast<uint16_t>(nes.peek(static_cast<uint16_t>(row + 1)) | nes.peek(static_cast<uint16_t>(row + 2)) << 8);
-            if (following == 0xFFFF) break;
-            row = following;
-        }
-    }
-    nes.setBanks(banks);
-    for (size_t i = 0; i < queue.size(); ++i) {
-        const int at = queue[i], x = at & 31, y = at >> 5;
-        const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
-        for (int d = 0; d < 4; ++d) {
-            if (dy[d] && elevator[static_cast<size_t>(at)]) continue;
-            const int nx = x + dx[d], ny = y + dy[d];
-            if (nx < 0 || nx > 31 || ny < 0 || ny > 31) continue;
-            const size_t n = static_cast<size_t>(ny * 32 + nx);
-            if (owner[n] || metroidRoomAt(nes, nx, ny) == 0xFF) continue;
-            owner[n] = owner[static_cast<size_t>(at)];
-            queue.push_back(static_cast<int>(n));
-        }
-    }
     // The area's bank: Brinstar's is 1, Norfair's 2, Tourian's 3, Kraid's 4, Ridley's 5.
     static const int bankOf[] = {1, 2, 4, 3, 5};
     const int bank = bankOf[nes.peek(kMetroidArea) & 0x0F];
-    std::vector<int> screens;
-    for (int at = 0; at < 32 * 32; ++at)
-        if (owner[static_cast<size_t>(at)] == bank) screens.push_back(at);
-    return screens;
+    static const Nes* cachedNes = nullptr;
+    static int cachedBank = 0;
+    static std::vector<uint8_t> cachedMap;
+    static std::vector<int> cached;
+    std::vector<uint8_t> worldMap(32 * 32);
+    for (int at = 0; at < 32 * 32; ++at) worldMap[static_cast<size_t>(at)] = metroidRoomAt(nes, at & 31, at >> 5);
+    if (cachedNes == &nes && cachedBank == bank && cachedMap == worldMap) return cached;
+
+    std::vector<bool> elevator(32 * 32, false), seen(32 * 32, false), wall(32 * 32, false);
+    std::vector<int> queue;
+    const nes::Mapper::Banks banks = nes.banks();
+    mapBank16(nes, bank);
+    uint16_t row = static_cast<uint16_t>(nes.peek(kMetroidSpecialItems) | nes.peek(kMetroidSpecialItems + 1) << 8);
+    for (int rows = 0; rows < 40 && row >= 0x8000 && row < 0xC000; ++rows) {
+        const int y = nes.peek(row);
+        uint16_t item = static_cast<uint16_t>(row + 3);
+        for (int items = 0; items < 40; ++items) {
+            const int x = nes.peek(item), next = nes.peek(static_cast<uint16_t>(item + 1));
+            if (x < 32 && y < 32) {
+                const size_t at = static_cast<size_t>(y * 32 + x);
+                if ((nes.peek(static_cast<uint16_t>(item + 2)) & 0x0F) == 4) elevator[at] = true;
+                if (!seen[at] && worldMap[at] != 0xFF) seen[at] = true, queue.push_back(static_cast<int>(at));
+            }
+            if (next == 0xFF) break;
+            item = static_cast<uint16_t>(item + next);
+        }
+        const uint16_t following =
+            static_cast<uint16_t>(nes.peek(static_cast<uint16_t>(row + 1)) | nes.peek(static_cast<uint16_t>(row + 2)) << 8);
+        if (following == 0xFFFF) break;
+        row = following;
+    }
+    nes.setBanks(banks);
+    if (queue.empty()) return {};
+
+    std::vector<uint8_t> state;
+    if (!nes.saveState(state, true)) return {};
+    std::vector<std::array<uint8_t, 0x400>> drawn(32 * 32);
+    std::vector<bool> isDrawn(32 * 32, false);
+    bool ok = true;
+    auto screen = [&](int at) -> const std::array<uint8_t, 0x400>& {
+        const size_t i = static_cast<size_t>(at);
+        if (!isDrawn[i]) {
+            // A room the bank cannot draw stays closed.
+            if (!metroidDraw(nes, bank, at, drawn[i])) {
+                drawn[i].fill(0);
+                std::string error;
+                ok = nes.loadState(state, &error);
+            }
+            isDrawn[i] = true;
+        }
+        return drawn[i];
+    };
+    for (size_t i = 0; i < queue.size() && ok; ++i) {
+        const int at = queue[i], x = at & 31, y = at >> 5;
+        if (wall[static_cast<size_t>(at)]) continue;
+        const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
+        for (int d = 0; d < 4 && ok; ++d) {
+            if (dy[d] && elevator[static_cast<size_t>(at)]) continue;
+            const int nx = x + dx[d], ny = y + dy[d];
+            if (nx < 0 || nx > 31 || ny < 0 || ny > 31) continue;
+            const int n = ny * 32 + nx;
+            if (seen[static_cast<size_t>(n)] || worldMap[static_cast<size_t>(n)] == 0xFF) continue;
+            const std::array<uint8_t, 0x400>& a = screen(at);
+            const std::array<uint8_t, 0x400>& b = screen(n);
+            bool open = false, halfOpen = false;
+            if (dx[d]) {
+                const int ca = dx[d] > 0 ? 31 : 0, cb = 31 - ca;
+                for (int r = 2; r < 28 && !open; ++r) open = metroidOpen(a[r * 32 + ca]) && metroidOpen(b[r * 32 + cb]);
+            } else {
+                const int ra = dy[d] > 0 ? 29 : 0, rb = 29 - ra;
+                for (int col = 2; col < 30 && !open; ++col) {
+                    open = metroidOpen(a[ra * 32 + col]) && metroidOpen(b[rb * 32 + col]);
+                    halfOpen = halfOpen || metroidOpen(a[ra * 32 + col]);
+                }
+            }
+            if (!open && !halfOpen) continue;
+            seen[static_cast<size_t>(n)] = true;
+            wall[static_cast<size_t>(n)] = !open;
+            queue.push_back(n);
+        }
+    }
+    std::string error;
+    const bool restored = nes.loadState(state, &error);
+    nes.holdInterrupts(false);
+    if (!ok || !restored) return {};
+    std::sort(queue.begin(), queue.end());
+    cachedNes = &nes, cachedBank = bank, cachedMap = worldMap, cached = queue;
+    return queue;
 }
 
 // The map column and row the area's screens start at.
@@ -359,9 +432,18 @@ bool metroidCamera(Console& c, LevelCamera& camera) {
     if (screens.empty()) return false;
     int left, top;
     metroidCorner(screens, &left, &top);
-    const bool horizontal = nes.peek(kMetroidScrollDir) >= 2;
-    camera.x = (nes.peek(kMetroidMapX) - left) * 256 + (horizontal ? nes.peek(kMetroidScrollX) : 0);
-    camera.y = (nes.peek(kMetroidMapY) - top) * 240 + (horizontal ? 0 : nes.peek(kMetroidScrollY));
+    // Scrolling right (3) or down (1), the map position is the screen coming in at the
+    // right or the bottom once the scroll is under way; left (2) or up (0), the one at the
+    // left or the top.
+    const int dir = nes.peek(kMetroidScrollDir) & 3;
+    const int scrollX = nes.peek(kMetroidScrollX), scrollY = nes.peek(kMetroidScrollY);
+    if (dir >= 2) {
+        camera.x = (nes.peek(kMetroidMapX) - (dir == 3 && scrollX ? 1 : 0) - left) * 256 + scrollX;
+        camera.y = (nes.peek(kMetroidMapY) - top) * 240;
+    } else {
+        camera.x = (nes.peek(kMetroidMapX) - left) * 256;
+        camera.y = (nes.peek(kMetroidMapY) - (dir == 1 && scrollY ? 1 : 0) - top) * 240 + scrollY;
+    }
     camera.width = 256;
     camera.height = 240;
     return true;
@@ -478,6 +560,208 @@ bool megaManCamera(Console& c, LevelCamera& camera) {
     return true;
 }
 
+
+// ---- Super Mario Bros. 3.
+
+constexpr uint16_t kSmb3TileMem = 0x6000, kSmb3Tileset = 0x070A, kSmb3PageC000 = 0x071F, kSmb3World = 0x0727;
+constexpr uint16_t kSmb3Width = 0x0022, kSmb3Vertical = 0x03EF, kSmb3Layout = 0x0061;
+constexpr uint16_t kSmb3Objects = 0x0065, kSmb3ObjectsOrig = 0x7D7B;
+constexpr uint16_t kSmb3PatternBanks = 0x0719;
+constexpr uint16_t kSmb3ScrollX = 0x00FD, kSmb3ScreenX = 0x0012, kSmb3ScreenY = 0x0013, kSmb3LevelScrollY = 0x0543;
+// The world map's 9 rows (and the frame round them) are rows 16 to 26 of Tile_Mem.
+constexpr int kSmb3MapRows = 11, kSmb3MapFirstRow = 16, kSmb3LevelRows = 27, kSmb3VerticalRows = 15;
+
+// The 8 KB bank `bank` of the program at A000-BFFF (the state is put back by the caller).
+void mapBank8(Nes& nes, int bank) {
+    nes::Mapper::Banks b = nes.banks();
+    b.prg[1] = static_cast<uint32_t>(bank) * 0x2000;
+    nes.setBanks(b);
+}
+
+// `bytes` in the 8 KB bank `bank` (mapped at A000): their address, 0 if not there.
+uint16_t findInBank8(Nes& nes, int bank, std::initializer_list<int> bytes) {
+    const nes::Mapper::Banks saved = nes.banks();
+    mapBank8(nes, bank);
+    const std::vector<int> pattern(bytes);
+    uint16_t found = 0;
+    for (uint32_t at = 0xA000; !found && at + pattern.size() <= 0xC000; ++at) {
+        size_t i = 0;
+        while (i < pattern.size() && nes.peek(static_cast<uint16_t>(at + i)) == pattern[i]) ++i;
+        if (i == pattern.size()) found = static_cast<uint16_t>(at);
+    }
+    nes.setBanks(saved);
+    return found;
+}
+
+uint16_t peekWord(const Nes& nes, uint16_t at) { return static_cast<uint16_t>(nes.peek(at) | nes.peek(static_cast<uint16_t>(at + 1)) << 8); }
+
+// The banks (of 8 KB) with each tileset's 16x16 tiles (PAGE_A000_ByTileset, but the map's in
+// 12): 256 tiles' top left 8x8 patterns, then bottom left, top right, bottom right, at A000.
+constexpr int kSmb3LayoutBank[] = {12, 15, 21, 16, 17, 19, 18, 18, 18, 20, 23, 19, 17, 19, 13};
+
+bool isSmb3(Nes& nes) {
+    // The plains' tiles where bank 15 starts, and the world map's in bank 12.
+    return nes.banks().prg[3] >= 0x2000 * 31 && findInBank8(nes, 15, {0xFC, 0x3B, 0xFF, 0x05, 0x05, 0xE8}) == 0xA000 &&
+           findInBank8(nes, 12, {0x02, 0xB4, 0xB4, 0xB4, 0x03, 0x45, 0x47, 0x45, 0x04, 0x45, 0x05, 0x45}) != 0;
+}
+
+bool smb3OnMap(const Nes& nes) { return nes.peek(kSmb3Tileset) == 0 && nes.peek(kSmb3PageC000) == 0x0A; }
+bool smb3InLevel(const Nes& nes) {
+    const int tileset = nes.peek(kSmb3Tileset);
+    const uint16_t layout = peekWord(nes, kSmb3Layout);
+    return tileset >= 1 && tileset <= 14 && layout >= 0xA000 && layout < 0xC000;
+}
+
+// The world's map (bank 12): 16x9 tiles a screen, screen after screen, until FF. The
+// address of the world's first.
+uint16_t smb3MapLayout(Nes& nes, int world) {
+    // W1_Map_Layout's first row; Map_Tile_Layouts is the word table that points to it.
+    const uint16_t w1 = findInBank8(nes, 12, {0x02, 0xB4, 0xB4, 0xB4, 0x03, 0x45, 0x47, 0x45, 0x04, 0x45, 0x05, 0x45});
+    if (!w1) return 0;
+    const uint16_t table = findInBank8(nes, 12, {w1 & 0xFF, w1 >> 8});
+    if (!table) return 0;
+    const nes::Mapper::Banks saved = nes.banks();
+    mapBank8(nes, 12);
+    const uint16_t at = peekWord(nes, static_cast<uint16_t>(table + world * 2));
+    nes.setBanks(saved);
+    return at;
+}
+
+// The level's name: its world, and its number as the map shows it ("Mundo 1-3"), found
+// from where the world's tables (bank 12: Map_ByRowType, Map_ByScrCol, Map_ObjSets, each a
+// word per world, 18 bytes apart) put its objects (their pointer stays at 0065 while it is
+// played; the layout's moves on) on the map; else what it is (a fortress, an airship...).
+std::string smb3Name(Nes& nes) {
+    const int world = std::min(nes.peek(kSmb3World), uint8_t{8});
+    const std::string worldName = world == 8 ? "Mundo 9" : "Mundo " + std::to_string(world + 1);
+    if (smb3OnMap(nes)) return worldName + ": mapa";
+    if (!smb3InLevel(nes)) return {};
+    uint16_t objects = peekWord(nes, kSmb3Objects);
+    const uint16_t original = peekWord(nes, kSmb3ObjectsOrig);
+    std::string part;
+    if (original >= 0x8000 && original != objects) objects = original, part = " (zona secreta)";
+
+    // W1_ByRowType's first bytes; Map_ByRowType points to it.
+    const uint16_t w1Rows = findInBank8(nes, 12, {0x21, 0x23, 0x23, 0x21, 0x23, 0x44, 0x43, 0x43, 0x44, 0x47});
+    const uint16_t byRowType = w1Rows ? findInBank8(nes, 12, {w1Rows & 0xFF, w1Rows >> 8}) : 0;
+    const uint16_t mapLayout = smb3MapLayout(nes, world);
+    std::string name;
+    if (byRowType && mapLayout) {
+        const nes::Mapper::Banks saved = nes.banks();
+        mapBank8(nes, 12);
+        const uint16_t initIndex = peekWord(nes, static_cast<uint16_t>(byRowType - 18 + world * 2));
+        const uint16_t rows = peekWord(nes, static_cast<uint16_t>(byRowType + world * 2));
+        const uint16_t cols = peekWord(nes, static_cast<uint16_t>(byRowType + 18 + world * 2));
+        const uint16_t objectSets = peekWord(nes, static_cast<uint16_t>(byRowType + 36 + world * 2));
+        const int count = cols > rows ? cols - rows : 0;
+        for (int i = 0; i < count && i < 64 && name.empty(); ++i) {
+            if (peekWord(nes, static_cast<uint16_t>(objectSets + i * 2)) != objects) continue;
+            int screen = 0;
+            for (int s = 0; s < 4; ++s)
+                if (nes.peek(static_cast<uint16_t>(initIndex + s)) <= i) screen = s;
+            const int row = (nes.peek(static_cast<uint16_t>(rows + i)) >> 4) - 2, col = nes.peek(static_cast<uint16_t>(cols + i)) & 0x0F;
+            if (row < 0 || row >= kSmb3MapRows) continue;
+            const int tile = nes.peek(static_cast<uint16_t>(mapLayout + screen * 144 + row * 16 + col));
+            // The panels with a level's number: 03 is 1, ... 0C is 10.
+            if (tile >= 0x03 && tile <= 0x0C) name = worldName + "-" + std::to_string(tile - 2);
+        }
+        nes.setBanks(saved);
+    }
+    if (name.empty()) {
+        static const char* const kinds[] = {"",       "llanura", "fortaleza", "colinas", "cielo",    "tuberías", "agua", "casa de Toad",
+                                            "tuberías", "desierto", "barco volador", "gigantes", "hielo", "nubes", "subterráneo"};
+        name = worldName + ": " + kinds[nes.peek(kSmb3Tileset)] + " " + std::to_string(objects & 0x1FFF);
+    }
+    return name + part;
+}
+
+// An 8x8 background tile with the CHR banks the game maps for the picture above the status
+// bar (PatTable_BankSel, 0719: 2 KB at 0000 and at 0800, in 1 KB units), not the status
+// bar's, which may be mapped now.
+void smb3Tile(const Nes& nes, uint8_t tile, int palette, std::vector<uint32_t>& out, int width, int x, int y) {
+    const uint32_t bank = nes.peek(static_cast<uint16_t>(kSmb3PatternBanks + (tile >> 7)));
+    const uint32_t base = bank * 0x400 + (tile & 0x7F) * 16;
+    const nes::Ppu& ppu = nes.ppu();
+    for (int ty = 0; ty < 8; ++ty) {
+        const uint8_t lo = nes.chrByte(base + static_cast<uint32_t>(ty)), hi = nes.chrByte(base + static_cast<uint32_t>(ty) + 8);
+        for (int tx = 0; tx < 8; ++tx) {
+            const int v = ((lo >> (7 - tx)) & 1) | ((hi >> (7 - tx)) & 1) << 1;
+            if (v) out[static_cast<size_t>(y + ty) * width + x + tx] = ppu.colour(ppu.memory(static_cast<uint16_t>(0x3F00 + palette * 4 + v)));
+        }
+    }
+}
+
+bool readSmb3(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    Nes& nes = static_cast<Nes&>(c);
+    const std::string name = smb3Name(nes);
+    if (name.empty()) return false;
+    const bool map = smb3OnMap(nes);
+    const bool vertical = !map && nes.peek(kSmb3Vertical) != 0;
+    const int tileset = nes.peek(kSmb3Tileset);
+    int screens = nes.peek(kSmb3Width) + 1;
+    if (map) {
+        // As many as the world's map has.
+        const uint16_t layout = smb3MapLayout(nes, std::min(nes.peek(kSmb3World), uint8_t{8}));
+        const nes::Mapper::Banks saved = nes.banks();
+        mapBank8(nes, 12);
+        screens = 0;
+        while (screens < 4 && layout && nes.peek(static_cast<uint16_t>(layout + screens * 144)) != 0xFF) ++screens;
+        nes.setBanks(saved);
+    }
+    screens = std::max(1, std::min(screens, vertical ? 16 : 15));
+    const int rows = map ? kSmb3MapRows : vertical ? kSmb3VerticalRows : kSmb3LevelRows;
+    const int stride = vertical ? 16 * kSmb3VerticalRows : 16 * kSmb3LevelRows;  // a screen's tiles in Tile_Mem
+    const int width = vertical ? 256 : screens * 256, height = vertical ? screens * rows * 16 : rows * 16;
+
+    // The tileset's 16x16 tiles.
+    uint8_t parts[4][256];
+    const nes::Mapper::Banks saved = nes.banks();
+    mapBank8(nes, kSmb3LayoutBank[tileset]);
+    for (int p = 0; p < 4; ++p)
+        for (int t = 0; t < 256; ++t) parts[p][t] = nes.peek(static_cast<uint16_t>(0xA000 + p * 256 + t));
+    nes.setBanks(saved);
+
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (int s = 0; s < screens; ++s)
+        for (int row = 0; row < rows; ++row)
+            for (int col = 0; col < 16; ++col) {
+                const int at = s * stride + (row + (map ? kSmb3MapFirstRow : 0)) * 16 + col;
+                const uint8_t tile = nes.peek(static_cast<uint16_t>(kSmb3TileMem + at));
+                const int x = (vertical ? 0 : s * 256) + col * 16, y = (vertical ? s * rows * 16 : 0) + row * 16;
+                // A tile's palette: its top two bits.
+                const int palette = tile >> 6;
+                smb3Tile(nes, parts[0][tile], palette, pixels, width, x, y);
+                smb3Tile(nes, parts[1][tile], palette, pixels, width, x, y + 8);
+                smb3Tile(nes, parts[2][tile], palette, pixels, width, x + 8, y);
+                smb3Tile(nes, parts[3][tile], palette, pixels, width, x + 8, y + 8);
+            }
+    scenes.push_back(gameScene(std::move(pixels), width, height, nesBackdrop(nes), name));
+    return true;
+}
+
+bool smb3Camera(Console& c, LevelCamera& camera) {
+    Nes& nes = static_cast<Nes&>(c);
+    camera.level = smb3Name(nes);
+    if (camera.level.empty()) return false;
+    camera.width = 256;
+    if (smb3OnMap(nes)) {
+        camera.x = nes.peek(kSmb3ScreenX) * 256 + nes.peek(kSmb3ScrollX);
+        camera.y = 0;
+        camera.height = kSmb3MapRows * 16;
+        return true;
+    }
+    // Above the status bar: 192 lines of the level.
+    camera.height = 192;
+    if (nes.peek(kSmb3Vertical)) {
+        camera.x = 0;
+        camera.y = nes.peek(kSmb3ScreenY) * kSmb3VerticalRows * 16 + nes.peek(kSmb3LevelScrollY);
+    } else {
+        camera.x = nes.peek(kSmb3ScreenX) * 256 + nes.peek(kSmb3ScrollX);
+        camera.y = nes.peek(kSmb3LevelScrollY);
+    }
+    return true;
+}
+
 }  // namespace
 
 const LevelGame kZelda = {
@@ -510,6 +794,17 @@ const LevelGame kMegaMan2 = {
     megaManName,
     readMegaMan2,
     megaManCamera,
+};
+
+const LevelGame kSuperMarioBros3 = {
+    "Super Mario Bros. 3",
+    [](Console& c) {
+        Nes* nes = dynamic_cast<Nes*>(&c);
+        return nes && isSmb3(*nes);
+    },
+    [](Console& c) { return smb3Name(static_cast<Nes&>(c)); },
+    readSmb3,
+    smb3Camera,
 };
 
 }  // namespace plumnin

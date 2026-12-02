@@ -233,7 +233,15 @@ void V9938::spritesMode2(int y, uint8_t* color, uint8_t* number) {
     const uint32_t attr = base | 0x200, colors = base;
     const uint32_t patterns = (regs_[6] & 0x3F) << 11;
     const int size = (regs_[1] & 2) ? 16 : 8, mag = regs_[1] & 1, height = size << mag;
-    int count = 0, last = 0;
+    const bool tp = regs_[8] & 0x20;  // colour 0 is a colour, not a hole
+    // The line's sprites first (8 of them, unless unlimited), then each dot from them.
+    struct Line {
+        int x0, s;
+        uint8_t lc;
+        uint16_t bits;  // the 16 (or 8) dots, the leftmost in bit 15
+    };
+    Line on[32];
+    int n = 0, count = 0, last = 0;
     bool anyPlain = false;  // a sprite without CC on the line, which those with it join
     for (int s = 0; s < 32; ++s) {
         last = s;
@@ -246,32 +254,41 @@ void V9938::spritesMode2(int y, uint8_t* color, uint8_t* number) {
             if (!unlimitedSprites_) break;
         }
         const uint8_t lc = vram_[(colors + static_cast<uint32_t>(s) * 16 + static_cast<uint32_t>(d >> mag)) & 0x1FFFF];
-        const bool cc = lc & 0x40, ic = lc & 0x20;
+        const bool cc = lc & 0x40;
+        // A sprite with CC before any without it on the line is not shown.
         if (cc && !anyPlain) continue;
         if (!cc) anyPlain = true;
-        const int x0 = (lc & 0x80) ? a[1] - 32 : a[1];
-        const int c = lc & 15;
         const int name = size == 16 ? (a[2] & 0xFC) : a[2];
         const uint32_t pat = patterns + static_cast<uint32_t>(name) * 8 + static_cast<uint32_t>(d >> mag);
+        const uint16_t bits = static_cast<uint16_t>(vram_[pat & 0x1FFFF] << 8 |
+                                                    (size == 16 ? vram_[(pat + 16) & 0x1FFFF] : 0));
+        on[n++] = Line{(lc & 0x80) ? a[1] - 32 : a[1], s, lc, bits};
+        // The collision: two sprites without CC (nor IC) on the same dot.
+        if (cc || (lc & 0x20) || count > 8) continue;
         for (int px = 0; px < height; ++px) {
-            const int col = px >> mag;
-            const uint8_t bits = vram_[(pat + (col >= 8 ? 16 : 0)) & 0x1FFFF];
-            if (!((bits << (col & 7)) & 0x80)) continue;
-            const int x = x0 + px;
+            if (!((bits << (px >> mag)) & 0x8000)) continue;
+            const int x = on[n - 1].x0 + px;
             if (x < 0 || x >= 256) continue;
-            if (cc) {
-                if (color[x]) color[x] = static_cast<uint8_t>(((color[x] - 1) | c) + 1);
-                continue;
-            }
-            if (taken[x]) {
-                if (!ic && count <= 8) status_[0] |= 0x20;
-                continue;
-            }
+            if (taken[x]) status_[0] |= 0x20;
             taken[x] = true;
-            if (c || (regs_[8] & 0x20)) {
-                color[x] = static_cast<uint8_t>(c + 1);
-                number[x] = static_cast<uint8_t>(s);
-            }
+        }
+    }
+    const auto dot = [&](const Line& l, int x) {
+        const int px = x - l.x0;
+        return px >= 0 && px < height && ((l.bits << (px >> mag)) & 0x8000);
+    };
+    for (int x = 0; x < 256; ++x) {
+        // The first sprite with a dot here shows it, its colour ORed with those of the sprites
+        // with CC right after it that have a dot here too (how a sprite gets 3 or more colours).
+        for (int i = 0; i < n; ++i) {
+            if (!dot(on[i], x)) continue;
+            int c = on[i].lc & 15;
+            if (!c && !tp) continue;
+            for (int j = i + 1; j < n && (on[j].lc & 0x40); ++j)
+                if (dot(on[j], x)) c |= on[j].lc & 15;
+            color[x] = static_cast<uint8_t>(c + 1);
+            number[x] = static_cast<uint8_t>(on[i].s);
+            break;
         }
     }
     if (!(status_[0] & 0x40)) status_[0] = static_cast<uint8_t>((status_[0] & 0xE0) | last);

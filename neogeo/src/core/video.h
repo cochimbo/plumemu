@@ -55,6 +55,7 @@ public:
     // How the cartridge banks its fix tiles: 0 not at all, 1 by rows (Garou), 2 by tiles
     // (King of Fighters 2000 and 2003, SNK vs. Capcom, Matrimelee).
     void setFixBankType(int type) { fixBankType_ = type; }
+    int fixBankType() const { return fixBankType_; }
 
     // Draws line `line` (0-263; 16-239 are shown) into the frame.
     void renderLine(int line, plum::VideoFrame& frame);

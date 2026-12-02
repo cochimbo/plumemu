@@ -12,6 +12,15 @@ releases.
   drawn in pixels with a 24-colour palette and a dark outline, with each size of the Windows
   icon (16, 24, 32, 48, 64, 128 and 256 px) made on its own so it still reads in the
   taskbar. On the start screen and in Acerca de it is enlarged with square pixels.
+- **The Roland sound keeps the game's balance between instruments.** Each instrument came
+  out as loud as the SoundFont has it, not as the chip plays it: in Sonic 2's second song
+  the melody, on strings, sounded some 8 dB under the bass and the snare. Now each one
+  (an FM instrument, a PSG tone or the noise, for what it plays as and in each octave) is
+  measured once, alone, on the chip and on the SoundFont, and its notes are brought to the
+  chip's loudness; that song's instruments stay within about 3 dB of the original. The
+  PSG no longer starts at half volume, which this does better. Velocities and expression
+  are played as a GM module plays them (their squares as the gain), so a song exported to
+  MIDI keeps the same balance. Games with a YM2413 are left as they were.
 - **Genres in the library.** A Géneros button next to the search box lists every genre of
   the tab's games, with how many have each one and the subgenres under their genre
   ("Plataformas / Corre y Salta"): tick several to see the games with any of them, or with

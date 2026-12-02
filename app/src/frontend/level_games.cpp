@@ -25,6 +25,7 @@ constexpr LevelGame kGames[] = {
     {ConsoleSystem::Nes, "The Legend of Zelda"},
     {ConsoleSystem::Nes, "Metroid"},
     {ConsoleSystem::Nes, "Mega Man 2"},
+    {ConsoleSystem::Nes, "Super Mario Bros. 3"},
     {ConsoleSystem::Snes, "Super Metroid"},
     {ConsoleSystem::Snes, "Super Mario World"},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX"},

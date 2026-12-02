@@ -129,8 +129,10 @@ bool NeoGeo::loadGame(RomSet set, std::string* error) {
         protection_.setup(kind);
     }
     {
+        // Garou and Metal Slug 3 bank their fix tiles by rows (their HUDs, ARMS and BOMB, the
+        // time); King of Fighters 2000, 2003, Metal Slug 5 and SNK vs. Capcom by tiles.
         const uint16_t n = ngh();
-        video_.setFixBankType(n == 0x0253 ? 1 : n == 0x0257 || n == 0x0266 || n == 0x0269 || n == 0x0271 ? 2 : 0);
+        video_.setFixBankType(n == 0x0253 || n == 0x0256 ? 1 : n == 0x0257 || n == 0x0266 || n == 0x0269 || n == 0x0271 ? 2 : 0);
     }
     video_.setRoms(&set_.c, &set_.s, &bios_.sfix, &bios_.lo);
     ym_.setSampleRoms(&set_.vA, &set_.vB);

@@ -63,9 +63,10 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
 - **Mapas de niveles** (Juego > Mapas de niveles): mientras juegas, junta el fondo de las
   pantallas por las que pasas en el mapa de cada nivel, sin el personaje ni los enemigos ni el
   marcador, que se recorre con el ratón y se guarda en PNG. Sale lo que se ha visto en pantalla.
-  De Sonic 1, 2, 3, Sonic & Knuckles, Super Mario Bros., The Legend of Zelda, Metroid,
-  Mega Man 2, Super Metroid, Super Mario World y Link's Awakening DX (los del icono del mapa
-  en la biblioteca) lee el nivel entero del propio juego, y lo guarda solo. Con N, el mapa sale encima
+  De Sonic 1, 2, 3, Sonic & Knuckles, Super Mario Bros., Super Mario Bros. 3 (y el mapa de
+  cada mundo), The Legend of Zelda, Metroid, Mega Man 2, Super Metroid, Super Mario World y
+  Link's Awakening DX (Koholint y sus mazmorras) (los del icono del mapa en la biblioteca) lee
+  el nivel entero del propio juego, y lo guarda solo. Con N, el mapa sale encima
   de la partida, centrado en ti y siguiéndote de nivel en nivel, o en una ventana aparte para
   otra pantalla. Juego > Visor de mapas enseña los guardados sin tener que jugar.
 - Interfaz en **español, inglés, francés y portugués**, con un modo para jugar con mando y

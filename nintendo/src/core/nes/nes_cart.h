@@ -44,6 +44,9 @@ public:
     void chrWrite(uint16_t address, uint8_t value) {
         if (chrIsRam_) chr_[chrMap_[(address >> 10) & 7] + (address & 0x3FF)] = value;
     }
+    // A byte of the CHR ROM (or RAM) by its offset in it, whatever is mapped (for the level
+    // readers, which need the banks a game maps for only part of the picture).
+    uint8_t chrByte(uint32_t offset) const { return chr_.empty() ? 0 : chr_[offset % chr_.size()]; }
     virtual void ppuAddress(uint16_t /*address*/, uint64_t /*dot*/) {}
     virtual bool watchesPpu() const { return false; }
     // Nametable page (0-3, 2 and 3 only with four-screen VRAM) of 2000-2FFF.
