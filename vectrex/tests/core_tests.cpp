@@ -338,6 +338,20 @@ bool writeTo(const char* path, const std::vector<uint8_t>& data) {
 
 }  // namespace
 
+void testMineStorm() {
+    plumvec::Vectrex v;
+    std::string error;
+    const std::vector<uint8_t> whole = testBios();
+    std::vector<uint8_t> half(whole.begin(), whole.begin() + 0x1000);
+    v.setBios(half, &error);
+    std::vector<uint8_t> rom = testCartridge();
+    v.loadRom(rom, &error);
+    check(v.halfBios() && !v.callsMineStorm(), "bios: the test cartridge does not need Mine Storm's half");
+    rom.insert(rom.end(), {0xBD, 0xEA, 0xF0});  // JSR $EAF0, as Fortress of Narzod does
+    v.loadRom(rom, &error);
+    check(v.callsMineStorm(), "bios: a JSR into Mine Storm's half is seen");
+}
+
 void testDumpNames() {
     using plumvec::dumpRank;
     check(dumpRank("Scramble (1982).vec") == 0, "files: the good dump first");
@@ -356,6 +370,7 @@ int main(int argc, char** argv) {
     testStates();
     testPadAndCheats();
     testDumpNames();
+    testMineStorm();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

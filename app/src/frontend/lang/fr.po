@@ -715,6 +715,9 @@ msgstr "État"
 msgid "Este juego no tiene trucos todavía."
 msgstr "Ce jeu n'a pas encore de codes."
 
+msgid "Este juego usa la mitad de la BIOS de la Vectrex que trae Mine Storm: con la BIOS de 4 KB se quedará en negro; elige la de 8 KB en Consola > BIOS"
+msgstr "Ce jeu utilise la moitié du BIOS de la Vectrex qui contient Mine Storm : avec le BIOS de 4 Ko, l'écran restera noir ; choisissez celui de 8 Ko dans Console > BIOS"
+
 msgid "Este juego usa la pistola Justifier: ya está en el puerto 2 (apunta con el ratón)"
 msgstr "Ce jeu utilise le pistolet Justifier : il est déjà dans le port 2 (visez avec la souris)"
 
@@ -1421,6 +1424,9 @@ msgstr "Impossible d'enregistrer dans %s"
 msgid "No se pudo guardar la carátula en %s"
 msgstr "Impossible d'enregistrer la jaquette dans %s"
 
+msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
+msgstr "Impossible de lire le BIOS ColecoVision %s : choisissez-en un autre dans BIOS"
+
 msgid "No se sacó ninguna canción: %s"
 msgstr "Aucun morceau n'a été extrait : %s"
 
@@ -2001,6 +2007,9 @@ msgstr "elle est trop petite"
 msgid "la Vectrex necesita su BIOS (8 KB): elígela en BIOS o ponla al lado del juego como vectrex.bin"
 msgstr "la Vectrex a besoin de son BIOS (8 Ko) : choisissez-le dans BIOS ou placez-le à côté du jeu sous le nom vectrex.bin"
 
+msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
+msgstr "les jeux ColecoVision ont besoin de leur BIOS (coleco.rom, 8 Ko) : choisissez-le dans BIOS ou placez-le dans un dossier bios à côté de vos jeux"
+
 msgid "no tiene 16 KB"
 msgstr "ne fait pas 16 Ko"
 
@@ -2195,9 +2204,3 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
-
-msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
-msgstr "les jeux ColecoVision ont besoin de leur BIOS (coleco.rom, 8 Ko) : choisissez-le dans BIOS ou placez-le dans un dossier bios à côté de vos jeux"
-
-msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
-msgstr "Impossible de lire le BIOS ColecoVision %s : choisissez-en un autre dans BIOS"

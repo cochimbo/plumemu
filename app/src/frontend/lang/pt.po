@@ -715,6 +715,9 @@ msgstr "Estado"
 msgid "Este juego no tiene trucos todavía."
 msgstr "Este jogo ainda não tem truques."
 
+msgid "Este juego usa la mitad de la BIOS de la Vectrex que trae Mine Storm: con la BIOS de 4 KB se quedará en negro; elige la de 8 KB en Consola > BIOS"
+msgstr "Este jogo usa a metade do BIOS da Vectrex que traz o Mine Storm: com o BIOS de 4 KB fica com o ecrã preto; escolha o de 8 KB em Console > BIOS"
+
 msgid "Este juego usa la pistola Justifier: ya está en el puerto 2 (apunta con el ratón)"
 msgstr "Este jogo usa a pistola Justifier: já está na porta 2 (aponte com o rato)"
 
@@ -1421,6 +1424,9 @@ msgstr "Não foi possível guardar em %s"
 msgid "No se pudo guardar la carátula en %s"
 msgstr "Não foi possível salvar a capa em %s"
 
+msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
+msgstr "Não foi possível ler a BIOS de ColecoVision %s: escolhe outra em BIOS"
+
 msgid "No se sacó ninguna canción: %s"
 msgstr "Nenhuma música foi extraída: %s"
 
@@ -2001,6 +2007,9 @@ msgstr "é pequena demais"
 msgid "la Vectrex necesita su BIOS (8 KB): elígela en BIOS o ponla al lado del juego como vectrex.bin"
 msgstr "a Vectrex precisa da sua BIOS (8 KB): escolhe-a em BIOS ou põe-na ao lado do jogo como vectrex.bin"
 
+msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
+msgstr "os jogos de ColecoVision precisam da sua BIOS (coleco.rom, 8 KB): escolhe-a em BIOS ou põe-na numa pasta bios junto aos teus jogos"
+
 msgid "no tiene 16 KB"
 msgstr "não tem 16 KB"
 
@@ -2195,9 +2204,3 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
-
-msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
-msgstr "os jogos de ColecoVision precisam da sua BIOS (coleco.rom, 8 KB): escolhe-a em BIOS ou põe-na numa pasta bios junto aos teus jogos"
-
-msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
-msgstr "Não foi possível ler a BIOS de ColecoVision %s: escolhe outra em BIOS"

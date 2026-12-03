@@ -715,6 +715,9 @@ msgstr "State"
 msgid "Este juego no tiene trucos todavía."
 msgstr "This game has no cheats yet."
 
+msgid "Este juego usa la mitad de la BIOS de la Vectrex que trae Mine Storm: con la BIOS de 4 KB se quedará en negro; elige la de 8 KB en Consola > BIOS"
+msgstr "This game uses the half of the Vectrex BIOS that holds Mine Storm: with the 4 KB BIOS it will stay black; choose the 8 KB one in Console > BIOS"
+
 msgid "Este juego usa la pistola Justifier: ya está en el puerto 2 (apunta con el ratón)"
 msgstr "This game uses the Justifier gun: it is already in port 2 (aim with the mouse)"
 
@@ -1421,6 +1424,9 @@ msgstr "Could not save to %s"
 msgid "No se pudo guardar la carátula en %s"
 msgstr "The cover could not be saved to %s"
 
+msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
+msgstr "Could not read the ColecoVision BIOS %s: choose another one in BIOS"
+
 msgid "No se sacó ninguna canción: %s"
 msgstr "No song was taken out: %s"
 
@@ -2001,6 +2007,9 @@ msgstr "it is too small"
 msgid "la Vectrex necesita su BIOS (8 KB): elígela en BIOS o ponla al lado del juego como vectrex.bin"
 msgstr "the Vectrex needs its BIOS (8 KB): choose it in BIOS or put it beside the game as vectrex.bin"
 
+msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
+msgstr "ColecoVision games need their BIOS (coleco.rom, 8 KB): choose it in BIOS or put it in a bios folder next to your games"
+
 msgid "no tiene 16 KB"
 msgstr "is not 16 KB"
 
@@ -2195,9 +2204,3 @@ msgstr "· %d without a cover"
 
 msgid "· %d sin carátulas"
 msgstr "· %d without a cover"
-
-msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
-msgstr "ColecoVision games need their BIOS (coleco.rom, 8 KB): choose it in BIOS or put it in a bios folder next to your games"
-
-msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
-msgstr "Could not read the ColecoVision BIOS %s: choose another one in BIOS"
