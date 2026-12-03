@@ -68,7 +68,7 @@ void Tlcs900h::reset() {
 }
 
 uint8_t Tlcs900h::flags() const {
-    return static_cast<uint8_t>(cf | nf << 1 | vf << 2 | hf << 4 | zf << 6 | sf << 7);
+    return static_cast<uint8_t>(static_cast<int>(cf) | nf << 1 | vf << 2 | hf << 4 | zf << 6 | sf << 7);
 }
 
 void Tlcs900h::setFlags(uint8_t f) {
@@ -513,7 +513,7 @@ int Tlcs900h::step() {
         case 0x15: setReg8(kA, pop<uint8_t>()); clocks_ += 6; break;
         case 0x16: {  // EX F,F'
             const uint8_t f = flags();
-            const uint8_t g = static_cast<uint8_t>(ca | na << 1 | va << 2 | ha << 4 | za << 6 | sa << 7);
+            const uint8_t g = static_cast<uint8_t>(static_cast<int>(ca) | na << 1 | va << 2 | ha << 4 | za << 6 | sa << 7);
             setFlags(g);
             ca = f & 1;
             na = f & 2;

@@ -175,7 +175,7 @@ uint8_t M6502::lsr(uint8_t v) {
 uint8_t M6502::rol(uint8_t v) {
     const bool carry = s_.p & C;
     flag(C, v & 0x80);
-    v = static_cast<uint8_t>(v << 1 | carry);
+    v = static_cast<uint8_t>(v << 1 | static_cast<int>(carry));
     setZN(v);
     return v;
 }

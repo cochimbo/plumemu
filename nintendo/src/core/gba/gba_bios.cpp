@@ -283,7 +283,7 @@ void GameBoyAdvance::hleObjAffine() {
 
 void GameBoyAdvance::hleRegisterRamReset(uint32_t flags) {
     if (flags & 0x01) ewram_.fill(0);
-    if (flags & 0x02) std::fill(iwram_.begin(), iwram_.begin() + 0x7E00, 0);
+    if (flags & 0x02) std::fill(iwram_.begin(), iwram_.begin() + 0x7E00, uint8_t{0});
     if (flags & 0x04) ppu_.palette.fill(0);
     if (flags & 0x08) ppu_.vram.fill(0);
     if (flags & 0x10) ppu_.oam.fill(0);
@@ -307,7 +307,7 @@ void GameBoyAdvance::hleRegisterRamReset(uint32_t flags) {
 
 void GameBoyAdvance::hleSoftReset() {
     const bool ram = iwram_[0x7FFA] != 0;
-    std::fill(iwram_.begin() + 0x7E00, iwram_.end(), 0);
+    std::fill(iwram_.begin() + 0x7E00, iwram_.end(), uint8_t{0});
     cpu_.skipBios(ram ? 0x02000000 : 0x08000000);
 }
 

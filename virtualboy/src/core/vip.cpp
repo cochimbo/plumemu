@@ -32,7 +32,7 @@ thread_local int rowY0 = 0;
 }  // namespace
 
 void Vip::reset() {
-    std::fill(vram_.begin(), vram_.end(), 0);
+    std::fill(vram_.begin(), vram_.end(), uint8_t{0});
     pending_ = enable_ = 0;
     dpctrl_ = xpctrl_ = 0;
     std::memset(brt_, 0, sizeof brt_);

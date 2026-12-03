@@ -1271,7 +1271,7 @@ bool SongExtractor::tryRun(const std::string& romPath, const std::string& game, 
             const int firstNote = t->firstNote, lastNote = t->lastNote;
             const int loopStart = t->loopStart, loopEnd = t->loopEnd;
             const NoteTracker& tracker = t->tracker;
-            auto instruments = [&](std::set<uint32_t>& into) { into.insert(t->instruments.begin(), t->instruments.end()); };
+            auto addInstruments = [&](std::set<uint32_t>& into) { into.insert(t->instruments.begin(), t->instruments.end()); };
             if (same) {
                 say(hex(number, digits) + ": suena lo mismo que sin pedir nada");
                 // A sound effect over the music: its instruments are the new ones.
@@ -1287,11 +1287,11 @@ bool SongExtractor::tryRun(const std::string& romPath, const std::string& game, 
                 // (Cut short: the checks below need it all.)
             } else if (firstNote >= 0 && lastNote - firstNote >= kShortest && channels.size() < 3) {
                 say(hex(number, digits) + ": un sonido largo");
-                instruments(shortSounds);
+                addInstruments(shortSounds);
                 continue;
             } else if (firstNote < 0 || lastNote - firstNote < kShortest) {
                 if (firstNote >= 0) say(hex(number, digits) + ": un sonido corto");
-                if (firstNote >= 0) instruments(shortSounds);
+                if (firstNote >= 0) addInstruments(shortSounds);
                 else silent.push_back(number);
                 continue;
             }
@@ -1303,7 +1303,7 @@ bool SongExtractor::tryRun(const std::string& romPath, const std::string& game, 
                 continue;
             }
             // The same song as one found already (several numbers for one song)?
-            instruments(musicSounds);
+            addInstruments(musicSounds);
             const uint64_t starts = opening(tracker);
             if (again || heard.count(starts)) {
                 say(hex(number, digits) + ": repetida");
@@ -1391,7 +1391,7 @@ bool SongExtractor::tryRun(const std::string& romPath, const std::string& game, 
             for (int f = 0; f < kFps; ++f) frame();
             std::vector<uint8_t> snapshot;
             md->saveState(snapshot, true);
-            auto over = [&](uint32_t number) {
+            auto heardOver = [&](uint32_t number) {
                 md->loadState(snapshot, nullptr);
                 lock(c, lockFrom, lockTo);
                 md->cpu().holdMain(hold);
@@ -1403,10 +1403,10 @@ bool SongExtractor::tryRun(const std::string& romPath, const std::string& game, 
                 instruments(heard);
                 return heard;
             };
-            const std::set<uint32_t> alone = over(0);
+            const std::set<uint32_t> alone = heardOver(0);
             for (uint32_t number : silent) {
                 if (!report(tr("Buscando los efectos de sonido"))) break;
-                for (uint32_t fp : over(number))
+                for (uint32_t fp : heardOver(number))
                     if (!alone.count(fp)) shortSounds.insert(fp);
             }
         }

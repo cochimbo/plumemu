@@ -28,7 +28,7 @@ bool VirtualBoy::loadRom(std::vector<uint8_t> data, std::string* error) {
     for (size_t i = had; i < size; ++i) data[i] = data[i - had];
     rom_ = std::move(data);
     romMask_ = static_cast<uint32_t>(rom_.size() - 1);
-    std::fill(sram_.begin(), sram_.end(), 0);
+    std::fill(sram_.begin(), sram_.end(), uint8_t{0});
     sramUsed_ = sramChanged_ = false;
     powerCycle();
     return true;
@@ -86,7 +86,7 @@ std::string VirtualBoy::title() const {
 }
 
 void VirtualBoy::setSaveData(const std::vector<uint8_t>& data) {
-    std::fill(sram_.begin(), sram_.end(), 0);
+    std::fill(sram_.begin(), sram_.end(), uint8_t{0});
     std::copy_n(data.begin(), std::min(data.size(), sram_.size()), sram_.begin());
     sramUsed_ = !data.empty();
     sramChanged_ = false;
@@ -106,7 +106,7 @@ void VirtualBoy::reset() {
 }
 
 void VirtualBoy::powerCycle() {
-    std::fill(ram_.begin(), ram_.end(), 0);
+    std::fill(ram_.begin(), ram_.end(), uint8_t{0});
     reset();
 }
 

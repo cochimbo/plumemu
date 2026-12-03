@@ -353,7 +353,7 @@ void Cpu::execute(uint8_t op) {
     auto rol = [this](uint16_t v, bool wide) {
         const bool c = r.p & C;
         flag(C, v & (wide ? 0x8000 : 0x80));
-        v = static_cast<uint16_t>(v << 1 | c);
+        v = static_cast<uint16_t>(v << 1 | static_cast<int>(c));
         setNZ(v, wide);
         return v;
     };

@@ -311,7 +311,7 @@ int NeoGeo::currentLine() const { return static_cast<int>(((cpuTime_ - frameStar
 uint16_t NeoGeo::ioRead(uint32_t a) {
     auto joystick = [](const plum::PadState& p) {
         // Active low: up, down, left, right, A, B, C, D.
-        const uint8_t on = static_cast<uint8_t>(p.up | p.down << 1 | p.left << 2 | p.right << 3 | p.b << 4 | p.a << 5 | p.y << 6 | p.x << 7);
+        const uint8_t on = static_cast<uint8_t>(static_cast<int>(p.up) | p.down << 1 | p.left << 2 | p.right << 3 | p.b << 4 | p.a << 5 | p.y << 6 | p.x << 7);
         return static_cast<uint8_t>(~on);
     };
     switch ((a >> 16) & 0xE) {

@@ -67,7 +67,7 @@ void VgmRecorder::begin(const Ym2610& ym) {
             if (stateRegister(port, reg))
                 events_.push_back({start_, static_cast<uint8_t>(port), static_cast<uint8_t>(reg), ym.reg(port * 0x100 + reg)});
     // Every FM channel's keys up (channels 1, 2, 5 and 6 are the YM2610's four).
-    for (uint8_t ch : {1, 2, 5, 6}) events_.push_back({start_, 0, 0x28, ch});
+    for (uint8_t ch : std::initializer_list<uint8_t>{1, 2, 5, 6}) events_.push_back({start_, 0, 0x28, ch});
 }
 
 void VgmRecorder::write(int port, uint8_t reg, uint8_t value, uint64_t clock) {

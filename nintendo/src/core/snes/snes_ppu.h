@@ -35,8 +35,8 @@ public:
     // The console tells where the beam is: the line, the dot (for the counters latched
     // by 2137 or by the I/O port) and whether the picture is in vblank.
     void setBeam(int line, int dot) {
-        line_ = line;
-        dot_ = dot;
+        line_ = static_cast<int16_t>(line);
+        dot_ = static_cast<int16_t>(dot);
     }
     void latchCounters();
     // A new frame begins (line 0), the visible lines, and the start of vblank.

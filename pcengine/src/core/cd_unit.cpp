@@ -102,7 +102,7 @@ uint8_t CdUnit::read(uint32_t offset) {
             return v;
         }
         case 0xB: return st_.adpcmDma;
-        case 0xC: return static_cast<uint8_t>(st_.adpcmEnd | st_.adpcmPlaying << 3);
+        case 0xC: return static_cast<uint8_t>(static_cast<int>(st_.adpcmEnd) | st_.adpcmPlaying << 3);
         case 0xD: return st_.adpcmLastCmd;
         case 0xF: return st_.fader;
         default: return 0x00;

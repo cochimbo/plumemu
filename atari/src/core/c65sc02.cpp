@@ -113,7 +113,7 @@ int C65SC02::step() {
     };
     auto asl = [&](uint8_t v) { flag(C, v & 0x80); v = static_cast<uint8_t>(v << 1); setZN(v); return v; };
     auto lsr = [&](uint8_t v) { flag(C, v & 1); v = static_cast<uint8_t>(v >> 1); setZN(v); return v; };
-    auto rol = [&](uint8_t v) { const bool c = s_.p & C; flag(C, v & 0x80); v = static_cast<uint8_t>(v << 1 | c); setZN(v); return v; };
+    auto rol = [&](uint8_t v) { const bool c = s_.p & C; flag(C, v & 0x80); v = static_cast<uint8_t>(v << 1 | static_cast<int>(c)); setZN(v); return v; };
     auto ror = [&](uint8_t v) { const bool c = s_.p & C; flag(C, v & 1); v = static_cast<uint8_t>(v >> 1 | (c ? 0x80 : 0)); setZN(v); return v; };
     auto inc = [&](uint8_t v) { setZN(++v); return v; };
     auto dec = [&](uint8_t v) { setZN(--v); return v; };

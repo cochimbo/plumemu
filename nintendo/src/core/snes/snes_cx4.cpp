@@ -98,7 +98,7 @@ uint8_t Cx4::ioRead(uint16_t a) const {
         case 0x7F45: case 0x7F46: case 0x7F47: return byte(io_.dmaTarget, a - 0x7F45);
         case 0x7F48: return io_.cachePage;
         case 0x7F49: case 0x7F4A: case 0x7F4B: return byte(io_.cacheBase, a - 0x7F49);
-        case 0x7F4C: return static_cast<uint8_t>(io_.cacheLock[0] | io_.cacheLock[1] << 1);
+        case 0x7F4C: return static_cast<uint8_t>(static_cast<int>(io_.cacheLock[0]) | io_.cacheLock[1] << 1);
         case 0x7F4D: case 0x7F4E: return byte(io_.cachePb, a - 0x7F4D);
         case 0x7F4F: return io_.cachePc;
         case 0x7F50: return static_cast<uint8_t>(io_.waitRam | io_.waitRom << 4);
@@ -107,7 +107,7 @@ uint8_t Cx4::ioRead(uint16_t a) const {
         case 0x7F53: case 0x7F54: case 0x7F55: case 0x7F56: case 0x7F57: case 0x7F59: case 0x7F5B: case 0x7F5C:
         case 0x7F5D: case 0x7F5E: case 0x7F5F: {
             const bool running = busy() || !io_.halt;
-            return static_cast<uint8_t>(io_.suspend | r_.i << 1 | running << 6 | busy() << 7);
+            return static_cast<uint8_t>(static_cast<int>(io_.suspend) | r_.i << 1 | running << 6 | busy() << 7);
         }
         default: break;
     }

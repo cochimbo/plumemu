@@ -35,7 +35,7 @@ uint8_t Smp::alu(Op op, uint8_t x, uint8_t y) {
         case Op::Rol: {
             const bool c = r.p & C;
             flag(C, x & 0x80);
-            return zn(static_cast<uint8_t>(x << 1 | c));
+            return zn(static_cast<uint8_t>(x << 1 | static_cast<int>(c)));
         }
         case Op::Lsr: flag(C, x & 1); return zn(static_cast<uint8_t>(x >> 1));
         case Op::Ror: {

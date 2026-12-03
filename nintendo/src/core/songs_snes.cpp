@@ -342,7 +342,7 @@ void SnesRipper::trace() {
             std::set<uint32_t> seen;
             for (auto it = beforeLoad.rbegin(); it != beforeLoad.rend() && seen.size() < kLoadReads; ++it)
                 if (!it->stack && seen.insert(it->index).second)
-                    loads.push_back({it->index, it->value, now - 1, now - 1, ring.back(), true});
+                    loads.push_back({it->index, it->value, now - 1, now - 1, ring.back(), true, nullptr});
         }
         // Music begun: after a while with no note, or the first note of a song loaded.
         bool note = false;
@@ -377,7 +377,7 @@ void SnesRipper::trace() {
             loaded = true;
             std::set<uint16_t> targets = findBlocks(*aramBefore, s.apu().ram(), bursts > 1);
             if (bursts > 1 && loadEnds_.size() < kMaxLoads) {
-                loadEnds_.push_back({0, 0, now - 1, now - 1, ring.back()});
+                loadEnds_.push_back({0, 0, now - 1, now - 1, ring.back(), false, nullptr});
                 loadTargets_.push_back(std::move(targets));
             }
         }
@@ -440,7 +440,7 @@ std::set<uint16_t> SnesRipper::findBlocks(const std::array<uint8_t, 0x10000>& be
         // Its header, maybe a few bytes before (those that were there already).
         for (uint32_t k = 0; k <= 64 && k <= from && o >= k + 4; ++k) {
             const size_t h = o - k - 4;
-            if ((rom[h + 2] | rom[h + 3] << 8) != from - k || !loaded(h)) continue;
+            if (static_cast<uint32_t>(rom[h + 2] | rom[h + 3] << 8) != from - k || !loaded(h)) continue;
             found.insert(h);
             break;
         }
@@ -451,7 +451,7 @@ std::set<uint16_t> SnesRipper::findBlocks(const std::array<uint8_t, 0x10000>& be
         for (size_t p = h; p >= 5;) {
             size_t q = 0;
             for (size_t length = 1; length <= 0xFFFF && length + 4 <= p; ++length)
-                if ((rom[p - length - 4] | rom[p - length - 3] << 8) == length && loaded(p - length - 4)) {
+                if (static_cast<size_t>(rom[p - length - 4] | rom[p - length - 3] << 8) == length && loaded(p - length - 4)) {
                     q = p - length - 4;
                     break;
                 }
@@ -1156,7 +1156,7 @@ bool SnesRipper::run(std::vector<SongRipper::Song>* songs, std::string* error, s
         for (const Asked* a : effectWays) {
             std::vector<KeyOn> quiet;
             listen(*a, 0, &quiet, nullptr, kEffectWindow);
-            int dead = 0, heard = 0;
+            int dead = 0, played = 0;
             const Heard q = judge(quiet, a->sent, a->sent + kEffectWindow);
             // (A few at a time, as in 3.)
             struct Tried {
@@ -1180,11 +1180,11 @@ bool SnesRipper::run(std::vector<SongRipper::Song>* songs, std::string* error, s
                 const std::set<uint32_t>& its = batch[static_cast<size_t>(n - first)].its;
                 // (Not what starts other music: a song, or a number past the effects' table.)
                 if (its.empty() || batch[static_cast<size_t>(n - first)].other) {
-                    if (heard) ++dead;
+                    if (played) ++dead;
                     continue;
                 }
                 dead = 0;
-                ++heard;
+                ++played;
                 ++numbers;
                 for (uint32_t fp : its) ++sounds[fp];
             }

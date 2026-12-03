@@ -45,12 +45,12 @@ public:
     }
 
 private:
-    uint8_t rd(uint16_t a) { return bus_.read(a); }
-    void wr(uint16_t a, uint8_t v) { bus_.write(a, v); }
-    uint16_t rd16(uint16_t a) { return static_cast<uint16_t>(rd(a) << 8 | rd(static_cast<uint16_t>(a + 1))); }
-    void wr16(uint16_t a, uint16_t v) {
-        wr(a, static_cast<uint8_t>(v >> 8));
-        wr(static_cast<uint16_t>(a + 1), static_cast<uint8_t>(v));
+    uint8_t rd(uint16_t addr) { return bus_.read(addr); }
+    void wr(uint16_t addr, uint8_t v) { bus_.write(addr, v); }
+    uint16_t rd16(uint16_t addr) { return static_cast<uint16_t>(rd(addr) << 8 | rd(static_cast<uint16_t>(addr + 1))); }
+    void wr16(uint16_t addr, uint16_t v) {
+        wr(addr, static_cast<uint8_t>(v >> 8));
+        wr(static_cast<uint16_t>(addr + 1), static_cast<uint8_t>(v));
     }
     uint8_t fetch() { return rd(pc++); }
     uint16_t fetch16() {

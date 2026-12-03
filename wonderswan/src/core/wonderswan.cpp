@@ -200,7 +200,7 @@ uint8_t WonderSwan::keys() const {
     const uint8_t select = port_[kKeypad] & 0x70;
     uint8_t v = 0;
     const plum::PadState& p = pad_;
-    auto bits = [](bool a, bool b, bool c, bool d) { return static_cast<uint8_t>(a | b << 1 | c << 2 | d << 3); };
+    auto bits = [](bool a, bool b, bool c, bool d) { return static_cast<uint8_t>(static_cast<int>(a) | b << 1 | c << 2 | d << 3); };
     if (vertical_) {
         // The console turned a quarter to the left: its right side is up.
         if (select & 0x10) v |= bits(p.left, p.up, p.right, p.down);    // Y1-Y4
@@ -216,7 +216,7 @@ uint8_t WonderSwan::keys() const {
 
 void WonderSwan::setPads(const plum::PadState& one, const plum::PadState&) {
     pad_ = one;
-    const uint8_t now = static_cast<uint8_t>(one.up | one.right << 1 | one.down << 2 | one.left << 3 | one.x << 4 |
+    const uint8_t now = static_cast<uint8_t>(static_cast<int>(one.up) | one.right << 1 | one.down << 2 | one.left << 3 | one.x << 4 |
                                              one.y << 5 | one.start << 6 | (one.a || one.b || one.l || one.r) << 7);
     if (now & ~lastKeys_) raise(Key);
     lastKeys_ = now;
