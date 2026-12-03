@@ -39,11 +39,21 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::Snes, "Donkey Kong Country", N_("Cada nivel entero")},
     {ConsoleSystem::Snes, "The Legend of Zelda - A Link to the Past", N_("El Mundo de la Luz y el Mundo Oscuro enteros, y cada sala por dentro")},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX", N_("Koholint entera y cada mazmorra")},
-    {ConsoleSystem::GameBoyAdvance, "The Legend of Zelda - The Minish Cap", N_("Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas")},
+    {ConsoleSystem::GameBoyAdvance, "The Legend of Zelda - The Minish Cap", N_("Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"), true},
     {ConsoleSystem::GameBoy, "Pokemon - Red Version", N_("Kanto entera por fuera y cada interior")},
     {ConsoleSystem::GameBoy, "Pokemon - Blue Version", N_("Kanto entera por fuera y cada interior")},
     {ConsoleSystem::GameBoy, "Pokemon - Yellow Version - Special Pikachu Edition", N_("Kanto entera por fuera y cada interior")},
     {ConsoleSystem::GameBoyColor, "Pokemon - Yellow Version - Special Pikachu Edition", N_("Kanto entera por fuera y cada interior")},
+    {ConsoleSystem::GameBoyColor, "Pokemon - Gold Version", N_("Johto y Kanto enteras por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyColor, "Pokemon - Silver Version", N_("Johto y Kanto enteras por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyColor, "Pokemon - Crystal Version", N_("Johto y Kanto enteras por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - Ruby Version", N_("Hoenn entera por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - Sapphire Version", N_("Hoenn entera por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - Emerald Version", N_("Hoenn entera por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - FireRed Version", N_("Kanto y las Islas Sete por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - LeafGreen Version", N_("Kanto y las Islas Sete por fuera y cada interior"), true},
+    {ConsoleSystem::GameBoyAdvance, "Metroid Fusion", N_("Cada sector entero, con todas sus salas"), true},
+    {ConsoleSystem::GameBoyAdvance, "Metroid - Zero Mission", N_("Cada zona entera, con todas sus salas"), true},
 };
 
 std::string normalized(const std::string& s) {
@@ -53,12 +63,33 @@ std::string normalized(const std::string& s) {
     return out;
 }
 
+// The file's name says it is the American cartridge: a tag (in brackets) that is U or UE,
+// or a list of regions with USA in it.
+bool american(const std::string& stem) {
+    for (size_t open = stem.find('('); open != std::string::npos; open = stem.find('(', open + 1)) {
+        const size_t close = stem.find(')', open);
+        if (close == std::string::npos) break;
+        const std::string tag = stem.substr(open + 1, close - open - 1);
+        if (tag == "U" || tag == "UE") return true;
+        size_t from = 0;
+        while (from <= tag.size()) {
+            size_t comma = tag.find(',', from);
+            if (comma == std::string::npos) comma = tag.size();
+            std::string region = tag.substr(from, comma - from);
+            while (!region.empty() && region.front() == ' ') region.erase(region.begin());
+            if (region == "USA") return true;
+            from = comma + 1;
+        }
+    }
+    return false;
+}
+
 }  // namespace
 
-bool hasLevelMaps(ConsoleSystem system, const std::string& title) {
+bool hasLevelMaps(ConsoleSystem system, const std::string& title, const std::string& stem) {
     const std::string t = normalized(title);
     for (const LevelMapGame& g : kGames)
-        if (g.system == system && normalized(g.title) == t) return true;
+        if (g.system == system && normalized(g.title) == t) return !g.americanOnly || american(stem);
     return false;
 }
 

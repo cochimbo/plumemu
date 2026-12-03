@@ -12,7 +12,9 @@
 //   The metatiles' tiles are the game's tables; their patterns and colours, the PPU's.
 //
 //   The Legend of Zelda, Metroid, Mega Man 2 (NES), Super Metroid, Super Mario World (SNES)
-//   and Link's Awakening DX (Game Boy Color): see their files.
+//   Link's Awakening DX, Pokémon Gold, Silver and Crystal (Game Boy Color), Pokémon Ruby,
+//   Sapphire, Emerald, FireRed and LeafGreen, Metroid Fusion and Metroid: Zero Mission
+//   (Game Boy Advance): see their files.
 #include <string>
 #include <vector>
 

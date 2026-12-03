@@ -354,6 +354,9 @@ msgstr "Cada nível e o mapa do mundo"
 msgid "Cada sala entera"
 msgstr "Cada sala inteira"
 
+msgid "Cada sector entero, con todas sus salas"
+msgstr "Cada setor inteiro, com todas as suas salas"
+
 msgid "Cada tramo de cada bloque, entero"
 msgstr "Cada troço de cada bloco, inteiro"
 
@@ -362,6 +365,9 @@ msgstr "Cada zona de cada nível"
 
 msgid "Cada zona entera"
 msgstr "Cada zona inteira"
+
+msgid "Cada zona entera, con todas sus salas"
+msgstr "Cada zona inteira, com todas as suas salas"
 
 msgid "Cajas 3D"
 msgstr "Caixas 3D"
@@ -905,6 +911,9 @@ msgstr ""
 msgid "Histórico"
 msgstr "Histórico"
 
+msgid "Hoenn entera por fuera y cada interior"
+msgstr "Hoenn inteira por fora e cada interior"
+
 msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
 msgstr "Hyrule inteira, e cada masmorra e cada grupo de casas e cavernas com todas as suas salas"
 
@@ -932,6 +941,9 @@ msgstr "Enter  Start;  Shift direito  Mode"
 msgid "Japón (Mega-CD)"
 msgstr "Japão (Mega-CD)"
 
+msgid "Johto y Kanto enteras por fuera y cada interior"
+msgstr "Johto e Kanto inteiras por fora e cada interior"
+
 msgid "Joystick"
 msgstr "Joystick"
 
@@ -958,6 +970,9 @@ msgstr "Jogar em rede..."
 
 msgid "Kanto entera por fuera y cada interior"
 msgstr "Kanto inteira por fora e cada interior"
+
+msgid "Kanto y las Islas Sete por fuera y cada interior"
+msgstr "Kanto e as Ilhas Sete por fora e cada interior"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "Koholint inteira e cada masmorra"
@@ -1421,6 +1436,9 @@ msgstr "Não foi possível guardar em %s"
 msgid "No se pudo guardar la carátula en %s"
 msgstr "Não foi possível salvar a capa em %s"
 
+msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
+msgstr "Não foi possível ler a BIOS de ColecoVision %s: escolhe outra em BIOS"
+
 msgid "No se sacó ninguna canción: %s"
 msgstr "Nenhuma música foi extraída: %s"
 
@@ -1797,6 +1815,9 @@ msgstr "Sintetizador (SoundFont)"
 msgid "Sintetizador: la música con un SoundFont"
 msgstr "Sintetizador: a música com um SoundFont"
 
+msgid "Solo el cartucho americano"
+msgstr "Só o cartucho americano"
+
 msgid "Solo el mapa"
 msgstr "Só o mapa"
 
@@ -2001,6 +2022,9 @@ msgstr "é pequena demais"
 msgid "la Vectrex necesita su BIOS (8 KB): elígela en BIOS o ponla al lado del juego como vectrex.bin"
 msgstr "a Vectrex precisa da sua BIOS (8 KB): escolhe-a em BIOS ou põe-na ao lado do jogo como vectrex.bin"
 
+msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
+msgstr "os jogos de ColecoVision precisam da sua BIOS (coleco.rom, 8 KB): escolhe-a em BIOS ou põe-na numa pasta bios junto aos teus jogos"
+
 msgid "no tiene 16 KB"
 msgstr "não tem 16 KB"
 
@@ -2195,9 +2219,3 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
-
-msgid "los juegos de ColecoVision necesitan su BIOS (coleco.rom, 8 KB): elígela en BIOS o ponla en una carpeta bios junto a tus juegos"
-msgstr "os jogos de ColecoVision precisam da sua BIOS (coleco.rom, 8 KB): escolhe-a em BIOS ou põe-na numa pasta bios junto aos teus jogos"
-
-msgid "No se pudo leer la BIOS de ColecoVision %s: elige otra en BIOS"
-msgstr "Não foi possível ler a BIOS de ColecoVision %s: escolhe outra em BIOS"
