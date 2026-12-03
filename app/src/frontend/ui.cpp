@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cfloat>
 #include <chrono>
 #include <cctype>
 #include <cstdio>
@@ -2995,7 +2996,12 @@ void Ui::useCoverImage(const std::string& file) {
 // the Game Boy Advance's BIOS. plumemu cannot include them: they are Sega's, NEC's, Atari's
 // and Nintendo's.
 void Ui::drawBios(UiActions& out) {
-    ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(680), ImGui::GetMainViewport()->Size.x - 20), 0), ImGuiCond_Appearing);
+    // As tall as what it holds, but never taller than the window (it scrolls then).
+    const ImGuiViewport* view = ImGui::GetMainViewport();
+    ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(680), view->Size.x - 20), 0), ImGuiCond_Appearing);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, std::max(theme::px(200), view->Size.y - 40)));
+    ImGui::SetNextWindowPos(ImVec2(view->Pos.x + view->Size.x * 0.5f, view->Pos.y + view->Size.y * 0.5f), ImGuiCond_Appearing,
+                            ImVec2(0.5f, 0.5f));
     if (!ImGui::Begin(tr("BIOS"), &showBios_)) {
         ImGui::End();
         return;

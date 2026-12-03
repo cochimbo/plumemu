@@ -707,6 +707,12 @@ void AppMain::loadNotices() {
         if (!n->loadNotice().empty()) ui.notify(n->loadNotice());
         return;
     }
+    if (plumvec::Vectrex* vx = m_->app.console ? m_->app.console->vectrex() : nullptr) {
+        if (vx->halfBios() && vx->callsMineStorm())
+            ui.notify(tr("Este juego usa la mitad de la BIOS de la Vectrex que trae Mine Storm: con la BIOS de 4 KB se "
+                         "quedará en negro; elige la de 8 KB en Consola > BIOS"));
+        return;
+    }
     if (!sega()) return;
     MegaDrive& console = *sega();
     if (isLightGun(console.padType(1)) && !isLightGun(console.chosenPadType(1)))

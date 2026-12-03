@@ -37,7 +37,8 @@ bool Vectrex::setBios(std::vector<uint8_t> bios, std::string* error) {
     }
     // A dump of the executive alone (4 KB, without Mine Storm) is seen twice, as a 4 KB chip
     // in the 8 KB socket would be.
-    if (bios.size() == kBiosSize / 2) {
+    halfBios_ = bios.size() == kBiosSize / 2;
+    if (halfBios_) {
         const std::vector<uint8_t> half = bios;
         bios.insert(bios.end(), half.begin(), half.end());
     }
@@ -55,6 +56,14 @@ bool Vectrex::loadRom(std::vector<uint8_t> data, std::string* error) {
     rom_ = std::move(data);
     powerCycle();
     return true;
+}
+
+bool Vectrex::callsMineStorm() const {
+    // A JSR or JMP (extended) into 0xE000-0xEFFF: Fortress of Narzod's way of using Mine
+    // Storm's routines and tables.
+    for (size_t i = 0; i + 2 < rom_.size(); ++i)
+        if ((rom_[i] == 0xBD || rom_[i] == 0x7E) && (rom_[i + 1] & 0xF0) == 0xE0) return true;
+    return false;
 }
 
 std::string Vectrex::title() const {
@@ -139,7 +148,7 @@ uint8_t Vectrex::read(uint16_t a) {
     if (a & 0x1000) {
         const uint8_t orb = via_.orb();
         const uint8_t jsh = jch_[(orb >> 1) & 3];
-        const uint8_t compare = xsh_ > jsh ? 0x20 : 0x00;
+        const uint8_t compare = jsh > xsh_ ? 0x20 : 0x00;  // the stick above the DAC
         const uint8_t psg = psgAddress_ == 14 ? buttons() : psg_.reg(psgAddress_);
         v &= via_.read(a & 15, compare, (orb & 0x18) == 0x08, psg);
     }

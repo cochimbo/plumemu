@@ -721,6 +721,9 @@ msgstr "État"
 msgid "Este juego no tiene trucos todavía."
 msgstr "Ce jeu n'a pas encore de codes."
 
+msgid "Este juego usa la mitad de la BIOS de la Vectrex que trae Mine Storm: con la BIOS de 4 KB se quedará en negro; elige la de 8 KB en Consola > BIOS"
+msgstr "Ce jeu utilise la moitié du BIOS de la Vectrex qui contient Mine Storm : avec le BIOS de 4 Ko, l'écran restera noir ; choisissez celui de 8 Ko dans Console > BIOS"
+
 msgid "Este juego usa la pistola Justifier: ya está en el puerto 2 (apunta con el ratón)"
 msgstr "Ce jeu utilise le pistolet Justifier : il est déjà dans le port 2 (visez avec la souris)"
 

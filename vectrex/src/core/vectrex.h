@@ -41,6 +41,11 @@ public:
     // why, if it is not one.
     bool setBios(std::vector<uint8_t> bios, std::string* error = nullptr);
     bool hasBios() const { return !bios_.empty(); }
+    // The BIOS is the 4 KB one, the executive without Mine Storm.
+    bool halfBios() const { return halfBios_; }
+    // The cartridge jumps into Mine Storm's half of the BIOS (0xE000-0xEFFF), as Fortress of
+    // Narzod does: with the 4 KB BIOS it hangs there.
+    bool callsMineStorm() const;
     // A cartridge's image (.vec). False, with why, if it is not one.
     bool loadRom(std::vector<uint8_t> data, std::string* error = nullptr);
     bool loaded() const { return !rom_.empty(); }
@@ -83,6 +88,7 @@ public:
     plummsx::Ay8910& psg() { return psg_; }
     uint8_t* ram() { return ram_; }
     uint8_t busRead(uint16_t a) { return read(a); }
+    void busWrite(uint16_t a, uint8_t v) { write(a, v); }
     // The lines of the last frame (in the beam's units), for the tests.
     struct Line {
         int32_t x0, y0, x1, y1;
@@ -122,6 +128,7 @@ private:
     plummsx::Ay8910 psg_;
     uint8_t ram_[kRamSize] = {};
     std::vector<uint8_t> bios_;
+    bool halfBios_ = false;
     std::vector<uint8_t> rom_;
     uint32_t romCrc_ = 0;
     // The analog side: the DAC (port A, 0x80 the middle) and what the multiplexer held of it.

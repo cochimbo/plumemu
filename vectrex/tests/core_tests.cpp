@@ -338,6 +338,41 @@ bool writeTo(const char* path, const std::vector<uint8_t>& data) {
 
 }  // namespace
 
+void testStick() {
+    // The comparator (PB5): high when the stick selected stands above the DAC.
+    plumvec::Vectrex v;
+    std::string error;
+    v.setBios(testBios(), &error);
+    v.loadRom(testCartridge(), &error);
+    plum::PadState up, none;
+    up.up = true;
+    auto pb5 = [&](uint8_t dac) {
+        v.busWrite(0xD003, 0xFF);  // port A out
+        v.busWrite(0xD002, 0xDF);  // port B out, PB5 in
+        v.busWrite(0xD000, 0x03);  // the multiplexer off, stick 1's Y chosen
+        v.busWrite(0xD001, dac);
+        return (v.busRead(0xD000) & 0x20) != 0;
+    };
+    v.setPads(none, none);
+    check(pb5(0xC0) && !pb5(0x40), "stick: centred, above a low DAC and below a high one");
+    v.setPads(up, none);
+    check(pb5(0x40) && pb5(0x7E), "stick: pushed up, above the DAC");
+}
+
+void testMineStorm() {
+    plumvec::Vectrex v;
+    std::string error;
+    const std::vector<uint8_t> whole = testBios();
+    std::vector<uint8_t> half(whole.begin(), whole.begin() + 0x1000);
+    v.setBios(half, &error);
+    std::vector<uint8_t> rom = testCartridge();
+    v.loadRom(rom, &error);
+    check(v.halfBios() && !v.callsMineStorm(), "bios: the test cartridge does not need Mine Storm's half");
+    rom.insert(rom.end(), {0xBD, 0xEA, 0xF0});  // JSR $EAF0, as Fortress of Narzod does
+    v.loadRom(rom, &error);
+    check(v.callsMineStorm(), "bios: a JSR into Mine Storm's half is seen");
+}
+
 void testDumpNames() {
     using plumvec::dumpRank;
     check(dumpRank("Scramble (1982).vec") == 0, "files: the good dump first");
@@ -356,6 +391,8 @@ int main(int argc, char** argv) {
     testStates();
     testPadAndCheats();
     testDumpNames();
+    testMineStorm();
+    testStick();
     std::printf("%s: %d failure%s\n", failures ? "FAILED" : "passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }
