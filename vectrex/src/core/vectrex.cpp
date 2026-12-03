@@ -148,7 +148,7 @@ uint8_t Vectrex::read(uint16_t a) {
     if (a & 0x1000) {
         const uint8_t orb = via_.orb();
         const uint8_t jsh = jch_[(orb >> 1) & 3];
-        const uint8_t compare = xsh_ > jsh ? 0x20 : 0x00;
+        const uint8_t compare = jsh > xsh_ ? 0x20 : 0x00;  // the stick above the DAC
         const uint8_t psg = psgAddress_ == 14 ? buttons() : psg_.reg(psgAddress_);
         v &= via_.read(a & 15, compare, (orb & 0x18) == 0x08, psg);
     }

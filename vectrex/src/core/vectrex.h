@@ -88,6 +88,7 @@ public:
     plummsx::Ay8910& psg() { return psg_; }
     uint8_t* ram() { return ram_; }
     uint8_t busRead(uint16_t a) { return read(a); }
+    void busWrite(uint16_t a, uint8_t v) { write(a, v); }
     // The lines of the last frame (in the beam's units), for the tests.
     struct Line {
         int32_t x0, y0, x1, y1;
