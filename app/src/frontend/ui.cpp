@@ -1466,6 +1466,7 @@ void Ui::drawMapGames() {
                 ImGui::TextUnformatted(games[i].title);
                 ImGui::TableNextColumn();
                 ImGui::TextWrapped("%s", tr(games[i].what));
+                if (games[i].americanOnly) ImGui::TextDisabled("%s", tr("Solo el cartucho americano"));
             }
             ImGui::EndTable();
         }
@@ -2303,7 +2304,7 @@ void Ui::drawLibrary(UiActions& out) {
                                           N_("Etiqueta del cartucho..."), N_("Medios de ScreenScraper...")};
             const bool favorite = isFavorite(g);
             std::vector<std::pair<int, const char*>> entries = {{0, tr(items[0])}};
-            if (hasLevelMaps(g.system, g.title)) entries.push_back({WithMap, tr("Jugar con el mapa")});
+            if (hasLevelMaps(g.system, g.title, g.stem)) entries.push_back({WithMap, tr("Jugar con el mapa")});
             entries.push_back({Favorite, favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos")});
             if (historyTab) entries.push_back({Unplayed, tr("Quitar del histórico")});
             entries.push_back({Genres, tr("Géneros...")});
@@ -2592,7 +2593,7 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
                 ImGui::SetTooltip("%s", trf(c->second == 1 ? N_("%d truco activo") : N_("%d trucos activos"), c->second).c_str());
         }
         // A map after them: plumemu can read its levels (Mapas de niveles).
-        if (hasLevelMaps(g.system, g.title)) {
+        if (hasLevelMaps(g.system, g.title, g.stem)) {
             const float s = std::clamp(coverW * 0.16f, 16.0f, 26.0f);
             const int before = (withMusic.count(g.stem) ? 1 : 0) + (withCheats.count(g.stem) ? 1 : 0);
             const ImVec2 b0(box.x + 4 + before * (s + 4), box.y + 4);
@@ -2845,7 +2846,7 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
                  favorite ? kFavoriteColour : IM_COL32(120, 120, 130, 255));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos"));
     }
-    if (hasLevelMaps(g.system, g.title)) {
+    if (hasLevelMaps(g.system, g.title, g.stem)) {
         // Under the button, a map and a button to play with it over the game.
         const float s = ImGui::GetTextLineHeight();
         const ImVec2 at = ImGui::GetCursorScreenPos();

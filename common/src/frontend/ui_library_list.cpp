@@ -47,7 +47,7 @@ std::vector<size_t> Ui::visibleGames(bool byGenre, bool sorted) {
     auto matches = [&](size_t i) {
         return (filter.empty() || games[i].key.find(filter) != std::string::npos) &&
                (!byGenre || genresMatch(gameGenres(i), libraryView_.genres, libraryView_.genresAll)) &&
-               (!libraryView_.withMaps || hasLevelMaps(games[i].system, games[i].title));
+               (!libraryView_.withMaps || hasLevelMaps(games[i].system, games[i].title, games[i].stem));
     };
     // The history goes the last game played first, whatever the order chosen; only the
     // games in the library's folders.
@@ -255,7 +255,7 @@ void Ui::drawLibraryList(const std::vector<size_t>& visible) {
                     at.x += s + 4;
                 }
                 // And a map: plumemu can read its levels (Mapas de niveles).
-                if (hasLevelMaps(g.system, g.title)) drawMapIcon(ImGui::GetWindowDrawList(), at, s, kMapColour);
+                if (hasLevelMaps(g.system, g.title, g.stem)) drawMapIcon(ImGui::GetWindowDrawList(), at, s, kMapColour);
             }
             if (selected && libraryView_.scroll) {
                 ImGui::SetScrollHereY(0.5f);

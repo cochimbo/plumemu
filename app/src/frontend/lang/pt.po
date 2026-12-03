@@ -1815,6 +1815,9 @@ msgstr "Sintetizador (SoundFont)"
 msgid "Sintetizador: la música con un SoundFont"
 msgstr "Sintetizador: a música com um SoundFont"
 
+msgid "Solo el cartucho americano"
+msgstr "Só o cartucho americano"
+
 msgid "Solo el mapa"
 msgstr "Só o mapa"
 
