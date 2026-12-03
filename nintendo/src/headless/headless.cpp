@@ -96,7 +96,8 @@ Output
   --layers PREFIX       also PREFIX_planeB.png, PREFIX_planeA.png, PREFIX_sprites.png
   --read-level PREFIX   the level being played after the last frame, read from the game
                         (Super Mario Bros., The Legend of Zelda, Metroid, Mega Man 2,
-                        Super Metroid, Super Mario World, Link's Awakening DX):
+                        Super Metroid, Super Mario World, Link's Awakening DX, and the
+                        rest the map viewer lists):
                         PREFIX_level.png, and PREFIX_background.png for a background
   --map PREFIX          the level's map, built from the frames run: PREFIX_scene01.png...
   --png-every N         a PNG every N frames, as frame_000123.png in --out-dir

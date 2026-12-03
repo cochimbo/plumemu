@@ -19,6 +19,14 @@ releases.
   menu). It sits in the Nintendo tab, on the 3D shelf with its stand and visor, with
   savestates, netplay, achievements and cheats (`1A2B:09`, an address of the RAM and its byte).
   The controller's right cross goes on pad 2's cross.
+- **Whole maps of Pokémon Gold, Silver and Crystal, the Game Boy Advance Pokémon and both
+  Metroids for the Game Boy Advance.** Read from the cartridge the first time a place is
+  entered: all of Johto, or of Kanto, outside, every town and route where its connections put
+  it, with each town's roof and the colours of the time of day, and each indoor map; all of
+  Hoenn (Ruby, Sapphire, Emerald; at half size, it is that wide) or of Kanto and each Sevii
+  island (FireRed, LeafGreen) outside, and each indoor map; and each area of Metroid:
+  Zero Mission and each sector of Metroid Fusion whole, every room where the game's own map
+  puts it. The American cartridges.
 - **Whole level maps of fourteen more games.** Mega Man 3 (the Robot Masters', Doc Robot's and
   Wily's stages), Mega Man 4 and 5 (every stage with all its paths, the branches included, and
   Cossack's, Proto Man's and Wily's castles), Mega Man 6 (every stage with its paths, Mr. X's

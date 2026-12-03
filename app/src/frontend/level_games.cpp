@@ -44,6 +44,16 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoy, "Pokemon - Blue Version", N_("Kanto entera por fuera y cada interior")},
     {ConsoleSystem::GameBoy, "Pokemon - Yellow Version - Special Pikachu Edition", N_("Kanto entera por fuera y cada interior")},
     {ConsoleSystem::GameBoyColor, "Pokemon - Yellow Version - Special Pikachu Edition", N_("Kanto entera por fuera y cada interior")},
+    {ConsoleSystem::GameBoyColor, "Pokemon - Gold Version", N_("Johto y Kanto enteras por fuera y cada interior")},
+    {ConsoleSystem::GameBoyColor, "Pokemon - Silver Version", N_("Johto y Kanto enteras por fuera y cada interior")},
+    {ConsoleSystem::GameBoyColor, "Pokemon - Crystal Version", N_("Johto y Kanto enteras por fuera y cada interior")},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - Ruby Version", N_("Hoenn entera por fuera y cada interior")},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - Sapphire Version", N_("Hoenn entera por fuera y cada interior")},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - Emerald Version", N_("Hoenn entera por fuera y cada interior")},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - FireRed Version", N_("Kanto y las Islas Sete por fuera y cada interior")},
+    {ConsoleSystem::GameBoyAdvance, "Pokemon - LeafGreen Version", N_("Kanto y las Islas Sete por fuera y cada interior")},
+    {ConsoleSystem::GameBoyAdvance, "Metroid Fusion", N_("Cada sector entero, con todas sus salas")},
+    {ConsoleSystem::GameBoyAdvance, "Metroid - Zero Mission", N_("Cada zona entera, con todas sus salas")},
 };
 
 std::string normalized(const std::string& s) {
