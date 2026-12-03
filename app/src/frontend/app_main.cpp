@@ -400,9 +400,10 @@ std::vector<CheatPatch> decodeCheats(GameConsole& console, const std::vector<Che
 }
 
 void saveBattery(GameConsole& console, const std::string& path) {
-    // Atari's cartridges keep nothing, nor the ColecoVision's or the MSX's that plumemu runs.
+    // Atari's cartridges keep nothing, nor the ColecoVision's, the MSX's that plumemu runs or
+    // the Vectrex's.
     if (console.atari2600() || console.atari7800() || console.atari5200() || console.lynx() || console.colecoVision() ||
-        console.msx())
+        console.msx() || console.vectrex())
         return;
     if (plumneo::NeoGeo* ng = console.neoGeo()) {  // an MVS's backup RAM (settings, scores)
         if (ng->hasSave() && ng->saveChanged() && writeFile(path, ng->saveData())) ng->clearSaveChanged();
@@ -430,6 +431,7 @@ void saveBattery(GameConsole& console, const std::string& path) {
         if (writeFile(path, n->saveData())) n->clearSaveDataChanged();
         return;
     }
+    if (!console.sega()) return;  // a console with nothing kept (and none forgotten above)
     MegaDrive& md = *console.sega();
     if (plumsg::MegaCd* cd = md.megaCd(); cd && !md.hasMsuMd()) {
         if (cd->backupRamChanged() && writeFile(path, std::vector<uint8_t>(cd->backupRam().begin(), cd->backupRam().end())))
@@ -441,7 +443,7 @@ void saveBattery(GameConsole& console, const std::string& path) {
 
 void loadBattery(GameConsole& console, const std::string& path) {
     if (console.atari2600() || console.atari7800() || console.atari5200() || console.lynx() || console.colecoVision() ||
-        console.msx())
+        console.msx() || console.vectrex())
         return;
     if (plumneo::NeoGeo* ng = console.neoGeo()) {
         std::vector<uint8_t> data;
@@ -479,6 +481,7 @@ void loadBattery(GameConsole& console, const std::string& path) {
         n->clearSaveDataChanged();
         return;
     }
+    if (!console.sega()) return;  // a console with nothing kept (and none forgotten above)
     MegaDrive& md = *console.sega();
     plumsg::MegaCd* cd = md.megaCd();
     if (!cd || md.hasMsuMd()) {  // an MSU-MD game saves on its cartridge
