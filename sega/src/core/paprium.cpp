@@ -167,7 +167,7 @@ void Paprium::command(uint16_t value) {
             break;
         }
         case 0xDB:  // read out again part of what was unpacked
-            streamPos_ = std::min<uint32_t>(word(kArgs + 2), unpacked_.size());
+            streamPos_ = std::min<uint32_t>(word(kArgs + 2), static_cast<uint32_t>(unpacked_.size()));
             streamLeft_ = word(kArgs + 4);
             break;
         case 0xDF: saveRead(arg); break;

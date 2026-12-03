@@ -189,8 +189,8 @@ void PcEngine::reset() {
 
 void PcEngine::powerCycle() {
     std::memset(ram_, 0, sizeof ram_);
-    std::fill(cdRam_.begin(), cdRam_.end(), 0);
-    std::fill(superRam_.begin(), superRam_.end(), 0);
+    std::fill(cdRam_.begin(), cdRam_.end(), uint8_t{0});
+    std::fill(superRam_.begin(), superRam_.end(), uint8_t{0});
     vce_.reset();
     vdc_.reset();
     lineClocks_ = 0;

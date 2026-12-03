@@ -148,7 +148,7 @@ uint8_t Nes::lsr(uint8_t v) {
 uint8_t Nes::rol(uint8_t v) {
     const bool carry = p_ & C;
     flag(C, v & 0x80);
-    v = static_cast<uint8_t>(v << 1 | carry);
+    v = static_cast<uint8_t>(v << 1 | static_cast<int>(carry));
     setZN(v);
     return v;
 }

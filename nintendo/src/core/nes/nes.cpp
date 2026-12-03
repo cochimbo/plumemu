@@ -213,7 +213,7 @@ void Nes::latchPads() {
     for (int port = 0; port < 2; ++port) {
         const PadState& s = pads_[static_cast<size_t>(port)];
         shift_[static_cast<size_t>(port)] =
-            static_cast<uint8_t>(s.a | s.b << 1 | s.select << 2 | s.start << 3 | s.up << 4 | s.down << 5 |
+            static_cast<uint8_t>(static_cast<int>(s.a) | s.b << 1 | s.select << 2 | s.start << 3 | s.up << 4 | s.down << 5 |
                                  s.left << 6 | s.right << 7);
     }
 }

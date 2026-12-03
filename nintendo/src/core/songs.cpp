@@ -195,7 +195,7 @@ public:
         c.pc = routine;
         c.ime = false;
         GameBoy::Banks b;
-        std::memcpy(&b, banks.data(), sizeof b);
+        std::memcpy(static_cast<void*>(&b), banks.data(), sizeof b);
         gb.setBanks(b);
         gb.setCpu(c);
         // Nothing of the game's own runs meanwhile, even if the driver enables interrupts.
@@ -899,7 +899,7 @@ bool repeatsLoosely(const std::vector<Note>& notes, int ticks, int shortest, int
         // heard `p` after: the same notes, not just some of them (all but one in fifty,
         // for a drum a tick or two off).
         const auto last = at(ticks - span), before = at(ticks - span - p);
-        const long count = notes.end() - last;
+        const long count = static_cast<long>(notes.end() - last);
         if (count < 16) continue;
         long wrong = 0;
         const long allowed = count / 50;
@@ -1269,9 +1269,9 @@ bool Ripper::run(std::vector<SongRipper::Song>* songs, std::string* error, std::
                              h.channels, static_cast<int>(sameAsBefore(w, h)));
         }
         if (std::getenv("PLUMNIN_RIP_DEBUG")) {
-            std::string asked;
-            for (uint8_t n : w.asked) asked += " " + std::to_string(n);
-            std::fprintf(stderr, "%s asked%s: %s\n", w.describe(*m_).c_str(), asked.c_str(), ok ? "real" : "-");
+            std::string numbers;
+            for (uint8_t n : w.asked) numbers += " " + std::to_string(n);
+            std::fprintf(stderr, "%s asked%s: %s\n", w.describe(*m_).c_str(), numbers.c_str(), ok ? "real" : "-");
         }
         // A byte asked for with the driver silent is the same byte while it plays.
         if (ok && w.whilePlaying)

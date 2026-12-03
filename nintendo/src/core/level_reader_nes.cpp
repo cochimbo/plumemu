@@ -490,10 +490,10 @@ std::vector<MegaManScreen> megaManLayout(Nes& nes) {
     for (int s = 0; playing && s < 0x40 && number < 0x40; ++s) {
         const uint8_t b = nes.peek(static_cast<uint16_t>(kMegaManSections + s));
         if (b == 0xFF) break;
-        const bool last = (b & 0xE0) == 0;
+        const bool lastOne = (b & 0xE0) == 0;
         if (skip) {
             number += (b & 0x1F) + 1;
-            if (last) --skip;
+            if (lastOne) --skip;
             continue;
         }
         for (int i = 0; i <= (b & 0x1F) && number < 0x40; ++i) {

@@ -28,6 +28,13 @@ constexpr Colour kSilver{0.55f, 0.56f, 0.6f};
 constexpr Colour kGgBlue{0.12f, 0.15f, 0.42f};
 constexpr Colour kGgStart{0.18f, 0.3f, 0.75f};
 
+// A pair of floats (a ring's height and inset, a corner's x and y) built by a constructor
+// that takes floats: `{0.3f, 0}` turns its 0 into a float here, where it is a constant,
+// not inside std::pair's template constructor, where MSVC warns of a lossy conversion.
+struct Floats : std::pair<float, float> {
+    Floats(float a, float b) : std::pair<float, float>(a, b) {}
+};
+
 // Writes triangles in a frame that is either the world's (y up) or one turned to face
 // the viewer, where the builder's y is the world's z (towards the viewer) and the
 // builder's z is the world's -y; so the same shapes make the parts of a front.
@@ -44,9 +51,9 @@ public:
     // A rounded rectangle (w x d, corners of radius r) lofted through rings at heights
     // y, each pulled in by its inset: bevels, tapers and domes. Caps on the top ring and,
     // if asked, the bottom one.
-    void loft(float cx, float cz, float w, float d, float r, std::initializer_list<std::pair<float, float>> rings,
+    void loft(float cx, float cz, float w, float d, float r, std::initializer_list<Floats> rings,
               Colour c, bool bottom = false, int corner = 8) {
-        const std::vector<std::pair<float, float>> ring(rings);
+        const std::vector<std::pair<float, float>> ring(rings.begin(), rings.end());
         corner = std::max(corner, 2);
         const int n = corner * 4;
         auto point = [&](size_t k, int i, float* px, float* pz, float* nx, float* nz) {
@@ -101,8 +108,8 @@ public:
 
     // A prism along x from x0 to x1 whose cross-section is the convex polygon of (z, y)
     // points: the sloping parts of a body.
-    void prismX(float x0, float x1, std::initializer_list<std::pair<float, float>> poly, Colour c) {
-        const std::vector<std::pair<float, float>> p(poly);
+    void prismX(float x0, float x1, std::initializer_list<Floats> poly, Colour c) {
+        const std::vector<std::pair<float, float>> p(poly.begin(), poly.end());
         float mz = 0, my = 0;
         for (const auto& [z, y] : p) mz += z, my += y;
         mz /= static_cast<float>(p.size()), my /= static_cast<float>(p.size());
@@ -122,8 +129,8 @@ public:
 
     // A prism along z from z0 to z1 whose cross-section is the convex polygon of (x, y)
     // points: the outline of a cartridge.
-    void prismZ(float z0, float z1, std::initializer_list<std::pair<float, float>> poly, Colour c) {
-        const std::vector<std::pair<float, float>> p(poly);
+    void prismZ(float z0, float z1, std::initializer_list<Floats> poly, Colour c) {
+        const std::vector<std::pair<float, float>> p(poly.begin(), poly.end());
         float mx = 0, my = 0;
         for (const auto& [x, y] : p) mx += x, my += y;
         mx /= static_cast<float>(p.size()), my /= static_cast<float>(p.size());

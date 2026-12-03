@@ -1677,7 +1677,7 @@ std::vector<uint8_t> superScopeProgram() {
     emit({0x85, 0x25});
     abs(0xAD, 0x4210);
     emit({0x40});
-    std::fill(rom.begin(), rom.begin() + 0x7000, 0);
+    std::fill(rom.begin(), rom.begin() + 0x7000, uint8_t{0});
     std::copy(c.begin(), c.end(), rom.begin());
     rom[0x7FEA] = static_cast<uint8_t>(0x8000 + nmi);
     rom[0x7FEB] = static_cast<uint8_t>((0x8000 + nmi) >> 8);

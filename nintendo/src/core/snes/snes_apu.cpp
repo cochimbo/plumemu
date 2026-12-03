@@ -673,9 +673,9 @@ bool Apu::loadSpc(const std::vector<uint8_t>& f) {
     // Saved by plumnin: exactly as it was.
     if (f.size() > kSpcSize + sizeof kStateMark && std::memcmp(&f[kSpcSize], kStateMark, sizeof kStateMark) == 0) {
         const std::array<uint8_t, 0x10000> ram = ram_;
-        StateReader r(&f[kSpcSize + sizeof kStateMark], f.size() - kSpcSize - sizeof kStateMark);
-        state(r);
-        if (!r.ok()) {  // broken: the registers, as from any SPC
+        StateReader reader(&f[kSpcSize + sizeof kStateMark], f.size() - kSpcSize - sizeof kStateMark);
+        state(reader);
+        if (!reader.ok()) {  // broken: the registers, as from any SPC
             ram_ = ram;
             return true;
         }

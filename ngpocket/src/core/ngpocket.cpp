@@ -169,7 +169,7 @@ int NeoGeoPocket::accessClocks(uint32_t) { return 2; }
 
 uint8_t NeoGeoPocket::keys() const {
     const plum::PadState& p = pad_;
-    return static_cast<uint8_t>(p.up | p.down << 1 | p.left << 2 | p.right << 3 | p.a << 4 | p.b << 5 | p.start << 6);
+    return static_cast<uint8_t>(static_cast<int>(p.up) | p.down << 1 | p.left << 2 | p.right << 3 | p.a << 4 | p.b << 5 | p.start << 6);
 }
 
 void NeoGeoPocket::setPads(const plum::PadState& one, const plum::PadState&) { pad_ = one; }

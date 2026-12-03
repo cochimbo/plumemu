@@ -336,7 +336,7 @@ public:
         const std::vector<uint8_t> used(w.call.values[w.reg].begin(), w.call.values[w.reg].end());
         std::set<uint8_t> values;
         for (size_t k = 0; k < std::min<size_t>(used.size(), 8); ++k) values.insert(used[k * used.size() / std::min<size_t>(used.size(), 8)]);
-        for (uint8_t v : {1, 2, 3, 4}) values.insert(v);
+        for (uint8_t v : std::initializer_list<uint8_t>{1, 2, 3, 4}) values.insert(v);
         for (size_t s : {second, second + 1}) {
             if (s >= states_.size()) continue;
             std::set<uint64_t> sounds;

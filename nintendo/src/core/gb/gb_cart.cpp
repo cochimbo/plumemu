@@ -63,8 +63,8 @@ bool Cartridge::load(const std::vector<uint8_t>& rom, std::string* error) {
     // A ROM-only cartridge with RAM in its type but none in its size: 8 KB, as emulators do.
     if ((type == 0x08 || type == 0x09) && ramSize == 0) ramSize = 0x2000;
     ram_.assign(ramSize, 0xFF);
-    std::fill(std::begin(rtc_), std::end(rtc_), 0);
-    std::fill(std::begin(rtcLatched_), std::end(rtcLatched_), 0);
+    std::fill(std::begin(rtc_), std::end(rtc_), uint8_t{0});
+    std::fill(std::begin(rtcLatched_), std::end(rtcLatched_), uint8_t{0});
     rtcCycles_ = 0;
     changed_ = false;
     reset();

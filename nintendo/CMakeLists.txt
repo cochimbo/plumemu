@@ -153,7 +153,12 @@ if(NOT SDL2_FOUND AND PLUMNIN_FETCH_SDL2)
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
     GIT_TAG release-2.30.9
     GIT_SHALLOW TRUE)
+  # SDL2 is built with its own warning settings, not this folder's /W4 or -Wall -Wextra:
+  # those are for our code, and on SDL2's they only bury ours under hundreds of its own.
+  get_directory_property(_plum_compile_options COMPILE_OPTIONS)
+  set_directory_properties(PROPERTIES COMPILE_OPTIONS "")
   FetchContent_MakeAvailable(SDL2)
+  set_directory_properties(PROPERTIES COMPILE_OPTIONS "${_plum_compile_options}")
 endif()
 
 if(TARGET SDL2::SDL2)
