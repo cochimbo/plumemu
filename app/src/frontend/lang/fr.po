@@ -351,9 +351,6 @@ msgstr "Chaque niveau et la carte de chaque monde"
 msgid "Cada nivel y el mapa del mundo"
 msgstr "Chaque niveau et la carte du monde"
 
-msgid "Cada sala entera"
-msgstr "Chaque salle entière"
-
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Chaque secteur entier, avec toutes ses salles"
 

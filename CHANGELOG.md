@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Super Metroid: each area whole.** Crateria, Brinstar, Norfair, the Wrecked Ship, Maridia and
+  Tourian drawn with every room where the area's map puts it, read from the cartridge (the
+  American and Japanese one; the others, and Ceres, still show the room being played). The
+  larger areas are drawn at half size, and the far backgrounds from the library are left out.
 - **The Vectrex.** Its 6809, its VIA and its AY-3-8912, and the beam: plumemu follows it as
   the integrators move it and draws its lines, with the phosphor's glow and a little of the
   frame before. Each game's overlay goes over the screen if it is beside it (`game.overlay.png`)

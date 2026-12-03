@@ -2,11 +2,20 @@
 // decompressed in work RAM, its 16x16 blocks drawn with the tiles in VRAM and the colours in
 // CGRAM at this moment.
 //
-//   Super Metroid: the room being played. Its blocks at 7F:0002 (a word each, row by row:
-//   the block's number in the low 10 bits, bit 10 flips it across, bit 11 upside down), its
-//   width and height in blocks at 7E:07A5 and 07A7, and the blocks' four tiles each (SNES
-//   tile map words) at 7E:A000. The room's header in bank 8F (7E:079B points to it) says
-//   its area and where it is on the area's map.
+//   Super Metroid: the whole area being played (Crateria, Brinstar...), read from the
+//   cartridge: every room the doors lead to from the Landing Site (its header in bank 8F:
+//   area, place on the area's map in screens of 16x16 blocks, size, doors), drawn where the
+//   area's map puts it, in the state the room starts in. A room's level data (compressed;
+//   the block words of the front layer, a byte each for what the blocks do, and the back
+//   layer's words when the room has its own) is drawn with its tileset (from 8F:E6A2, 9
+//   bytes each: the blocks' four tile map words, the 4bpp tiles and the palette, all
+//   compressed), over the blocks and tiles every tileset shares (B9:A09D and B9:8000). A
+//   block word: its number in the low 10 bits, bit 10 flips it across, bit 11 upside down.
+//   An area larger than 48 million pixels is drawn at half size. The far backgrounds from the
+//   library (what's behind a room without its own back layer) are left out. On other
+//   cartridges than the American one, and in Ceres (but not its rooms drawn in mode 7), only
+//   the room being played, as the game has it in work RAM: its blocks
+//   at 7F:0002, its size in blocks at 7E:07A5 and 07A7, the blocks' tiles at 7E:A000.
 //
 //   Yoshi's Island: the room being played, up to 16x8 screens of 16x16 tiles of 16x16
 //   pixels. Which screen of the 16x8 is where in 7F:8000 (a byte each at 70:0CAA, bit 7
@@ -37,6 +46,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <map>
 
 #include "level_reader_games.h"
 #include "snes/snes.h"
@@ -114,20 +124,270 @@ bool metroidRoom(Snes& s, MetroidRoom& r) {
     return true;
 }
 
+std::string metroidRoomName(Snes& s, const MetroidRoom& r) {
+    char buf[96];
+    std::snprintf(buf, sizeof buf, "%s, sala %02X (%d,%d)", kMetroidAreas[r.area], s.peek(0x8F0000u | r.header), r.mapX, r.mapY);
+    return buf;
+}
+
+// The areas drawn whole: all but Ceres and the debug one, on the cartridge the tables were
+// checked on (the American and Japanese one: the Landing Site's header at 8F:91F8 and the
+// first tileset at 8F:E6A2 where they are there). Elsewhere, the room being played.
+bool metroidWholeArea(Snes& s, const MetroidRoom& r) {
+    const bool known = s.peek(0x8F91F9) == 0 && s.peek(0x8F91FA) == 23 && s.peek(0x8F91FC) == 9 && s.peek(0x8FE6A2) == 0xF6 &&
+                       s.peek(0x8FE6A3) == 0xB6 && s.peek(0x8FE6A4) == 0xC1;
+    return known && r.area < 6;
+}
+
 std::string metroidName(Console& c) {
     Snes& s = static_cast<Snes&>(c);
     MetroidRoom r;
     if (!metroidRoom(s, r)) return {};
-    char buf[96];
-    std::snprintf(buf, sizeof buf, "%s, sala %02X (%d,%d)", kMetroidAreas[r.area], s.peek(0x8F0000u | r.header), r.mapX, r.mapY);
-    return buf;
+    return metroidWholeArea(s, r) ? kMetroidAreas[r.area] : metroidRoomName(s, r);
+}
+
+// The cartridge, read through the bus (LoROM: banks 80-FF, 8000-FFFF).
+struct MetroidRom {
+    Snes& s;
+    uint8_t u8(uint32_t at) const { return s.peek(at); }
+    uint16_t u16(uint32_t at) const { return static_cast<uint16_t>(u8(at) | u8(at + 1) << 8); }
+    uint32_t u24(uint32_t at) const { return static_cast<uint32_t>(u16(at) | u8(at + 2) << 16); }
+    // The next address, over to the next bank at its end.
+    static uint32_t next(uint32_t at) { return (at & 0xFFFF) == 0xFFFF ? ((at & 0xFF0000) + 0x18000) : at + 1; }
+    // The game's compression: a command in the top 3 bits and a length (+1) in the low 5, or
+    // (top 3 bits all set) a command in the next 3 and a 10-bit length. 0 bytes as they are, 1
+    // a byte repeated, 2 two bytes in turn, 3 a byte counting up, 4 and 5 bytes already out
+    // (from where a word says; 5 inverted), 6 and 7 the same from a byte back. FF ends.
+    std::vector<uint8_t> decompress(uint32_t at) const {
+        std::vector<uint8_t> out;
+        auto get = [&]() {
+            const uint8_t v = u8(at);
+            at = next(at);
+            return v;
+        };
+        for (;;) {
+            const uint8_t b = get();
+            if (b == 0xFF || out.size() > 0x10000) break;
+            int cmd, n;
+            if ((b & 0xE0) == 0xE0) {
+                cmd = (b >> 2) & 7;
+                n = ((b & 3) << 8 | get()) + 1;
+            } else {
+                cmd = b >> 5;
+                n = (b & 0x1F) + 1;
+            }
+            if (cmd == 0) {
+                for (int i = 0; i < n; ++i) out.push_back(get());
+            } else if (cmd == 1) {
+                const uint8_t v = get();
+                out.insert(out.end(), static_cast<size_t>(n), v);
+            } else if (cmd == 2) {
+                const uint8_t a = get(), b2 = get();
+                for (int i = 0; i < n; ++i) out.push_back(i & 1 ? b2 : a);
+            } else if (cmd == 3) {
+                const uint8_t v = get();
+                for (int i = 0; i < n; ++i) out.push_back(static_cast<uint8_t>(v + i));
+            } else {
+                size_t from;
+                if (cmd < 6) {
+                    const uint8_t lo = get();
+                    from = static_cast<size_t>(lo | get() << 8);
+                } else {
+                    const size_t back = get();
+                    if (back > out.size()) break;
+                    from = out.size() - back;
+                }
+                const uint8_t x = (cmd & 1) ? 0xFF : 0;
+                for (int i = 0; i < n; ++i) out.push_back(from + static_cast<size_t>(i) < out.size() ? out[from + static_cast<size_t>(i)] ^ x : 0);
+            }
+        }
+        return out;
+    }
+};
+
+struct MetroidAreaRoom {
+    uint16_t header = 0;
+    int mapX = 0, mapY = 0, width = 0, height = 0;  // in screens
+    uint32_t level = 0;
+    int tileset = 0;
+    uint16_t layer2Scroll = 0;
+};
+
+// Every room of an area, found going through the doors from the Landing Site, in the
+// state each starts in (the one after the list of conditions, E5E6).
+std::vector<MetroidAreaRoom> metroidAreaRooms(Snes& s, int area) {
+    const MetroidRom r{s};
+    std::vector<MetroidAreaRoom> rooms;
+    std::vector<uint16_t> todo = {0x91F8};
+    std::vector<bool> seen(0x10000, false);
+    while (!todo.empty()) {
+        const uint16_t header = todo.back();
+        todo.pop_back();
+        if (seen[header]) continue;
+        seen[header] = true;
+        const uint32_t h = 0x8F0000u | header;
+        uint32_t p = h + 11;
+        bool found = false;
+        for (int guard = 0; guard < 16; ++guard) {
+            const uint16_t cond = r.u16(p);
+            if (cond == 0xE5E6) {
+                found = true;
+                p += 2;
+                break;
+            }
+            p += cond == 0xE612 || cond == 0xE629 ? 5 : cond == 0xE5EB ? 6 : 4;
+        }
+        if (!found) continue;
+        if (r.u8(h + 1) == area) {
+            MetroidAreaRoom m;
+            m.header = header;
+            m.mapX = r.u8(h + 2), m.mapY = r.u8(h + 3), m.width = r.u8(h + 4), m.height = r.u8(h + 5);
+            m.level = r.u24(p);
+            m.tileset = r.u8(p + 3);
+            m.layer2Scroll = r.u16(p + 12);
+            if (m.width > 0 && m.height > 0 && m.width <= 16 && m.height <= 16) rooms.push_back(m);
+        }
+        // The doors (pointers into bank 83; the list ends at a word below 8000).
+        for (uint32_t d = 0x8F0000u | r.u16(h + 9);; d += 2) {
+            const uint16_t door = r.u16(d);
+            if (door < 0x8000) break;
+            const uint16_t to = r.u16(0x830000u | door);
+            if (to >= 0x91F8 && !seen[to]) todo.push_back(to);
+        }
+    }
+    return rooms;
+}
+
+constexpr int64_t kMetroidMaxPixels = 48ll << 20;
+
+struct MetroidBounds {
+    int left = 0, top = 0, right = 0, bottom = 0, shift = 0;
+};
+
+MetroidBounds metroidBounds(const std::vector<MetroidAreaRoom>& rooms) {
+    MetroidBounds b;
+    if (rooms.empty()) return b;
+    b.left = b.top = 1 << 30;
+    b.right = b.bottom = -(1 << 30);
+    for (const MetroidAreaRoom& m : rooms) {
+        b.left = std::min(b.left, m.mapX), b.top = std::min(b.top, m.mapY);
+        b.right = std::max(b.right, m.mapX + m.width), b.bottom = std::max(b.bottom, m.mapY + m.height);
+    }
+    b.shift = static_cast<int64_t>(b.right - b.left) * (b.bottom - b.top) * 256 * 256 > kMetroidMaxPixels ? 1 : 0;
+    return b;
+}
+
+// A tileset as the game puts it in VRAM and at 7E:A000: the shared tiles at 0x280 (under
+// the tileset's own, which can be large enough to cover them), the shared blocks first and
+// the tileset's from block 0x100 (or all 0x400 of them, in Ceres).
+struct MetroidTileset {
+    std::vector<uint8_t> tiles;  // 0x400 tiles of 8x8 colour numbers
+    std::vector<uint8_t> table;  // 0x400 blocks of four tile map words
+    uint32_t palette[128] = {};
+};
+
+MetroidTileset metroidTileset(Snes& s, int number) {
+    const MetroidRom r{s};
+    MetroidTileset t;
+    const uint32_t e = 0x8FE6A2u + static_cast<uint32_t>(number) * 9;
+    std::vector<uint8_t> vram(0x8000, 0);
+    const std::vector<uint8_t> shared = r.decompress(0xB98000);
+    std::copy_n(shared.begin(), std::min<size_t>(shared.size(), 0x3000), vram.begin() + 0x5000);
+    const std::vector<uint8_t> own = r.decompress(r.u24(e + 3));
+    std::copy_n(own.begin(), std::min<size_t>(own.size(), vram.size()), vram.begin());
+    t.table.assign(0x2000, 0);
+    const std::vector<uint8_t> sharedBlocks = r.decompress(0xB9A09D);
+    std::copy_n(sharedBlocks.begin(), std::min<size_t>(sharedBlocks.size(), 0x800), t.table.begin());
+    const std::vector<uint8_t> blocks = r.decompress(r.u24(e));
+    if (blocks.size() >= 0x2000)
+        std::copy_n(blocks.begin(), 0x2000, t.table.begin());
+    else
+        std::copy_n(blocks.begin(), std::min<size_t>(blocks.size(), 0x1800), t.table.begin() + 0x800);
+    t.tiles.assign(0x400 * 64, 0);
+    for (int n = 0; n < 0x400; ++n)
+        for (int y = 0; y < 8; ++y) {
+            const size_t b = static_cast<size_t>(n) * 32;
+            const uint8_t p0 = vram[b + y * 2], p1 = vram[b + y * 2 + 1], p2 = vram[b + 16 + y * 2], p3 = vram[b + 16 + y * 2 + 1];
+            for (int x = 0; x < 8; ++x) {
+                const int bit = 7 - x;
+                t.tiles[static_cast<size_t>(n * 64 + y * 8 + x)] =
+                    static_cast<uint8_t>((p0 >> bit & 1) | (p1 >> bit & 1) << 1 | (p2 >> bit & 1) << 2 | (p3 >> bit & 1) << 3);
+            }
+        }
+    const std::vector<uint8_t> pal = r.decompress(r.u24(e + 6));
+    for (int i = 0; i < 128 && static_cast<size_t>(i * 2 + 1) < pal.size(); ++i) {
+        const int v = pal[static_cast<size_t>(i * 2)] | pal[static_cast<size_t>(i * 2 + 1)] << 8;
+        t.palette[i] = 0xFF000000u | static_cast<uint32_t>((v & 31) * 255 / 31) << 16 | static_cast<uint32_t>((v >> 5 & 31) * 255 / 31) << 8 |
+                       static_cast<uint32_t>((v >> 10 & 31) * 255 / 31);
+    }
+    return t;
+}
+
+// A block (16x16) of a tileset, over what the pixels hold (colour 0 shows through).
+void metroidBlock(const MetroidTileset& t, uint16_t b, uint32_t* block) {
+    const int number = b & 0x3FF;
+    const bool fx = b & 0x0400, fy = b & 0x0800;
+    for (int q = 0; q < 4; ++q) {
+        const uint16_t word = static_cast<uint16_t>(t.table[static_cast<size_t>(number * 8 + q * 2)] | t.table[static_cast<size_t>(number * 8 + q * 2 + 1)] << 8);
+        int cx = q & 1, cy = q >> 1;
+        if (fx) cx ^= 1;
+        if (fy) cy ^= 1;
+        const bool hf = ((word & 0x4000) != 0) != fx, vf = ((word & 0x8000) != 0) != fy;
+        const uint8_t* tile = &t.tiles[static_cast<size_t>(word & 0x3FF) * 64];
+        const uint32_t* pal = &t.palette[((word >> 10) & 7) * 16];
+        for (int y = 0; y < 8; ++y)
+            for (int x = 0; x < 8; ++x) {
+                const int v = tile[(vf ? 7 - y : y) * 8 + (hf ? 7 - x : x)];
+                if (v) block[(cy * 8 + y) * 16 + cx * 8 + x] = pal[v];
+            }
+    }
+}
+
+bool readMetroidArea(Snes& s, const MetroidRoom& current, std::vector<LevelMap::Scene>& scenes) {
+    const std::vector<MetroidAreaRoom> rooms = metroidAreaRooms(s, current.area);
+    if (rooms.empty()) return false;
+    const MetroidBounds b = metroidBounds(rooms);
+    const int size = 16 >> b.shift;
+    const int width = (b.right - b.left) * 16 * size, height = (b.bottom - b.top) * 16 * size;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0xFF000000u);
+    std::map<int, MetroidTileset> tilesets;
+    const MetroidRom r{s};
+    uint32_t block[256];
+    for (const MetroidAreaRoom& m : rooms) {
+        auto f = tilesets.find(m.tileset);
+        if (f == tilesets.end()) f = tilesets.emplace(m.tileset, metroidTileset(s, m.tileset)).first;
+        const MetroidTileset& t = f->second;
+        const std::vector<uint8_t> level = r.decompress(m.level);
+        const int w = m.width * 16, h = m.height * 16;
+        const size_t front = static_cast<size_t>(w * h) * 2;
+        if (level.size() < 2 + front) continue;
+        // The back layer, when the room has its own (bit 0 of its scroll clear: otherwise a
+        // picture from the library goes behind).
+        const size_t back = 2 + front + front / 2;
+        const bool hasBack = !(m.layer2Scroll & 1) && level.size() >= back + front;
+        auto word = [&](size_t at) { return static_cast<uint16_t>(level[at] | level[at + 1] << 8); };
+        for (int by = 0; by < h; ++by)
+            for (int bx = 0; bx < w; ++bx) {
+                std::fill(std::begin(block), std::end(block), 0xFF000000u);
+                const size_t i = static_cast<size_t>(by * w + bx) * 2;
+                if (hasBack) metroidBlock(t, word(back + i), block);
+                metroidBlock(t, word(2 + i), block);
+                const int x0 = ((m.mapX - b.left) * 16 + bx) * size, y0 = ((m.mapY - b.top) * 16 + by) * size;
+                for (int y = 0; y < size; ++y)
+                    for (int x = 0; x < size; ++x)
+                        pixels[static_cast<size_t>(y0 + y) * width + x0 + x] = block[(y << b.shift) * 16 + (x << b.shift)];
+            }
+    }
+    scenes.push_back(gameScene(std::move(pixels), width, height, 0xFF000000u, kMetroidAreas[current.area]));
+    return true;
 }
 
 bool readSuperMetroid(Console& c, std::vector<LevelMap::Scene>& scenes) {
     Snes& s = static_cast<Snes&>(c);
     MetroidRoom r;
     if (!metroidRoom(s, r)) return false;
-    const std::string name = metroidName(c);
+    if (metroidWholeArea(s, r)) return readMetroidArea(s, r, scenes);
+    const std::string name = metroidRoomName(s, r);
     const SnesArt art(s, 0, 4);
     const int width = r.width * 16, height = r.height * 16;
     // The front layer (the room's blocks) and, where the room has its own, the back one
@@ -163,12 +423,22 @@ bool readSuperMetroid(Console& c, std::vector<LevelMap::Scene>& scenes) {
 
 bool superMetroidCamera(Console& c, LevelCamera& camera) {
     Snes& s = static_cast<Snes&>(c);
-    camera.level = metroidName(c);
-    if (camera.level.empty()) return false;
-    camera.x = wramWord(s, 0x0911);
-    camera.y = wramWord(s, 0x0915);
-    camera.width = 256;
-    camera.height = 224;
+    MetroidRoom r;
+    if (!metroidRoom(s, r)) return false;
+    int x = wramWord(s, 0x0911), y = wramWord(s, 0x0915), shift = 0;
+    if (metroidWholeArea(s, r)) {
+        const MetroidBounds b = metroidBounds(metroidAreaRooms(s, r.area));
+        x += (r.mapX - b.left) * 256;
+        y += (r.mapY - b.top) * 256;
+        shift = b.shift;
+        camera.level = kMetroidAreas[r.area];
+    } else {
+        camera.level = metroidRoomName(s, r);
+    }
+    camera.x = x >> shift;
+    camera.y = y >> shift;
+    camera.width = 256 >> shift;
+    camera.height = 224 >> shift;
     return true;
 }
 
