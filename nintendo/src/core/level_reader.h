@@ -12,9 +12,10 @@
 //   The metatiles' tiles are the game's tables; their patterns and colours, the PPU's.
 //
 //   The Legend of Zelda, Metroid, Mega Man 2 (NES), Super Metroid, Super Mario World (SNES)
-//   Link's Awakening DX, Pokémon Gold, Silver and Crystal (Game Boy Color), Pokémon Ruby,
-//   Sapphire, Emerald, FireRed and LeafGreen, Metroid Fusion, Metroid: Zero Mission,
-//   Castlevania: Aria of Sorrow and Harmony of Dissonance (Game Boy Advance): see their files.
+//   Metroid II (Game Boy), Link's Awakening DX, Pokémon Gold, Silver and Crystal (Game Boy
+//   Color), Pokémon Ruby, Sapphire, Emerald, FireRed and LeafGreen, Metroid Fusion, Metroid:
+//   Zero Mission, Castlevania: Aria of Sorrow and Harmony of Dissonance (Game Boy Advance):
+//   see their files.
 #include <string>
 #include <vector>
 

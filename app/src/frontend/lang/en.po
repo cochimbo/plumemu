@@ -372,6 +372,9 @@ msgstr "The whole castle, with all its rooms"
 msgid "Los dos castillos enteros, con todas sus salas"
 msgstr "Both whole castles, with all their rooms"
 
+msgid "Cada zona por la que se mueve la cámara, entera"
+msgstr "Each area the camera moves through, whole"
+
 msgid "Cajas 3D"
 msgstr "3D boxes"
 

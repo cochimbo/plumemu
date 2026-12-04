@@ -372,6 +372,9 @@ msgstr "O castelo inteiro, com todas as suas salas"
 msgid "Los dos castillos enteros, con todas sus salas"
 msgstr "Os dois castelos inteiros, com todas as suas salas"
 
+msgid "Cada zona por la que se mueve la cámara, entera"
+msgstr "Cada zona por onde a câmera passa, inteira"
+
 msgid "Cajas 3D"
 msgstr "Caixas 3D"
 

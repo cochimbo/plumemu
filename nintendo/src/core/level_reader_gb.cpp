@@ -9,6 +9,16 @@
 //   with the part of the island (OverworldTilesetsTable, 20:6E73; the tiles themselves in
 //   bank 2F at 4000 + 256 * the tileset), and each room's colours (OverworldPaletteMap,
 //   21:42EF, says which of the OverworldPalettes, 21:42B1).
+//
+//   Metroid II: Return of Samus: the part of the map the camera can go over, whole. A map is
+//   a ROM bank (9 to F, the one at D058): 16x16 screens of 16x16 metatiles (the screens'
+//   pointers at 4000, a byte of flags each at 4200: bit 0 the camera stops at its right edge,
+//   1 the left, 2 the top, 3 the bottom; each screen's 256 metatiles row by row). From the
+//   screen the camera is on (FFC9 and FFCB), every screen it can scroll to, and those
+//   between them in a row or a column (what it sees around a wall it doesn't cross). Rooms
+//   of other parts of the game share the bank, behind doors, and are left out. The
+//   metatiles' four tiles (top left, top right, bottom left, bottom right) are at DA00, the
+//   tiles in VRAM, the shades as BGP has them.
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -357,9 +367,141 @@ bool laCamera(Console& c, LevelCamera& camera) {
     return true;
 }
 
+// ---- Metroid II: Return of Samus.
+
+constexpr uint16_t kM2GameMode = 0xFF9B, kM2Bank = 0xD058, kM2Metatiles = 0xDA00;
+constexpr uint16_t kM2CameraY = 0xFFC8, kM2CameraX = 0xFFCA;  // pixel, then screen
+
+// A byte of the map's bank, read from the cartridge as it is (4000-7FFF).
+uint8_t m2Rom(const GameBoy& gb, int bank, uint16_t address) { return gb.romAt(static_cast<size_t>(bank) * 0x4000 + (address & 0x3FFF)); }
+
+bool isMetroid2(Console& c) {
+    GameBoy* gb = dynamic_cast<GameBoy*>(&c);
+    if (!gb) return false;
+    std::string t = gb->title();
+    while (!t.empty() && (t.back() == ' ' || t.back() == '\0')) t.pop_back();
+    return t == "METROID2";
+}
+
+struct M2Zone {
+    int bank = 0;
+    std::array<bool, 256> screens{};
+    int left = 16, top = 16, right = 0, bottom = 0;  // in screens
+    int first = 0;                                   // its first screen, row by row (its name)
+};
+
+bool m2Zone(GameBoy& gb, M2Zone& z) {
+    const int mode = gb.peek(kM2GameMode);
+    if (mode != 4 && mode != 8) return false;
+    z.bank = gb.peek(kM2Bank);
+    if (z.bank < 9 || z.bank > 15) return false;
+    const int start = (gb.peek(kM2CameraY + 1) & 15) << 4 | (gb.peek(kM2CameraX + 1) & 15);
+    std::array<bool, 256> reach{};
+    std::vector<int> todo = {start};
+    reach[static_cast<size_t>(start)] = true;
+    while (!todo.empty()) {
+        const int s = todo.back();
+        todo.pop_back();
+        const int flags = m2Rom(gb, z.bank, static_cast<uint16_t>(0x4200 + s)), x = s & 15, y = s >> 4;
+        const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, -1, 1};
+        for (int k = 0; k < 4; ++k) {
+            if (flags >> k & 1) continue;
+            const int nx = x + dx[k], ny = y + dy[k];
+            if (nx < 0 || nx > 15 || ny < 0 || ny > 15) continue;
+            const int n = ny * 16 + nx;
+            if (!reach[static_cast<size_t>(n)]) reach[static_cast<size_t>(n)] = true, todo.push_back(n);
+        }
+    }
+    z.screens = reach;
+    for (int s = 0; s < 256; ++s) {
+        if (reach[static_cast<size_t>(s)]) continue;
+        const int x = s & 15, y = s >> 4;
+        bool l = false, r = false, u = false, d = false;
+        for (int k = 0; k < 16; ++k) {
+            if (reach[static_cast<size_t>(y * 16 + k)]) (k < x ? l : r) |= k != x;
+            if (reach[static_cast<size_t>(k * 16 + x)]) (k < y ? u : d) |= k != y;
+        }
+        if ((l && r) || (u && d)) z.screens[static_cast<size_t>(s)] = true;
+    }
+    z.first = -1;
+    for (int s = 0; s < 256; ++s) {
+        if (!z.screens[static_cast<size_t>(s)]) continue;
+        if (z.first < 0) z.first = s;
+        z.left = std::min(z.left, s & 15), z.right = std::max(z.right, (s & 15) + 1);
+        z.top = std::min(z.top, s >> 4), z.bottom = std::max(z.bottom, (s >> 4) + 1);
+    }
+    return z.first >= 0;
+}
+
+std::string m2Name(const M2Zone& z) {
+    char buf[64];
+    std::snprintf(buf, sizeof buf, "Mapa %X, zona %02X", z.bank, z.first);
+    return buf;
+}
+
+std::string metroid2Name(Console& c) {
+    M2Zone z;
+    return m2Zone(static_cast<GameBoy&>(c), z) ? m2Name(z) : std::string();
+}
+
+bool readMetroid2(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    GameBoy& gb = static_cast<GameBoy&>(c);
+    M2Zone z;
+    if (!m2Zone(gb, z)) return false;
+    const gb::Ppu& ppu = gb.ppu();
+    const uint8_t lcdc = gb.peek(0xFF40);
+    uint32_t shades[4];
+    for (int i = 0; i < 4; ++i) shades[i] = ppu.dmgBgColour(i);  // through BGP
+    uint8_t metatiles[0x200];
+    for (int i = 0; i < 0x200; ++i) metatiles[i] = gb.peek(static_cast<uint16_t>(kM2Metatiles + i));
+    const int width = (z.right - z.left) * 256, height = (z.bottom - z.top) * 256;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, shades[0]);
+    for (int s = 0; s < 256; ++s) {
+        if (!z.screens[static_cast<size_t>(s)]) continue;
+        const uint16_t screen = static_cast<uint16_t>(m2Rom(gb, z.bank, static_cast<uint16_t>(0x4000 + s * 2)) |
+                                                      m2Rom(gb, z.bank, static_cast<uint16_t>(0x4001 + s * 2)) << 8);
+        if (screen < 0x4000 || screen > 0x7F00) continue;
+        const int ox = ((s & 15) - z.left) * 256, oy = ((s >> 4) - z.top) * 256;
+        for (int i = 0; i < 256; ++i) {
+            const int m = m2Rom(gb, z.bank, static_cast<uint16_t>(screen + i)) & 0x7F;
+            for (int q = 0; q < 4; ++q) {
+                const int t = metatiles[m * 4 + q];
+                // Tiles from 8000, or (LCDC bit 4 clear) from 9000 counting -128 to 127.
+                const int base = (lcdc & 0x10) ? t * 16 : 0x1000 + static_cast<int8_t>(t) * 16;
+                const int px = ox + (i & 15) * 16 + (q & 1) * 8, py = oy + (i >> 4) * 16 + (q >> 1) * 8;
+                for (int y = 0; y < 8; ++y) {
+                    const uint8_t lo = ppu.vram[0][base + y * 2], hi = ppu.vram[0][base + y * 2 + 1];
+                    for (int x = 0; x < 8; ++x) {
+                        const int v = (lo >> (7 - x) & 1) | (hi >> (7 - x) & 1) << 1;
+                        pixels[static_cast<size_t>(py + y) * width + px + x] = shades[v];
+                    }
+                }
+            }
+        }
+    }
+    scenes.push_back(gameScene(std::move(pixels), width, height, shades[0], m2Name(z)));
+    return true;
+}
+
+bool metroid2Camera(Console& c, LevelCamera& camera) {
+    GameBoy& gb = static_cast<GameBoy&>(c);
+    M2Zone z;
+    if (!m2Zone(gb, z)) return false;
+    camera.level = m2Name(z);
+    // The camera's place is the middle of the screen (160x144, the bottom 16 lines the status bar).
+    const int cy = (gb.peek(kM2CameraY + 1) & 15) * 256 + gb.peek(kM2CameraY);
+    const int cx = (gb.peek(kM2CameraX + 1) & 15) * 256 + gb.peek(kM2CameraX);
+    camera.x = cx - 80 - z.left * 256;
+    camera.y = cy - 72 - z.top * 256;
+    camera.width = 160;
+    camera.height = 144;
+    return true;
+}
+
 }  // namespace
 
 const LevelGame kLinksAwakening = {"The Legend of Zelda: Link's Awakening DX", isLinksAwakening, laName, readLinksAwakening,
                                    laCamera};
+const LevelGame kMetroid2 = {"Metroid II: Return of Samus", isMetroid2, metroid2Name, readMetroid2, metroid2Camera};
 
 }  // namespace plumnin
