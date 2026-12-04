@@ -2228,3 +2228,9 @@ msgstr "· %d without a cover"
 
 msgid "· %d sin carátulas"
 msgstr "· %d without a cover"
+
+msgid "Holodrum y Subrosia enteras, cada zona en su estación"
+msgstr "Holodrum and Subrosia whole, each part in its season"
+
+msgid "Labrynna entera, en el presente y en el pasado"
+msgstr "Labrynna whole, in the present and in the past"

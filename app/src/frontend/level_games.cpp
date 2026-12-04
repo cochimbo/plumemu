@@ -57,6 +57,8 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyAdvance, "Castlevania - Aria of Sorrow", N_("El castillo entero, con todas sus salas"), true},
     {ConsoleSystem::GameBoyAdvance, "Castlevania - Harmony of Dissonance", N_("Los dos castillos enteros, con todas sus salas"), true},
     {ConsoleSystem::GameBoy, "Metroid II - Return of Samus", N_("Cada zona por la que se mueve la cámara, entera")},
+    {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Seasons", N_("Holodrum y Subrosia enteras, cada zona en su estación"), true},
+    {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Ages", N_("Labrynna entera, en el presente y en el pasado"), true},
 };
 
 std::string normalized(const std::string& s) {

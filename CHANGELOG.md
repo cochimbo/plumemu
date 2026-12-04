@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Zelda: Oracle of Seasons and Oracle of Ages: the whole overworld.** Holodrum (each part in
+  the season it has when Link walks in; the one he is in, as it is now) and Subrosia; Labrynna
+  in the present and in the past. Each room laid out by the game's own routines, with its
+  graphics and colours, read from the cartridge (the American one).
 - **Metroid II: each area whole.** The part of the map the camera can scroll over, every
   screen of it, with the tiles and the shades the game has loaded; the rooms of other parts
   that share the map, behind doors, are left out.
