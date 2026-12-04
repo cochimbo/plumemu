@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../core/game_file.h"
+#include "../core/level_reader.h"
 #include "../core/pc_engine.h"
 #include "../core/songs.h"
 #include "headless/headless_run.h"
@@ -31,6 +32,8 @@ Running
   --multitap            the five-player adapter (needed for the second pad)
   --no-pad2             nothing on the second pad
   --load-state FILE     start from this savestate (after loading the game)
+  --read-level PREFIX   the level being played after the last frame, read from the game
+                        (Neutopia II's overworld): PREFIX_level.png
   --rip-songs DIR       Sacar canciones: every song of the HuCard, each to DIR as a .vgz
                         with its loop and as an .mp3 (twice round it, faded out), then exit
 
@@ -54,6 +57,27 @@ public:
     std::string title() override { return {}; }
     std::string system() override { return pce.cdMode() ? kCdSystemKey : kSystemKey; }
     bool pal() override { return false; }
+    std::string readLevelOut;
+    bool writeOutputs() override {
+        if (readLevelOut.empty()) return true;
+        // --read-level: the level being played, read from the game (Neutopia II).
+        bool ok = true;
+        std::vector<plum::LevelMap::Scene> scenes;
+        if (!readLevel(pce, scenes)) {
+            std::fprintf(stderr, "no level to read (%s)\n", levelReaderFor(pce).empty() ? "the game has no level reader" : "not in a level now");
+            ok = false;
+        }
+        for (const plum::LevelMap::Scene& s : scenes) {
+            std::vector<uint8_t> png;
+            const std::string path = readLevelOut + "_level.png";
+            if (!plum::LevelMap::encodePng(s, plum::LevelMap::Look{}, png) || !writeFile(path, png.data(), png.size())) ok = false;
+            else std::printf("level %s: %dx%d\n", s.name.c_str(), s.width, s.height);
+        }
+        LevelCamera camera;
+        if (readCamera(pce, camera))
+            std::printf("camera %s: %d,%d %dx%d\n", camera.level.c_str(), camera.x, camera.y, camera.width, camera.height);
+        return ok;
+    }
 };
 
 }  // namespace
@@ -61,7 +85,7 @@ public:
 int headlessMain(int argc, char** argv) {
     RunOptions o;
     bool turbografx = false, multitap = false;
-    std::string systemCard, ripDir;
+    std::string systemCard, ripDir, readLevelOut;
     if (argc < 2) {
         std::fputs(kUsage, stderr);
         return 2;
@@ -76,6 +100,7 @@ int headlessMain(int argc, char** argv) {
         else if (a == "--multitap") multitap = true;
         else if (a == "--system-card") systemCard = args.value();
         else if (a == "--rip-songs") ripDir = args.value();
+        else if (a == "--read-level") readLevelOut = args.value();
         else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
             return 2;
@@ -110,6 +135,7 @@ int headlessMain(int argc, char** argv) {
     }
 
     PceGame run;
+    run.readLevelOut = readLevelOut;
     std::vector<uint8_t> rom;
     std::string error;
     if (isCdGame(o.game) ? !openCdGame(run.pce, o.game, systemCard, &error)

@@ -2234,3 +2234,6 @@ msgstr "Holodrum et Subrosia en entier, chaque région dans sa saison"
 
 msgid "Labrynna entera, en el presente y en el pasado"
 msgstr "Labrynna en entier, dans le présent et dans le passé"
+
+msgid "El mundo entero, cada zona con sus gráficos"
+msgstr "Le monde entier, chaque région avec ses graphismes"

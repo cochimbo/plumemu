@@ -2234,3 +2234,6 @@ msgstr "Holodrum e Subrosia inteiras, cada região na sua estação"
 
 msgid "Labrynna entera, en el presente y en el pasado"
 msgstr "Labrynna inteira, no presente e no passado"
+
+msgid "El mundo entero, cada zona con sus gráficos"
+msgstr "O mundo inteiro, cada região com os seus gráficos"
