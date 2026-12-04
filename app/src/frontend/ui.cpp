@@ -2279,7 +2279,11 @@ void Ui::drawLibrary(UiActions& out) {
     ImGui::EndChild();
     if (panelW > 0) {
         ImGui::SameLine();
-        ImGui::BeginChild("detalles", ImVec2(panelW, 0.0f), ImGuiChildFlags_Borders);
+        // The scrollbar always there: appearing only once the description and screenshot
+        // arrive, it would narrow the panel and shrink the cover and the screenshot (and,
+        // with content just at the edge, bring it back and take it away frame after frame).
+        ImGui::BeginChild("detalles", ImVec2(panelW, 0.0f), ImGuiChildFlags_Borders,
+                          ImGuiWindowFlags_AlwaysVerticalScrollbar);
         drawLibraryDetails(visible);
         ImGui::EndChild();
     }
