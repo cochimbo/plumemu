@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Metroid II: each area whole.** The part of the map the camera can scroll over, every
+  screen of it, with the tiles and the shades the game has loaded; the rooms of other parts
+  that share the map, behind doors, are left out.
 - **Castlevania: Aria of Sorrow and Harmony of Dissonance: the whole castle.** Every room where
   the castle's map puts it, read from the cartridge (the American one), at half size: Aria of
   Sorrow's castle with the Chaotic Realm, and Harmony of Dissonance's castle A or B, the one

@@ -56,6 +56,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyAdvance, "Metroid - Zero Mission", N_("Cada zona entera, con todas sus salas"), true},
     {ConsoleSystem::GameBoyAdvance, "Castlevania - Aria of Sorrow", N_("El castillo entero, con todas sus salas"), true},
     {ConsoleSystem::GameBoyAdvance, "Castlevania - Harmony of Dissonance", N_("Los dos castillos enteros, con todas sus salas"), true},
+    {ConsoleSystem::GameBoy, "Metroid II - Return of Samus", N_("Cada zona por la que se mueve la cámara, entera")},
 };
 
 std::string normalized(const std::string& s) {
