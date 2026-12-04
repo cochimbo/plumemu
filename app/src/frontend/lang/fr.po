@@ -2229,11 +2229,11 @@ msgstr "· %d sans jaquette"
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
 
-msgid "Holodrum y Subrosia enteras, cada zona en su estación"
-msgstr "Holodrum et Subrosia en entier, chaque région dans sa saison"
+msgid "Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"
+msgstr "Holodrum et Subrosia en entier, chaque région dans sa saison, et chaque étage de chaque donjon"
 
-msgid "Labrynna entera, en el presente y en el pasado"
-msgstr "Labrynna en entier, dans le présent et dans le passé"
+msgid "Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"
+msgstr "Labrynna en entier, dans le présent et dans le passé, et chaque étage de chaque donjon"
 
 msgid "El mundo entero, cada zona con sus gráficos"
 msgstr "Le monde entier, chaque région avec ses graphismes"

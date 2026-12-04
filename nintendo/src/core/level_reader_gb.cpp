@@ -27,7 +27,10 @@
 //   their tiles and attributes in WRAM bank 3 at D000) and, when its tileset changes,
 //   loadTilesetGraphics (the tiles in VRAM, the colours in WRAM bank 2 at DE80), with the
 //   screen off; then the savestate taken before is put back. In Holodrum each room in its
-//   part's season (roomPackData, roomPackSeasonTable).
+//   part's season (roomPackData, roomPackSeasonTable). In a dungeon (groups 4 and 5), the
+//   floor being walked: its 8x8 rooms as its map has them (WRAM bank 2 at DC00, 0x40 bytes
+//   a floor), each a large one of 15x11 metatiles, and the camera's place in the room
+//   (hCameraY, hCameraX).
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -514,12 +517,18 @@ struct OracleGame {
     bool seasons;
     uint16_t loadTilesetData, loadTilesetAndRoomLayout, loadTilesetGraphics;  // bank 0
     uint16_t group, room, loadingRoom, stateModifier;                         // wActiveGroup...
+    uint16_t dungeon, mapPosition, floor, numFloors, baseFloor;               // wDungeonIndex...
+    uint16_t cameraY, cameraX;                                                // hCameraY, hCameraX
 };
 // The first editions for the USA and Australia (their routines where the disassembly has them).
-constexpr OracleGame kOracleOfSeasons = {"ZELDA DIN", true, 0x381A, 0x3836, 0x3737, 0xCC49, 0xCC4C, 0xCC4B, 0xCC4E};
-constexpr OracleGame kOracleOfAges = {"ZELDA NAYRU", false, 0x3889, 0x38A5, 0x3796, 0xCC2D, 0xCC30, 0xCC2F, 0xCC32};
+constexpr OracleGame kOracleOfSeasons = {"ZELDA DIN", true,   0x381A, 0x3836, 0x3737, 0xCC49, 0xCC4C, 0xCC4B,
+                                         0xCC4E,      0xCC55, 0xCC56, 0xCC57, 0xCC5C, 0xCC5D, 0xFFA8, 0xFFAA};
+constexpr OracleGame kOracleOfAges = {"ZELDA NAYRU", false,  0x3889, 0x38A5, 0x3796, 0xCC2D, 0xCC30, 0xCC2F,
+                                      0xCC32,        0xCC39, 0xCC3A, 0xCC3B, 0xCC40, 0xCC41, 0xFFAA, 0xFFAC};
 constexpr uint16_t kOrGameState = 0xC2EE, kOrMenu = 0xCBCB, kOrCompanion = 0xC610;
 constexpr uint16_t kOrTilesetGfx = 0xCD20, kOrRoomLayout = 0xCF00, kOrTileMapping = 0xD000, kOrPalettes = 0xDE80;
+constexpr uint16_t kOrDungeonLayout = 0xDC00;  // WRAM bank 2: 8x8 rooms a floor
+constexpr int kOrLargeWidth = 240, kOrLargeHeight = 176;
 // Seasons: each overworld room's part (roomPackData, 04:473C) and each part's season
 // (roomPackSeasonTable, 01:7E50).
 constexpr size_t kOrRoomPacks = 4 * 0x4000 + 0x073C, kOrPackSeasons = 0x7E50;
@@ -542,13 +551,52 @@ const OracleGame* oracleGame(Console& c) {
 
 bool isOracle(Console& c) { return oracleGame(c) != nullptr; }
 
-// On the overworld (Holodrum or Subrosia; Labrynna's present or past), playing.
+uint8_t peekWram(GameBoy& gb, int bank, uint16_t address) {
+    const GameBoy::Banks saved = gb.banks();
+    GameBoy::Banks b = saved;
+    b.wram = static_cast<uint8_t>(bank);
+    gb.setBanks(b);
+    const uint8_t v = gb.peek(address);
+    gb.setBanks(saved);
+    return v;
+}
+
+// In a dungeon (groups 4 and 5, with its map): its floor's 8x8 rooms (0: none).
+bool oracleInDungeon(GameBoy& gb, const OracleGame& g) {
+    const int group = gb.peek(g.group);
+    return (group == 4 || group == 5) && gb.peek(g.dungeon) != 0xFF && gb.peek(g.floor) < 4 && gb.peek(g.numFloors) > 0;
+}
+
+std::array<int, 64> oracleFloor(GameBoy& gb, const OracleGame& g) {
+    std::array<int, 64> rooms;
+    for (int i = 0; i < 64; ++i) rooms[static_cast<size_t>(i)] = peekWram(gb, 2, static_cast<uint16_t>(kOrDungeonLayout + gb.peek(g.floor) * 64 + i));
+    return rooms;
+}
+
+void oracleFloorBounds(const std::array<int, 64>& rooms, int* left, int* top, int* right, int* bottom) {
+    *left = 8, *top = 8, *right = 0, *bottom = 0;
+    for (int i = 0; i < 64; ++i)
+        if (rooms[static_cast<size_t>(i)])
+            *left = std::min(*left, i & 7), *top = std::min(*top, i >> 3), *right = std::max(*right, (i & 7) + 1),
+            *bottom = std::max(*bottom, (i >> 3) + 1);
+}
+
+// On the overworld (Holodrum or Subrosia; Labrynna's present or past) or in a dungeon
+// (each floor of it), playing.
 std::string oracleName(Console& c) {
     const OracleGame* g = oracleGame(c);
     if (!g) return {};
     GameBoy& gb = static_cast<GameBoy&>(c);
     if (gb.peek(kOrGameState) != 2 || gb.peek(kOrMenu) != 0) return {};
     const int group = gb.peek(g->group);
+    if (oracleInDungeon(gb, *g)) {
+        char buf[64];
+        const int floors = gb.peek(g->numFloors), level = gb.peek(g->baseFloor) - 3 + gb.peek(g->floor);
+        if (floors > 1 && level < 0) std::snprintf(buf, sizeof buf, "Mazmorra %d, piso B%d", gb.peek(g->dungeon), -level);
+        else if (floors > 1) std::snprintf(buf, sizeof buf, "Mazmorra %d, piso %dF", gb.peek(g->dungeon), level + 1);
+        else std::snprintf(buf, sizeof buf, "Mazmorra %d", gb.peek(g->dungeon));
+        return buf;
+    }
     if (group > 1) return {};
     if (g->seasons) return group ? "Subrosia" : "Holodrum";
     return group ? "Labrynna (pasado)" : "Labrynna (presente)";
@@ -558,16 +606,6 @@ std::string oracleName(Console& c) {
 void oracleSize(const OracleGame& g, int group, int* across, int* down) {
     if (g.seasons) *across = group ? 11 : 16, *down = group ? 8 : 16;
     else *across = *down = 14;
-}
-
-uint8_t peekWram(GameBoy& gb, int bank, uint16_t address) {
-    const GameBoy::Banks saved = gb.banks();
-    GameBoy::Banks b = saved;
-    b.wram = static_cast<uint8_t>(bank);
-    gb.setBanks(b);
-    const uint8_t v = gb.peek(address);
-    gb.setBanks(saved);
-    return v;
 }
 
 // Holodrum's room's season, as the game picks it walking in: its part's (the one Link is in
@@ -582,19 +620,15 @@ int oracleSeason(GameBoy& gb, const OracleGame& g, int room) {
     return gb.romAt(kOrPackSeasons + static_cast<size_t>(pack)) & 3;
 }
 
-bool readOracle(Console& c, std::vector<LevelMap::Scene>& scenes) {
-    const OracleGame* g = oracleGame(c);
-    const std::string name = oracleName(c);
-    if (!g || name.empty()) return false;
-    GameBoy& gb = static_cast<GameBoy&>(c);
-    const int group = gb.peek(g->group);
-    int seasons[256];
-    for (int r = 0; r < 256; ++r) seasons[r] = g->seasons && group == 0 ? oracleSeason(gb, *g, r) : gb.peek(g->stateModifier);
+struct OracleRoom {
+    int room = 0, x = 0, y = 0;  // where it goes, in pixels
+    int season = 0;
+};
 
-    int across, down;
-    oracleSize(*g, group, &across, &down);
-    const int width = across * kRoomWidth, height = down * kRoomHeight;
-    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0xFF000000u);
+// Lays out each room with the game's routines and draws it (10x8 metatiles, or 15x11 in a
+// large one) where it goes.
+bool oracleDraw(GameBoy& gb, const OracleGame& g, int group, const std::vector<OracleRoom>& rooms, std::vector<uint32_t>& pixels,
+                int width, uint32_t* backdrop) {
     std::vector<uint8_t> state;
     if (!gb.saveState(state, true)) return false;
     const uint8_t lcdc = gb.peek(0xFF40);
@@ -602,36 +636,36 @@ bool readOracle(Console& c, std::vector<LevelMap::Scene>& scenes) {
     bool ok = true;
     int loaded = -1;  // the tileset's graphics in VRAM (wTilesetUniqueGfx, wTilesetGfx, wTilesetPalette)
     uint32_t colours[32] = {};
-    uint32_t backdrop = 0xFF000000u;
-    for (int room = 0; room < 256 && ok; ++room) {
-        if ((room & 15) >= across || (room >> 4) >= down) continue;
-        gb.poke(g->group, static_cast<uint8_t>(group));
-        gb.poke(g->room, static_cast<uint8_t>(room));
-        gb.poke(g->loadingRoom, static_cast<uint8_t>(room));
-        gb.poke(g->stateModifier, static_cast<uint8_t>(seasons[room]));
-        ok = callRoutine(gb, g->loadTilesetData) && callRoutine(gb, g->loadTilesetAndRoomLayout);
+    for (size_t k = 0; k < rooms.size() && ok; ++k) {
+        const OracleRoom& r = rooms[k];
+        gb.poke(g.group, static_cast<uint8_t>(group));
+        gb.poke(g.room, static_cast<uint8_t>(r.room));
+        gb.poke(g.loadingRoom, static_cast<uint8_t>(r.room));
+        gb.poke(g.stateModifier, static_cast<uint8_t>(r.season));
+        ok = callRoutine(gb, g.loadTilesetData) && callRoutine(gb, g.loadTilesetAndRoomLayout);
         if (!ok) break;
         const int gfx = gb.peek(kOrTilesetGfx) << 16 | gb.peek(kOrTilesetGfx + 1) << 8 | gb.peek(kOrTilesetGfx + 2);
         if (gfx != loaded) {
-            if (!(ok = callRoutine(gb, g->loadTilesetGraphics))) break;
+            if (!(ok = callRoutine(gb, g.loadTilesetGraphics))) break;
             loaded = gfx;
             for (int i = 0; i < 32; ++i)
                 colours[i] = gbcColour(peekWram(gb, 2, static_cast<uint16_t>(kOrPalettes + i * 2)) |
                                        peekWram(gb, 2, static_cast<uint16_t>(kOrPalettes + i * 2 + 1)) << 8);
         }
-        if (room == 0) backdrop = colours[0];
-        // The room's 10x8 metatiles; each one's four tiles, then their four attributes.
-        const int x0 = (room & 15) * kRoomWidth, y0 = (room >> 4) * kRoomHeight;
+        if (k == 0) *backdrop = colours[0];
+        const bool large = group & 4;  // groups 4 to 7: 15x11 (initializeRoomBoundaryAndLoadAnimations)
+        const int across = large ? 15 : 10, down = large ? 11 : 8;
+        // The room's metatiles; each one's four tiles, then their four attributes.
         const auto& vram = gb.ppu().vram;
-        for (int my = 0; my < 8; ++my)
-            for (int mx = 0; mx < 10; ++mx) {
+        for (int my = 0; my < down; ++my)
+            for (int mx = 0; mx < across; ++mx) {
                 const int m = gb.peek(static_cast<uint16_t>(kOrRoomLayout + my * 16 + mx));
                 for (int q = 0; q < 4; ++q) {
                     const int tile = peekWram(gb, 3, static_cast<uint16_t>(kOrTileMapping + m * 8 + q));
                     const int attr = peekWram(gb, 3, static_cast<uint16_t>(kOrTileMapping + m * 8 + 4 + q));
                     const int offset = (lcdc & 0x10) ? tile * 16 : 0x1000 + static_cast<int8_t>(tile) * 16;
                     const uint8_t* data = &vram[(attr >> 3) & 1][offset];
-                    const int px0 = x0 + mx * 16 + (q & 1) * 8, py0 = y0 + my * 16 + (q >> 1) * 8;
+                    const int px0 = r.x + mx * 16 + (q & 1) * 8, py0 = r.y + my * 16 + (q >> 1) * 8;
                     for (int py = 0; py < 8; ++py) {
                         const int sy = (attr & 0x40) ? 7 - py : py;
                         const uint8_t lo = data[sy * 2], hi = data[sy * 2 + 1];
@@ -646,8 +680,40 @@ bool readOracle(Console& c, std::vector<LevelMap::Scene>& scenes) {
     }
     std::string error;
     const bool restored = gb.loadState(state, &error);
-    if (!ok || !restored) return false;
-    scenes.push_back(gameScene(std::move(pixels), width, height, backdrop, name));
+    return ok && restored;
+}
+
+bool readOracle(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    const OracleGame* g = oracleGame(c);
+    const std::string name = oracleName(c);
+    if (!g || name.empty()) return false;
+    GameBoy& gb = static_cast<GameBoy&>(c);
+    const int group = gb.peek(g->group);
+    std::vector<OracleRoom> rooms;
+    int width, height;
+    if (oracleInDungeon(gb, *g)) {
+        const std::array<int, 64> floor = oracleFloor(gb, *g);
+        int left, top, right, bottom;
+        oracleFloorBounds(floor, &left, &top, &right, &bottom);
+        if (right <= left) return false;
+        const int cellW = kOrLargeWidth, cellH = kOrLargeHeight;
+        for (int i = 0; i < 64; ++i)
+            if (floor[static_cast<size_t>(i)])
+                rooms.push_back({floor[static_cast<size_t>(i)], ((i & 7) - left) * cellW, ((i >> 3) - top) * cellH, gb.peek(g->stateModifier)});
+        width = (right - left) * cellW, height = (bottom - top) * cellH;
+    } else {
+        int across, down;
+        oracleSize(*g, group, &across, &down);
+        for (int r = 0; r < 256; ++r)
+            if ((r & 15) < across && (r >> 4) < down)
+                rooms.push_back({r, (r & 15) * kRoomWidth, (r >> 4) * kRoomHeight,
+                                 g->seasons && group == 0 ? oracleSeason(gb, *g, r) : gb.peek(g->stateModifier)});
+        width = across * kRoomWidth, height = down * kRoomHeight;
+    }
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0xFF000000u);
+    uint32_t backdrop = 0xFF000000u;
+    if (!oracleDraw(gb, *g, group, rooms, pixels, width, &backdrop)) return false;
+    scenes.push_back(gameScene(std::move(pixels), width, height, gb.peek(g->dungeon) != 0xFF ? 0xFF000000u : backdrop, name));
     return true;
 }
 
@@ -656,11 +722,21 @@ bool oracleCamera(Console& c, LevelCamera& camera) {
     camera.level = oracleName(c);
     if (!g || camera.level.empty()) return false;
     GameBoy& gb = static_cast<GameBoy&>(c);
+    camera.width = kRoomWidth;
+    camera.height = kRoomHeight;
+    const int scrollY = gb.peek(g->cameraY), scrollX = gb.peek(g->cameraX);
+    if (oracleInDungeon(gb, *g)) {
+        int left, top, right, bottom;
+        oracleFloorBounds(oracleFloor(gb, *g), &left, &top, &right, &bottom);
+        const int cellW = kOrLargeWidth, cellH = kOrLargeHeight;
+        const int at = gb.peek(g->mapPosition) & 63;
+        camera.x = ((at & 7) - left) * cellW + scrollX;
+        camera.y = ((at >> 3) - top) * cellH + scrollY;
+        return true;
+    }
     const int room = gb.peek(g->room);
     camera.x = (room & 15) * kRoomWidth;
     camera.y = (room >> 4) * kRoomHeight;
-    camera.width = kRoomWidth;
-    camera.height = kRoomHeight;
     return true;
 }
 
