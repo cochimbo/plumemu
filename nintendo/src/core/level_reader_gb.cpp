@@ -19,6 +19,15 @@
 //   of other parts of the game share the bank, behind doors, and are left out. The
 //   metatiles' four tiles (top left, top right, bottom left, bottom right) are at DA00, the
 //   tiles in VRAM, the shades as BGP has them.
+//
+//   The Legend of Zelda: Oracle of Seasons and Oracle of Ages (the first editions for the USA
+//   and Australia): the overworld being walked, whole (Holodrum 16x16 rooms, Subrosia 11x8,
+//   Labrynna 14x14 in the present and in the past), its rooms of 10x8 metatiles. For each
+//   room the game's own loadTilesetData, loadTilesetAndRoomLayout (the metatiles at CF00,
+//   their tiles and attributes in WRAM bank 3 at D000) and, when its tileset changes,
+//   loadTilesetGraphics (the tiles in VRAM, the colours in WRAM bank 2 at DE80), with the
+//   screen off; then the savestate taken before is put back. In Holodrum each room in its
+//   part's season (roomPackData, roomPackSeasonTable).
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -498,10 +507,169 @@ bool metroid2Camera(Console& c, LevelCamera& camera) {
     return true;
 }
 
+// ---- The Legend of Zelda: Oracle of Seasons and Oracle of Ages.
+
+struct OracleGame {
+    const char* title;
+    bool seasons;
+    uint16_t loadTilesetData, loadTilesetAndRoomLayout, loadTilesetGraphics;  // bank 0
+    uint16_t group, room, loadingRoom, stateModifier;                         // wActiveGroup...
+};
+// The first editions for the USA and Australia (their routines where the disassembly has them).
+constexpr OracleGame kOracleOfSeasons = {"ZELDA DIN", true, 0x381A, 0x3836, 0x3737, 0xCC49, 0xCC4C, 0xCC4B, 0xCC4E};
+constexpr OracleGame kOracleOfAges = {"ZELDA NAYRU", false, 0x3889, 0x38A5, 0x3796, 0xCC2D, 0xCC30, 0xCC2F, 0xCC32};
+constexpr uint16_t kOrGameState = 0xC2EE, kOrMenu = 0xCBCB, kOrCompanion = 0xC610;
+constexpr uint16_t kOrTilesetGfx = 0xCD20, kOrRoomLayout = 0xCF00, kOrTileMapping = 0xD000, kOrPalettes = 0xDE80;
+// Seasons: each overworld room's part (roomPackData, 04:473C) and each part's season
+// (roomPackSeasonTable, 01:7E50).
+constexpr size_t kOrRoomPacks = 4 * 0x4000 + 0x073C, kOrPackSeasons = 0x7E50;
+
+const OracleGame* oracleGame(Console& c) {
+    GameBoy* gb = dynamic_cast<GameBoy*>(&c);
+    if (!gb || c.system() != ConsoleSystem::GameBoyColor) return nullptr;
+    std::string t = gb->title();
+    while (!t.empty() && (t.back() == ' ' || t.back() == '\0')) t.pop_back();
+    const OracleGame* g = t.rfind(kOracleOfSeasons.title, 0) == 0 ? &kOracleOfSeasons
+                          : t.rfind(kOracleOfAges.title, 0) == 0 ? &kOracleOfAges
+                                                                  : nullptr;
+    if (!g) return nullptr;
+    // loadTilesetAndRoomLayout: ldh a, [hRomBank]; push af; ld a, [wLoadedTilesetLayout]
+    static const uint8_t sig[] = {0xF0, 0x97, 0xF5, 0xFA, 0x2A, 0xCD};
+    for (int i = 0; i < 6; ++i)
+        if (gb->romAt(static_cast<size_t>(g->loadTilesetAndRoomLayout + i)) != sig[i]) return nullptr;
+    return g;
+}
+
+bool isOracle(Console& c) { return oracleGame(c) != nullptr; }
+
+// On the overworld (Holodrum or Subrosia; Labrynna's present or past), playing.
+std::string oracleName(Console& c) {
+    const OracleGame* g = oracleGame(c);
+    if (!g) return {};
+    GameBoy& gb = static_cast<GameBoy&>(c);
+    if (gb.peek(kOrGameState) != 2 || gb.peek(kOrMenu) != 0) return {};
+    const int group = gb.peek(g->group);
+    if (group > 1) return {};
+    if (g->seasons) return group ? "Subrosia" : "Holodrum";
+    return group ? "Labrynna (pasado)" : "Labrynna (presente)";
+}
+
+// The overworld's rooms across and down (the rest of its group are rooms of elsewhere).
+void oracleSize(const OracleGame& g, int group, int* across, int* down) {
+    if (g.seasons) *across = group ? 11 : 16, *down = group ? 8 : 16;
+    else *across = *down = 14;
+}
+
+uint8_t peekWram(GameBoy& gb, int bank, uint16_t address) {
+    const GameBoy::Banks saved = gb.banks();
+    GameBoy::Banks b = saved;
+    b.wram = static_cast<uint8_t>(bank);
+    gb.setBanks(b);
+    const uint8_t v = gb.peek(address);
+    gb.setBanks(saved);
+    return v;
+}
+
+// Holodrum's room's season, as the game picks it walking in: its part's (the one Link is in
+// keeps the season it has now, the rod's; Horon Village the last one's; the animal's
+// region the companion's).
+int oracleSeason(GameBoy& gb, const OracleGame& g, int room) {
+    const int now = gb.peek(g.stateModifier) & 3;
+    const int pack = gb.romAt(kOrRoomPacks + static_cast<size_t>(room));
+    if (pack == 0 || pack == gb.romAt(kOrRoomPacks + gb.peek(g.room))) return now;
+    if (pack == 0xFF) return (gb.peek(kOrCompanion) - 0x0B + 1) & 3;
+    if (pack >= 0xF0) return 1;
+    return gb.romAt(kOrPackSeasons + static_cast<size_t>(pack)) & 3;
+}
+
+bool readOracle(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    const OracleGame* g = oracleGame(c);
+    const std::string name = oracleName(c);
+    if (!g || name.empty()) return false;
+    GameBoy& gb = static_cast<GameBoy&>(c);
+    const int group = gb.peek(g->group);
+    int seasons[256];
+    for (int r = 0; r < 256; ++r) seasons[r] = g->seasons && group == 0 ? oracleSeason(gb, *g, r) : gb.peek(g->stateModifier);
+
+    int across, down;
+    oracleSize(*g, group, &across, &down);
+    const int width = across * kRoomWidth, height = down * kRoomHeight;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0xFF000000u);
+    std::vector<uint8_t> state;
+    if (!gb.saveState(state, true)) return false;
+    const uint8_t lcdc = gb.peek(0xFF40);
+    gb.poke(0xFF40, lcdc & 0x7F);
+    bool ok = true;
+    int loaded = -1;  // the tileset's graphics in VRAM (wTilesetUniqueGfx, wTilesetGfx, wTilesetPalette)
+    uint32_t colours[32] = {};
+    uint32_t backdrop = 0xFF000000u;
+    for (int room = 0; room < 256 && ok; ++room) {
+        if ((room & 15) >= across || (room >> 4) >= down) continue;
+        gb.poke(g->group, static_cast<uint8_t>(group));
+        gb.poke(g->room, static_cast<uint8_t>(room));
+        gb.poke(g->loadingRoom, static_cast<uint8_t>(room));
+        gb.poke(g->stateModifier, static_cast<uint8_t>(seasons[room]));
+        ok = callRoutine(gb, g->loadTilesetData) && callRoutine(gb, g->loadTilesetAndRoomLayout);
+        if (!ok) break;
+        const int gfx = gb.peek(kOrTilesetGfx) << 16 | gb.peek(kOrTilesetGfx + 1) << 8 | gb.peek(kOrTilesetGfx + 2);
+        if (gfx != loaded) {
+            if (!(ok = callRoutine(gb, g->loadTilesetGraphics))) break;
+            loaded = gfx;
+            for (int i = 0; i < 32; ++i)
+                colours[i] = gbcColour(peekWram(gb, 2, static_cast<uint16_t>(kOrPalettes + i * 2)) |
+                                       peekWram(gb, 2, static_cast<uint16_t>(kOrPalettes + i * 2 + 1)) << 8);
+        }
+        if (room == 0) backdrop = colours[0];
+        // The room's 10x8 metatiles; each one's four tiles, then their four attributes.
+        const int x0 = (room & 15) * kRoomWidth, y0 = (room >> 4) * kRoomHeight;
+        const auto& vram = gb.ppu().vram;
+        for (int my = 0; my < 8; ++my)
+            for (int mx = 0; mx < 10; ++mx) {
+                const int m = gb.peek(static_cast<uint16_t>(kOrRoomLayout + my * 16 + mx));
+                for (int q = 0; q < 4; ++q) {
+                    const int tile = peekWram(gb, 3, static_cast<uint16_t>(kOrTileMapping + m * 8 + q));
+                    const int attr = peekWram(gb, 3, static_cast<uint16_t>(kOrTileMapping + m * 8 + 4 + q));
+                    const int offset = (lcdc & 0x10) ? tile * 16 : 0x1000 + static_cast<int8_t>(tile) * 16;
+                    const uint8_t* data = &vram[(attr >> 3) & 1][offset];
+                    const int px0 = x0 + mx * 16 + (q & 1) * 8, py0 = y0 + my * 16 + (q >> 1) * 8;
+                    for (int py = 0; py < 8; ++py) {
+                        const int sy = (attr & 0x40) ? 7 - py : py;
+                        const uint8_t lo = data[sy * 2], hi = data[sy * 2 + 1];
+                        for (int px = 0; px < 8; ++px) {
+                            const int bit = (attr & 0x20) ? px : 7 - px;
+                            const int v = ((lo >> bit) & 1) | ((hi >> bit) & 1) << 1;
+                            pixels[static_cast<size_t>(py0 + py) * width + px0 + px] = colours[(attr & 7) * 4 + v];
+                        }
+                    }
+                }
+            }
+    }
+    std::string error;
+    const bool restored = gb.loadState(state, &error);
+    if (!ok || !restored) return false;
+    scenes.push_back(gameScene(std::move(pixels), width, height, backdrop, name));
+    return true;
+}
+
+bool oracleCamera(Console& c, LevelCamera& camera) {
+    const OracleGame* g = oracleGame(c);
+    camera.level = oracleName(c);
+    if (!g || camera.level.empty()) return false;
+    GameBoy& gb = static_cast<GameBoy&>(c);
+    const int room = gb.peek(g->room);
+    camera.x = (room & 15) * kRoomWidth;
+    camera.y = (room >> 4) * kRoomHeight;
+    camera.width = kRoomWidth;
+    camera.height = kRoomHeight;
+    return true;
+}
+
 }  // namespace
 
 const LevelGame kLinksAwakening = {"The Legend of Zelda: Link's Awakening DX", isLinksAwakening, laName, readLinksAwakening,
                                    laCamera};
 const LevelGame kMetroid2 = {"Metroid II: Return of Samus", isMetroid2, metroid2Name, readMetroid2, metroid2Camera};
+const LevelGame kZeldaOracles = {"The Legend of Zelda: Oracle of Seasons / Oracle of Ages", isOracle, oracleName, readOracle,
+                                 oracleCamera};
 
 }  // namespace plumnin
