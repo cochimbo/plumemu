@@ -366,6 +366,12 @@ msgstr "Each whole area"
 msgid "Cada zona entera, con todas sus salas"
 msgstr "Each whole area, with all its rooms"
 
+msgid "El castillo entero, con todas sus salas"
+msgstr "The whole castle, with all its rooms"
+
+msgid "Los dos castillos enteros, con todas sus salas"
+msgstr "Both whole castles, with all their rooms"
+
 msgid "Cajas 3D"
 msgstr "3D boxes"
 

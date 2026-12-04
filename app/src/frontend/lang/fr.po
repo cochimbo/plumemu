@@ -366,6 +366,12 @@ msgstr "Chaque zone entière"
 msgid "Cada zona entera, con todas sus salas"
 msgstr "Chaque zone entière, avec toutes ses salles"
 
+msgid "El castillo entero, con todas sus salas"
+msgstr "Le château entier, avec toutes ses salles"
+
+msgid "Los dos castillos enteros, con todas sus salas"
+msgstr "Les deux châteaux entiers, avec toutes leurs salles"
+
 msgid "Cajas 3D"
 msgstr "Boîtes 3D"
 

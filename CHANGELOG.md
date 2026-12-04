@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Castlevania: Aria of Sorrow and Harmony of Dissonance: the whole castle.** Every room where
+  the castle's map puts it, read from the cartridge (the American one), at half size: Aria of
+  Sorrow's castle with the Chaotic Realm, and Harmony of Dissonance's castle A or B, the one
+  being played. The far backgrounds are left out.
 - **Super Metroid: each area whole.** Crateria, Brinstar, Norfair, the Wrecked Ship, Maridia and
   Tourian drawn with every room where the area's map puts it, read from the cartridge (the
   American and Japanese one; the others, and Ceres, still show the room being played). The
