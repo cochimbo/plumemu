@@ -351,9 +351,6 @@ msgstr "Cada nível e o mapa de cada mundo"
 msgid "Cada nivel y el mapa del mundo"
 msgstr "Cada nível e o mapa do mundo"
 
-msgid "Cada sala entera"
-msgstr "Cada sala inteira"
-
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Cada setor inteiro, com todas as suas salas"
 
@@ -368,6 +365,12 @@ msgstr "Cada zona inteira"
 
 msgid "Cada zona entera, con todas sus salas"
 msgstr "Cada zona inteira, com todas as suas salas"
+
+msgid "El castillo entero, con todas sus salas"
+msgstr "O castelo inteiro, com todas as suas salas"
+
+msgid "Los dos castillos enteros, con todas sus salas"
+msgstr "Os dois castelos inteiros, com todas as suas salas"
 
 msgid "Cajas 3D"
 msgstr "Caixas 3D"

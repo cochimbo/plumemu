@@ -32,7 +32,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::Nes, "Mega Man 6", N_("Cada fase entera con sus caminos: los robots, la fortaleza de Mr. X y el castillo de Wily")},
     {ConsoleSystem::Nes, "Castlevania", N_("Cada fase entera, con sus dos partes")},
     {ConsoleSystem::Nes, "Super Mario Bros. 3", N_("Cada nivel y el mapa de cada mundo")},
-    {ConsoleSystem::Snes, "Super Metroid", N_("Cada sala entera")},
+    {ConsoleSystem::Snes, "Super Metroid", N_("Cada zona entera, con todas sus salas"), true},
     {ConsoleSystem::Snes, "Super Mario World", N_("Cada nivel y el mapa del mundo")},
     {ConsoleSystem::Snes, "Super Mario World 2 - Yoshi's Island", N_("Cada zona de cada nivel")},
     {ConsoleSystem::Snes, "Super Castlevania IV", N_("Cada tramo de cada bloque, entero")},
@@ -54,6 +54,8 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyAdvance, "Pokemon - LeafGreen Version", N_("Kanto y las Islas Sete por fuera y cada interior"), true},
     {ConsoleSystem::GameBoyAdvance, "Metroid Fusion", N_("Cada sector entero, con todas sus salas"), true},
     {ConsoleSystem::GameBoyAdvance, "Metroid - Zero Mission", N_("Cada zona entera, con todas sus salas"), true},
+    {ConsoleSystem::GameBoyAdvance, "Castlevania - Aria of Sorrow", N_("El castillo entero, con todas sus salas"), true},
+    {ConsoleSystem::GameBoyAdvance, "Castlevania - Harmony of Dissonance", N_("Los dos castillos enteros, con todas sus salas"), true},
 };
 
 std::string normalized(const std::string& s) {
