@@ -19,6 +19,7 @@
 #include "../../../vectrex/src/core/game_file.h"
 #include "../../../sega/src/core/level_reader.h"
 #include "../../../nintendo/src/core/level_reader.h"
+#include "../../../pcengine/src/core/level_reader.h"
 #include "../../../nintendo/src/core/nes/nes.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
@@ -847,9 +848,25 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
     // The games whose levels plumemu can read whole (Sonic, Super Mario Bros., Zelda...).
     std::string reader;
     plumnin::Console* nin = m_->app.romLoaded ? nintendo() : nullptr;
+    plumpce::PcEngine* pce = m_->app.romLoaded && m_->app.console ? m_->app.console->pcEngine() : nullptr;
     if (MegaDrive* md = m_->app.romLoaded ? sega() : nullptr) reader = plumsg::levelReaderFor(*md);
     else if (nin) reader = plumnin::levelReaderFor(*nin);
+    else if (pce) reader = plumpce::levelReaderFor(*pce);
     if (reader.empty()) maps.setReader({}, {}, {});
+    else if (pce)
+        maps.setReader(
+            reader,
+            [this](std::vector<plum::LevelMap::Scene>& scenes) {
+                plumpce::PcEngine* p = m_->app.console ? m_->app.console->pcEngine() : nullptr;
+                return p && plumpce::readLevel(*p, scenes);
+            },
+            [this](LevelMapsWindow::Camera& camera) {
+                plumpce::PcEngine* p = m_->app.console ? m_->app.console->pcEngine() : nullptr;
+                plumpce::LevelCamera c;
+                if (!p || !plumpce::readCamera(*p, c)) return false;
+                camera = {c.level, c.x, c.y, c.width, c.height};
+                return true;
+            });
     else if (nin)
         maps.setReader(
             reader,

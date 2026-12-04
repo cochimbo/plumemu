@@ -1,7 +1,8 @@
 #pragma once
 
 // The games whose levels plumemu can read whole (Mapas de niveles, Leer el nivel del
-// juego): the readers are sega/src/core/level_reader.h and nintendo/src/core/level_reader.h.
+// juego): the readers are sega/src/core/level_reader.h, nintendo/src/core/level_reader.h and
+// pcengine/src/core/level_reader.h.
 // The library marks them with a map; a game joins this list when its reader does.
 #include <string>
 
