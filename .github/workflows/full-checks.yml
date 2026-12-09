@@ -211,6 +211,28 @@ jobs:
           cmake build -DSNES_TEST_ROMS="$PWD/snestr" -DSNES_CPU_TESTS="$PWD/ss65816" -DSNES_SPC_TESTS="$PWD/ssspc700"
           cmake --build build --parallel --target snes-test-roms snes-single-step
           ctest --test-dir build --output-on-failure -R "snes_test_roms|snes_cpu_tests|snes_spc_tests"
+      # jsmolka's Game Boy Advance tests (ARM, Thumb, memory, BIOS calls, saves), at a fixed commit.
+      - name: Game Boy Advance test ROMs
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          git clone -q https://github.com/jsmolka/gba-tests gbatr
+          git -C gbatr checkout -q a7113b67e63f83a9b321696ddd7042ccfad6c881
+          cmake build -DGBA_TEST_ROMS="$PWD/gbatr"
+          cmake --build build --parallel --target gba-test-roms
+          ctest --test-dir build --output-on-failure -R gba_test_roms
+      # gilyon's 65816 test (every instruction and addressing mode, the undocumented
+      # wrapping in emulation mode), built from its source at a fixed commit with cc65.
+      - name: SNES 65816 test (gilyon)
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          sudo apt-get install -y cc65
+          git clone -q https://github.com/gilyon/snes-tests gilyon
+          git -C gilyon checkout -q 5ecdf555da920f0bd7b157542141965a8120186d
+          (cd gilyon/cputest && python3 make_cpu_tests.py > /dev/null && ca65 main.asm -o cputest.o &&
+            ld65 -C lorom.cfg -o cputest-full.sfc cputest.o)
+          cmake build -DSNES_GILYON_CPUTEST="$PWD/gilyon/cputest/cputest-full.sfc"
+          cmake --build build --parallel --target snes-test-roms
+          ctest --test-dir build --output-on-failure -R snes_gilyon_cputest
       - name: Sample runs with an input script
         if: steps.changes.outputs.build == 'true'
         run: |
