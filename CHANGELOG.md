@@ -7,6 +7,14 @@ releases.
 
 ## Unreleased
 
+- **More accuracy tests, and what they found fixed.** The Z80 (Master System, Game Gear,
+  Mega Drive, ColecoVision, MSX, Neo Geo) passes ZEXALL and all of SingleStepTests' Z80
+  tests: the undocumented flags of LDIR, CPIR, INIR and OTIR when they go round again, and
+  those of SCF and CCF after another instruction, are now the real chip's. The NES's
+  processor passes SingleStepTests' 2A03 tests, and AccuracyCoin runs (118 of its 147
+  tests pass). The Game Boy runs SameSuite, age, Mealybug Tearoom and gbmicrotest as well
+  (506 tests pass), and the Color's PCM12 and PCM34 registers read what the sound channels
+  put out.
 - **Zelda: Oracle of Seasons and Oracle of Ages: every dungeon, floor by floor.** Each floor
   whole, its large rooms where the dungeon's map puts them, laid out by the game's own
   routines like the overworld.

@@ -91,6 +91,9 @@ public:
     // One instruction, or an interrupt served (none while they are held off).
     void stepInstruction() { step(); }
     void holdInterrupts(bool on) { holdInterrupts_ = on; }
+    // For the processor's tests (nes-single-step): every read and write goes to these 64 KB
+    // instead of the console's bus. nullptr puts the bus back.
+    void setFlatMemory(uint8_t* memory) { flat_ = memory; }
     void poke(uint16_t address, uint8_t value) { busWrite(address, value); }
     // The processor's clock: what music is recorded against.
     uint64_t soundClock() const { return static_cast<uint64_t>(cycle_); }
@@ -201,6 +204,7 @@ private:
 
     // Processor.
     uint8_t a_ = 0, x_ = 0, y_ = 0, sp_ = 0xFD, p_ = I;
+    uint8_t* flat_ = nullptr;
     uint16_t pc_ = 0;
     uint16_t base_ = 0;  // the address before indexing, for the SHx instructions
     bool jammed_ = false;

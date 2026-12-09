@@ -202,6 +202,11 @@ if(PLUMNIN_BUILD_TESTS)
   if(NES_TEST_ROMS)
     add_test(NAME nintendo_nes_test_roms COMMAND nes-test-roms ${NES_TEST_ROMS})
   endif()
+  # AccuracyCoin, when its ROM is given: -DNES_ACCURACYCOIN=path/to/AccuracyCoin.nes
+  set(NES_ACCURACYCOIN "" CACHE FILEPATH "AccuracyCoin.nes, for the nes_accuracycoin test")
+  if(NES_ACCURACYCOIN)
+    add_test(NAME nintendo_nes_accuracycoin COMMAND nes-test-roms --accuracycoin ${NES_ACCURACYCOIN})
+  endif()
 
   # The SNES's test ROMs, when their folder is given: -DSNES_TEST_ROMS=path/to/SNES
   # (a clone of https://github.com/PeterLemon/SNES).
@@ -225,6 +230,15 @@ if(PLUMNIN_BUILD_TESTS)
   endif()
   if(SNES_SPC_TESTS)
     add_test(NAME nintendo_snes_spc_tests COMMAND snes-single-step spc700 ${SNES_SPC_TESTS})
+  endif()
+
+  # The NES processor's, when their folder is given: -DNES_CPU_TESTS=path/to/65x02/nes6502/v1
+  add_executable(nes-single-step tests/nes_single_step.cpp)
+  target_link_libraries(nes-single-step PRIVATE plumnin_app)
+  target_include_directories(nes-single-step PRIVATE ${CMAKE_SOURCE_DIR}/tests/common)
+  set(NES_CPU_TESTS "" CACHE PATH "Folder of SingleStepTests' nes6502 JSON files")
+  if(NES_CPU_TESTS)
+    add_test(NAME nintendo_nes_cpu_tests COMMAND nes-single-step ${NES_CPU_TESTS})
   endif()
 
   # Every text in tr() has its translation in every .po, the common ones and this program's
