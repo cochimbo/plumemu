@@ -144,6 +144,18 @@ jobs:
           cmake build -DGB_TEST_ROMS="$PWD/gbtr"
           cmake --build build --parallel --target gb-test-roms
           ctest --test-dir build --output-on-failure -R gb_test_roms
+      # SingleStepTests' Game Boy processor (sm83): the start of each file, at a fixed commit.
+      - name: Game Boy processor single-step tests
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/SingleStepTests/sm83 sm83ss
+          git -C sm83ss ls-tree --name-only f9c30210245dd691661db39f5ace022c465ecc2f v1/ | sed 's|^v1/||' > sm83-files.txt
+          mkdir -p sssm83
+          xargs -P 16 -d '\n' -I{} sh -c 'curl -sSfL -r 0-60000 -o "sssm83/$1" \
+            "https://raw.githubusercontent.com/SingleStepTests/sm83/f9c30210245dd691661db39f5ace022c465ecc2f/v1/$(echo "$1" | sed "s/ /%20/g")"' _ {} < sm83-files.txt
+          cmake build -DGB_CPU_TESTS="$PWD/sssm83"
+          cmake --build build --parallel --target gb-single-step
+          ctest --test-dir build --output-on-failure -R gb_cpu_tests
       # The NES's (blargg, sprite hit and overflow, MMC3...), at a fixed commit, and
       # AccuracyCoin (147 tests of the processor, DMA, sound chip and PPU timing).
       - name: NES test ROMs

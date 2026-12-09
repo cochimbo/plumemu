@@ -94,6 +94,11 @@ public:
     uint8_t romAt(size_t offset) const { return cart_.romAt(offset); }
     // One instruction, or an interrupt served.
     void stepInstruction() { step(); }
+    // For the processor's tests (gb-single-step): every read and write goes to these 64 KB
+    // instead of the console's bus. nullptr puts the bus back.
+    void setFlatMemory(uint8_t* memory) { flat_ = memory; }
+    // M-cycles since power on.
+    uint64_t cycleCount() const { return cycles_; }
     // `dots` of the sound chip's clock with nothing else running: only the sound chip
     // (or not even it, for listening to what is written to it).
     void idleSound(uint64_t dots, bool chip) {
@@ -215,6 +220,7 @@ private:
     bool hdmaActive_ = false;
 
     uint64_t cycles_ = 0;  // M-cycles since power on
+    uint8_t* flat_ = nullptr;
     // The sound chip's clock (4194304 Hz, at both speeds) since power on, for the music;
     // not part of the state, so that it only goes forward.
     uint64_t soundClock_ = 0;

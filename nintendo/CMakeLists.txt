@@ -232,6 +232,15 @@ if(PLUMNIN_BUILD_TESTS)
     add_test(NAME nintendo_snes_spc_tests COMMAND snes-single-step spc700 ${SNES_SPC_TESTS})
   endif()
 
+  # The Game Boy processor's, when their folder is given: -DGB_CPU_TESTS=path/to/sm83/v1
+  add_executable(gb-single-step tests/gb_single_step.cpp)
+  target_link_libraries(gb-single-step PRIVATE plumnin_app)
+  target_include_directories(gb-single-step PRIVATE ${CMAKE_SOURCE_DIR}/tests/common)
+  set(GB_CPU_TESTS "" CACHE PATH "Folder of SingleStepTests' sm83 JSON files")
+  if(GB_CPU_TESTS)
+    add_test(NAME nintendo_gb_cpu_tests COMMAND gb-single-step ${GB_CPU_TESTS})
+  endif()
+
   # The NES processor's, when their folder is given: -DNES_CPU_TESTS=path/to/65x02/nes6502/v1
   add_executable(nes-single-step tests/nes_single_step.cpp)
   target_link_libraries(nes-single-step PRIVATE plumnin_app)

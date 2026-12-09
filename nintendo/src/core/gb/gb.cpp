@@ -153,6 +153,7 @@ void GameBoy::tick() {
 }
 
 uint8_t GameBoy::busRead(uint16_t a) const {
+    if (flat_) return flat_[a];
     if (a < 0x8000) {
         const uint8_t v = cart_.readRom(a);
         for (const CheatPatch& p : romCheats_)
@@ -180,6 +181,10 @@ uint8_t GameBoy::dmaRead(uint16_t a) const {
 }
 
 void GameBoy::busWrite(uint16_t a, uint8_t v) {
+    if (flat_) {
+        flat_[a] = v;
+        return;
+    }
     if (a < 0x8000) cart_.write(a, v);
     else if (a < 0xA000) {
         if (!ppu_.vramWriteBlocked()) ppu_.vram[color_ ? ppu_.vramBank : 0][a - 0x8000] = v;
