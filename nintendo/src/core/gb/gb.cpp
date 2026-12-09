@@ -237,6 +237,8 @@ uint8_t GameBoy::readIo(uint16_t a) const {
         case 0xFF4D: return static_cast<uint8_t>((doubleSpeed_ ? 0x80 : 0) | 0x7E | (key1_ & 1));
         case 0xFF55: return hdmaActive_ ? hdmaLength_ : static_cast<uint8_t>(0x80 | hdmaLength_);
         case 0xFF70: return static_cast<uint8_t>(0xF8 | wramBank_);
+        case 0xFF76: return apu_.pcm(0);
+        case 0xFF77: return apu_.pcm(1);
         default: return 0xFF;
     }
 }
