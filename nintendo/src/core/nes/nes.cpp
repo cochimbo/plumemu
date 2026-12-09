@@ -151,6 +151,7 @@ void Nes::stopDmc() {
 }
 
 uint8_t Nes::busRead(uint16_t a) {
+    if (flat_) return flat_[a];
     uint8_t v;
     if (a < 0x2000) {
         v = ram_[a & 0x7FF];
@@ -174,6 +175,10 @@ uint8_t Nes::busRead(uint16_t a) {
 }
 
 void Nes::busWrite(uint16_t a, uint8_t v) {
+    if (flat_) {
+        flat_[a] = v;
+        return;
+    }
     openBus_ = v;
     if (a < 0x2000) {
         ram_[a & 0x7FF] = v;

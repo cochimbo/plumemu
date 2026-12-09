@@ -239,6 +239,15 @@ if(PLUMSG_BUILD_TESTS)
   add_executable(m68k_json_runner tests/m68k_json_runner.cpp)
   target_link_libraries(m68k_json_runner PRIVATE plumsg_app)
 
+  # SingleStepTests' Z80 tests: z80-single-step path/to/z80/v1 (files cut short are fine)
+  add_executable(z80-single-step tests/z80_single_step.cpp)
+  target_link_libraries(z80-single-step PRIVATE plumsg_app)
+  target_include_directories(z80-single-step PRIVATE ${CMAKE_SOURCE_DIR}/tests/common)
+  set(Z80_TESTS "" CACHE PATH "Folder of SingleStepTests' Z80 JSON files")
+  if(Z80_TESTS)
+    add_test(NAME sega_z80_tests COMMAND z80-single-step ${Z80_TESTS})
+  endif()
+
   # Runs the ZEXDOC/ZEXALL Z80 exercisers: zex_runner path/to/zexdoc.com
   add_executable(zex_runner tests/zex_runner.cpp)
   target_link_libraries(zex_runner PRIVATE plumsg_app)

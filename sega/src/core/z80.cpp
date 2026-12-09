@@ -156,7 +156,7 @@ void Z80::add8(uint8_t v, int carry) {
     if ((a ^ ~v) & (a ^ r8) & 0x80) f |= FPV;
     if (res > 0xFF) f |= FC;
     A() = r8;
-    F() = f;
+    setF(f);
 }
 
 void Z80::sub8(uint8_t v, int carry, bool store) {
@@ -170,7 +170,7 @@ void Z80::sub8(uint8_t v, int carry, bool store) {
     // CP takes the undocumented bits from the operand, not the result.
     f |= (store ? r8 : v) & (FX | FY);
     if (store) A() = r8;
-    F() = f;
+    setF(f);
 }
 
 void Z80::alu(int op, uint8_t v) {
@@ -179,9 +179,9 @@ void Z80::alu(int op, uint8_t v) {
         case 1: add8(v, F() & FC); break;
         case 2: sub8(v, 0, true); break;
         case 3: sub8(v, F() & FC, true); break;
-        case 4: A() &= v; F() = sz53p[A()] | FH; break;
-        case 5: A() ^= v; F() = sz53p[A()]; break;
-        case 6: A() |= v; F() = sz53p[A()]; break;
+        case 4: A() &= v; setF(sz53p[A()] | FH); break;
+        case 5: A() ^= v; setF(sz53p[A()]); break;
+        case 6: A() |= v; setF(sz53p[A()]); break;
         default: sub8(v, 0, false); break;
     }
 }
@@ -191,7 +191,7 @@ uint8_t Z80::inc8(uint8_t v) {
     uint8_t f = static_cast<uint8_t>((F() & FC) | sz53[res]);
     if ((res & 0x0F) == 0) f |= FH;
     if (v == 0x7F) f |= FPV;
-    F() = f;
+    setF(f);
     return res;
 }
 
@@ -200,7 +200,7 @@ uint8_t Z80::dec8(uint8_t v) {
     uint8_t f = static_cast<uint8_t>((F() & FC) | sz53[res] | FN);
     if ((v & 0x0F) == 0) f |= FH;
     if (v == 0x80) f |= FPV;
-    F() = f;
+    setF(f);
     return res;
 }
 
@@ -211,7 +211,7 @@ uint16_t Z80::add16(uint16_t a, uint16_t b) {
     f |= ((a ^ b ^ res) >> 8) & FH;
     f |= (res >> 16) & FC;
     f |= (res >> 8) & (FX | FY);
-    F() = f;
+    setF(f);
     return static_cast<uint16_t>(res);
 }
 
@@ -226,7 +226,7 @@ void Z80::adc16(uint16_t v) {
     if (~(h ^ v) & (h ^ r16) & 0x8000) f |= FPV;
     if (res > 0xFFFF) f |= FC;
     hl.w = r16;
-    F() = f;
+    setF(f);
 }
 
 void Z80::sbc16(uint16_t v) {
@@ -240,7 +240,7 @@ void Z80::sbc16(uint16_t v) {
     if ((h ^ v) & (h ^ r16) & 0x8000) f |= FPV;
     if (res & 0x10000) f |= FC;
     hl.w = r16;
-    F() = f;
+    setF(f);
 }
 
 uint8_t Z80::rotShift(int op, uint8_t v) {
@@ -255,7 +255,7 @@ uint8_t Z80::rotShift(int op, uint8_t v) {
         case 6: c = v >> 7; v = static_cast<uint8_t>((v << 1) | 1); break;  // SLL (undocumented)
         default: c = v & 1; v = static_cast<uint8_t>(v >> 1); break;
     }
-    F() = static_cast<uint8_t>(sz53p[v] | c);
+    setF(static_cast<uint8_t>(sz53p[v] | c));
     return v;
 }
 
@@ -263,7 +263,7 @@ void Z80::bitTest(int bit, uint8_t v, uint8_t xyFrom) {
     uint8_t f = static_cast<uint8_t>((F() & FC) | FH | (xyFrom & (FX | FY)));
     if (!(v & (1 << bit))) f |= FZ | FPV;
     if (bit == 7 && (v & 0x80)) f |= FS;
-    F() = f;
+    setF(f);
 }
 
 void Z80::daa() {
@@ -285,10 +285,18 @@ void Z80::daa() {
         a = static_cast<uint8_t>(a + corr);
     }
     A() = a;
-    F() = static_cast<uint8_t>(sz53p[a] | (f & FN) | (half ? FH : 0) | (carry ? FC : 0));
+    setF(static_cast<uint8_t>(sz53p[a] | (f & FN) | (half ? FH : 0) | (carry ? FC : 0)));
 }
 
 int Z80::step() {
+    // Q: the flags if the last instruction set them, else 0 (SCF and CCF read it).
+    fSet_ = false;
+    const int cycles = stepInstruction();
+    q_ = fSet_ ? F() : 0;
+    return cycles;
+}
+
+int Z80::stepInstruction() {
     if (nmiPending_) {
         nmiPending_ = false;
         halted = false;
@@ -325,6 +333,7 @@ int Z80::step() {
     uint8_t op = fetchOp();
     while (op == 0xDD || op == 0xFD) {
         idx_ = op == 0xDD ? 1 : 2;
+        q_ = 0;  // a prefix is an instruction of its own that leaves no flags
         cycles += 4;
         op = fetchOp();
     }
@@ -466,37 +475,37 @@ int Z80::execMain(uint8_t op) {
                     switch (y) {
                         case 0:
                             a = static_cast<uint8_t>((a << 1) | (a >> 7));
-                            F() = static_cast<uint8_t>(keep | (a & (FX | FY | FC)));
+                            setF(static_cast<uint8_t>(keep | (a & (FX | FY | FC))));
                             break;
                         case 1: {
                             uint8_t c = a & 1;
                             a = static_cast<uint8_t>((a >> 1) | (c << 7));
-                            F() = static_cast<uint8_t>(keep | (a & (FX | FY)) | c);
+                            setF(static_cast<uint8_t>(keep | (a & (FX | FY)) | c));
                             break;
                         }
                         case 2: {
                             uint8_t c = a >> 7;
                             a = static_cast<uint8_t>((a << 1) | (F() & FC));
-                            F() = static_cast<uint8_t>(keep | (a & (FX | FY)) | c);
+                            setF(static_cast<uint8_t>(keep | (a & (FX | FY)) | c));
                             break;
                         }
                         case 3: {
                             uint8_t c = a & 1;
                             a = static_cast<uint8_t>((a >> 1) | ((F() & FC) << 7));
-                            F() = static_cast<uint8_t>(keep | (a & (FX | FY)) | c);
+                            setF(static_cast<uint8_t>(keep | (a & (FX | FY)) | c));
                             break;
                         }
                         case 4: daa(); return 4;
                         case 5:
                             a = static_cast<uint8_t>(~a);
-                            F() = static_cast<uint8_t>((F() & (FS | FZ | FPV | FC)) | FH | FN | (a & (FX | FY)));
+                            setF(static_cast<uint8_t>((F() & (FS | FZ | FPV | FC)) | FH | FN | (a & (FX | FY))));
                             break;
                         case 6:
-                            F() = static_cast<uint8_t>(keep | FC | (a & (FX | FY)));
+                            setF(static_cast<uint8_t>(keep | FC | (((q_ ^ F()) | a) & (FX | FY))));
                             break;
                         default: {
                             uint8_t c = F() & FC;
-                            F() = static_cast<uint8_t>(keep | (c ? FH : FC) | (a & (FX | FY)));
+                            setF(static_cast<uint8_t>(keep | (c ? FH : FC) | (((q_ ^ F()) | a) & (FX | FY))));
                             break;
                         }
                     }
@@ -696,6 +705,34 @@ int Z80::execIndexedCB() {
     return 19;
 }
 
+// A block instruction that goes round again: the flags it leaves are those of the cycles
+// that move PC back, so X and Y come from PC's high byte (only seen if an interrupt comes
+// in between).
+void Z80::repeatFlags() {
+    setF(static_cast<uint8_t>((F() & ~(FX | FY)) | ((pc >> 8) & (FX | FY))));
+}
+
+// INIR, INDR, OTIR and OTDR also change H and P/V on the way round, with B and the byte
+// moved (`v`).
+void Z80::repeatIoFlags(uint8_t v) {
+    repeatFlags();
+    uint8_t f = F();
+    const uint8_t b = bc.b.h;
+    if (f & FC) {
+        f &= static_cast<uint8_t>(~FH);
+        if (v & 0x80) {
+            f ^= (sz53p[(b - 1) & 7] ^ FPV) & FPV;
+            if ((b & 0x0F) == 0x00) f |= FH;
+        } else {
+            f ^= (sz53p[(b + 1) & 7] ^ FPV) & FPV;
+            if ((b & 0x0F) == 0x0F) f |= FH;
+        }
+    } else {
+        f ^= (sz53p[b & 7] ^ FPV) & FPV;
+    }
+    setF(f);
+}
+
 int Z80::blockOp(int y, int z) {
     const int dir = (y & 1) ? -1 : 1;
     const bool repeat = y >= 6;
@@ -710,10 +747,11 @@ int Z80::blockOp(int y, int z) {
             uint8_t n = static_cast<uint8_t>(v + A());
             uint8_t f = static_cast<uint8_t>((F() & (FS | FZ | FC)) | (n & FX) | ((n & 0x02) << 4));
             if (bc.w) f |= FPV;
-            F() = f;
+            setF(f);
             if (repeat && bc.w) {
                 pc = static_cast<uint16_t>(pc - 2);
                 wz = static_cast<uint16_t>(pc + 1);
+                repeatFlags();
                 return 21;
             }
             return 16;
@@ -729,10 +767,11 @@ int Z80::blockOp(int y, int z) {
             uint8_t f = static_cast<uint8_t>((res & FS) | (res == 0 ? FZ : 0) | h | FN | (F() & FC) |
                                              (n & FX) | ((n & 0x02) << 4));
             if (bc.w) f |= FPV;
-            F() = f;
+            setF(f);
             if (repeat && bc.w && res != 0) {
                 pc = static_cast<uint16_t>(pc - 2);
                 wz = static_cast<uint16_t>(pc + 1);
+                repeatFlags();
                 return 21;
             }
             return 16;
@@ -749,9 +788,11 @@ int Z80::blockOp(int y, int z) {
             if (v & 0x80) f |= FN;
             if (k > 0xFF) f |= FH | FC;
             f |= sz53p[(k & 7) ^ bc.b.h] & FPV;
-            F() = f;
+            setF(f);
             if (repeat && bc.b.h) {
                 pc = static_cast<uint16_t>(pc - 2);
+                wz = static_cast<uint16_t>(pc + 1);
+                repeatIoFlags(v);
                 return 21;
             }
             return 16;
@@ -768,9 +809,11 @@ int Z80::blockOp(int y, int z) {
             if (v & 0x80) f |= FN;
             if (k > 0xFF) f |= FH | FC;
             f |= sz53p[(k & 7) ^ bc.b.h] & FPV;
-            F() = f;
+            setF(f);
             if (repeat && bc.b.h) {
                 pc = static_cast<uint16_t>(pc - 2);
+                wz = static_cast<uint16_t>(pc + 1);
+                repeatIoFlags(v);
                 return 21;
             }
             return 16;
@@ -795,7 +838,7 @@ int Z80::execED() {
             uint8_t v = bus_.in(bc.w);
             wz = static_cast<uint16_t>(bc.w + 1);
             if (y != 6) *reg8(y, false) = v;
-            F() = static_cast<uint8_t>((F() & FC) | sz53p[v]);
+            setF(static_cast<uint8_t>((F() & FC) | sz53p[v]));
             return 12;
         }
         case 1:
@@ -843,14 +886,14 @@ int Z80::execED() {
                 case 3: {
                     uint8_t v = y == 2 ? i : r;
                     A() = v;
-                    F() = static_cast<uint8_t>((F() & FC) | sz53[v] | (iff2 ? FPV : 0));
+                    setF(static_cast<uint8_t>((F() & FC) | sz53[v] | (iff2 ? FPV : 0)));
                     return 9;
                 }
                 case 4: {
                     uint8_t v = read8(hl.w);
                     write8(hl.w, static_cast<uint8_t>((A() << 4) | (v >> 4)));
                     A() = static_cast<uint8_t>((A() & 0xF0) | (v & 0x0F));
-                    F() = static_cast<uint8_t>((F() & FC) | sz53p[A()]);
+                    setF(static_cast<uint8_t>((F() & FC) | sz53p[A()]));
                     wz = static_cast<uint16_t>(hl.w + 1);
                     return 18;
                 }
@@ -858,7 +901,7 @@ int Z80::execED() {
                     uint8_t v = read8(hl.w);
                     write8(hl.w, static_cast<uint8_t>((v << 4) | (A() & 0x0F)));
                     A() = static_cast<uint8_t>((A() & 0xF0) | (v >> 4));
-                    F() = static_cast<uint8_t>((F() & FC) | sz53p[A()]);
+                    setF(static_cast<uint8_t>((F() & FC) | sz53p[A()]));
                     wz = static_cast<uint16_t>(hl.w + 1);
                     return 18;
                 }
