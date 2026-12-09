@@ -180,6 +180,18 @@ jobs:
           cmake build -DNES_CPU_TESTS="$PWD/ssnes6502" -DATARI_6502_TESTS="$PWD/ss6502"
           cmake --build build --parallel --target nes-single-step atari-single-step
           ctest --test-dir build --output-on-failure -R "nes_cpu_tests|atari_6502_tests"
+      # SingleStepTests' HuC6280 (the PC Engine's processor, made with Mesen): the start of
+      # each file, in their binary format.
+      - name: HuC6280 single-step tests
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          mkdir -p sshuc6280
+          for i in $(seq 0 255); do printf '%02x.json.bin\n' $i; done |
+            xargs -P 16 -I{} curl -sSfL -r 0-200000 -o sshuc6280/{} \
+              https://raw.githubusercontent.com/SingleStepTests/HuC6280/4ce378e04e243437e6f74dfe76c3cb7c70e45bf1/v1/{}
+          cmake build -DHUC6280_TESTS="$PWD/sshuc6280"
+          cmake --build build --parallel --target huc6280-single-step
+          ctest --test-dir build --output-on-failure -R huc6280_tests
       # The SNES's: krom's test ROMs (only the ones the suite runs, at a fixed commit) and
       # SingleStepTests' processor tests (the start of each 65816 file is enough).
       - name: SNES test ROMs

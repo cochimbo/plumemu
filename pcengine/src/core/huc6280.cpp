@@ -175,7 +175,7 @@ uint8_t HuC6280::adc(uint8_t a, uint8_t m) {
         int lo = (a & 0x0F) + (m & 0x0F) + c;
         if (lo > 0x09) lo += 0x06;
         int sum = (a & 0xF0) + (m & 0xF0) + (lo > 0x0F ? 0x10 : 0) + (lo & 0x0F);
-        setFlag(V, (~(a ^ m) & (a ^ sum) & 0x80) != 0);
+        // V is left as it was in decimal mode (as Mesen has it, which SingleStepTests follow).
         if (sum > 0x9F) sum += 0x60;
         setFlag(C, sum > 0xFF);
         const uint8_t r = static_cast<uint8_t>(sum);
@@ -194,18 +194,20 @@ uint8_t HuC6280::sbc(uint8_t a, uint8_t m) {
     const int borrow = (st_.p & C) ? 0 : 1;
     const int diff = a - m - borrow;
     const uint8_t bin = static_cast<uint8_t>(diff);
-    setFlag(V, ((a ^ m) & (a ^ bin) & 0x80) != 0);
-    setFlag(C, diff >= 0);
     if (st_.p & D) {
+        // Digit by digit, the low one first; V is left as it was.
         ++cycles_;
-        const int lo = (a & 0x0F) - (m & 0x0F) - borrow;
-        int r = diff;
+        int lo = (a & 0x0F) - (m & 0x0F) - borrow;
+        if (lo < 0) lo = ((lo - 0x06) & 0x0F) - 0x10;
+        int r = (a & 0xF0) - (m & 0xF0) + lo;
+        setFlag(C, r >= 0);
         if (r < 0) r -= 0x60;
-        if (lo < 0) r -= 0x06;
         const uint8_t out = static_cast<uint8_t>(r);
         setNZ(out);
         return out;
     }
+    setFlag(V, ((a ^ m) & (a ^ bin) & 0x80) != 0);
+    setFlag(C, diff >= 0);
     setNZ(bin);
     return bin;
 }
@@ -522,12 +524,12 @@ void HuC6280::execute(uint8_t op) {
             break;
         }
         case 0x43: {                                                              // TMA
+            // With more than one bit, the MPRs it picks are ORed together.
             const uint8_t mask = fetch();
+            uint8_t v = 0;
             for (int i = 0; i < 8; ++i)
-                if (mask & (1 << i)) {
-                    st_.a = st_.mpr[i];
-                    break;
-                }
+                if (mask & (1 << i)) v |= st_.mpr[i];
+            if (mask) st_.a = v;
             break;
         }
         case 0x54: st_.fast = 0; break;                                           // CSL

@@ -15,6 +15,9 @@ releases.
   tests pass). The Game Boy runs SameSuite, age, Mealybug Tearoom and gbmicrotest as well
   (506 tests pass), and the Color's PCM12 and PCM34 registers read what the sound channels
   put out.
+- **The Game Boy's and the PC Engine's processors pass SingleStepTests' tests too.** On the
+  PC Engine, TMA with more than one bit ORs the MPRs it picks, and SBC in decimal mode
+  works digit by digit as the 65C02 does, without touching V (nor does ADC).
 - **Zelda: Oracle of Seasons and Oracle of Ages: every dungeon, floor by floor.** Each floor
   whole, its large rooms where the dungeon's map puts them, laid out by the game's own
   routines like the overworld.
