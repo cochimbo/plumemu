@@ -19,6 +19,10 @@ releases.
   SNES, (dp,X) in emulation mode with the direct page off a page boundary reads its
   pointer as the real chip does. The Game Boy Advance passes all of jsmolka's tests (ARM,
   Thumb, memory, BIOS calls, saves) with the BIOS plumemu stands in for.
+- **The Game Boy Advance's processor passes SingleStepTests' ARM7TDMI tests.** Multiplies
+  that set the flags now leave the carry the real chip's multiplier does (from zaydlang's
+  model of it), where they used to keep the old one. The tests' UNPREDICTABLE
+  instructions are not run.
 - **The Game Boy's and the PC Engine's processors pass SingleStepTests' tests too.** On the
   PC Engine, TMA with more than one bit ORs the MPRs it picks, and SBC in decimal mode
   works digit by digit as the 65C02 does, without touching V (nor does ADC).
