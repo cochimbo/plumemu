@@ -5,6 +5,9 @@
 //   snes-test-roms ROOT                 the suite below; exit code 1 if one fails
 //   snes-test-roms --run ROM [--frames N] [--png OUT]   one ROM, to look at it
 //   snes-test-roms --list               the files the suite needs, one a line (for CI)
+//   snes-test-roms --gilyon ROM         gilyon's cputest (github.com/gilyon/snes-tests): every
+//                                       65816 instruction in every addressing mode; it prints
+//                                       "Success", or "Failed" and the test's number
 //
 // A test passes in one of two ways, depending on what it does:
 //   screen   it prints its results: every line says PASS (or PASSED), none FAIL, at
@@ -293,9 +296,27 @@ int runOne(int argc, char** argv) {
     return 0;
 }
 
+int runGilyon(const std::string& rom) {
+    Snes snes;
+    std::string error;
+    if (!snes.loadRom(rom, &error)) {
+        std::fprintf(stderr, "%s: %s\n", rom.c_str(), error.c_str());
+        return 2;
+    }
+    std::string text;
+    for (int f = 0; f < 3600; ++f) {
+        snes.runFrame();
+        text = snes.screenText();
+        if (text.find("Success") != std::string::npos || text.find("Failed") != std::string::npos) break;
+    }
+    std::printf("%s\n", text.c_str());
+    return text.find("Success") != std::string::npos ? 0 : 1;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (argc == 3 && std::strcmp(argv[1], "--gilyon") == 0) return runGilyon(argv[2]);
     if (argc >= 3 && std::strcmp(argv[1], "--run") == 0) return runOne(argc, argv);
     if (argc == 2 && std::strcmp(argv[1], "--list") == 0) {
         for (const Test& t : kTests) {

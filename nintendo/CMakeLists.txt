@@ -217,6 +217,12 @@ if(PLUMNIN_BUILD_TESTS)
   if(SNES_TEST_ROMS)
     add_test(NAME nintendo_snes_test_roms COMMAND snes-test-roms ${SNES_TEST_ROMS})
   endif()
+  # gilyon's 65816 test, when the ROM is given: -DSNES_GILYON_CPUTEST=path/to/cputest-full.sfc
+  # (built from https://github.com/gilyon/snes-tests with cc65).
+  set(SNES_GILYON_CPUTEST "" CACHE FILEPATH "gilyon's cputest-full.sfc")
+  if(SNES_GILYON_CPUTEST)
+    add_test(NAME nintendo_snes_gilyon_cputest COMMAND snes-test-roms --gilyon ${SNES_GILYON_CPUTEST})
+  endif()
 
   # SingleStepTests' processor tests, when their folders are given:
   # -DSNES_CPU_TESTS=path/to/65816/v1 and -DSNES_SPC_TESTS=path/to/spc700/v1

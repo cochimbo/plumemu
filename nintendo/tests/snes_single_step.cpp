@@ -232,6 +232,13 @@ bool run65816(const Json& t, bool detail, std::string* why) {
     const std::vector<Cycle> want = expectedCycles(t, false);
     const uint8_t op = bus.ram[static_cast<uint32_t>(r.pb) << 16 | r.pc];
     const uint16_t startPc = r.pc;
+    // (dp,X) in emulation mode with D off a page, when the pointer's two bytes straddle a
+    // page: the real chip reads the high byte from the start of the same page (gilyon's
+    // cputest, checked on hardware), these tests from the next one. Not checked here.
+    if (r.e && (r.d & 0xFF) && (op & 0x1F) == 0x01) {
+        const uint8_t u = bus.ram[static_cast<uint32_t>(r.pb) << 16 | static_cast<uint16_t>(r.pc + 1)];
+        if (((r.d + u + r.x) & 0xFF) == 0xFF) return true;
+    }
     cpu.step();
     // A block move copies one byte an instruction: it runs until it is done.
     if (op == 0x44 || op == 0x54)
