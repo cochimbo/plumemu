@@ -24,6 +24,7 @@ void VdpMd::reset() {
     fillPending_ = false;
     readBuffer_ = 0;
     hvLatch_ = 0;
+    debug_ = 0;
     gunLatched_ = extPending_ = false;
     vcounter_ = 0;
     hintCounter_ = 0;
@@ -141,7 +142,7 @@ int VdpMd::startDma(uint64_t clock) {
     const uint32_t end = (dmaSource_ & 0xFE0000) | ((dmaSource_ + dmaLeft_ * 2) & 0x1FFFF);
     regs_[21] = static_cast<uint8_t>(end >> 1);
     regs_[22] = static_cast<uint8_t>(end >> 9);
-    const int perWord = (code_ & 0x0F) == 1 ? 2 : 1;
+    const int perWord = (code_ & 0x0F) == 1 && !vramByteMode() ? 2 : 1;
     const uint32_t queued = queueCount_;
     const bool instant = instantDma_ && dmaSource_ < 0x10000;
     refill();
@@ -156,7 +157,7 @@ int VdpMd::startDma(uint64_t clock) {
     for (uint32_t i = 0; i < queued && leaving > 0; ++i, --leaving) slots += static_cast<uint64_t>(entrySlots(queue_[i]));
     slots += static_cast<uint64_t>(leaving) * static_cast<uint64_t>(perWord);
     if (slots == 0) return 0;
-    if (halfDone_) --slots;
+    if (halfSpent()) --slots;
     return static_cast<int>(slotAfter(clock, slots) - clock);
 }
 
@@ -188,8 +189,10 @@ void VdpMd::storeWord(uint8_t code, uint32_t addr, uint16_t value) {
         case 1: {  // VRAM; an odd address stores the bytes swapped
             if (regs_[1] & 0x80) {
                 // 128 KB mode, for a second bank of VRAM no console has: only the low byte
-                // is stored, its address bits shuffled. What lands where comes from testpico.
-                vram_[(addr & 0x7FFC) | ((addr >> 1) & 0x8000) | (((addr >> 1) & 1) ^ 1)] = static_cast<uint8_t>(value);
+                // is stored, in one slot, its address bits shuffled: A1 picks the byte,
+                // A10 goes to bit 1 and A11-A16 to bits 10-15. Overdrive 2 uploads its
+                // pictures this way twice as fast as with words (#205 of plumsg).
+                vram_[((addr & 0x3FC) | ((addr >> 1) & 0xFC01) | ((addr >> 9) & 2)) ^ 1] = static_cast<uint8_t>(value);
                 break;
             }
             const uint32_t a = addr & 0x1FFFF;
@@ -308,10 +311,10 @@ uint64_t VdpMd::slotsToDrain() const {
         slots += static_cast<uint64_t>(entrySlots(queue_[static_cast<size_t>(i)]));
         if (queue_[static_cast<size_t>(i)].startsFill) slots += dmaLength();
     }
-    if (halfDone_) --slots;
+    if (halfSpent()) --slots;
     if (dmaMode_ == kDmaFill) slots += dmaLeft_;
     else if (dmaMode_ == kDmaCopy) slots += dmaLeft_ * 2 - (copyRead_ ? 1 : 0);
-    else if (dmaMode_ == kDmaTransfer) slots += dmaLeft_ * static_cast<uint64_t>((code_ & 0x0F) == 1 ? 2 : 1);
+    else if (dmaMode_ == kDmaTransfer) slots += dmaLeft_ * static_cast<uint64_t>((code_ & 0x0F) == 1 && !vramByteMode() ? 2 : 1);
     return slots;
 }
 
@@ -442,7 +445,7 @@ int VdpMd::writeData(uint16_t value, uint64_t clock) {
     }
     if (queueCount_ <= 4) return 0;
     // The FIFO was full: the CPU waits until its oldest write is done.
-    const uint64_t slots = static_cast<uint64_t>(entrySlots(queue_[0]) - (halfDone_ ? 1 : 0));
+    const uint64_t slots = static_cast<uint64_t>(entrySlots(queue_[0]) - (halfSpent() ? 1 : 0));
     return static_cast<int>(slotAfter(clock, slots) - clock);
 }
 
@@ -864,6 +867,9 @@ void VdpMd::renderLine(int line) {
     drawSprites(line, left, right, s, spriteNumber);
 
     f.backdrop[row] = color(backdropIndex, sh ? Shade::Shadow : Shade::Normal);
+    const bool testOff = (debug_ & 0x40) != 0;
+    const int testLayer = (debug_ >> 7) & 3;
+    const bool testOutput = testOff || testLayer != 0;
     for (int x = 0; x < total; ++x) {
         const Cell& B = b[x];
         const Cell& A = a[x];
@@ -921,6 +927,18 @@ void VdpMd::renderLine(int line) {
                 px = {static_cast<uint8_t>(backdropIndex), Layer::Backdrop, false, shade, 0};
                 rgb = color(backdropIndex, shade);
                 break;
+        }
+        if (testOutput) {
+            // The test register: the mixed pixel (colour 63 for the backdrop), or 63 with
+            // the output off, ANDed with the forced layer's own pixel.
+            const uint8_t mixed = pick == PickS   ? S.color
+                                  : pick == PickA ? A.color
+                                  : pick == PickB ? B.color
+                                                  : uint8_t{0x3F};
+            const uint8_t layerPixel = testLayer == 1 ? S.color : testLayer == 2 ? A.color : testLayer == 3 ? B.color : 0x3F;
+            const uint8_t index = static_cast<uint8_t>((testOff ? 0x3F : mixed) & layerPixel & 0x3F);
+            px.color = index;
+            rgb = color(index, sh ? shade : Shade::Normal);
         }
         f.rgba[o + x] = rgb;
         f.info[o + x] = px;

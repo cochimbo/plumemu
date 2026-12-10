@@ -1,5 +1,7 @@
 #include "gba_cpu.h"
 
+#include "gba_multiply_carry.h"
+
 namespace plumnin::gba {
 
 namespace {
@@ -413,14 +415,18 @@ void Arm7::dataProcessing(uint32_t op) {
 
 void Arm7::multiply(uint32_t op) {
     const int rd = op >> 16 & 15, rn = op >> 12 & 15, rs = op >> 8 & 15, rm = op & 15;
+    const bool accumulate = op & (1u << 21);
     uint32_t res = r_[rm] * r_[rs];
     multiplyCycles(r_[rs], true);
-    if (op & (1u << 21)) {
+    if (accumulate) {
         res += r_[rn];
         bus_->idle(1);
     }
+    if (op & (1u << 20)) {
+        setNz(res);
+        c_ = multiplyCarry(MultiplyKind::Short, r_[rm], r_[rs], accumulate ? r_[rn] : 0);
+    }
     r_[rd] = res;
-    if (op & (1u << 20)) setNz(res);
     seqFetch_ = false;
 }
 
@@ -432,16 +438,18 @@ void Arm7::multiplyLong(uint32_t op) {
                             : static_cast<uint64_t>(r_[rm]) * r_[rs];
     multiplyCycles(r_[rs], isSigned);
     bus_->idle(1);
+    const uint64_t acc = (op & (1u << 21)) ? static_cast<uint64_t>(r_[hi]) << 32 | r_[lo] : 0;
     if (op & (1u << 21)) {
-        res += static_cast<uint64_t>(r_[hi]) << 32 | r_[lo];
+        res += acc;
         bus_->idle(1);
     }
-    r_[lo] = static_cast<uint32_t>(res);
-    r_[hi] = static_cast<uint32_t>(res >> 32);
     if (op & (1u << 20)) {
         n_ = res >> 63;
         z_ = res == 0;
+        c_ = multiplyCarry(isSigned ? MultiplyKind::LongSigned : MultiplyKind::LongUnsigned, r_[rm], r_[rs], acc);
     }
+    r_[lo] = static_cast<uint32_t>(res);
+    r_[hi] = static_cast<uint32_t>(res >> 32);
     seqFetch_ = false;
 }
 
@@ -664,6 +672,7 @@ void Arm7::executeThumb(uint16_t op) {
                         multiplyCycles(a, true);
                         r_[rd] = res = a * b;
                         setNz(res);
+                        c_ = multiplyCarry(MultiplyKind::Short, b, a, 0);
                         seqFetch_ = false;
                         break;
                     case 14: r_[rd] = res = a & ~b, setNz(res); break;

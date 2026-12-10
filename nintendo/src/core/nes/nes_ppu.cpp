@@ -159,7 +159,11 @@ uint8_t Ppu::peek(uint16_t reg) const {
 uint8_t Ppu::read(uint16_t reg) {
     switch (reg & 7) {
         case 2: {
-            const uint8_t v = static_cast<uint8_t>((status_ & 0xE0) | decayedOpenBus(0x1F));
+            // VBlank is latched as the read starts, the sprite flags about two dots
+            // later, as it ends: they may already be cleared for the pre-render line.
+            uint8_t flags = status_ & 0xE0;
+            if (scanline_ == lastLine_ && dot_ == 0) flags &= 0x80;
+            const uint8_t v = static_cast<uint8_t>(flags | decayedOpenBus(0x1F));
             status_ &= 0x7F;
             w_ = false;
             // Read a dot before vblank starts: the flag reads clear and never sets this frame.
@@ -214,10 +218,11 @@ void Ppu::write(uint16_t reg, uint8_t value) {
             t_ = static_cast<uint16_t>((t_ & 0x73FF) | (value & 3) << 10);
             break;
         case 1: mask_ = value; break;
+        case 2: break;  // read-only: the write only reaches the open bus
         case 3: oamAddr_ = value; break;
         case 4:
             if (rendering() && (scanline_ < 240 || scanline_ == lastLine_)) {
-                oamAddr_ = static_cast<uint8_t>(oamAddr_ + 4);  // a glitchy increment, nothing written
+                oamAddr_ = static_cast<uint8_t>((oamAddr_ + 4) & 0xFC);  // a glitchy increment, nothing written
             } else {
                 if ((oamAddr_ & 3) == 2) value &= 0xE3;
                 oam[oamAddr_++] = value;
@@ -242,7 +247,7 @@ void Ppu::write(uint16_t reg, uint8_t value) {
             }
             w_ = !w_;
             break;
-        default: {
+        case 7: {
             const uint16_t a = v_ & 0x3FFF;
             if (a >= 0x3F00) {
                 size_t i = a & 0x1F;

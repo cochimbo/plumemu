@@ -277,5 +277,7 @@ by RadioactiveAG and ["Super nintendo"](https://sketchfab.com/3d-models/super-ni
 by quick_loop, with the ["Super Nintendo Cartridge"](https://sketchfab.com/3d-models/super-nintendo-cartridge-b2076d8a65d648ff99bf51ca9d5fca2a)
 by SomeKevin (CC BY 4.0), with the television "Television 01" by Gabriel Radić from Poly
 Haven (CC0); what was changed in each is in `assets/models/CREDITS.txt`. The 3D models are
-read with cgltf (MIT, plumemu's `third_party/cgltf`). See
+read with cgltf (MIT, plumemu's `third_party/cgltf`). The Game Boy Advance's multiply
+carry flag comes from zaydlang's model of the ARM7TDMI's multiplier (zlib license, altered:
+its notice is in `src/core/gba/gba_multiply_carry.cpp`). See
 [PRIVACY.md](PRIVACY.md) for what it connects to.

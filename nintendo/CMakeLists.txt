@@ -92,6 +92,7 @@ add_library(plumnin_core STATIC
   src/core/gba/gba_bios.cpp
   src/core/gba/gba_cart.cpp
   src/core/gba/gba_cpu.cpp
+  src/core/gba/gba_multiply_carry.cpp
   src/core/gba/gba_ppu.cpp
   src/core/gba/m4a.cpp
   src/core/snes/snes.cpp
@@ -218,6 +219,14 @@ if(PLUMNIN_BUILD_TESTS)
   if(SNES_TEST_ROMS)
     add_test(NAME nintendo_snes_test_roms COMMAND snes-test-roms ${SNES_TEST_ROMS})
   endif()
+  # SingleStepTests' ARM7TDMI tests, when their folder is given: -DGBA_CPU_TESTS=path/to/ARM7TDMI/v1
+  add_executable(gba-single-step tests/gba_single_step.cpp)
+  target_link_libraries(gba-single-step PRIVATE plumnin_app)
+  set(GBA_CPU_TESTS "" CACHE PATH "Folder of SingleStepTests' ARM7TDMI .json.bin files")
+  if(GBA_CPU_TESTS)
+    add_test(NAME nintendo_gba_cpu_tests COMMAND gba-single-step ${GBA_CPU_TESTS})
+  endif()
+
   # jsmolka's Game Boy Advance tests, when their folder is given: -DGBA_TEST_ROMS=path/to/gba-tests
   add_executable(gba-test-roms tests/gba_test_roms.cpp)
   target_link_libraries(gba-test-roms PRIVATE plumnin_app)
