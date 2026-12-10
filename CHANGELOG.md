@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Mega Man X: every stage whole, with its background.** The stage being played, scene by
+  scene as the game unpacks it, and its far background as a scene of its own (the American
+  cartridge). Parts of a stage that load other tiles further on come out with the tiles
+  loaded now.
 - **Wonder Boy III: The Dragon's Trap: every room, whole.** The room being played, all its
   screens side by side, as the game unpacks them, with the room's own tiles and colours (the
   Master System cartridge sold in America and Europe).

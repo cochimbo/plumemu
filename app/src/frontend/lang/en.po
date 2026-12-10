@@ -2243,3 +2243,6 @@ msgstr "Each room of each level, whole, with its background"
 
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Each room whole, with all its screens"
+
+msgid "Cada fase entera, con su fondo"
+msgstr "Each stage whole, with its background"

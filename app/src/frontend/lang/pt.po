@@ -2243,3 +2243,6 @@ msgstr "Cada sala de cada nível, inteira, com o seu fundo"
 
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Cada sala inteira, com todos os seus ecrãs"
+
+msgid "Cada fase entera, con su fondo"
+msgstr "Cada fase inteira, com o seu fundo"
