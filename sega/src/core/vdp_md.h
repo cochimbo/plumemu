@@ -139,11 +139,26 @@ public:
            unusedVblank, unusedBusyLines, pal_, frameNumber_);
         if constexpr (Ar::kLoading) {
             cacheColors();
+            debug_ = 0;  // the debug register's own block, if any, comes after
             reloadSatCache();  // the sprite table cache's own block, if any, comes after
             // A state without the FIFO's own block: nothing is waiting, and the slots
             // line up again with the next line.
             clearFifo();
         }
+    }
+    // The test (debug) register at $C0001C, write-only. Bit 6 turns the picture's output
+    // off: what would be the backdrop is colour 63, or with a layer forced, that layer's
+    // pixels as they are, see-through ones included. Bits 7-8 force a layer onto the
+    // output (1 sprites, 2 plane A, 3 plane B): the mixed pixel, with colour 63 where the
+    // backdrop would be, is ANDed with that layer's, and colour 0 then shows as itself,
+    // not as the backdrop. Overdrive 2 blends its layers this way (#205 of plumsg). The
+    // other bits (the PSG ones among them) are not emulated.
+    void writeDebug(uint16_t value) { debug_ = value; }
+    uint16_t debugRegister() const { return debug_; }
+    // In a block of its own: a state without it has the register at 0.
+    template <class Ar>
+    void debugState(Ar& ar) {
+        ar(debug_);
     }
     // The sprite table cache, in a block of its own. A state without it takes it from VRAM.
     template <class Ar>
@@ -189,7 +204,11 @@ private:
     uint64_t slotsToDrain() const;  // slots until the FIFO is empty and the DMA done
     void drain();                   // finishes everything now
     void clearFifo();
-    int entrySlots(const FifoEntry& e) const { return (e.code & 0x0F) == 1 ? 2 : 1; }
+    // A VRAM word takes two slots, a byte each; in 128 KB mode only one byte is written,
+    // in one slot (Overdrive 2's fast DMA counts on it).
+    bool vramByteMode() const { return (regs_[1] & 0x80) != 0; }
+    int entrySlots(const FifoEntry& e) const { return (e.code & 0x0F) == 1 && !vramByteMode() ? 2 : 1; }
+    bool halfSpent() const { return halfDone_ && queueCount_ > 0 && entrySlots(queue_[0]) == 2; }
     void cacheColors();
     uint32_t color(int index, Shade shade) const;
     // A byte into VRAM; `addr` keeps A16, which the sprite table cache compares too.
@@ -223,6 +242,7 @@ private:
     uint32_t addr_ = 0;
     bool fillPending_ = false;     // DMA fill armed: waits for a data port write
     uint16_t readBuffer_ = 0;
+    uint16_t debug_ = 0;           // the test register at $C0001C (writeDebug)
     uint16_t hvLatch_ = 0;         // the HV counter while the latch (register 0 bit 1) is on
     // A light gun latched the HV counter this frame, and its interrupt is waiting. Not
     // in states: both last at most until the frame ends.
