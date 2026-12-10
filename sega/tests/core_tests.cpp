@@ -580,6 +580,79 @@ void testVdpDirectColor() {
           "VDP: backdrop colours written during a line with the display off");
 }
 
+void testVdpTestRegister() {
+    // Overdrive 2 (#205 of plumsg) blends its layers with the test register at $C0001C:
+    // bits 7-8 AND the mixed pixel with one layer's own pixel, bit 6 turns the output off.
+    auto vdp = std::make_unique<VdpMd>();
+    vdp->reset();
+    vdp->writeControl(0x8144);  // mode 5, display on
+    vdp->writeControl(0x8C81);  // H40
+    vdp->writeControl(0x8230);  // plane A at $C000 (all tile 0, palette 0: see-through)
+    vdp->writeControl(0x8407);  // plane B at $E000
+    vdp->writeControl(0x9001);  // 64x32 cells
+    vdp->writeControl(0x8702);  // backdrop: colour 2
+    vdp->writeControl(0x8F02);
+    vdp->writeControl(0x4020);  // tile 1: every pixel colour 5
+    vdp->writeControl(0x0000);
+    for (int i = 0; i < 16; ++i) vdp->writeData(0x5555);
+    vdp->writeControl(0x6000);  // plane B's first row: tile 1, palette 1 (colour $15)
+    vdp->writeControl(0x0003);
+    for (int i = 0; i < 64; ++i) vdp->writeData(0x2001);
+    vdp->writeControl(0xC000);  // CRAM: 0 white, 2 green, $15 red, $3F blue
+    vdp->writeControl(0x0000);
+    for (int i = 0; i < 64; ++i) {
+        vdp->writeData(static_cast<uint16_t>(i == 0      ? 0x0EEE
+                                             : i == 0x02 ? 0x00E0
+                                             : i == 0x15 ? 0x000E
+                                             : i == 0x3F ? 0x0E00
+                                                         : 0x0222));
+    }
+    auto pixel = [&](uint16_t test) {
+        vdp->writeDebug(test);
+        vdp->renderLine(0);
+        return vdp->frame().rgba[100];
+    };
+    const uint32_t white = 0xFFFFFFFFu, red = 0xFFFF0000u, blue = 0xFF0000FFu;
+    check(pixel(0) == red, "VDP test register: off, plane B shows");
+    check(pixel(0x180) == red, "VDP test register: plane B forced, ANDed with itself");
+    check(pixel(0x100) == white, "VDP test register: plane A forced, its see-through colour 0 shows as colour 0");
+    check(pixel(0x080) == white, "VDP test register: sprites forced, none there");
+    check(pixel(0x040) == blue, "VDP test register: output off shows colour 63");
+    check(pixel(0x1C0) == red, "VDP test register: output off with plane B forced shows plane B");
+}
+
+void testVdp128k() {
+    // 128 KB mode keeps only the low byte of each word, in one slot, at a shuffled
+    // address: A1 picks the byte, A10 goes to bit 1, A11-A16 to bits 10-15. Overdrive 2
+    // (#205 of plumsg) uploads its pictures this way.
+    VdpMd vdp;
+    vdp.reset();
+    vdp.writeControl(0x81C4);  // mode 5, display on, 128 KB
+    vdp.writeControl(0x8F02);
+    vdp.writeControl(0x4402);  // VRAM write at $0402
+    vdp.writeControl(0x0000);
+    vdp.writeData(0x12AB);
+    vdp.writeControl(0x4800);  // VRAM write at $10800
+    vdp.writeControl(0x0004);
+    vdp.writeData(0x34CD);
+    check(vdp.vram()[0x0002] == 0xAB && vdp.vram()[0x8401] == 0xCD, "VDP: 128 KB mode's byte addresses");
+    // A word takes one slot instead of two: 8 words fill 8 slots of a blank line.
+    vdp.writeControl(0x8184);  // display off: the slots are spread over the line
+    vdp.startLine(0, 0);
+    vdp.writeControl(0x4000, 0);
+    vdp.writeControl(0x0000, 0);
+    int wait128 = 0;
+    for (int i = 0; i < 6; ++i) wait128 += vdp.writeData(0x0000, 1);
+    vdp.reset();
+    vdp.writeControl(0x8104);
+    vdp.startLine(0, 0);
+    vdp.writeControl(0x4000, 0);
+    vdp.writeControl(0x0000, 0);
+    int wait64 = 0;
+    for (int i = 0; i < 6; ++i) wait64 += vdp.writeData(0x0000, 1);
+    check(wait128 > 0 && wait64 > wait128, "VDP: 128 KB mode's VRAM writes take one slot");
+}
+
 void testVdpHblankFlag() {
     // Status bit 2 follows horizontal blanking, so code that polls it to time its writes
     // gets past the loop instead of waiting for ever.
@@ -3921,6 +3994,8 @@ int main() {
     testVdpHblankFlag();
     testVdpSpriteMaskAfterDotOverflow();
     testVdpDirectColor();
+    testVdpTestRegister();
+    testVdp128k();
     testVdpSatCache();
     testVdpFillScrollTable();
     testVdpSpriteLimit();

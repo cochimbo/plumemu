@@ -788,6 +788,8 @@ void MegaDrive::writeVdp(uint32_t addr, uint16_t value, bool byte) {
     else if (port < 0x08) {
         stall = vdp_.writeControl(value, t);
         if (stall > 0) dmaBusUntil_ = t + static_cast<uint64_t>(stall);  // only a DMA stalls here
+    } else if (port >= 0x1C) {
+        vdp_.writeDebug(value);  // the test register ($C0001C, mirrored at $C0001E)
     }
     m68kClock_ += static_cast<uint64_t>(stall);
     vdpFreeAt_ = t + static_cast<uint64_t>(stall);
@@ -1229,6 +1231,11 @@ void MegaDrive::saveBlocks(StateBlocks& blocks) {
         block("SATC", w.data());
     }
     {
+        StateWriter w;
+        vdp_.debugState(w);
+        block("VDBG", w.data());
+    }
+    {
         std::vector<uint8_t> chip;
         ym_.saveState(chip);
         StateWriter w;
@@ -1385,6 +1392,7 @@ bool MegaDrive::loadBlock(uint32_t id, StateReader& b) {
     else if (id == fourcc("VDP ")) vdp_.state(b);
     else if (id == fourcc("VDPF")) vdp_.fifoState(b);
     else if (id == fourcc("SATC")) vdp_.satState(b);
+    else if (id == fourcc("VDBG")) vdp_.debugState(b);
     else if (id == fourcc("PSG ")) psg_.state(b);
     else if (id == fourcc("BUS ")) busState(b);
     else if (id == fourcc("RFSH")) b(refreshClocks_);

@@ -7,6 +7,14 @@ releases.
 
 ## Unreleased
 
+- **Overdrive 2 (Titan's demo) shows almost every scene as it should** (plumsg #205). The
+  Mega Drive's VDP now has its test register at $C0001C: the demo forces a layer onto
+  the picture with it to blend planes and sprites (the greetings, the arcade, the
+  checkerboards and the tunnels were garbage). In 128 KB VRAM mode each word writes one
+  byte in one slot, at the address the hardware gives it, which the demo's fast 8-bit
+  DMA uploads count on (the OVERDRIVE logo and the coloured tunnel at the end). The
+  arcade scene still shows black bands at times: it opens the bottom border and keeps
+  its HINT chain going across frames, which plumemu does not follow yet.
 - **More accuracy tests, and what they found fixed.** The Z80 (Master System, Game Gear,
   Mega Drive, ColecoVision, MSX, Neo Geo) passes ZEXALL and all of SingleStepTests' Z80
   tests: the undocumented flags of LDIR, CPIR, INIR and OTIR when they go round again, and
