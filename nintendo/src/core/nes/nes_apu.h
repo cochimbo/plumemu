@@ -32,7 +32,7 @@ public:
         out[0x15] = static_cast<uint8_t>((regs_[0x15] & 0xF0) | (pulse_[0].enabled ? 1 : 0) | (pulse_[1].enabled ? 2 : 0) |
                                          (tri_.enabled ? 4 : 0) | (noise_.enabled ? 8 : 0));
     }
-    bool irq() const { return frameIrq_ || dmcIrq_; }
+    bool irq() const { return (frameIrq_ && !irqInhibit_) || dmcIrq_; }
 
     // The DMC wants a byte: the processor halts to fetch it and hands it over.
     bool takeDmcRequest() {
@@ -169,6 +169,7 @@ private:
 
     bool pal_ = false;
     bool fiveStep_ = false, irqInhibit_ = false, frameIrq_ = false, dmcIrq_ = false;
+    bool clearFrameIrq_ = false;  // a 4015 read clears the frame IRQ on the next "get" cycle
     uint32_t frameCycle_ = 0;
     uint8_t frameStep_ = 0;
     int16_t newMode_ = -1;  // a 4017 write waiting to take effect

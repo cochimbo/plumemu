@@ -162,10 +162,12 @@ uint8_t Nes::ror(uint8_t v) {
 }
 
 // SHA, SHX, SHY and TAS store a register ANDed with the address's high byte plus
-// one; when indexing crossed a page, that value also becomes the high byte.
+// one; when indexing crossed a page, that value also becomes the high byte. When a DMA
+// halted the processor on the read just before the write, the high byte is no longer
+// on the bus and the register is stored as it is.
 void Nes::storeHigh(uint8_t index, uint8_t reg) {
     const uint16_t address = static_cast<uint16_t>(base_ + index);
-    const uint8_t v = static_cast<uint8_t>(reg & ((base_ >> 8) + 1));
+    const uint8_t v = haltedOnRead_ ? reg : static_cast<uint8_t>(reg & ((base_ >> 8) + 1));
     uint16_t target = address;
     if ((base_ ^ address) & 0xFF00) target = static_cast<uint16_t>((address & 0xFF) | v << 8);
     write(target, v);

@@ -81,7 +81,7 @@ void Apu::reset() {
     noise_.period = static_cast<uint16_t>(kNoise[pal_][0] - 1);
     // The frame counter acts as if 4017 were written again with its last value (0 at
     // power) a few cycles before the first instruction.
-    frameIrq_ = dmcIrq_ = false;
+    frameIrq_ = dmcIrq_ = clearFrameIrq_ = false;
     frameCycle_ = 0;
     frameStep_ = 0;
     newMode_ = last4017_;
@@ -128,8 +128,9 @@ void Apu::halfFrame() {
 void Apu::frameCounter() {
     ++frameCycle_;
     if (frameCycle_ == kSteps[pal_][fiveStep_][frameStep_]) {
-        // In four steps the IRQ is raised on the last three cycles.
-        if (!fiveStep_ && frameStep_ >= 3 && !irqInhibit_) frameIrq_ = true;
+        // In four steps the flag is raised on the last three cycles; with the IRQ
+        // inhibited it still shows for the first two, and the third clears it.
+        if (!fiveStep_ && frameStep_ >= 3) frameIrq_ = frameStep_ < 5 || !irqInhibit_;
         const uint8_t kind = kStepKind[frameStep_];
         if (kind && !blockTick_) {
             quarterFrame();
@@ -173,7 +174,12 @@ void Apu::dmcFill(uint8_t value) {
     }
 }
 
-void Apu::clock(uint64_t) {
+void Apu::clock(uint64_t cycle) {
+    // A 4015 read clears the frame IRQ as the APU goes from a "put" cycle to a "get" one.
+    if (clearFrameIrq_ && (cycle & 1) == 1) {
+        frameIrq_ = false;
+        clearFrameIrq_ = false;
+    }
     if (dmc_.disableDelay && --dmc_.disableDelay == 0) {
         dmc_.remaining = 0;
         dmcAbort_ = true;
@@ -227,7 +233,8 @@ void Apu::clock(uint64_t) {
                 dmc_.silent = false;
                 dmc_.shift = dmc_.buffer;
                 dmc_.empty = true;
-                dmcStart();
+                // A sample just started by 4015 waits for its own delay.
+                if (!dmc_.startDelay) dmcStart();
             }
         }
     }
@@ -326,7 +333,7 @@ uint8_t Apu::peekStatus() const {
 
 uint8_t Apu::readStatus(uint64_t) {
     const uint8_t v = peekStatus();
-    frameIrq_ = false;
+    clearFrameIrq_ = true;
     return v;
 }
 
@@ -394,12 +401,16 @@ void Apu::write(uint16_t address, uint8_t v, uint64_t cycle) {
             noise_.env.start = true;
             ++triggers_[3];
             break;
-        case 0x4010:
+        case 0x4010: {
             dmc_.irqOn = v & 0x80;
             dmc_.loop = v & 0x40;
+            // Written as the timer reloads, the new rate is the one reloaded.
+            const bool reloading = dmc_.timer == dmc_.period;
             dmc_.period = static_cast<uint16_t>(kDmc[pal_][v & 0x0F] - 1);
+            if (reloading) dmc_.timer = dmc_.period;
             if (!dmc_.irqOn) dmcIrq_ = false;
             break;
+        }
         case 0x4011: dmc_.output = v & 0x7F; break;
         case 0x4012: dmc_.sampleAddress = static_cast<uint16_t>(0xC000 | v << 6); break;
         case 0x4013: dmc_.sampleLength = static_cast<uint16_t>(v << 4 | 1); break;
