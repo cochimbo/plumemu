@@ -14,7 +14,7 @@
 //   The Legend of Zelda, Metroid, Mega Man 2 (NES), Super Metroid, Super Mario World (SNES)
 //   Metroid II (Game Boy), Link's Awakening DX, Oracle of Seasons and Oracle of Ages, Pokémon
 //   Gold, Silver and Crystal (Game Boy Color), Pokémon Ruby, Sapphire, Emerald, FireRed and LeafGreen, Metroid Fusion, Metroid:
-//   Zero Mission, Castlevania: Aria of Sorrow and Harmony of Dissonance (Game Boy Advance):
+//   Zero Mission, Castlevania: Aria of Sorrow and Harmony of Dissonance, Wario Land 4 (Game Boy Advance):
 //   see their files.
 #include <string>
 #include <vector>

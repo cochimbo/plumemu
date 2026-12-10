@@ -60,6 +60,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Seasons", N_("Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Ages", N_("Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::PcEngine, "Neutopia II", N_("El mundo entero, cada zona con sus gráficos"), true},
+    {ConsoleSystem::GameBoyAdvance, "Wario Land 4", N_("Cada sala de cada nivel, entera, con su fondo"), true},
 };
 
 std::string normalized(const std::string& s) {

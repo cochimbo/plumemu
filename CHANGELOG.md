@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Wario Land 4: every room of every level, whole.** Read from the cartridge: the room
+  being played with its three layers in the game's order (the translucent ones blended), and
+  its far background as a scene of its own. Every passage's levels and bosses (the
+  cartridge sold in America and Europe).
 - **More accuracy tests, and what they found fixed.** The Z80 (Master System, Game Gear,
   Mega Drive, ColecoVision, MSX, Neo Geo) passes ZEXALL and all of SingleStepTests' Z80
   tests: the undocumented flags of LDIR, CPIR, INIR and OTIR when they go round again, and

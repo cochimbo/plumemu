@@ -2237,3 +2237,6 @@ msgstr "Labrynna whole, in the present and in the past, and every floor of every
 
 msgid "El mundo entero, cada zona con sus gráficos"
 msgstr "The whole world, each part with its own graphics"
+
+msgid "Cada sala de cada nivel, entera, con su fondo"
+msgstr "Each room of each level, whole, with its background"
