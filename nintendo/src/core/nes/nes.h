@@ -131,15 +131,18 @@ private:
         }
     }
     uint8_t read(uint16_t address) {
+        haltedOnRead_ = needHalt_;
         if (needHalt_) dma(address);
         startCycle(true);
         const uint8_t v = busRead(address);
+        internalBus_ = v;
         endCycle(true);
         if (tracer_) tracer_->access(address, v, false);
         return v;
     }
     void write(uint16_t address, uint8_t value) {
         startCycle(false);
+        internalBus_ = value;
         busWrite(address, value);
         endCycle(false);
         if (tracer_) tracer_->access(address, value, true);
@@ -148,9 +151,11 @@ private:
     uint8_t busRead(uint16_t address);
     void busWrite(uint16_t address, uint8_t value);
     uint8_t dmaRead(uint16_t address, uint16_t& previous, bool internal);
+    uint8_t dmaReadBus(uint16_t address, uint16_t& previous, bool internal);
     void dma(uint16_t address);
     void stopDmc();
     uint8_t readPad(int port);
+    void setStrobe(bool on);
     void aimZapper();
     void latchPads();
     void applyRamCheats();
@@ -207,6 +212,7 @@ private:
     uint8_t* flat_ = nullptr;
     uint16_t pc_ = 0;
     uint16_t base_ = 0;  // the address before indexing, for the SHx instructions
+    bool haltedOnRead_ = false;  // a DMA halted the processor on its last read
     bool jammed_ = false;
     // Interrupt lines, sampled at the end of each cycle as the 6502 does.
     bool needNmi_ = false, prevNeedNmi_ = false, prevNmiLine_ = false;
@@ -220,8 +226,11 @@ private:
     uint8_t spriteDmaPage_ = 0;
 
     std::array<uint8_t, 0x800> ram_{};
-    uint8_t openBus_ = 0;
+    uint8_t openBus_ = 0;      // the external data bus
+    uint8_t internalBus_ = 0;  // the processor's own: DMA reads do not reach it
+    bool inDma_ = false;       // a DMA unit is reading
     bool strobe_ = false;
+    bool out0_ = false;  // bit 0 last written to 4016; the pads see it on a "put" cycle
     std::array<uint8_t, 2> shift_{};
     std::array<uint8_t, 2> padBits_{};  // the buttons of each pad, in the order the NES reads them
 

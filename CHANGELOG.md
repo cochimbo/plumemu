@@ -19,6 +19,16 @@ releases.
   SNES, (dp,X) in emulation mode with the direct page off a page boundary reads its
   pointer as the real chip does. The Game Boy Advance passes all of jsmolka's tests (ARM,
   Thumb, memory, BIOS calls, saves) with the BIOS plumemu stands in for.
+- **The NES passes 134 of AccuracyCoin's 147 tests (118 before).** Writing to 2002 no
+  longer writes to the PPU's memory (it corrupted the palette or VRAM, and bumped the
+  address). The pads are strobed on the APU's "put" cycles only, and a read while
+  strobed no longer shifts them. A 4015 read clears the frame IRQ on the next "get"
+  cycle, and the flag shows for two cycles even with the IRQ inhibited. On the DMC: a
+  4010 write as the timer reloads takes effect at once, a sample started by 4015 waits
+  for its own delay, and a DMA reading over 4015 or the pads mixes with them as on the
+  real console. SHA, SHX, SHY and TAS store the plain register when a DMA halted the
+  processor just before the write. A write to 2004 while rendering aligns OAMADDR, and
+  2002 reads the sprite flags a moment after VBlank.
 - **The Game Boy Advance's processor passes SingleStepTests' ARM7TDMI tests.** Multiplies
   that set the flags now leave the carry the real chip's multiplier does (from zaydlang's
   model of it), where they used to keep the old one. The tests' UNPREDICTABLE
