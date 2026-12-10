@@ -2240,3 +2240,6 @@ msgstr "O mundo inteiro, cada região com os seus gráficos"
 
 msgid "Cada sala de cada nivel, entera, con su fondo"
 msgstr "Cada sala de cada nível, inteira, com o seu fundo"
+
+msgid "Cada sala entera, con todas sus pantallas"
+msgstr "Cada sala inteira, com todos os seus ecrãs"

@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Wonder Boy III: The Dragon's Trap: every room, whole.** The room being played, all its
+  screens side by side, as the game unpacks them, with the room's own tiles and colours (the
+  Master System cartridge sold in America and Europe).
 - **Wario Land 4: every room of every level, whole.** Read from the cartridge: the room
   being played with its three layers in the game's order (the translucent ones blended), and
   its far background as a scene of its own. Every passage's levels and bosses (the

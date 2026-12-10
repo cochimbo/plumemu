@@ -21,6 +21,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::MasterSystem, "Sonic The Hedgehog", N_("Cada acto entero y las fases especiales")},
     {ConsoleSystem::MasterSystem, "Sonic The Hedgehog 2", N_("Cada acto entero")},
     {ConsoleSystem::MasterSystem, "Sonic Chaos", N_("Cada acto entero")},
+    {ConsoleSystem::MasterSystem, "Wonder Boy III - The Dragon's Trap", N_("Cada sala entera, con todas sus pantallas"), true},
     {ConsoleSystem::GameGear, "Sonic The Hedgehog - Triple Trouble", N_("Cada acto entero")},
     {ConsoleSystem::Nes, "Super Mario Bros.", N_("Cada nivel entero")},
     {ConsoleSystem::Nes, "The Legend of Zelda", N_("El mundo entero y cada mazmorra")},
