@@ -299,6 +299,16 @@ void testPads() {
     check(r8 == 0x0F, "6-button pad: fourth TH low reads 1111");
     now += 200000;
     check((io.read(0xA10003, now) & 0x3F) == 0x02, "6-button pad: counter resets after a pause");
+    // Paprium leaves TH low between frames, then reads TH low, high, low, and low again
+    // after one more pulse: that last one must read 0000, and the next TH high Z, Y, X,
+    // Mode (the pad counts TH rises, not falls).
+    now += 200000;
+    const uint8_t q1 = set(false), q2 = set(true), q3 = set(false);
+    set(true);
+    const uint8_t q5 = set(false), q6 = set(true), q7 = set(false);
+    check(q1 == 0x02 && q2 == 0x3E && q3 == 0x02, "6-button pad: TH resting low reads as usual");
+    check(q5 == 0x00, "6-button pad: TH resting low, the second pulse's low reads 0000");
+    check(q6 == 0x33 && q7 == 0x0F, "6-button pad: TH resting low, then Z, Y, X, Mode and 1111");
 
     io.setPadType(0, PadType::ThreeButton);
     set(true);

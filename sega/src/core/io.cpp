@@ -71,11 +71,14 @@ uint8_t Io::readPort(int port, uint64_t now) {
     if (port == 2 || types_[port] == PadType::None || isLightGun(types_[port]))
         return static_cast<uint8_t>((data_[port] & ctrl_[port]) | (0x7F & ~ctrl_[port]));
     const PadState& p = pads_[port];
-    const bool th = thLevel(port, now);
+    // A TH let go while low may have risen since the last write.
+    updateTh(port, now);
+    const bool th = lastTh_[port];
     if (types_[port] == PadType::SixButton && now - thTime_[port] > kSixButtonTimeout) thCount_[port] = 0;
     const int count = types_[port] == PadType::SixButton ? thCount_[port] : 0;
 
-    // Buttons are active low.
+    // Buttons are active low. `count` is the rising edges of TH seen: after the third,
+    // TH high reads Z/Y/X/Mode; TH low reads 0000 after the second and 1111 after the third.
     uint8_t v;
     if (th) {
         if (count == 3) {
@@ -87,8 +90,8 @@ uint8_t Io::readPort(int port, uint64_t now) {
         }
         v |= 0x40;
     } else {
-        if (count == 3) v = static_cast<uint8_t>((p.a ? 0 : 0x10) | (p.start ? 0 : 0x20));  // low nibble all 0
-        else if (count == 4) v = static_cast<uint8_t>(0x0F | (p.a ? 0 : 0x10) | (p.start ? 0 : 0x20));
+        if (count == 2) v = static_cast<uint8_t>((p.a ? 0 : 0x10) | (p.start ? 0 : 0x20));  // low nibble all 0
+        else if (count == 3) v = static_cast<uint8_t>(0x0F | (p.a ? 0 : 0x10) | (p.start ? 0 : 0x20));
         else v = static_cast<uint8_t>((p.up ? 0 : 1) | (p.down ? 0 : 2) | (p.a ? 0 : 0x10) | (p.start ? 0 : 0x20));
     }
     // Pins set as outputs read back what was written.
@@ -123,16 +126,21 @@ void Io::write(uint32_t addr, uint8_t value, uint64_t now) {
             thRelease_[port] = (data_[port] & 0x40) ? kNotRising : now;
         ctrl_[port] = value;
     } else return;
-    for (int port = 0; port < 2; ++port) {
-        const bool th = thLevel(port, now);
-        if (th == lastTh_[port]) continue;
-        if (now - thTime_[port] > kSixButtonTimeout) thCount_[port] = 0;
-        // The counter steps on each falling edge: after the third, TH low reads 0000 in
-        // the direction bits and TH high X/Y/Z/Mode; after the fourth, TH low reads 1111.
-        if (!th) thCount_[port] = static_cast<uint8_t>(thCount_[port] >= 4 ? 1 : thCount_[port] + 1);
-        lastTh_[port] = th;
-        thTime_[port] = now;
-    }
+    for (int port = 0; port < 2; ++port) updateTh(port, now);
+}
+
+// The 6-button pad's counter steps when TH rises, as on the real pad (and in Genesis
+// Plus GX), not when it falls: it is the same for games that leave TH high between
+// reads, but Paprium leaves it low, then raises it and lowers it twice and looks for
+// 0000 on the last TH low to know a 6-button pad is there; counting falls, it saw a
+// 3-button pad and never read X, Y and Z.
+void Io::updateTh(int port, uint64_t now) {
+    const bool th = thLevel(port, now);
+    if (th == lastTh_[port]) return;
+    if (now - thTime_[port] > kSixButtonTimeout) thCount_[port] = 0;
+    if (th) thCount_[port] = static_cast<uint8_t>((thCount_[port] + 1) & 3);
+    lastTh_[port] = th;
+    thTime_[port] = now;
 }
 
 }  // namespace plumsg

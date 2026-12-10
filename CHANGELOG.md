@@ -214,6 +214,9 @@ releases.
   Z80 touches it, so its timers interrupt the sound program on time: tempos no longer
   wobble.
 - `plumemu-headless --rip-songs` with a Neo Geo game creates the output folder.
+- **Paprium's X, Y and Z buttons work.** The Mega Drive's 6-button pad counts TH rising
+  edges, as the real one does, not falling ones. Paprium leaves TH low between reads, and
+  counting falls it never saw the 6-button pad's 0000, so it read it as a 3-button one.
 
 ## 0.0.11-alpha
 
