@@ -41,8 +41,8 @@ struct GunState {
 // The I/O chip: version register and the two controller ports (the third, the
 // modem/extension port, reads as nothing connected), and each port's serial registers,
 // which keep what is written though nothing is ever sent or received. Pads are read through the TH line:
-// a 3-button pad multiplexes its buttons on TH; a 6-button pad also counts TH pulses
-// and shows X/Y/Z/Mode on the fourth one, until TH rests for about 1.5 ms. A TH pin
+// a 3-button pad multiplexes its buttons on TH; a 6-button pad also counts TH rises
+// and shows X/Y/Z/Mode after the third one, until TH rests for about 1.5 ms. A TH pin
 // switched from output to input does not rise at once: its pull-up takes a few
 // microseconds to charge the line, and some games read the pad in that time. A light
 // gun in the second port answers instead with its own buttons.
@@ -84,11 +84,12 @@ private:
     uint8_t readPort(int port, uint64_t now);
     uint8_t readGun(PadType type) const;
     bool thLevel(int port, uint64_t now) const;
+    void updateTh(int port, uint64_t now);
 
     std::array<uint8_t, 3> data_{};
     std::array<uint8_t, 3> ctrl_{};
     uint8_t version_ = 0xA0;
-    std::array<uint8_t, 2> thCount_{};   // TH falling edges seen (6-button protocol), 0..4
+    std::array<uint8_t, 2> thCount_{};   // TH rising edges seen (6-button protocol), 0..3
     std::array<bool, 2> lastTh_{true, true};
     std::array<uint64_t, 2> thTime_{};
     // The time TH became an input while driven low, or kNotRising.
