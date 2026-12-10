@@ -122,6 +122,7 @@ add_library(plumnin_core STATIC
   src/core/level_reader_pokemon_gba.cpp
   src/core/level_reader_metroid_gba.cpp
   src/core/level_reader_castlevania_gba.cpp
+  src/core/level_reader_wario_land4.cpp
   src/core/level_reader_snes.cpp
   src/core/level_reader_gb.cpp
   src/core/songs_snes.cpp

@@ -7,6 +7,17 @@ releases.
 
 ## Unreleased
 
+- **Mega Man X: every stage whole, with its background.** The stage being played, scene by
+  scene as the game unpacks it, and its far background as a scene of its own (the American
+  cartridge). Parts of a stage that load other tiles further on come out with the tiles
+  loaded now.
+- **Wonder Boy III: The Dragon's Trap: every room, whole.** The room being played, all its
+  screens side by side, as the game unpacks them, with the room's own tiles and colours (the
+  Master System cartridge sold in America and Europe).
+- **Wario Land 4: every room of every level, whole.** Read from the cartridge: the room
+  being played with its three layers in the game's order (the translucent ones blended), and
+  its far background as a scene of its own. Every passage's levels and bosses (the
+  cartridge sold in America and Europe).
 - **Overdrive 2 (Titan's demo) shows almost every scene as it should** (plumsg #205). The
   Mega Drive's VDP now has its test register at $C0001C: the demo forces a layer onto
   the picture with it to blend planes and sprites (the greetings, the arcade, the
