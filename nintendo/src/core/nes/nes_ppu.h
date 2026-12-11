@@ -23,7 +23,7 @@ class Ppu {
 public:
     Ppu();
     void setFrame(VideoFrame* f) { frame_ = f; }
-    void setMapper(Mapper* m) { mapper_ = m; }
+    void setMapper(Mapper* m);
     void power(bool pal);
     void reset();
     void setDrawing(bool on) { drawing_ = on; }
@@ -89,6 +89,7 @@ private:
     bool rendering() const { return mask_ & 0x18; }
     uint8_t fetch(uint16_t address);
     uint8_t busRead(uint16_t address) const;
+    uint8_t spriteRead(uint16_t address) const;
     void busWrite(uint16_t address, uint8_t value);
     void setBusAddress(uint16_t address);
     uint8_t paletteRead(uint16_t address) const;
@@ -108,6 +109,7 @@ private:
 
     VideoFrame* frame_ = nullptr;
     Mapper* mapper_ = nullptr;
+    bool ownBus_ = false;  // the mapper takes every access to the PPU's bus (MMC5)
     bool pal_ = false, drawing_ = true, unlimited_ = false;
     int lastLine_ = 261;  // the pre-render line
 

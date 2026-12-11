@@ -88,6 +88,8 @@ add_library(plumnin_core STATIC
   src/core/nes/nes_ppu.cpp
   src/core/nes/nes_apu.cpp
   src/core/nes/nes_cart.cpp
+  src/core/nes/nes_mmc5.cpp
+  src/core/nes/nes_vrc.cpp
   src/core/gba/gba.cpp
   src/core/gba/gba_bios.cpp
   src/core/gba/gba_cart.cpp

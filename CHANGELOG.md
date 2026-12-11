@@ -7,6 +7,17 @@ releases.
 
 ## Unreleased
 
+- **The NES plays MMC5 and Konami VRC cartridges.** The MMC5 (Castlevania III, Just Breed,
+  Uchuu Keibitai SDF, the Koei games) with its PRG RAM banks, its two sets of CHR banks for
+  8x16 sprites, ExRAM as a nametable, as a tile and palette for each background tile or as
+  RAM, the fill nametable, the vertical split, the scanline IRQ it finds by watching the
+  PPU's reads, the multiplier and its two pulses and PCM. Konami's VRC1, VRC2, VRC3, VRC4
+  and VRC6 (mappers 21-26, 73 and 75: Akumajou Densetsu, Contra and Gradius II in Japan,
+  Crisis Force, Salamander, Madara...), the VRC6 with its two pulses and sawtooth. Without
+  an NES 2.0 submapper, the VRC2 and VRC4 boards are told apart as Mesen does. It passes
+  Quietust's MMC5 ExRAM test, Drag's MMC5 CHR bank test and the VRC2a CHR banking test,
+  now in Full checks. The VRC7's FM sound is not emulated yet.
+
 - **Castlevania: Circle of the Moon (Game Boy Advance): the whole castle.** Its 257 rooms, each
   where the castle's map puts them, read from the cartridge with their tiles and colours, and
   where you are on it.
