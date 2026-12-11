@@ -17,6 +17,12 @@ releases.
   the quality, the times round the loop, the fade and the longest length of every MP3.
 - **Bit rate in Exportar a MP3.** The instrument editors' export popup has a "Calidad"
   selector (64 to 320 kbps, 192 by default) that the settings remember (`[audio] mp3_bitrate`).
+
+- **Final Fantasy II (WonderSwan Color): every town, castle and dungeon.** The map you are in,
+  whole, as the game unpacks it, with its tiles and colours. Its world is not read yet.
+- **Final Fantasy (WonderSwan Color): the whole world, and every town, castle and dungeon.**
+  The first map for the WonderSwan: the world whole (255 by 255 squares), and the map you
+  are in, read from the cartridge with the tiles and colours the game has loaded for it.
 - **Every setting from the command line.** `--set section.key=value` (repeatable) gives any
   setting of plumemu.ini for that run only, without touching the file; keys it does not know
   are refused. Shortcuts for the usual ones: `--no-sprite-limit`, `--auto-save-on-exit`,

@@ -385,6 +385,12 @@ msgstr "Each room of each level, whole, with its background"
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Each room whole, with all its screens"
 
+msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
+msgstr "The whole world, and the town, castle or dungeon you are in"
+
+msgid "El pueblo, castillo o mazmorra en que estés"
+msgstr "The town, castle or dungeon you are in"
+
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Each whole sector, with all its rooms"
 
