@@ -183,6 +183,7 @@ UiActions Ui::frame(const UiState& state) {
     }
     if (showLibrary_) drawLibrary(out);
     if (showMedia_) drawMedia(out);
+    drawVideo();
     if (showGenreEditor_) drawGenreEditor();
     if (showScraping_) drawScraping(out);
     if (showBios_) drawBios(out);
@@ -2880,6 +2881,38 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
                  favorite ? kFavoriteColour : IM_COL32(120, 120, 130, 255));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos"));
     }
+    // The media downloaded from ScreenScraper (covers, sleeves, screenshots, videos...) and,
+    // when it has its video, a play button that shows it in front of everything.
+    {
+        const double now = ImGui::GetTime();
+        if (g.path != videoFor_ || now - videoChecked_ > 3.0) {
+            videoFor_ = g.path;
+            videoChecked_ = now;
+            const std::string dir = scraper_.gameFolder({g.path, g.stem, g.title, g.tags, g.system});
+            std::error_code ec;
+            videoFile_ = !dir.empty() && std::filesystem::is_regular_file(std::filesystem::u8path(dir + "video.mp4"), ec)
+                             ? dir + "video.mp4" : std::string();
+        }
+        const bool hasVideo = !videoFile_.empty();
+        const float gap = ImGui::GetStyle().ItemSpacing.x;
+        const float half = hasVideo ? (width - gap) * 0.5f : width;
+        if (ImGui::Button(tr("Medios..."), ImVec2(half, 0))) openMedia(visible[static_cast<size_t>(n)]);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Carátulas, imágenes, vídeos y demás que se han descargado\nde ScreenScraper, y descargar lo que falte."));
+        if (hasVideo) {
+            ImGui::SameLine();
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            const float h = ImGui::GetFrameHeight();
+            if (ImGui::Button("##video", ImVec2(half, 0))) playVideo(videoFile_, g.title);
+            const char* label = tr("Vídeo");
+            const float s = h * 0.5f, tw = ImGui::CalcTextSize(label).x;
+            const float x0 = at.x + (half - (s + 6.0f + tw)) * 0.5f;
+            draw->AddTriangleFilled(ImVec2(x0, at.y + (h - s) * 0.5f), ImVec2(x0, at.y + (h + s) * 0.5f),
+                                    ImVec2(x0 + s * 0.9f, at.y + h * 0.5f), ImGui::GetColorU32(ImGuiCol_Text));
+            draw->AddText(ImVec2(x0 + s + 6.0f, at.y + (h - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), label);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Reproduce el vídeo descargado de ScreenScraper"));
+        }
+    }
     if (hasLevelMaps(g.system, g.title, g.stem)) {
         // Under the button, a map and a button to play with it over the game.
         const float s = ImGui::GetTextLineHeight();
@@ -2980,7 +3013,6 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         ImGui::TextWrapped("%s", sheet.status.c_str());
         if (!sheet.known && ImGui::Button(tr("Descargar de ScreenScraper"))) startMedia(visible[static_cast<size_t>(n)], 1);
     }
-    if (ImGui::Button(tr("Medios de ScreenScraper..."))) openMedia(visible[static_cast<size_t>(n)]);
 }
 
 void Ui::chooseCoverImage(size_t game, CoverImage kind) {

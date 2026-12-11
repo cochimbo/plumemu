@@ -543,6 +543,9 @@ msgstr "Download: %s"
 msgid "Descripción"
 msgstr "Description"
 
+msgid "Desde el principio"
+msgstr "From the start"
+
 msgid "Disparo"
 msgstr "Gunshot"
 
@@ -1095,6 +1098,9 @@ msgstr "Cannot connect to RetroAchievements."
 msgid "No se puede grabar con ese tamaño"
 msgstr "Cannot record at that size"
 
+msgid "No se puede reproducir el vídeo: %s"
+msgstr "The video cannot be played: %s"
+
 msgid "No se pueden conseguir en %s"
 msgstr "Cannot be unlocked in %s"
 
@@ -1142,6 +1148,9 @@ msgstr "Widescreen"
 
 msgid "Pantalla de título"
 msgstr "Title screen"
+
+msgid "Pausa"
+msgstr "Pause"
 
 msgid "Piano brillante"
 msgstr "Bright piano"
@@ -1266,6 +1275,9 @@ msgstr "Slot %d (%s)"
 msgid "Ranura %d (vacía)"
 msgstr "Slot %d (empty)"
 
+msgid "Reanudar"
+msgstr "Resume"
+
 msgid "Recibiendo la partida del anfitrión..."
 msgstr "Receiving the host's game..."
 
@@ -1292,6 +1304,9 @@ msgstr "Upscaling (experimental)"
 
 msgid "Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."
 msgstr "High refresh turned off: the graphics card will not wait for the monitor (vsync)."
+
+msgid "Repetir"
+msgstr "Replay"
 
 msgid "Respiración"
 msgstr "Breath noise"

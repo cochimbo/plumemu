@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Media and video from the game's panel.** A "Medios..." button right under Jugar opens
+  what was downloaded from ScreenScraper (covers, sleeves, screenshots, videos...), and
+  when the game has its video a play button shows it in a window in front of everything,
+  with sound, pause, restart and volume (Space pauses, Esc closes). On Windows it plays
+  with Media Foundation; elsewhere it opens the file with the system's player.
 - **Sacar canciones: Golden Axe and Mr. Driller (WonderSwan Color) give their music.**
   The hunt now tries a routine that queues the request with its other registers as the
   game set them (Golden Axe asks with "play" in AL and the song in DL: 76 songs), and

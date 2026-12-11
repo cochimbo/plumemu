@@ -543,6 +543,9 @@ msgstr "Télécharger : %s"
 msgid "Descripción"
 msgstr "Description"
 
+msgid "Desde el principio"
+msgstr "Depuis le début"
+
 msgid "Disparo"
 msgstr "Coup de feu"
 
@@ -1095,6 +1098,9 @@ msgstr "Impossible de se connecter à RetroAchievements."
 msgid "No se puede grabar con ese tamaño"
 msgstr "Impossible d'enregistrer à cette taille"
 
+msgid "No se puede reproducir el vídeo: %s"
+msgstr "Impossible de lire la vidéo : %s"
+
 msgid "No se pueden conseguir en %s"
 msgstr "Impossibles à obtenir dans %s"
 
@@ -1142,6 +1148,9 @@ msgstr "Écran large"
 
 msgid "Pantalla de título"
 msgstr "Écran titre"
+
+msgid "Pausa"
+msgstr "Pause"
 
 msgid "Piano brillante"
 msgstr "Piano brillant"
@@ -1266,6 +1275,9 @@ msgstr "Emplacement %d (%s)"
 msgid "Ranura %d (vacía)"
 msgstr "Emplacement %d (vide)"
 
+msgid "Reanudar"
+msgstr "Reprendre"
+
 msgid "Recibiendo la partida del anfitrión..."
 msgstr "Réception de la partie de l'hôte..."
 
@@ -1292,6 +1304,9 @@ msgstr "Mise à l'échelle (expérimentale)"
 
 msgid "Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."
 msgstr "Rafraîchissement élevé désactivé : la carte graphique ne veut pas attendre l'écran (vsync)."
+
+msgid "Repetir"
+msgstr "Rejouer"
 
 msgid "Respiración"
 msgstr "Respiration"
