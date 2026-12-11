@@ -84,7 +84,7 @@ public:
     }
     void setInterruptsOnly(bool on) override { pce_.cpu().setInterruptsOnly(on); }
     // With the banks it had, from the bank its address is in, back to 0000 when it returns.
-    void call(uint32_t address, uint64_t context, int reg, uint8_t value) override {
+    void call(uint32_t address, uint64_t context, const int* regs) override {
         HuC6280& cpu = pce_.cpu();
         const HuC6280::State saved = cpu.state();
         HuC6280::State& st = cpu.state();
@@ -93,7 +93,9 @@ public:
             st.mpr[i] = static_cast<uint8_t>(context >> (8 * i));
             if (st.mpr[i] == address >> 13 && slot == 7) slot = i;
         }
-        (reg == 0 ? st.a : reg == 1 ? st.x : st.y) = value;
+        uint8_t* r[3] = {&st.a, &st.x, &st.y};
+        for (int i = 0; i < 3; ++i)
+            if (regs[i] >= 0) *r[i] = static_cast<uint8_t>(regs[i]);
         const uint8_t s0 = st.s;
         const int depth = cpu.interruptDepth();
         cpu.write(static_cast<uint16_t>(0x2100 | st.s--), 0xFF);
@@ -110,7 +112,7 @@ public:
         st.clock = clock;
         st.fast = static_cast<uint8_t>(fast);
     }
-    const char* registers() const override { return "AXY"; }
+    const char* registers() const override { return "A X Y"; }
     uint64_t soundClock() const override { return pce_.soundClock(); }
     double soundClockHz() const override { return kMasterHz; }
 

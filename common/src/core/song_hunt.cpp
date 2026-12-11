@@ -15,7 +15,8 @@ namespace plum {
 namespace {
 
 constexpr double kMinLoop = 4;  // seconds: a shorter repeat is not the song's loop
-constexpr int kMaxCandidates = 64;
+constexpr size_t kMaxCandidates = 64, kMaxMore = 16;
+constexpr int kRegs = 8;  // the most registers a machine tells of
 
 // Finds where a song starts again from one hash a tick (each time the sound program's
 // interrupt comes): a tick the same as an earlier one, and the same again tick after tick
@@ -132,11 +133,17 @@ class Watcher : public SongHuntEvents {
 public:
     struct Call {
         uint64_t context = 0;
-        int count = 0, firstFrame = -1;
-        std::set<uint8_t> values[4];
+        int count = 0, firstFrame = -1, lastFrame = -1;
+        std::set<uint8_t> values[kRegs];
+        // How often each register held each value (the routine may take two: what to do
+        // and with what, as "play" and the song).
+        std::map<uint8_t, int> tally[kRegs];
         // The bytes of RAM the main program wrote just before calling it (its argument
         // may be one), with what.
         std::map<uint32_t, std::set<uint8_t>> args;
+        // And the first it wrote after calling it, before calling another (the routine's
+        // own writes, if it writes).
+        std::set<uint32_t> wrote;
     };
     struct Byte {
         int writes = 0, firstFrame = -1;
@@ -145,6 +152,8 @@ public:
         // How often an interrupt wrote it soon after the main program did: a request taken
         // and cleared, as a sound program does with the number it is asked for.
         int taken = 0, lastWrite = -1000;
+        int cleared = 0;  // of those, how often it wrote 0 there (over a number)
+        uint8_t lastValue = 0;
     };
     explicit Watcher(const SongHuntMachine& m) : bytes(m.ramSize()), machine_(m) {}
     int frame = 0;
@@ -161,14 +170,19 @@ public:
             c.context = context;
             c.firstFrame = frame;
         }
-        for (int i = 0; i < std::min(count, 4); ++i)
+        c.lastFrame = frame;
+        for (int i = 0; i < std::min(count, kRegs); ++i) {
             if (c.values[i].size() < 64) c.values[i].insert(regs[i]);
+            if (c.tally[i].size() < 64 || c.tally[i].count(regs[i])) ++c.tally[i][regs[i]];
+        }
         for (const auto& [offset, value] : recent_) {
             if (c.args.size() >= 16 && !c.args.count(offset)) continue;
             std::set<uint8_t>& v = c.args[offset];
             if (v.size() < 64) v.insert(value);
         }
         recent_.clear();
+        last_ = &c;
+        wroteSince_ = 0;
     }
     void interrupted(uint32_t vector) override {
         vectors_.push_back(vector);
@@ -184,7 +198,9 @@ public:
             if (write) {
                 if (b.writes++ == 0) b.firstFrame = frame;
                 b.lastWrite = frame;
+                b.lastValue = value;
                 if (b.values.size() < 64) b.values.insert(value);
+                if (last_ && wroteSince_++ < 8) last_->wrote.insert(i);
                 if (recent_.size() == 8) recent_.erase(recent_.begin());
                 recent_.emplace_back(i, value);
             }
@@ -192,6 +208,7 @@ public:
             b.readInInterrupt = true;
         } else if (b.readInInterrupt && frame - b.lastWrite <= 4) {
             ++b.taken;
+            b.cleared += value == 0 && b.lastValue != 0;
             b.lastWrite = -1000;
         }
     }
@@ -207,6 +224,8 @@ private:
     const SongHuntMachine& machine_;
     std::vector<uint32_t> vectors_;
     std::vector<std::pair<uint32_t, uint8_t>> recent_;  // the main program's last writes
+    Call* last_ = nullptr;  // the routine it called last
+    int wroteSince_ = 0;
 };
 
 // A way of asking for a song.
@@ -215,16 +234,30 @@ struct Way {
     uint32_t id = 0;  // the routine's address, or the byte's offset in RAM
     int reg = 0;
     int64_t arg = -1;  // a routine's: the byte of RAM it takes the number in, if not a register
+    int others[kRegs] = {-1, -1, -1, -1, -1, -1, -1, -1};  // a routine's other registers, as the game most often set them (-1: as they are)
     Watcher::Call call;
     std::vector<uint8_t> from;  // the machine when it is asked
     int score = 0;
     bool taken = false;  // a byte the sound program takes the number from and clears
-    std::string text(const char* registers) const {
+    bool queued = false;  // a routine that writes such a byte, tried with its other registers set
+    std::string text(const std::vector<std::string>& names) const {
         char s[64];
-        if (routine && arg >= 0) std::snprintf(s, sizeof s, "rutina %06X (byte %04X)", id, static_cast<unsigned>(arg));
-        else if (routine) std::snprintf(s, sizeof s, "rutina %06X (%c)", id, registers[reg]);
-        else std::snprintf(s, sizeof s, "byte %04X de la RAM", id);
-        return s;
+        if (routine && arg >= 0) {
+            std::snprintf(s, sizeof s, "rutina %06X (byte %04X)", id, static_cast<unsigned>(arg));
+            return s;
+        }
+        if (!routine) {
+            std::snprintf(s, sizeof s, "byte %04X de la RAM", id);
+            return s;
+        }
+        std::snprintf(s, sizeof s, "rutina %06X (", id);
+        std::string t = s + names[static_cast<size_t>(reg)];
+        for (size_t i = 0; i < names.size(); ++i)
+            if (others[i] >= 0) {
+                std::snprintf(s, sizeof s, ", %s=%02X", names[i].c_str(), others[i]);
+                t += s;
+            }
+        return t + ")";
     }
 };
 
@@ -233,6 +266,16 @@ public:
     Hunter(SongHuntMachine& m, const SongHunt::Options& o, SongHunt::Progress* p)
         : m_(m), options_(o), progress_(p), watcher_(m) {
         m_.setEvents(&watcher_);
+        std::string name;
+        for (const char* c = m.registers();; ++c) {
+            if (*c && *c != ' ') {
+                name += *c;
+                continue;
+            }
+            if (!name.empty() && names_.size() < kRegs) names_.push_back(name);
+            name.clear();
+            if (!*c) break;
+        }
     }
     ~Hunter() { m_.setEvents(nullptr); }
 
@@ -272,13 +315,14 @@ public:
 
     // The ways the game may ask for a song.
     std::vector<Way> candidates() {
-        std::vector<Way> ways;
+        std::vector<Way> ways, queued, high;
         const int frames = watcher_.frame + 1;
-        const int regs = static_cast<int>(std::string(m_.registers()).size());
+        const int regs = static_cast<int>(names_.size());
         for (const auto& [address, c] : watcher_.calls) {
             if (c.count > 64 || c.count > frames / 4) continue;
+            // (Of the first four: the others, if the machine tells of more, are tried after.)
             int reg = 0;
-            for (int r = 1; r < regs; ++r)
+            for (int r = 1; r < std::min(regs, 4); ++r)
                 if (c.values[r].size() > c.values[reg].size()) reg = r;
             Way w;
             w.routine = true;
@@ -300,6 +344,38 @@ public:
                 a.call.values[a.reg] = c.args.at(static_cast<uint32_t>(arg));
                 ways.push_back(std::move(a));
             }
+            // A routine that writes a byte the sound program takes and clears may be how the
+            // game asks (it queues the request): with its number in any register the game
+            // gave it more than one value in, the others as the game most often set them
+            // (it may take what to do in one, "play", and the song in another).
+            bool feeds = false;
+            for (uint32_t i : c.wrote) {
+                // (Taken once for each time the main program wrote it, and nearly always
+                // cleared: a request, not a variable both change.)
+                const Watcher::Byte& b = watcher_.bytes[i];
+                feeds = feeds || (b.cleared > 0 && b.taken <= b.writes && b.writes <= 64 && b.cleared * 10 >= b.taken * 9);
+            }
+            for (int r = 0; feeds && r < regs; ++r) {
+                if (c.values[r].size() < 2) continue;
+                Way o = w;
+                o.reg = r;
+                o.queued = true;
+                for (int i = 0; i < regs; ++i) {
+                    if (i == r || c.tally[i].empty()) continue;
+                    const auto most = std::max_element(c.tally[i].begin(), c.tally[i].end(),
+                                                       [](const auto& a, const auto& b) { return a.second < b.second; });
+                    o.others[i] = most->first;
+                }
+                queued.push_back(std::move(o));
+            }
+            // Or in a register past the first four (a high byte, as DH), if the game gave it
+            // as many values or more.
+            for (int r = 4; r < regs; ++r)
+                if (c.values[r].size() >= 2 && c.values[r].size() >= c.values[reg].size()) {
+                    Way h = w;
+                    h.reg = r;
+                    high.push_back(std::move(h));
+                }
             ways.push_back(std::move(w));
         }
         for (uint32_t i = 0; i < watcher_.bytes.size(); ++i) {
@@ -309,6 +385,7 @@ public:
             Way w;
             w.id = i;
             w.call.firstFrame = b.firstFrame;
+            w.call.lastFrame = b.lastWrite;
             w.call.count = b.writes;
             w.call.values[0] = b.values;
             w.taken = b.taken > 0;
@@ -323,6 +400,14 @@ public:
             return na != nb ? na > nb : a.call.count < b.call.count;
         });
         if (ways.size() > kMaxCandidates) ways.resize(kMaxCandidates);
+        // Then the queueing routines and the numbers in the other registers, the rarest
+        // first.
+        auto rarest = [](const Way& a, const Way& b) { return a.call.count < b.call.count; };
+        std::stable_sort(queued.begin(), queued.end(), rarest);
+        std::stable_sort(high.begin(), high.end(), rarest);
+        queued.insert(queued.end(), high.begin(), high.end());
+        if (queued.size() > kMaxMore) queued.resize(kMaxMore);
+        ways.insert(ways.end(), queued.begin(), queued.end());
         return ways;
     }
 
@@ -331,14 +416,15 @@ public:
     void tryWay(Way& w, bool alone) {
         const double fps = m_.fps();
         const size_t second = static_cast<size_t>(std::max(0, w.call.firstFrame) / std::lround(fps));
+        const size_t lastSecond = static_cast<size_t>(std::max(0, w.call.lastFrame) / std::lround(fps));
         // Up to 8 of the numbers the game used, from all over their range (its songs may be
         // the high ones, its effects the low), and 1-4.
         const std::vector<uint8_t> used(w.call.values[w.reg].begin(), w.call.values[w.reg].end());
         std::set<uint8_t> values;
         for (size_t k = 0; k < std::min<size_t>(used.size(), 8); ++k) values.insert(used[k * used.size() / std::min<size_t>(used.size(), 8)]);
         for (uint8_t v : std::initializer_list<uint8_t>{1, 2, 3, 4}) values.insert(v);
-        for (size_t s : {second, second + 1}) {
-            if (s >= states_.size()) continue;
+        for (size_t s : {second, second + 1, lastSecond}) {
+            if (s >= states_.size() || (s == lastSecond && (s <= second + 1 || !w.queued))) continue;
             std::set<uint64_t> sounds;
             for (uint8_t v : values) {
                 if (cancelled()) return;
@@ -374,7 +460,12 @@ public:
         m_.setInterruptsOnly(false);
         m_.beginRecording();
         if (w.arg >= 0) m_.ram()[w.arg] = value;
-        if (w.routine) m_.call(w.id, w.call.context, w.reg, value);
+        if (w.routine) {
+            int regs[kRegs];
+            std::copy(std::begin(w.others), std::end(w.others), regs);
+            regs[w.reg % kRegs] = value;
+            m_.call(w.id, w.call.context, regs);
+        }
         else m_.ram()[w.id] = value;
         m_.setInterruptsOnly(alone);
         return true;
@@ -494,7 +585,7 @@ public:
             song.seconds = static_cast<double>(end - from) / hz;
             song.loopSeconds = loopSeconds;
             song.vgz = m_.finish(trf("Canción %02d", static_cast<int>(songs->size() + 1)), options_.game,
-                                 w.text(m_.registers()) + " " + std::to_string(number), end, looped ? loop.start : 0);
+                                 w.text(names_) + " " + std::to_string(number), end, looped ? loop.start : 0);
             if (looped)
                 std::snprintf(line, sizeof line, "%02X: canción de %.1f s, vuelve a empezar a los %.1f s\n", number, song.seconds,
                               static_cast<double>(loop.start - from) / hz);
@@ -513,6 +604,9 @@ private:
     Watcher watcher_;
     std::vector<std::vector<uint8_t>> states_;
     uint32_t tickVector_ = 0;
+
+public:
+    std::vector<std::string> names_;  // the registers' names, as the machine numbers them
 };
 
 }  // namespace
@@ -537,7 +631,7 @@ bool SongHunt::run(SongHuntMachine& machine, const Options& options, Progress* p
         }
         for (const Way& w : ways)
             if (w.score > 1) {
-                std::snprintf(line, sizeof line, "  %s: %d sonidos distintos%s\n", w.text(machine.registers()).c_str(), w.score,
+                std::snprintf(line, sizeof line, "  %s: %d sonidos distintos%s\n", w.text(h.names_).c_str(), w.score,
                               alone ? "" : " (con el juego corriendo)");
                 h.say(&log, line);
             }
@@ -545,7 +639,7 @@ bool SongHunt::run(SongHuntMachine& machine, const Options& options, Progress* p
             return a.score != b.score ? a.score < b.score : a.taken < b.taken;
         });
         if (best == ways.end() || best->score < 2) continue;
-        std::snprintf(line, sizeof line, "se piden con %s%s (%d sonidos distintos)\n", best->text(machine.registers()).c_str(),
+        std::snprintf(line, sizeof line, "se piden con %s%s (%d sonidos distintos)\n", best->text(h.names_).c_str(),
                       alone ? "" : ", con el juego corriendo", best->score);
         h.say(&log, line);
         h.rip(*best, alone, songs, &log);
