@@ -217,6 +217,7 @@ private:
     std::unique_ptr<ExportJob> export_;
     std::unique_ptr<SynthMusic> exportSynth_;  // the export's, sharing the SoundFont
     bool effectsOriginal_ = true;
+    bool exportOriginal_ = false;  // Exportar a MP3: the chip's own sound, no synthesizer
     int reverb_ = 40, chorus_ = 20;
     std::string exported_;  // the folder of the last export, to open it
 };
