@@ -31,7 +31,7 @@ uint8_t Sound::read(uint8_t port) const {
     const int p = (port - 0x80) & 0x1F;
     if (p == 0x12) return static_cast<uint8_t>(st_.lfsr);
     if (p == 0x13) return static_cast<uint8_t>((st_.lfsr >> 8) & 0x7F);
-    if (p == kOutput) return static_cast<uint8_t>(st_.port[p] | 0x80);  // headphones in
+    if (p == kOutput) return static_cast<uint8_t>((st_.port[p] & 0x0F) | 0x80);  // headphones in; 4-6 read 0
     return st_.port[p];
 }
 

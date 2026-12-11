@@ -15,6 +15,35 @@ constexpr int kVisibleLines = Display::kHeight;
 constexpr size_t kMaxRom = 16u << 20;
 
 // The machine's own ports.
+// What reads back from ports 00-B7 on the Color in colour mode: the low byte the bits
+// that keep what was written, the high byte those that always read 1; FFFF, a port read
+// some other way (FluBBa's WSHWTest, measured on the console).
+constexpr uint16_t kPortBits[0xB8] = {
+    0x003F, 0x00FF, 0xFFFF, 0x00FF, 0x003F, 0x007F, 0x00FF, 0x00FF,  // 00
+    0x00FF, 0x00FF, 0x00FF, 0x00FF, 0x00FF, 0x00FF, 0x00FF, 0x00FF,  // 08
+    0x00FF, 0x00FF, 0x00FF, 0x00FF, 0xFFFF, 0x003F, 0x00FF, 0x00FF,  // 10
+    0xFFFF, 0x0000, 0xFFFF, 0x0000, 0x00FF, 0x00FF, 0x00FF, 0x00FF,  // 18
+    0x0077, 0x0077, 0x0077, 0x0077, 0x0077, 0x0077, 0x0077, 0x0077,  // 20
+    0x0070, 0x0077, 0x0070, 0x0077, 0x0070, 0x0077, 0x0070, 0x0077,  // 28
+    0x0077, 0x0077, 0x0077, 0x0077, 0x0077, 0x0077, 0x0077, 0x0077,  // 30
+    0x0070, 0x0077, 0x0070, 0x0077, 0x0070, 0x0077, 0x0070, 0x0077,  // 38
+    0x00FE, 0x00FF, 0x000F, 0x0000, 0x00FE, 0x00FF, 0x00FE, 0x00FF,  // 40
+    0x0040, 0x0000, 0x00FF, 0x00FF, 0x000F, 0x0000, 0x00FF, 0x00FF,  // 48
+    0x000F, 0x0000, 0x005F, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,  // 50
+    0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,  // 58
+    0xFFFF, 0x0000, 0xFFFF, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,  // 60
+    0x0000, 0x0000, 0x00FF, 0x006F, 0x0000, 0x0000, 0x0000, 0x0000,  // 68
+    0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,  // 70
+    0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,  // 78
+    0x00FF, 0x0007, 0x00FF, 0x0007, 0x00FF, 0x0007, 0x00FF, 0x0007,  // 80
+    0x00FF, 0x00FF, 0x00FF, 0x00FF, 0x00FF, 0x001F, 0x0017, 0x00FF,  // 88
+    0x00EF, 0xFFFF, 0xFFFF, 0xFFFF, 0x000F, 0x00FF, 0xFFFF, 0xFFFF,  // 90
+    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0003, 0x0000,  // 98
+    0xFFFF, 0x0000, 0x000F, 0x000F, 0x00FF, 0x00FF, 0x00FF, 0x00FF,  // A0
+    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0000, 0x0000, 0x0000,  // A8
+    0xFFFF, 0xFFFF, 0x00FF, 0x00C4, 0xFFFF, 0xFFFF, 0x0000, 0x0010,  // B0
+};
+
 constexpr uint8_t kSystem = 0xA0, kTimerCtrl = 0xA2, kHReload = 0xA4, kVReload = 0xA6, kIntBase = 0xB0,
                   kSerialStatus = 0xB3, kIntEnable = 0xB2, kIntStatus = 0xB4, kKeypad = 0xB5, kIntAck = 0xB6,
                   kLinearBank = 0xC0, kSramBank = 0xC1, kRomBank0 = 0xC2, kRomBank1 = 0xC3;
@@ -56,6 +85,7 @@ WonderSwan::WonderSwan() : frame_(std::make_unique<plum::VideoFrame>()) {
 
 void WonderSwan::setColor(bool color) {
     color_ = color;
+    cpu_.setSphinx(color);
     display_.setColor(color);
     internalEeprom_.setSize(color ? 2048 : 128);
 }
@@ -240,6 +270,26 @@ void WonderSwan::updateIrq() {
 
 uint8_t WonderSwan::in(uint16_t p16) {
     const uint8_t p = static_cast<uint8_t>(p16);
+    const uint8_t v = port(p);
+    if (p >= 0xB8) return v;
+    uint16_t bits = kPortBits[p];
+    if (!display_.colorMode()) {
+        // In mono mode (and on the mono console) some display ports keep fewer bits, and
+        // the Color's DMA ports read 0.
+        if (p == 0x01) bits = 0x0007;
+        else if (p == 0x04) bits = 0x001F;
+        else if (p == 0x07) bits = 0x0077;
+        else if (p >= 0x40 && p <= 0x52) bits = 0x0000;
+        else if (p == 0x14 && !color_) bits = 0x00F1;
+        // Ports the mono console does not have read the open bus: not modelled.
+        if (!color_ && ((p >= 0x40 && p < 0x80) || p == 0x19 || p == 0x9E || p == 0x9F || p == 0xA1 || (p >= 0xAC && p <= 0xAF)))
+            bits = 0xFFFF;
+    }
+    if (bits == 0xFFFF) return v;
+    return static_cast<uint8_t>((v & bits) | (bits >> 8));
+}
+
+uint8_t WonderSwan::port(uint8_t p) {
     if (p < 0x40 || p == Display::DispMode) return display_.read(p);
     if (p >= 0x80 && p < 0xA0) return sound_.read(p);
     switch (p) {
@@ -276,7 +326,7 @@ void WonderSwan::out(uint16_t p16, uint8_t v) {
             port_[p] = v;
             soundDmaCycles_ = 0;
             return;
-        case kSystem: port_[p] = static_cast<uint8_t>(port_[p] | (v & 0x01)) | (v & 0x0C); return;  // the lock stays on
+        case kSystem: port_[p] = static_cast<uint8_t>((port_[p] & 0x81) | (v & 0x0D)); return;  // the lock stays on, 7 reads only
         case 0xA4: case 0xA5:
             port_[p] = v;
             hTimer_ = static_cast<uint16_t>(port_[0xA4] | (port_[0xA5] << 8));
@@ -291,7 +341,7 @@ void WonderSwan::out(uint16_t p16, uint8_t v) {
             updateIrq();
             return;
         case kIntBase:
-            port_[p] = v;
+            port_[p] = v & 0xF8;  // the low bits are the interrupt's number
             updateIrq();
             return;
         case kIntAck:
@@ -299,6 +349,7 @@ void WonderSwan::out(uint16_t p16, uint8_t v) {
             updateIrq();
             return;
         case kKeypad: port_[p] = v & 0x70; return;
+        case 0xB1: return;  // serial out: what reads back is what came in (no link cable)
         case 0xBA: case 0xBB: case 0xBC: case 0xBD: case 0xBE: internalEeprom_.write(p - 0xBA, v); return;
         case 0xC4: case 0xC5: case 0xC6: case 0xC7: case 0xC8: cartEeprom_.write(p - 0xC4, v); return;
         default: port_[p] = v; return;
@@ -360,22 +411,18 @@ void WonderSwan::runFrame() {
         if (line == kVisibleLines) {
             display_.latchSprites();
             raise(VBlank);
-            if ((port_[kTimerCtrl] & 0x04) && vTimer_) {
-                if (--vTimer_ == 0) {
-                    raise(VBlankTimer);
-                    if (port_[kTimerCtrl] & 0x08) vTimer_ = static_cast<uint16_t>(port_[0xA6] | (port_[0xA7] << 8));
-                }
-            }
+            // A counter at 1 raises its interrupt even with the timer off (FluBBa's
+            // WSHWTest); it only counts down when on.
+            if (vTimer_ == 1) raise(VBlankTimer);
+            if ((port_[kTimerCtrl] & 0x04) && vTimer_ && --vTimer_ == 0 && (port_[kTimerCtrl] & 0x08))
+                vTimer_ = static_cast<uint16_t>(port_[0xA6] | (port_[0xA7] << 8));
         }
         lineCycles_ += kLineCycles;
         while (lineCycles_ > 0) lineCycles_ -= cpu_.step();
         if (line < kVisibleLines && drawing_) display_.renderLine(line, *frame_);
-        if ((port_[kTimerCtrl] & 0x01) && hTimer_) {
-            if (--hTimer_ == 0) {
-                raise(HBlankTimer);
-                if (port_[kTimerCtrl] & 0x02) hTimer_ = static_cast<uint16_t>(port_[0xA4] | (port_[0xA5] << 8));
-            }
-        }
+        if (hTimer_ == 1) raise(HBlankTimer);
+        if ((port_[kTimerCtrl] & 0x01) && hTimer_ && --hTimer_ == 0 && (port_[kTimerCtrl] & 0x02))
+            hTimer_ = static_cast<uint16_t>(port_[0xA4] | (port_[0xA5] << 8));
         sound_.run(kLineCycles);
         soundDma(kLineCycles);
     }

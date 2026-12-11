@@ -130,6 +130,7 @@ private:
     uint8_t read(uint32_t address) override;
     void write(uint32_t address, uint8_t value) override;
     uint8_t in(uint16_t port) override;
+    uint8_t port(uint8_t p);  // a port as it is, before the bits that read back
     void out(uint16_t port, uint8_t value) override;
     uint8_t romRead(uint32_t offset) const { return rom_[offset & romMask_]; }
     // An interrupt happened: latched if it is enabled, and the processor's line set.

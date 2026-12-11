@@ -255,6 +255,31 @@ jobs:
           cmake build -DSNES_GILYON_CPUTEST="$PWD/gilyon/cputest/cputest-full.sfc"
           cmake --build build --parallel --target snes-test-roms
           ctest --test-dir build --output-on-failure -R snes_gilyon_cputest
+      # blargg's SPC tests (the sound processor's instructions, timers and memory timing,
+      # and the DSP), from higan's collection at a fixed commit.
+      - name: SNES SPC tests (blargg)
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          base=https://gitlab.com/higan/snes-test-roms/-/raw/74d232e21825ee8ac347244484676de45b95d256/blargg-spc-6
+          for f in spc_smp spc_timer spc_mem_access_times spc_dsp6; do echo "$f.sfc"; done |
+            xargs -P 4 -I{} curl -sSfL --create-dirs -o "blarggspc/{}" "$base/{}"
+          cmake build -DSNES_BLARGG_SPC="$PWD/blarggspc"
+          cmake --build build --parallel --target snes-test-roms
+          ctest --test-dir build --output-on-failure -R snes_blargg_spc
+      # FluBBa's WonderSwan tests, built with nasm at fixed commits: WSCpuTest (every V30MZ
+      # instruction and its flags, "Test All") and WSHWTest (timers, I/O ports). Both print
+      # Ok or Failed; the last screen of a run where all is Ok is the hash below.
+      - name: WonderSwan tests (FluBBa)
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          sudo apt-get install -y nasm
+          for r in WSCpuTest:33e0d3b50b244659c423d64858ea7cf15a089d93 WSHWTest:34e33d5bfaaabb8b09fa5a557e409efe9fbfd979; do
+            git clone -q https://github.com/FluBBaOfWard/${r%%:*} && git -C ${r%%:*} checkout -q ${r#*:}
+            (cd ${r%%:*} && nasm -f bin -o ${r%%:*}.wsc ${r%%:*}.asm)
+          done
+          h=./build/app/plumemu-headless
+          $h WSCpuTest/WSCpuTest.wsc --frames 290000 --do "60+5 a" --expect-hash 014399e6 --quiet
+          $h WSHWTest/WSHWTest.wsc --frames 1500 --do "60+5 down" --do "80+5 a" --expect-hash 3e0f4e19 --quiet
       - name: Sample runs with an input script
         if: steps.changes.outputs.build == 'true'
         run: |

@@ -1,5 +1,7 @@
 // The V30MZ's instructions and its interrupts.
 #include "v30mz.h"
+#include <climits>
+#include <initializer_list>
 
 namespace plumws {
 
@@ -79,7 +81,8 @@ int V30MZ::step() {
         if (op == 0x26 || op == 0x2E || op == 0x36 || op == 0x3E) prefixSeg_ = (op >> 3) & 3;
         else if (op == 0xF2 || op == 0xF3) rep_ = op;
         else if (op != 0xF0) break;
-        cycles_ += 1;
+        // A segment prefix costs nothing (FluBBa's WSTimingTest); REP and LOCK a cycle.
+        if (op != 0x26 && op != 0x2E && op != 0x36 && op != 0x3E) cycles_ += 1;
         op = fetch();
     }
     execute(op);
@@ -92,7 +95,16 @@ int V30MZ::step() {
 V30MZ::ModRM V30MZ::modrm() {
     const uint8_t b = fetch();
     ModRM m{b >> 6, (b >> 3) & 7, b & 7, 0, 0};
-    if (m.mod == 3) return m;
+    if (m.mod == 3) {
+        // A register as the address (LEA, LES, LDS, far CALL and JMP): the chip makes
+        // one of these sums instead (FluBBa's WSCpuTest).
+        static const int base[8] = {BX, BX, BP, BP, SI, DI, BP, BX};
+        static const int index[8] = {AX, CX, DX, BX, SP, BP, SI, DI};
+        const bool stack = m.rm == 2 || m.rm == 3 || m.rm == 6;
+        m.seg = st_.seg[prefixSeg_ >= 0 ? prefixSeg_ : stack ? SS : DS];
+        m.off = static_cast<uint16_t>(st_.r[base[m.rm]] + st_.r[index[m.rm]]);
+        return m;
+    }
     uint16_t off = 0;
     int seg = DS;
     switch (m.rm) {
@@ -223,7 +235,9 @@ uint16_t V30MZ::inc16(uint16_t v, int d) {
 }
 
 uint8_t V30MZ::shift8(int kind, uint8_t v, int count) {
-    if (count == 0) return v;
+    // The count is taken & 0x1F; with none left the carry stays, but the other flags are
+    // still set from the (unchanged) value (FluBBa's WSCpuTest).
+    count &= 0x1F;
     for (int i = 0; i < count; ++i) {
         const bool msb = (v & 0x80) != 0, lsb = (v & 1) != 0;
         switch (kind) {
@@ -231,9 +245,9 @@ uint8_t V30MZ::shift8(int kind, uint8_t v, int count) {
             case 1: v = static_cast<uint8_t>((v >> 1) | (lsb ? 0x80 : 0)), setFlag(CF, lsb); break;
             case 2: v = static_cast<uint8_t>((v << 1) | (flag(CF) ? 1 : 0)), setFlag(CF, msb); break;
             case 3: v = static_cast<uint8_t>((v >> 1) | (flag(CF) ? 0x80 : 0)), setFlag(CF, lsb); break;
-            case 4:
-            case 6: v = static_cast<uint8_t>(v << 1), setFlag(CF, msb); break;
-            case 5: setFlag(OF, msb), v = static_cast<uint8_t>(v >> 1), setFlag(CF, lsb); break;
+            case 4: v = static_cast<uint8_t>(v << 1), setFlag(CF, msb); break;
+            case 6: v = 0, setFlag(CF, false); break;  // not a second SHL: it clears
+            case 5: v = static_cast<uint8_t>(v >> 1), setFlag(CF, lsb); break;
             default: v = static_cast<uint8_t>((v >> 1) | (v & 0x80)), setFlag(CF, lsb); break;
         }
     }
@@ -242,10 +256,7 @@ uint8_t V30MZ::shift8(int kind, uint8_t v, int count) {
         case 2:
         case 4:
         case 6: setFlag(OF, ((v & 0x80) != 0) != flag(CF)); break;
-        case 1:
-        case 3: setFlag(OF, ((v ^ (v << 1)) & 0x80) != 0); break;
-        case 7: setFlag(OF, false); break;
-        default: break;
+        default: setFlag(OF, ((v ^ (v << 1)) & 0x80) != 0); break;  // the top two bits differ
     }
     if (kind >= 4) {
         setSZP8(v);
@@ -255,7 +266,9 @@ uint8_t V30MZ::shift8(int kind, uint8_t v, int count) {
 }
 
 uint16_t V30MZ::shift16(int kind, uint16_t v, int count) {
-    if (count == 0) return v;
+    // The count is taken & 0x1F; with none left the carry stays, but the other flags are
+    // still set from the (unchanged) value (FluBBa's WSCpuTest).
+    count &= 0x1F;
     for (int i = 0; i < count; ++i) {
         const bool msb = (v & 0x8000) != 0, lsb = (v & 1) != 0;
         switch (kind) {
@@ -263,9 +276,9 @@ uint16_t V30MZ::shift16(int kind, uint16_t v, int count) {
             case 1: v = static_cast<uint16_t>((v >> 1) | (lsb ? 0x8000 : 0)), setFlag(CF, lsb); break;
             case 2: v = static_cast<uint16_t>((v << 1) | (flag(CF) ? 1 : 0)), setFlag(CF, msb); break;
             case 3: v = static_cast<uint16_t>((v >> 1) | (flag(CF) ? 0x8000 : 0)), setFlag(CF, lsb); break;
-            case 4:
-            case 6: v = static_cast<uint16_t>(v << 1), setFlag(CF, msb); break;
-            case 5: setFlag(OF, msb), v = static_cast<uint16_t>(v >> 1), setFlag(CF, lsb); break;
+            case 4: v = static_cast<uint16_t>(v << 1), setFlag(CF, msb); break;
+            case 6: v = 0, setFlag(CF, false); break;  // not a second SHL: it clears
+            case 5: v = static_cast<uint16_t>(v >> 1), setFlag(CF, lsb); break;
             default: v = static_cast<uint16_t>((v >> 1) | (v & 0x8000)), setFlag(CF, lsb); break;
         }
     }
@@ -274,10 +287,7 @@ uint16_t V30MZ::shift16(int kind, uint16_t v, int count) {
         case 2:
         case 4:
         case 6: setFlag(OF, ((v & 0x8000) != 0) != flag(CF)); break;
-        case 1:
-        case 3: setFlag(OF, ((v ^ (v << 1)) & 0x8000) != 0); break;
-        case 7: setFlag(OF, false); break;
-        default: break;
+        default: setFlag(OF, ((v ^ (v << 1)) & 0x8000) != 0); break;  // the top two bits differ
     }
     if (kind >= 4) {
         setSZP16(v);
@@ -318,7 +328,7 @@ void V30MZ::stringOp(uint8_t op) {
             if (word) write16(es, di, static_cast<uint16_t>(bus_.in(st_.r[DX]) | (bus_.in(static_cast<uint16_t>(st_.r[DX] + 1)) << 8)));
             else write8(es, di, bus_.in(st_.r[DX]));
             di = static_cast<uint16_t>(di + d);
-            cycles_ += 6;
+            cycles_ += 5;
             break;
         case 0x6E:  // OUTSB / OUTSW
         case 0x6F:
@@ -330,7 +340,7 @@ void V30MZ::stringOp(uint8_t op) {
                 bus_.out(st_.r[DX], read8(dataSeg(), si));
             }
             si = static_cast<uint16_t>(si + d);
-            cycles_ += 6;
+            cycles_ += 5;
             break;
         case 0xA4:  // MOVS
         case 0xA5:
@@ -385,6 +395,12 @@ void V30MZ::group3(uint8_t op) {
     switch (m.reg) {
         case 0:
         case 1:  // TEST
+            if (m.reg == 1 && m.mod == 3) {  // F6/F7 C8-CF: no flags change (FluBBa's WSCpuTest)
+                if (word) fetch16();
+                else fetch();
+                cycles_ += 1;
+                break;
+            }
             if (word) alu16(4, getRM16(m), fetch16());
             else alu8(4, getRM8(m), fetch());
             cycles_ += m.mod == 3 ? 1 : 2;
@@ -406,57 +422,69 @@ void V30MZ::group3(uint8_t op) {
             }
             cycles_ += m.mod == 3 ? 1 : 3;
             break;
-        case 4:  // MUL
+        case 4:  // MUL: AF, PF and SF cleared, ZF set on the Color and cleared on the mono
             if (word) {
                 const uint32_t r = static_cast<uint32_t>(st_.r[AX]) * getRM16(m);
                 st_.r[AX] = static_cast<uint16_t>(r);
                 st_.r[DX] = static_cast<uint16_t>(r >> 16);
-                setFlag(CF, st_.r[DX] != 0);
-                setFlag(OF, st_.r[DX] != 0);
+                mul16Flags_ = st_.r[DX] != 0;
+                setFlag(CF, mul16Flags_), setFlag(OF, mul16Flags_);
             } else {
                 st_.r[AX] = static_cast<uint16_t>(reg8(0) * getRM8(m));
-                setFlag(CF, (st_.r[AX] >> 8) != 0);
-                setFlag(OF, (st_.r[AX] >> 8) != 0);
+                mul8Flags_ = (st_.r[AX] >> 8) != 0;
+                setFlag(CF, mul8Flags_), setFlag(OF, mul8Flags_);
             }
-            setFlag(ZF, false);
+            setFlag(AF, false), setFlag(PF, false), setFlag(SF, false);
+            setFlag(ZF, sphinx_);
             cycles_ += m.mod == 3 ? 3 : 4;
             break;
-        case 5:  // IMUL
+        case 5:  // IMUL: AF, PF and SF cleared, ZF set
             if (word) {
                 const int32_t r = static_cast<int16_t>(st_.r[AX]) * static_cast<int16_t>(getRM16(m));
                 st_.r[AX] = static_cast<uint16_t>(r);
                 st_.r[DX] = static_cast<uint16_t>(static_cast<uint32_t>(r) >> 16);
-                const bool big = r != static_cast<int16_t>(r);
-                setFlag(CF, big);
-                setFlag(OF, big);
+                mul16Flags_ = r != static_cast<int16_t>(r);
+                setFlag(CF, mul16Flags_), setFlag(OF, mul16Flags_);
             } else {
                 const int16_t r = static_cast<int16_t>(static_cast<int8_t>(reg8(0)) * static_cast<int8_t>(getRM8(m)));
                 st_.r[AX] = static_cast<uint16_t>(r);
-                const bool big = r != static_cast<int8_t>(r);
-                setFlag(CF, big);
-                setFlag(OF, big);
+                mul8Flags_ = r != static_cast<int8_t>(r);
+                setFlag(CF, mul8Flags_), setFlag(OF, mul8Flags_);
             }
-            setFlag(ZF, false);
+            setFlag(AF, false), setFlag(PF, false), setFlag(SF, false);
+            setFlag(ZF, true);
             cycles_ += m.mod == 3 ? 3 : 4;
             break;
+        // The divisions: the flags as FluBBa's WSCpuTest found them, ZF on an exception
+        // from where the chip's divider stopped.
         case 6:  // DIV
             if (word) {
                 const uint32_t n = (static_cast<uint32_t>(st_.r[DX]) << 16) | st_.r[AX];
-                const uint16_t d = getRM16(m);
+                const uint32_t d = getRM16(m);
+                divFlags(mul16Flags_);
                 if (d == 0 || n / d > 0xFFFF) {
+                    const uint32_t k = 0x10000 - d;
+                    setFlag(ZF, d == 0 ? (n & 0x3FFFC000) == 0
+                                       : ((n + (k << 14)) & 0xFFFFC000) == 0 || ((n + ((k * 3) << 14)) & 0xFFFFC000) == 0);
                     interrupt(0);
                 } else {
                     st_.r[AX] = static_cast<uint16_t>(n / d);
                     st_.r[DX] = static_cast<uint16_t>(n % d);
+                    setFlag(ZF, n % d == 0 && (n / d & 1));
                 }
                 cycles_ += 23;
             } else {
-                const uint16_t n = st_.r[AX];
-                const uint8_t d = getRM8(m);
+                const uint32_t n = st_.r[AX];
+                const uint32_t d = getRM8(m);
+                divFlags(mul8Flags_);
                 if (d == 0 || n / d > 0xFF) {
+                    const uint32_t k = 0x100 - d;
+                    setFlag(ZF, d == 0 ? (n & 0x3FC0) == 0
+                                       : ((n + (k << 6)) & 0xFFC0) == 0 || ((n + ((k * 3) << 6)) & 0xFFC0) == 0);
                     interrupt(0);
                 } else {
                     st_.r[AX] = static_cast<uint16_t>(((n % d) << 8) | (n / d));
+                    setFlag(ZF, n % d == 0 && (n / d & 1));
                 }
                 cycles_ += 15;
             }
@@ -465,22 +493,62 @@ void V30MZ::group3(uint8_t op) {
             if (word) {
                 const int32_t n = static_cast<int32_t>((static_cast<uint32_t>(st_.r[DX]) << 16) | st_.r[AX]);
                 const int32_t d = static_cast<int16_t>(getRM16(m));
+                divFlags(mul16Flags_);
+                if (n == INT32_MIN && d == 0) {  // no exception: 0x00008001
+                    st_.r[AX] = 0x8001, st_.r[DX] = 0;
+                    setFlag(ZF, true);  // no remainder, an odd quotient
+                    cycles_ += 24;
+                    break;
+                }
                 const int64_t q = d == 0 ? 0 : static_cast<int64_t>(n) / d;
                 if (d == 0 || q > 0x7FFF || q < -0x8000) {
+                    const int64_t an = n < 0 ? -static_cast<int64_t>(n) : n, ad = d < 0 ? -d : d;
+                    bool z = false;
+                    if (ad == 0) {
+                        z = (an & 0x0FFFF000) == 0;
+                    } else {
+                        for (int64_t c : {0x9, 0xB, 0xD, 0xF}) {
+                            z = z || ((an - ((c * ad) << 12)) & 0xFFFFF000) == 0;
+                            z = z || ((an - (-(c << 28) + ((c * ad) << 12))) & 0xFFFFF000) == 0;
+                        }
+                    }
+                    setFlag(ZF, z);
                     interrupt(0);
                 } else {
                     st_.r[AX] = static_cast<uint16_t>(q);
                     st_.r[DX] = static_cast<uint16_t>(n % d);
+                    setFlag(ZF, n % d == 0 && (q & 1));
                 }
                 cycles_ += 24;
             } else {
                 const int32_t n = static_cast<int16_t>(st_.r[AX]);
                 const int32_t d = static_cast<int8_t>(getRM8(m));
+                if (n == -0x8000 && d == 0) {  // no exception: 0x0081
+                    st_.r[AX] = 0x0081;
+                    setFlag(AF, false), setFlag(CF, false), setFlag(OF, false);
+                    setSZP8(0x81);
+                    cycles_ += 17;
+                    break;
+                }
                 const int32_t q = d == 0 ? 0 : n / d;
-                if (d == 0 || q > 0x7F || q < -0x80) {
+                if (d == 0 || q > 0x7F || q < -0x7F) {  // -128 is out of range too
+                    divFlags(mul8Flags_);
+                    const int32_t an = n < 0 ? -n : n, ad = d < 0 ? -d : d;
+                    bool z = false;
+                    if (ad == 0) {
+                        z = (an & 0x0FF0) == 0;
+                    } else {
+                        for (int32_t c : {0x9, 0xB, 0xD, 0xF}) {
+                            z = z || ((an - ((c * ad) << 4)) & 0xFFF0) == 0;
+                            z = z || ((an - (-(c << 12) + ((c * ad) << 4))) & 0xFFF0) == 0;
+                        }
+                    }
+                    setFlag(ZF, z);
                     interrupt(0);
                 } else {
                     st_.r[AX] = static_cast<uint16_t>(((static_cast<uint8_t>(n % d)) << 8) | static_cast<uint8_t>(q));
+                    setFlag(AF, false), setFlag(CF, false), setFlag(OF, false);
+                    setSZP8(static_cast<uint8_t>(q));
                 }
                 cycles_ += 17;
             }
@@ -588,6 +656,8 @@ void V30MZ::execute(uint8_t op) {
             else setFlag(AF, false);
             if (al > 0x99 || cf) v = static_cast<uint8_t>(v + 0x60), setFlag(CF, true);
             else setFlag(CF, false);
+            // Overflow as for the addition of the adjustment (FluBBa's WSCpuTest).
+            setFlag(OF, ((al ^ v) & (static_cast<uint8_t>(v - al) ^ v) & 0x80) != 0);
             setReg8(0, v);
             setSZP8(v);
             cycles_ += 10;
@@ -601,23 +671,28 @@ void V30MZ::execute(uint8_t op) {
             else setFlag(AF, false);
             if (al > 0x99 || cf) v = static_cast<uint8_t>(v - 0x60), setFlag(CF, true);
             else setFlag(CF, false);
+            setFlag(OF, ((al ^ static_cast<uint8_t>(al - v)) & (al ^ v) & 0x80) != 0);
             setReg8(0, v);
             setSZP8(v);
-            cycles_ += 10;
+            cycles_ += 11;
             return;
         }
         case 0x37:  // AAA
         case 0x3F: {  // AAS
-            if ((reg8(0) & 0x0F) > 9 || flag(AF)) {
+            const bool adjust = (reg8(0) & 0x0F) > 9 || flag(AF);
+            if (adjust) {
                 const int d = op == 0x37 ? 1 : -1;
                 setReg8(0, static_cast<uint8_t>(reg8(0) + 6 * d));
                 setReg8(4, static_cast<uint8_t>(reg8(4) + d));
-                setFlag(AF, true);
-                setFlag(CF, true);
-            } else {
-                setFlag(AF, false);
-                setFlag(CF, false);
             }
+            // FluBBa's WSCpuTest: AF, CF and ZF say whether it adjusted, SF the opposite;
+            // OF is cleared and PF set.
+            setFlag(AF, adjust);
+            setFlag(CF, adjust);
+            setFlag(ZF, adjust);
+            setFlag(SF, !adjust);
+            setFlag(OF, false);
+            setFlag(PF, true);
             setReg8(0, reg8(0) & 0x0F);
             cycles_ += 9;
             return;
@@ -633,14 +708,14 @@ void V30MZ::execute(uint8_t op) {
                 const uint16_t v = pop();
                 if (i != SP) st_.r[i] = v;
             }
-            cycles_ += 8;
+            cycles_ += 9;
             return;
         case 0x62: {  // BOUND
             const ModRM m = modrm();
             const int16_t v = static_cast<int16_t>(st_.r[m.reg]);
             const int16_t lo = static_cast<int16_t>(read16(m.seg, m.off));
             const int16_t hi = static_cast<int16_t>(read16(m.seg, static_cast<uint16_t>(m.off + 2)));
-            cycles_ += 13;
+            cycles_ += 14;
             if (v < lo || v > hi) interrupt(5);
             return;
         }
@@ -659,10 +734,11 @@ void V30MZ::execute(uint8_t op) {
             const int32_t b = op == 0x69 ? static_cast<int16_t>(fetch16()) : static_cast<int8_t>(fetch());
             const int32_t r = a * b;
             st_.r[m.reg] = static_cast<uint16_t>(r);
-            const bool big = r != static_cast<int16_t>(r);
-            setFlag(CF, big);
-            setFlag(OF, big);
-            cycles_ += 4;
+            mul16Flags_ = r != static_cast<int16_t>(r);
+            setFlag(CF, mul16Flags_), setFlag(OF, mul16Flags_);
+            setFlag(AF, false), setFlag(PF, false), setFlag(SF, false);
+            setFlag(ZF, true);
+            cycles_ += 3;
             return;
         }
         case 0x6C: case 0x6D: case 0x6E: case 0x6F:
@@ -742,7 +818,7 @@ void V30MZ::execute(uint8_t op) {
         case 0x8C: {  // MOV r/m16, seg
             const ModRM m = modrm();
             setRM16(m, st_.seg[m.reg & 3]);
-            cycles_ += m.mod == 3 ? 2 : 3;
+            cycles_ += m.mod == 3 ? 1 : 3;
             return;
         }
         case 0x8D: {  // LEA
@@ -872,20 +948,26 @@ void V30MZ::execute(uint8_t op) {
             setFlags(pop());
             cycles_ += 10;
             return;
-        case 0xD4: {  // AAM (the V30MZ divides by 10 whatever its byte says)
-            fetch();
-            const uint8_t al = reg8(0);
-            setReg8(4, static_cast<uint8_t>(al / 10));
-            setReg8(0, static_cast<uint8_t>(al % 10));
-            setSZP8(reg8(0));
+        case 0xD4: {  // AAM: a division by its byte (FluBBa's WSCpuTest)
+            const uint8_t d = fetch(), al = reg8(0);
+            if (d == 0) {
+                divFlags(mul8Flags_);
+                setFlag(ZF, (al & 0xC0) == 0);
+                interrupt(0);
+            } else {
+                setReg8(4, static_cast<uint8_t>(al / d));
+                setReg8(0, static_cast<uint8_t>(al % d));
+                setFlag(AF, false), setFlag(CF, false), setFlag(OF, false);
+                setSZP8(reg8(0));
+            }
             cycles_ += 17;
             return;
         }
-        case 0xD5: {  // AAD (the same)
-            fetch();
-            const uint8_t v = static_cast<uint8_t>(reg8(4) * 10 + reg8(0));
+        case 0xD5: {  // AAD: AH times its byte, added to AL; the flags of that addition
+            const uint16_t product = static_cast<uint16_t>(reg8(4) * fetch());
+            mul16Flags_ = product >= 0x8000;
+            const uint8_t v = alu8(0, reg8(0), static_cast<uint8_t>(product));
             st_.r[AX] = v;
-            setSZP8(v);
             cycles_ += 6;
             return;
         }
@@ -913,7 +995,7 @@ void V30MZ::execute(uint8_t op) {
             else cycles_ += 1;
             return;
         }
-        case 0xE4: setReg8(0, bus_.in(fetch())), cycles_ += 6; return;  // IN AL, imm8
+        case 0xE4: setReg8(0, bus_.in(fetch())), cycles_ += 7; return;  // IN AL, imm8
         case 0xE5: {
             const uint8_t p = fetch();
             st_.r[AX] = static_cast<uint16_t>(bus_.in(p) | (bus_.in(static_cast<uint16_t>(p + 1)) << 8));
@@ -976,14 +1058,14 @@ void V30MZ::execute(uint8_t op) {
         case 0xFB: setFlag(IF, true), interruptsHeld_ = true, cycles_ += 4; return;
         case 0xFC: setFlag(DF, false), cycles_ += 4; return;
         case 0xFD: setFlag(DF, true), cycles_ += 4; return;
-        case 0xFE: {  // INC / DEC r/m8
-            const ModRM m = modrm();
-            if (m.reg < 2) setRM8(m, inc8(getRM8(m), m.reg == 0 ? 1 : -1));
-            cycles_ += m.mod == 3 ? 1 : 3;
-            return;
-        }
+        case 0xFE:  // INC / DEC r/m8; the rest as FF (FluBBa's WSCpuTest)
         case 0xFF: {
             const ModRM m = modrm();
+            if (op == 0xFE && m.reg < 2) {
+                setRM8(m, inc8(getRM8(m), m.reg == 0 ? 1 : -1));
+                cycles_ += m.mod == 3 ? 1 : 3;
+                return;
+            }
             switch (m.reg) {
                 case 0:
                 case 1: setRM16(m, inc16(getRM16(m), m.reg == 0 ? 1 : -1)), cycles_ += m.mod == 3 ? 1 : 3; break;
@@ -995,10 +1077,10 @@ void V30MZ::execute(uint8_t op) {
                     cycles_ += m.mod == 3 ? 5 : 6;
                     break;
                 }
-                case 3: {  // CALL far m
-                    const uint16_t ip = read16(m.seg, m.off), cs = read16(m.seg, static_cast<uint16_t>(m.off + 2));
+                case 3: {  // CALL far m: the return address is pushed before the target is read
                     push(st_.seg[CS]);
                     push(st_.ip);
+                    const uint16_t ip = read16(m.seg, m.off), cs = read16(m.seg, static_cast<uint16_t>(m.off + 2));
                     st_.ip = ip;
                     st_.seg[CS] = cs;
                     traceCall(true);
@@ -1011,7 +1093,8 @@ void V30MZ::execute(uint8_t op) {
                     st_.seg[CS] = read16(m.seg, static_cast<uint16_t>(m.off + 2));
                     cycles_ += 9;
                     break;
-                default: push(getRM16(m)), cycles_ += m.mod == 3 ? 1 : 2; break;  // PUSH r/m
+                case 6: push(getRM16(m)), cycles_ += m.mod == 3 ? 1 : 2; break;  // PUSH r/m
+                default: cycles_ += 1; break;  // FF /7: nothing
             }
             return;
         }

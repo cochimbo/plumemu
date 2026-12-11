@@ -102,7 +102,19 @@ public:
         write8(seg, static_cast<uint16_t>(off + 1), static_cast<uint8_t>(v >> 8));
     }
 
+    // The Color's SoC (SPHINX) sets ZF on an unsigned multiply; the mono one (ASWAN) clears it.
+    void setSphinx(bool on) { sphinx_ = on; }
+
 private:
+    bool sphinx_ = true;
+    // The carry and overflow of the last 8x8 and 16x16 multiplies, which a division shows
+    // (FluBBa's WSCpuTest). Not in savestates: only a division can show them.
+    bool mul8Flags_ = false, mul16Flags_ = false;
+    void divFlags(bool hidden) {
+        setFlag(AF, false), setFlag(PF, false), setFlag(SF, false);
+        setFlag(CF, hidden), setFlag(OF, hidden);
+    }
+
     // The 8-bit registers: AL CL DL BL AH CH DH BH.
     uint8_t reg8(int n) const { return n < 4 ? static_cast<uint8_t>(st_.r[n]) : static_cast<uint8_t>(st_.r[n - 4] >> 8); }
     void setReg8(int n, uint8_t v) {
