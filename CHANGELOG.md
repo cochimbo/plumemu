@@ -71,6 +71,14 @@ releases.
   real console. SHA, SHX, SHY and TAS store the plain register when a DMA halted the
   processor just before the write. A write to 2004 while rendering aligns OAMADDR, and
   2002 reads the sprite flags a moment after VBlank.
+- **The NES passes 143 of AccuracyCoin's 147 tests (134 before).** The PPU's sprite
+  search treats OAMADDR as the chip does, misaligned addresses included, and sprite 0 is
+  whichever sprite the search starts on. Each sprite is fetched through the secondary OAM
+  address, so toggling rendering mid-line can freeze or shift it, and the pre-render line
+  draws leftover sprites on line 0. A 2001 write takes effect a few dots later, sprite X
+  counters keep counting with rendering off, and 2004 reads what the sprite search reads.
+  The four left (an implicit DMA abort, OAM corruption, and two PPU address-bus latch
+  tests) are listed as known failures.
 - **The Game Boy Advance's processor passes SingleStepTests' ARM7TDMI tests.** Multiplies
   that set the flags now leave the carry the real chip's multiplier does (from zaydlang's
   model of it), where they used to keep the old one. The tests' UNPREDICTABLE

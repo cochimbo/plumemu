@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+
 #include <array>
 #include <cstdint>
 
@@ -75,6 +77,12 @@ public:
         ar(ntByte_, atByte_, loByte_, hiByte_, bgLo_, bgHi_, atLo_, atHi_);
         ar(copyBuffer_, secAddr_, spriteH_, spriteL_, inRange_, copyDone_, sprite0Added_, sprite0Line_, overflowCount_,
            foundSprites_, lineSprites_, spX_, spAttr_, spLo_, spHi_, spIndex_, secIndex_);
+        // The sprite counters as rendering leaves them (F-blank tricks aside).
+        const int done = scanline_ < 240 && dot_ >= 1 && dot_ <= 256 ? dot_ - 1 : 0;
+        for (size_t i = 0; i < spX_.size(); ++i) {
+            spCnt_[i] = static_cast<uint8_t>(std::max(0, spX_[i] - done));
+            spShift_[i] = static_cast<uint8_t>(std::clamp(done - spX_[i], 0, 8));
+        }
     }
 
 private:
@@ -89,6 +97,7 @@ private:
     void incrementV();
     void backgroundDot();
     void evaluateDot();
+    void clockSprites(bool shift);
     void spriteFetch();
     void extraSprites();
     void pixel();
@@ -128,10 +137,15 @@ private:
     // Sprite evaluation (for the next line) and the sprites of this line.
     uint8_t copyBuffer_ = 0, secAddr_ = 0, spriteH_ = 0, spriteL_ = 0;
     bool inRange_ = false, copyDone_ = false, sprite0Added_ = false, sprite0Line_ = false;
+    bool firstSprite_ = false;
+    uint8_t oam2Reset_ = 0;  // dots until the secondary OAM address is cleared
+    uint8_t fetchY_ = 0xFF, fetchTile_ = 0xFF, fetchAttr_ = 0xFF, fetchX_ = 0xFF;  // the sprite being fetched  // evaluation is still on the sprite it started with
+    uint8_t pendingMask_ = 0, maskDelay_ = 0;  // a 2001 write on its way
     uint8_t overflowCount_ = 0;
     uint8_t foundSprites_ = 0;  // found by this line's evaluation
     uint8_t lineSprites_ = 0;   // drawn on this line (more than 8 with unlimited sprites)
     std::array<uint8_t, 64> spX_{}, spAttr_{}, spLo_{}, spHi_{};
+    std::array<uint8_t, 64> spCnt_{}, spShift_{};  // each sprite's X counter and the bits it has put out
     std::array<uint8_t, 64> spIndex_{};
     std::array<uint8_t, 8> secIndex_{};  // the OAM number of each sprite in secondary OAM
 

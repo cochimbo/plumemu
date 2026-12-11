@@ -66,7 +66,7 @@ void Ppu::power(bool pal) {
     bgLo_ = bgHi_ = atLo_ = atHi_ = 0;
     copyBuffer_ = secAddr_ = spriteH_ = spriteL_ = 0;
     inRange_ = copyDone_ = sprite0Added_ = sprite0Line_ = false;
-    overflowCount_ = foundSprites_ = lineSprites_ = 0;
+    overflowCount_ = foundSprites_ = lineSprites_ = oam2Reset_ = 0;
 }
 
 void Ppu::reset() {
@@ -174,11 +174,6 @@ uint8_t Ppu::read(uint16_t reg) {
         case 4: {
             uint8_t v;
             if (rendering() && scanline_ < 240) {
-                if (dot_ >= 257 && dot_ <= 320) {
-                    const int step = std::min(3, (dot_ - 257) & 7);
-                    secAddr_ = static_cast<uint8_t>((dot_ - 257) / 8 * 4 + step);
-                    copyBuffer_ = secondary_[secAddr_];
-                }
                 v = copyBuffer_;
             } else {
                 v = oam[oamAddr_];
@@ -217,7 +212,11 @@ void Ppu::write(uint16_t reg, uint8_t value) {
             ctrl_ = value;
             t_ = static_cast<uint16_t>((t_ & 0x73FF) | (value & 3) << 10);
             break;
-        case 1: mask_ = value; break;
+        case 1:
+            // The new mask reaches the rendering a few dots after the write.
+            pendingMask_ = value;
+            maskDelay_ = 3;
+            break;
         case 2: break;  // read-only: the write only reaches the open bus
         case 3: oamAddr_ = value; break;
         case 4:
@@ -264,8 +263,10 @@ void Ppu::write(uint16_t reg, uint8_t value) {
 }
 
 void Ppu::backgroundDot() {
+    // As they shift, the low plane's register brings in a 0 and the high plane's a 1;
+    // a reload replaces them.
     bgLo_ = static_cast<uint16_t>(bgLo_ << 1);
-    bgHi_ = static_cast<uint16_t>(bgHi_ << 1);
+    bgHi_ = static_cast<uint16_t>(bgHi_ << 1 | 1);
     atLo_ = static_cast<uint16_t>(atLo_ << 1);
     atHi_ = static_cast<uint16_t>(atHi_ << 1);
     std::copy(bgTile_.begin() + 1, bgTile_.end(), bgTile_.begin());
@@ -285,8 +286,8 @@ void Ppu::backgroundDot() {
             hiByte_ = fetch(static_cast<uint16_t>((ctrl_ & 0x10 ? 0x1000 : 0) | ntByte_ << 4 | ((v_ >> 12) & 7) | 8));
             break;
         case 7:
-            bgLo_ |= loByte_;
-            bgHi_ |= hiByte_;
+            bgLo_ = static_cast<uint16_t>((bgLo_ & 0xFF00) | loByte_);
+            bgHi_ = static_cast<uint16_t>((bgHi_ & 0xFF00) | hiByte_);
             atLo_ |= atByte_ & 1 ? 0xFF : 0;
             atHi_ |= atByte_ & 2 ? 0xFF : 0;
             std::fill(bgTile_.begin() + 8, bgTile_.end(), static_cast<uint16_t>(ntByte_ | (ctrl_ & 0x10) << 4));
@@ -307,6 +308,7 @@ void Ppu::evaluateDot() {
     }
     if (dot_ == 65) {
         sprite0Added_ = inRange_ = copyDone_ = false;
+        firstSprite_ = true;
         secAddr_ = 0;
         overflowCount_ = 0;
         spriteH_ = (oamAddr_ >> 2) & 0x3F;
@@ -320,35 +322,47 @@ void Ppu::evaluateDot() {
     }
     const int height = ctrl_ & 0x20 ? 16 : 8;
     if (copyDone_) {
+        // Done (OAMADDR wrapped): no more writes, the buffer reads secondary OAM instead.
         spriteH_ = (spriteH_ + 1) & 0x3F;
-        if (secAddr_ >= 0x20) copyBuffer_ = secondary_[secAddr_ & 0x1F];
+        copyBuffer_ = secondary_[secAddr_ & 0x1F];
     } else {
         if (!inRange_ && scanline_ >= copyBuffer_ && scanline_ < copyBuffer_ + height) inRange_ = true;
+        // OAMADDR counts as a sprite number (H) and a byte within it (L), L carrying into
+        // H: a misaligned address stays misaligned while sprites are copied.
+        auto nextSprite = [&] {
+            spriteH_ = (spriteH_ + 1) & 0x3F;
+            if (spriteH_ == 0) copyDone_ = true;
+        };
+        auto nextByte = [&] {
+            spriteL_ = (spriteL_ + 1) & 3;
+            if (spriteL_ == 0) nextSprite();
+        };
         if (secAddr_ < 0x20) {
             secondary_[secAddr_] = copyBuffer_;
             if (inRange_) {
-                ++spriteL_;
-                ++secAddr_;
-                if (spriteH_ == 0) sprite0Added_ = true;
                 if ((secAddr_ & 3) == 0) {
-                    secIndex_[static_cast<size_t>((secAddr_ >> 2) - 1)] = spriteH_;
-                    inRange_ = false;
-                    spriteL_ = 0;
-                    spriteH_ = (spriteH_ + 1) & 0x3F;
-                    if (spriteH_ == 0) copyDone_ = true;
+                    secIndex_[static_cast<size_t>(secAddr_ >> 2)] = spriteH_;
+                    // "Sprite 0" is whichever sprite evaluation starts on (OAMADDR at dot 65).
+                    if (firstSprite_) sprite0Added_ = true;
                 }
+                // The X byte goes through the same range check as Y: out of range, the
+                // address is ANDed with FC after its +1.
+                const bool xOut = (secAddr_ & 3) == 3 && !(scanline_ >= copyBuffer_ && scanline_ < copyBuffer_ + height);
+                ++secAddr_;
+                if ((secAddr_ & 3) == 0) inRange_ = firstSprite_ = false;
+                nextByte();
+                if (xOut) spriteL_ = 0;
             } else {
-                spriteH_ = (spriteH_ + 1) & 0x3F;
-                if (spriteH_ == 0) copyDone_ = true;
+                // Not on this line: on to the next sprite, realigned (+4, AND FC).
+                firstSprite_ = false;
+                spriteL_ = 0;
+                nextSprite();
             }
         } else {
             copyBuffer_ = secondary_[secAddr_ & 0x1F];
             if (inRange_) {
                 status_ |= 0x20;
-                if (++spriteL_ == 4) {
-                    spriteH_ = (spriteH_ + 1) & 0x3F;
-                    spriteL_ = 0;
-                }
+                nextByte();
                 if (overflowCount_ == 0) {
                     overflowCount_ = 3;
                 } else if (--overflowCount_ == 0) {
@@ -356,10 +370,10 @@ void Ppu::evaluateDot() {
                     spriteL_ = 0;
                 }
             } else {
-                // Not on this line: the bug moves to the next sprite and its next byte.
-                spriteH_ = (spriteH_ + 1) & 0x3F;
+                // Not on this line: the bug moves to the next sprite and its next byte, the
+                // byte not carrying (blargg's sprite overflow tests).
+                nextSprite();
                 spriteL_ = (spriteL_ + 1) & 3;
-                if (spriteH_ == 0) copyDone_ = true;
             }
         }
     }
@@ -368,28 +382,42 @@ void Ppu::evaluateDot() {
 
 void Ppu::spriteFetch() {
     const int slot = (dot_ - 257) >> 3, phase = (dot_ - 257) & 7;
-    const bool real = slot < foundSprites_ && scanline_ < 240;
-    const uint8_t* s = &secondary_[static_cast<size_t>(slot * 4)];
+    // Each sprite's bytes come through the OAM buffer from wherever the secondary OAM
+    // address points (moved on dots 0, 1, 2 and 7 of the slot, frozen once it has
+    // wrapped past 0x1F), a dot late. The pre-render line fetches whatever secondary OAM
+    // still holds, checked against line 261 & 255 = 5: those sprites show up on line 0.
+    const uint8_t prev = copyBuffer_;
+    copyBuffer_ = secondary_[secAddr_ & 0x1F];
+    auto next = [&] {
+        if (secAddr_ < 0x20) ++secAddr_;
+    };
+    const int line = scanline_ & 0xFF, height = ctrl_ & 0x20 ? 16 : 8;
     auto address = [&]() -> uint16_t {
         const bool big = ctrl_ & 0x20;
-        int row = 0, tile = 0xFF;
-        if (real) {
-            row = (scanline_ - s[0]) & 0xFF;
-            tile = s[1];
-            if (s[2] & 0x80) row = (big ? 15 : 7) - row;
-        }
+        int row = (line - fetchY_) & 0xFF;
+        if (fetchAttr_ & 0x80) row = (big ? 15 : 7) - row;
+        const int tile = fetchTile_;
         if (big) return static_cast<uint16_t>((tile & 1 ? 0x1000 : 0) | (tile & 0xFE) << 4 | (row & 7) | (row & 8) << 1);
         return static_cast<uint16_t>((ctrl_ & 0x08 ? 0x1000 : 0) | tile << 4 | (row & 7));
     };
     switch (phase) {
-        case 0:
-        case 2: fetch(static_cast<uint16_t>(0x2000 | (v_ & 0x0FFF))); break;
-        case 4: loByte_ = fetch(address()); break;
+        case 0: fetch(static_cast<uint16_t>(0x2000 | (v_ & 0x0FFF))); next(); break;
+        case 1: fetchY_ = prev; next(); break;
+        case 2:
+            fetchTile_ = prev;
+            fetch(static_cast<uint16_t>(0x2000 | (v_ & 0x0FFF)));
+            next();
+            break;
+        case 3: fetchAttr_ = prev; break;
+        case 4: fetchX_ = prev; loByte_ = fetch(address()); break;
         case 6: {
             hiByte_ = fetch(static_cast<uint16_t>(address() + 8));
-            if (!real) break;
+            const size_t i = static_cast<size_t>(slot);
+            const int row = line - fetchY_;
             uint8_t lo = loByte_, hi = hiByte_;
-            if (s[2] & 0x40) {  // flipped: the bits the other way round
+            if (row < 0 || row >= height) {
+                lo = hi = 0;  // not on this line: the shifters get nothing
+            } else if (fetchAttr_ & 0x40) {  // flipped: the bits the other way round
                 auto flip = [](uint8_t b) {
                     b = static_cast<uint8_t>((b & 0xF0) >> 4 | (b & 0x0F) << 4);
                     b = static_cast<uint8_t>((b & 0xCC) >> 2 | (b & 0x33) << 2);
@@ -397,14 +425,16 @@ void Ppu::spriteFetch() {
                 };
                 lo = flip(lo), hi = flip(hi);
             }
-            const size_t i = static_cast<size_t>(slot);
-            spX_[i] = s[3];
-            spAttr_[i] = s[2];
+            spX_[i] = fetchX_;
+            spCnt_[i] = fetchX_;
+            spShift_[i] = 0;
+            spAttr_[i] = fetchAttr_;
             spLo_[i] = lo;
             spHi_[i] = hi;
             spIndex_[i] = secIndex_[i];
             break;
         }
+        case 7: next(); break;
         default: break;
     }
 }
@@ -431,6 +461,8 @@ void Ppu::extraSprites() {
             lo = rl, hi = rh;
         }
         spX_[n] = s[3];
+        spCnt_[n] = s[3];
+        spShift_[n] = 0;
         spAttr_[n] = s[2];
         spLo_[n] = lo;
         spHi_[n] = hi;
@@ -453,9 +485,10 @@ void Ppu::pixel() {
     int spIdx = 0, spPal = 0, slot = -1;
     if ((mask_ & 0x10) && (x >= 8 || (mask_ & 0x04))) {
         for (int i = 0; i < lineSprites_; ++i) {
-            const int off = x - spX_[static_cast<size_t>(i)];
-            if (off < 0 || off > 7) continue;
-            const int bit = 7 - off;
+            // Each sprite's counter runs down from X; then its shift registers put out
+            // their 8 bits.
+            if (spCnt_[static_cast<size_t>(i)] || spShift_[static_cast<size_t>(i)] >= 8) continue;
+            const int bit = 7 - spShift_[static_cast<size_t>(i)];
             const int idx = ((spLo_[static_cast<size_t>(i)] >> bit) & 1) | ((spHi_[static_cast<size_t>(i)] >> bit) & 1) << 1;
             if (!idx) continue;
             if (i == 0 && sprite0Line_ && bgIdx && x != 255) status_ |= 0x40;
@@ -465,7 +498,17 @@ void Ppu::pixel() {
             break;
         }
     }
+    clockSprites(true);
     output(x, bgIdx, bgPal, bgTile, spIdx, spPal, slot);
+}
+
+// A dot of a visible line: the sprite counters run down whether rendering is on or not
+// (F-blank), but the shift registers only shift while it is on.
+void Ppu::clockSprites(bool shift) {
+    for (size_t i = 0; i < lineSprites_; ++i) {
+        if (spCnt_[i]) --spCnt_[i];
+        else if (shift && spShift_[i] < 8) ++spShift_[i];
+    }
 }
 
 void Ppu::output(int x, int bgIdx, int bgPal, uint16_t bgTile, int spIdx, int spPal, int slot) {
@@ -550,6 +593,7 @@ void Ppu::blankPixel() {
 
 void Ppu::step() {
     ++dots_;
+    if (maskDelay_ && --maskDelay_ == 0) mask_ = pendingMask_;
     if (ignoreRead_) --ignoreRead_;
     if (++dot_ > 340) {
         dot_ = 0;
@@ -562,8 +606,8 @@ void Ppu::step() {
     }
 
     // NTSC: odd frames are a dot shorter when rendering was on at dot 338 of the
-    // pre-render line (line 0's idle dot 0 is skipped).
-    if (scanline_ == lastLine_ && dot_ == 338) skipDot_ = odd_ && !pal_ && rendering();
+    // pre-render line (line 0's idle dot 0 is skipped); here a 2001 write counts at once.
+    if (scanline_ == lastLine_ && dot_ == 338) skipDot_ = odd_ && !pal_ && ((maskDelay_ ? pendingMask_ : mask_) & 0x18);
     if (scanline_ == lastLine_ && dot_ == 340 && skipDot_) {
         skipDot_ = false;
         dot_ = 0;
@@ -587,8 +631,17 @@ void Ppu::step() {
 
     if (visible || pre) {
         if (pre && dot_ == 1) status_ &= 0x1F;  // vblank, sprite 0 hit and overflow end
+        // Rendering on at dots 63, 255 and 339, the secondary OAM address (and its
+        // wrapped flag) is cleared a dot and a half later.
+        if (oam2Reset_ && --oam2Reset_ == 0) secAddr_ = 0;
+        if (rendering() && (dot_ == 63 || dot_ == 255 || dot_ == 339)) oam2Reset_ = 2;
         if (!rendering()) {
-            if (visible && dot_ >= 1 && dot_ <= 256) blankPixel();
+            if (visible && dot_ >= 1 && dot_ <= 256) {
+                blankPixel();
+                clockSprites(false);
+            }
+            // Off through dot 339, the counters end up at 0: every sprite starts at once.
+            if (dot_ == 339) spCnt_.fill(0);
             return;
         }
         if (dot_ >= 1 && dot_ <= 256) {
@@ -599,8 +652,8 @@ void Ppu::step() {
         } else if (dot_ >= 257 && dot_ <= 320) {
             if (dot_ == 257) {
                 v_ = static_cast<uint16_t>((v_ & ~0x41F) | (t_ & 0x41F));
-                lineSprites_ = visible ? foundSprites_ : 0;
-                sprite0Line_ = visible && sprite0Added_;
+                lineSprites_ = 8;
+                sprite0Line_ = (visible || pre) && sprite0Added_;
             }
             if (pre && dot_ >= 280 && dot_ <= 304) v_ = static_cast<uint16_t>((v_ & ~0x7BE0) | (t_ & 0x7BE0));
             oamAddr_ = 0;
@@ -611,6 +664,7 @@ void Ppu::step() {
         } else if (dot_ == 337 || dot_ == 339) {
             ntByte_ = fetch(static_cast<uint16_t>(0x2000 | (v_ & 0x0FFF)));
         }
+        if (dot_ >= 321) copyBuffer_ = secondary_[secAddr_ & 0x1F];
         return;
     }
     if (scanline_ == 241 && dot_ == 1) {
