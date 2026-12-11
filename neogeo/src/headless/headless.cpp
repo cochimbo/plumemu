@@ -177,7 +177,7 @@ int headlessMain(int argc, char** argv) {
             std::snprintf(name, sizeof name, "song%02d.vgz", static_cast<int>(i + 1));
             const std::string path = ripDir + "/" + name;
             const std::vector<uint8_t> mp3 =
-                plum::encodeMp3(SongRipper::render(songs[i]), 44100, 192, {name, set.name, "", static_cast<int>(i + 1)});
+                plum::encodeMp3(SongRipper::render(songs[i]), 44100, plum::mp3Export().kbps, {name, set.name, "", static_cast<int>(i + 1)});
             const std::string mp3Path = path.substr(0, path.size() - 4) + ".mp3";
             if (!writeFile(path, songs[i].vgz.data(), songs[i].vgz.size()) || !writeFile(mp3Path, mp3.data(), mp3.size())) {
                 std::fprintf(stderr, "cannot write %s\n", path.c_str());

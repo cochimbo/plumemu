@@ -47,6 +47,17 @@ using namespace plum::headless;
 
 namespace {
 
+// How the MP3 exports are rendered, with --mp3-loops, --mp3-fade and --mp3-max.
+SongRender songRender() {
+    SongRender how;
+    const plum::Mp3Export& e = plum::mp3Export();
+    how.loops = e.loops;
+    how.fadeSeconds = e.fadeSeconds;
+    how.maxSeconds = e.maxSeconds;
+    return how;
+}
+
+
 const char* kUsage = R"(usage: plumnin-headless <game|--test-rom> [options]
 
   game                  cartridge (.gb .gbc .nes .sfc .smc, or inside a .zip)
@@ -109,6 +120,13 @@ Output
   --synth-chip PERCENT  how loud the chip's own sound stays under it (default 0)
   --effects FILE        the sound effects' instruments (the effects.txt of --rip-songs):
                         they keep the chip's sound under --synth
+  --list-songs          with --rip-songs: only list the songs (number, length, loop), writing
+                        no files
+  --mp3-bitrate KBPS    the MP3s' bit rate: 32 40 48 56 64 80 96 112 128 160 192 (default)
+                        224 256 or 320
+  --mp3-loops N         times round a song's loop in an MP3 (default 2)
+  --mp3-fade S          seconds it fades out (default 8; 0 for none)
+  --mp3-max S           the longest an MP3 can be, fade included (default 600)
   --rip-mp3             with --rip-songs (Game Boy, Color, NES and Super Nintendo): each song
                         also as an .mp3 (song 001.mp3...), twice round its loop and faded
                         out, as Exportar a MP3 does; with --synth SF2 through the
@@ -265,6 +283,7 @@ int headlessMain(int argc, char** argv) {
     ConsoleSystem testSystem = ConsoleSystem::Nes;
     PadType gun = PadType::Pad;  // --zapper or --super-scope
     long synthChip = 0;
+    bool listSongs = false;
     std::string synthFont, ripDir, spcOut, effectsFile, readLevelOut, ripOnly;
     bool ripMp3 = false;
     int wideLeft = 0, wideRight = 0;
@@ -309,6 +328,7 @@ int headlessMain(int argc, char** argv) {
         else if (a == "--effects") effectsFile = args.value();
         else if (a == "--rip-songs") ripDir = args.value();
         else if (a == "--rip-mp3") ripMp3 = true;
+        else if (a == "--list-songs") listSongs = true;
         else if (a == "--rip-only") ripOnly = args.value();
         else if (a == "--spc") spcOut = args.value();
         else if (a == "--read-level") readLevelOut = args.value();
@@ -367,8 +387,8 @@ int headlessMain(int argc, char** argv) {
             }
             const VgmFile song = player.file();
             if (!renderSong(song, synthFont.empty() ? nullptr : &synth, synthFont.empty() ? 100 : static_cast<int>(synthChip),
-                            SongRender{}, &out)) return 1;
-            const std::vector<uint8_t> mp3 = encodeMp3(out, 44100, 192, {song.title, song.game, "", 0});
+                            songRender(), &out)) return 1;
+            const std::vector<uint8_t> mp3 = encodeMp3(out, 44100, plum::mp3Export().kbps, {song.title, song.game, "", 0});
             if (mp3.empty() || !writeFile(mp3Out, mp3.data(), mp3.size())) return 1;
             if (!wav.empty() && !writeWav(wav, out, 44100)) return 1;
             if (!quiet) std::printf("%s: %.1f s to %s\n", game.c_str(), out.size() / 2 / 44100.0, mp3Out.c_str());
@@ -410,7 +430,7 @@ int headlessMain(int argc, char** argv) {
                 const std::vector<uint8_t> mid = m4a::songMidi(rom, s, bank, file + 1);
                 std::vector<int16_t> pcm;
                 m4a::renderSong(rom, s, {}, &pcm);
-                const std::vector<uint8_t> mp3 = encodeMp3(pcm, 44100, 192, {file + 1, name, "", 0});
+                const std::vector<uint8_t> mp3 = encodeMp3(pcm, 44100, plum::mp3Export().kbps, {file + 1, name, "", 0});
                 if (!writeFile(ripDir + file + ".mid", mid.data(), mid.size()) ||
                     !writeFile(ripDir + file + ".mp3", mp3.data(), mp3.size()))
                     return 1;
@@ -434,7 +454,7 @@ int headlessMain(int argc, char** argv) {
             std::fprintf(stderr, "%s\n", error.c_str());
             return 1;
         }
-        std::filesystem::create_directories(ripDir);
+        if (!listSongs) std::filesystem::create_directories(ripDir);
         std::set<long> wanted;  // (empty: every song)
         for (size_t at = 0; at < ripOnly.size();) {
             char* stop = nullptr;
@@ -460,6 +480,11 @@ int headlessMain(int argc, char** argv) {
             const long order = static_cast<long>(&s - songs.data()) + 1;
             if (!wanted.empty() && !wanted.count(s.spc ? order : s.number)) continue;
             char file[64];
+            if (listSongs) {
+                std::printf("%ld: %.1f s%s\n", s.spc ? order : s.number, s.seconds,
+                            s.loopSeconds > 0 ? (", loop " + std::to_string(s.loopSeconds) + " s").c_str() : ", ends");
+                continue;
+            }
             // (An SPC by its order: the Super Nintendo's numbers repeat, one set of songs for
             // each part of the game.)
             if (s.spc) std::snprintf(file, sizeof file, "/song %02d.spc", static_cast<int>(&s - songs.data()) + 1);
@@ -479,8 +504,8 @@ int headlessMain(int argc, char** argv) {
                 }
                 std::vector<int16_t> pcm;
                 if (!renderSong(vgm, synthFont.empty() ? nullptr : &ripSynth, synthFont.empty() ? 100 : static_cast<int>(synthChip),
-                                SongRender{}, &pcm)) return 1;
-                const std::vector<uint8_t> mp3 = encodeMp3(pcm, 44100, 192, {vgm.title.empty() ? file + 1 : vgm.title, name, "", 0});
+                                songRender(), &pcm)) return 1;
+                const std::vector<uint8_t> mp3 = encodeMp3(pcm, 44100, plum::mp3Export().kbps, {vgm.title.empty() ? file + 1 : vgm.title, name, "", 0});
                 std::string mp3File = file;
                 mp3File = mp3File.substr(0, mp3File.find_last_of('.')) + ".mp3";
                 if (mp3.empty() || !writeFile(ripDir + mp3File, mp3.data(), mp3.size())) return 1;

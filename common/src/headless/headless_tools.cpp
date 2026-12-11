@@ -250,7 +250,7 @@ int ripHuntedSongs(const std::string& game, const std::string& dir, bool quiet,
     for (const SongHunt::Song& s : songs) {
         char file[64];
         std::snprintf(file, sizeof file, "/song %03d", s.number);
-        const std::vector<uint8_t> mp3 = encodeMp3(render(s), 44100, 192, {file + 1, options.game, "", 0});
+        const std::vector<uint8_t> mp3 = encodeMp3(render(s), 44100, plum::mp3Export().kbps, {file + 1, options.game, "", 0});
         if (!writeFile(dir + file + ".vgz", s.vgz.data(), s.vgz.size()) || !writeFile(dir + file + ".mp3", mp3.data(), mp3.size()))
             return 1;
         if (!quiet)

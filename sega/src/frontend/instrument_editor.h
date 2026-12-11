@@ -21,6 +21,7 @@ namespace plumsg {
 
 // What the editor needs to know about the emulator each frame.
 struct EditorView {
+    int mp3Kbps = 192;  // the bit rate Exportar a MP3 uses (the settings keep it)
     std::string loadedGame;  // path of the game running, empty for none
     bool recording = false;
     double recordedSeconds = 0;
@@ -37,6 +38,7 @@ struct EditorView {
 
 // What the editor asks of the emulator this frame.
 struct EditorRequests {
+    int mp3Kbps = 0;  // the bit rate chosen in Exportar a MP3, when it changed
     bool chooseTrack = false;     // pick a .vgm to open
     std::string load;             // open this game (to record it)
     bool startRecording = false;  // record the running game's music
@@ -193,11 +195,13 @@ private:
         std::vector<std::string> labels;  // of each song
         std::vector<std::string> written;
         std::string error, folder;
+        int kbps = 192;  // the MP3s' bit rate
     };
     static bool readTrack(const Track& track, VgmFile* file);
     void startExport(const std::vector<Track>& which);
     void drawExport();
     void finishExport();
+    int mp3Kbps_ = 192;  // Exportar a MP3: its bit rate
     std::unique_ptr<ExportJob> export_;
     std::unique_ptr<RolandSound> exportSynth_;  // the export's, sharing the SoundFont
     std::string exported_;  // the folder of the last export, to open it

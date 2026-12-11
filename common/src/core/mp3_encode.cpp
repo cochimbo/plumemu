@@ -56,6 +56,13 @@ std::vector<uint8_t> id3(const Mp3Tag& t) {
 
 }  // namespace
 
+bool validMp3Kbps(int kbps) { return shine_check_config(44100, kbps) >= 0; }
+
+Mp3Export& mp3Export() {
+    static Mp3Export e;
+    return e;
+}
+
 std::vector<uint8_t> encodeMp3(const std::vector<int16_t>& stereo, int rate, int kbps, const Mp3Tag& tag) {
     if (shine_check_config(rate, kbps) < 0) return {};
     shine_config_t config{};

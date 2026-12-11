@@ -563,6 +563,7 @@ std::vector<InstrumentEditor::Instrument> InstrumentEditor::instruments(const Sy
 // The window
 
 void InstrumentEditor::draw(const EditorView& view, EditorRequests& out) {
+    mp3Kbps_ = view.mp3Kbps;
     if (ripDone_) finishRip();
     if (export_ && export_->done) finishExport();
     effectsOriginal_ = view.effectsOriginal;
@@ -826,6 +827,23 @@ void InstrumentEditor::drawTrack(const EditorView& view, EditorRequests& out) {
                                  "y se apaga. En %smp3/."),
                               folder_.c_str());
         if (ImGui::BeginPopup("exportar")) {
+            {
+                // The bit rate: more is better sound in a bigger file.
+                int at = 0;
+                for (int i = 0; i < static_cast<int>(std::size(plum::kMp3Choices)); ++i)
+                    if (plum::kMp3Choices[i] == mp3Kbps_) at = i;
+                ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
+                if (ImGui::BeginCombo(tr("Calidad"), trf("%d kbps", mp3Kbps_).c_str())) {
+                    for (int i = 0; i < static_cast<int>(std::size(plum::kMp3Choices)); ++i)
+                        if (ImGui::Selectable(trf("%d kbps", plum::kMp3Choices[i]).c_str(), i == at)) {
+                            mp3Kbps_ = plum::kMp3Choices[i];
+                            out.mp3Kbps = mp3Kbps_;
+                        }
+                    ImGui::EndCombo();
+                }
+                if (ImGui::IsItemHovered())
+                    ImGui::SetTooltip("%s", tr("Más kbps, mejor sonido y un archivo más grande. 192 es lo habitual."));
+            }
             if (!synth_.ready()) ImGui::TextDisabled("%s", tr("Sin SoundFont: saldrá el sonido original."));
             else {
                 ImGui::Checkbox(tr("Sonido original (sin sintetizador)"), &exportOriginal_);
@@ -1366,6 +1384,7 @@ void InstrumentEditor::startExport(const std::vector<Track>& which) {
         exportSynth_->setEffects(reverb_, chorus_);
     }
     export_ = std::make_unique<ExportJob>();
+    export_->kbps = mp3Kbps_;
     export_->folder = dir;
     export_->steps = static_cast<int>(list.size());
     for (const Export& e : list) export_->labels.push_back(trf("Exportando %s", e.title.c_str()));
@@ -1394,7 +1413,7 @@ void InstrumentEditor::startExport(const std::vector<Track>& which) {
             }
             std::vector<int16_t> pcm;
             if (!renderSong(file, synth, chip, SongRender{}, &pcm, &job->part, &job->cancel)) break;
-            const std::vector<uint8_t> mp3 = encodeMp3(pcm, 44100, 192, {e.title, album, std::string(), e.number});
+            const std::vector<uint8_t> mp3 = encodeMp3(pcm, 44100, job->kbps, {e.title, album, std::string(), e.number});
             if (!mp3.empty() && writeBytes(e.file, mp3.data(), mp3.size())) job->written.push_back(e.file);
             else job->error = trf("No se pudo guardar %s", e.file.c_str());
             job->step = job->step + 1;

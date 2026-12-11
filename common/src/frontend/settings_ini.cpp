@@ -170,7 +170,10 @@ void Settings::parse(std::istream& in, Settings& s) {
         } else if (section == "audio") {
             if (key == "volume") s.volume = std::clamp(std::atoi(value.c_str()), 0, 100);
             else if (key == "mute") s.mute = yes(value);
-            else s.parseKey(section, key, value);
+            else if (key == "mp3_bitrate") {
+                const int kbps = std::atoi(value.c_str());
+                if (std::find(std::begin(kMp3Choices), std::end(kMp3Choices), kbps) != std::end(kMp3Choices)) s.mp3Kbps = kbps;
+            } else s.parseKey(section, key, value);
         } else if (section == "speed") {
             if (key == "rewind_seconds") s.rewindSeconds = std::clamp(std::atoi(value.c_str()), 0, kMaxRewindSeconds);
             else if (key == "fast_forward") s.fastForward = std::clamp(std::atoi(value.c_str()), 2, 10);
@@ -309,7 +312,9 @@ void Settings::write(std::ostream& out) const {
         << "\n[audio]\n"
         << "# volume: 0 to 100.\n"
         << "volume = " << volume << "\n"
-        << "mute = " << flag(mute) << "\n";
+        << "mute = " << flag(mute) << "\n"
+        << "# mp3_bitrate: of the MP3s the instrument editor exports, in kbit/s: 64, 96, 128, 160, 192, 224, 256 or 320.\n"
+        << "mp3_bitrate = " << mp3Kbps << "\n";
     writeAudio(out);
     out << "\n[console]\n";
     writeConsole(out);
