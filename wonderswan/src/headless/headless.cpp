@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../core/game_file.h"
+#include "../core/level_reader.h"
 #include "../core/songs.h"
 #include "../core/wonderswan.h"
 #include "headless/headless_run.h"
@@ -27,6 +28,8 @@ Running
   --mono                on a WonderSwan (a .ws runs on one already)
   --color               on a WonderSwan Color (a .wsc runs on one already)
   --load-state FILE     start from this savestate (after loading the game)
+  --read-level PREFIX   the area being played (Final Fantasy), read from the game at the end, to
+                        PREFIX_level.png
   --rip-songs DIR       Sacar canciones: every song of the cartridge, each to DIR as a .vgz
                         with its loop and as an .mp3 (twice round it, faded out), then exit
 
@@ -50,6 +53,27 @@ public:
     std::string title() override { return {}; }
     std::string system() override { return ws.color() ? kColorSystemKey : kSystemKey; }
     bool pal() override { return false; }
+    std::string readLevelOut;
+    bool writeOutputs() override {
+        if (readLevelOut.empty()) return true;
+        // --read-level: the area being played, read from the game.
+        bool ok = true;
+        std::vector<plum::LevelMap::Scene> scenes;
+        if (!readLevel(ws, scenes)) {
+            std::fprintf(stderr, "no level to read (%s)\n", levelReaderFor(ws).empty() ? "the game has no level reader" : "not in a level now");
+            ok = false;
+        }
+        for (const plum::LevelMap::Scene& s : scenes) {
+            std::vector<uint8_t> png;
+            const std::string path = readLevelOut + "_level.png";
+            if (!plum::LevelMap::encodePng(s, plum::LevelMap::Look{}, png) || !writeFile(path, png.data(), png.size())) ok = false;
+            else std::printf("level %s: %dx%d\n", s.name.c_str(), s.width, s.height);
+        }
+        LevelCamera camera;
+        if (readCamera(ws, camera))
+            std::printf("camera %s: %d,%d %dx%d\n", camera.level.c_str(), camera.x, camera.y, camera.width, camera.height);
+        return ok;
+    }
 };
 
 }  // namespace
@@ -57,7 +81,7 @@ public:
 int headlessMain(int argc, char** argv) {
     RunOptions o;
     int color = -1;
-    std::string ripDir;
+    std::string ripDir, readLevelOut;
     if (argc < 2) {
         std::fputs(kUsage, stderr);
         return 2;
@@ -71,6 +95,7 @@ int headlessMain(int argc, char** argv) {
         } else if (a == "--mono") color = 0;
         else if (a == "--color") color = 1;
         else if (a == "--rip-songs") ripDir = args.value();
+        else if (a == "--read-level") readLevelOut = args.value();
         else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
             return 2;
@@ -105,6 +130,7 @@ int headlessMain(int argc, char** argv) {
     }
 
     WsGame run;
+    run.readLevelOut = readLevelOut;
     WonderSwan& ws = run.ws;
     ws.setColor(color >= 0 ? color == 1 : isColorGame(o.game));
     std::vector<uint8_t> rom;

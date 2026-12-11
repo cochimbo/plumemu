@@ -23,7 +23,8 @@ add_library(plumws_core STATIC
   src/core/vgm.cpp
   src/core/eeprom.cpp
   src/core/wonderswan.cpp
-  src/core/game_file.cpp)
+  src/core/game_file.cpp
+  src/core/level_reader.cpp)
 target_include_directories(plumws_core PUBLIC src/core)
 target_link_libraries(plumws_core PUBLIC plum_common)
 if(MSVC)

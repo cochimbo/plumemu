@@ -363,6 +363,9 @@ msgstr "Cada sala inteira, com todos os seus ecrãs"
 msgid "Cada fase entera, con todas sus pantallas"
 msgstr "Cada fase inteira, com todos os seus ecrãs"
 
+msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
+msgstr "O mundo inteiro, e a vila, castelo ou masmorra em que estás"
+
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Cada setor inteiro, com todas as suas salas"
 

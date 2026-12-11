@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Final Fantasy (WonderSwan Color): the whole world, and every town, castle and dungeon.**
+  The first map for the WonderSwan: the world whole (255 by 255 squares), and the map you
+  are in, read from the cartridge with the tiles and colours the game has loaded for it.
 - **Vampire Killer: every stage whole.** The first map for the MSX: the stage being played,
   all its screens side by side in the game's own order, with the castle's tiles and colours
   (and the prologue at the gate). The cartridge is found by its code, whatever the file is

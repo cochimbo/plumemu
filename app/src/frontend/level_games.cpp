@@ -67,6 +67,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::PcEngine, "Dragon's Curse", N_("Cada sala entera, con todas sus pantallas"), true},
     {ConsoleSystem::Msx2, "Vampire Killer", N_("Cada fase entera, con todas sus pantallas")},
     {ConsoleSystem::Msx2, "Akumajou Dracula", N_("Cada fase entera, con todas sus pantallas")},
+    {ConsoleSystem::WonderSwanColor, "Final Fantasy", N_("El mundo entero, y el pueblo, castillo o mazmorra en que estés")},
     {ConsoleSystem::GameBoyAdvance, "Wario Land 4", N_("Cada sala de cada nivel, entera, con su fondo"), true},
 };
 
