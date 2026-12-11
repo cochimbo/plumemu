@@ -613,7 +613,7 @@ std::unique_ptr<Mapper> Mapper::create(const std::vector<uint8_t>& f, std::strin
             if (!nes2) info.prgRamSize = 0x10000;
             m = makeMmc5();
             break;
-        case 21: case 22: case 23: case 24: case 25: case 26: case 73: case 75:
+        case 21: case 22: case 23: case 24: case 25: case 26: case 73: case 75: case 85:
             m = makeVrc(info.mapper, info.submapper);
             break;
         default: return fail(trf("el cartucho usa el mapper %d, que plumnin no emula todavía", info.mapper));

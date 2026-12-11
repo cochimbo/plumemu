@@ -5,13 +5,17 @@
 //   21       VRC4a/c (Wai Wai World 2, Ganbare Goemon Gaiden 2)
 //   73       VRC3 (Salamander)
 //   24, 26   VRC6 with its sound (Akumajou Densetsu, Madara, Esper Dream 2)
+//   85       VRC7 with its FM sound (Lagrange Point, Tiny Toon Adventures 2)
 //
 // The VRC2 and VRC4 boards wire the chip's two register address lines to different
 // processor address lines. With an NES 2.0 submapper the wiring is known; without one,
 // both possible lines of each mapper number are taken, which every licensed game
 // survives. The behaviour follows the nesdev wiki and Mesen's VRC mappers.
 
+#include <vector>
+
 #include "nes_mappers.h"
+#include "ymfm_opl.h"
 
 namespace plumnin::nes {
 namespace {
@@ -454,6 +458,115 @@ private:
     uint8_t shift_ = 0;
 };
 
+
+// 85: VRC7. Three 8 KB PRG banks, eight 1 KB CHR banks, the VRC IRQ, and a cut-down
+// OPLL (YM2413) with its own 15 instruments and 6 channels: ymfm's DS1001. VRC7a
+// (Lagrange Point) puts its second registers on A4, VRC7b (Tiny Toon Adventures 2) on A3.
+class Vrc7 : public Mapper {
+public:
+    bool hasAudio() const override { return true; }
+
+    void reset() override {
+        Mapper::reset();
+        irq_ = VrcIrq{};
+        control_ = 0;
+        fm_.chip.reset();
+        sampleCycles_ = 0;
+        sample_ = 0;
+        setPrg8(0, 0), setPrg8(1, 0), setPrg8(2, 0), setPrg8(3, -1);
+        setMirroring(Mirroring::Vertical);
+    }
+    uint8_t cpuRead(uint16_t a, uint8_t openBus) override {
+        if (a >= 0x6000 && a < 0x8000 && !(control_ & 0x80)) return openBus;
+        return Mapper::cpuRead(a, openBus);
+    }
+    void cpuWrite(uint16_t a, uint8_t v) override {
+        if (a < 0x8000) {
+            if (control_ & 0x80) Mapper::cpuWrite(a, v);
+            return;
+        }
+        const int second = (a & 0x18) ? 1 : 0;
+        switch (a & 0xF000) {
+            case 0x8000: setPrg8(second, v & 0x3F); break;
+            case 0x9000:
+                if ((a & 0x30) == 0x10) fm_.chip.write_address(v);
+                else if ((a & 0x30) == 0x30) fm_.chip.write_data(v);
+                else if (!second) setPrg8(2, v & 0x3F);
+                break;
+            case 0xA000: case 0xB000: case 0xC000: case 0xD000:
+                setChr1(((a >> 12) - 0xA) * 2 + second, v);
+                break;
+            case 0xE000:
+                if (second) {
+                    irq_.latch = v;
+                } else {
+                    control_ = v;
+                    static const Mirroring m[4] = {Mirroring::Vertical, Mirroring::Horizontal, Mirroring::SingleA,
+                                                   Mirroring::SingleB};
+                    setMirroring(m[v & 3]);
+                    if (v & 0x40) fm_.chip.reset();  // the sound held in reset
+                }
+                break;
+            default:  // F000
+                if (second) irq_.acknowledge();
+                else irq_.control(v);
+                break;
+        }
+    }
+    void cpuClock() override {
+        irq_.clock();
+        // The OPLL runs off the 3.58 MHz colour clock: a sample every 72 of its clocks,
+        // 36 of the processor's.
+        if (++sampleCycles_ < 36) return;
+        sampleCycles_ = 0;
+        if (control_ & 0x40) {
+            sample_ = 0;
+            return;
+        }
+        ymfm::ds1001::output_data out;
+        fm_.chip.generate(&out, 1);
+        sample_ = out.data[0] + (ymfm::ds1001::OUTPUTS > 1 ? out.data[ymfm::ds1001::OUTPUTS - 1] : 0);
+    }
+    bool irq() const override { return irq_.pending; }
+    float audio() const override { return static_cast<float>(sample_) * kFmScale; }
+
+protected:
+    template <class Ar>
+    void state(Ar& ar) {
+        ar(control_, sampleCycles_, sample_);
+        irq_.io(ar);
+    }
+    void saveExtra(StateWriter& w) override {
+        state(w);
+        std::vector<uint8_t> fm;
+        ymfm::ymfm_saved_state st(fm, true);
+        fm_.chip.save_restore(st);
+        w(fm);
+    }
+    void loadExtra(StateReader& r) override {
+        state(r);
+        std::vector<uint8_t> fm;
+        r(fm);
+        std::vector<uint8_t> current;
+        ymfm::ymfm_saved_state now(current, true);
+        fm_.chip.save_restore(now);
+        if (fm.size() != current.size()) return;  // another ymfm version: the sound starts over
+        ymfm::ymfm_saved_state st(fm, false);
+        fm_.chip.save_restore(st);
+    }
+
+private:
+    // A channel at full volume about as loud as one of the APU's pulses.
+    static constexpr float kFmScale = 1.0f / 40000.0f;
+    struct Fm : ymfm::ymfm_interface {
+        ymfm::ds1001 chip{*this};
+    };
+    VrcIrq irq_;
+    uint8_t control_ = 0, sampleCycles_ = 0;
+    int32_t sample_ = 0;
+    Fm fm_;
+};
+
 }  // namespace
 
 std::unique_ptr<Mapper> makeVrc(int mapper, int submapper) {
@@ -463,6 +576,7 @@ std::unique_ptr<Mapper> makeVrc(int mapper, int submapper) {
         case 26: return std::make_unique<Vrc6>(true);
         case 73: return std::make_unique<Vrc3>();
         case 75: return std::make_unique<Vrc1>();
+        case 85: return std::make_unique<Vrc7>();
         default: return nullptr;
     }
 }

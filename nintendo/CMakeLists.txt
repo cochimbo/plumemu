@@ -134,6 +134,32 @@ add_library(plumnin_core STATIC
 # stb_image_write (public domain / MIT, vendored) encodes the JPEG frames of the AVI recordings.
 target_include_directories(plumnin_core PUBLIC src src/core PRIVATE ${PLUM_ROOT}/third_party/stb ${PLUM_ROOT}/third_party/tsf)
 target_link_libraries(plumnin_core PUBLIC plum_common plum_miniz Threads::Threads)
+# The VRC7's FM sound is ymfm's DS1001 (BSD-3-Clause, Aaron Giles): the Sega core's copy
+# when it is built, otherwise the same commit fetched here.
+if(TARGET plumsg_ymfm)
+  target_link_libraries(plumnin_core PRIVATE plumsg_ymfm)
+else()
+  include(FetchContent)
+  FetchContent_Declare(ymfm
+    GIT_REPOSITORY https://github.com/aaronsgiles/ymfm.git
+    GIT_TAG 81aec25ccbb98f4873a255f7551ac4dadac59b4a)
+  FetchContent_GetProperties(ymfm)
+  if(NOT ymfm_POPULATED)
+    FetchContent_Populate(ymfm)
+  endif()
+  add_library(plumnin_ymfm STATIC
+    ${ymfm_SOURCE_DIR}/src/ymfm_opl.cpp
+    ${ymfm_SOURCE_DIR}/src/ymfm_adpcm.cpp
+    ${ymfm_SOURCE_DIR}/src/ymfm_pcm.cpp
+    ${ymfm_SOURCE_DIR}/src/ymfm_misc.cpp)
+  target_include_directories(plumnin_ymfm SYSTEM PUBLIC ${ymfm_SOURCE_DIR}/src)
+  if(MSVC)
+    target_compile_options(plumnin_ymfm PRIVATE /W0)
+  else()
+    target_compile_options(plumnin_ymfm PRIVATE -w)
+  endif()
+  target_link_libraries(plumnin_core PRIVATE plumnin_ymfm)
+endif()
 
 # What plumnin tells the common code about itself (its name, its consoles, its pad's buttons:
 # src/app_info.cpp), built into each of plumnin's programs and tests rather than into the core,
