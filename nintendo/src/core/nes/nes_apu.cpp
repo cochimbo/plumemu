@@ -172,6 +172,16 @@ void Apu::dmcFill(uint8_t value) {
             }
         }
     }
+    // A 1-byte sample without looping whose fetch ends on the APU cycle before the bit
+    // counter starts again: the chip asks for another fetch and calls it off a cycle
+    // later, which halts the processor for one cycle (AccuracyCoin's "Implicit DMA
+    // Abort", the behaviour of the consoles before about 1990; as Mesen does it).
+    if (dmc_.sampleLength == 1 && !dmc_.loop && dmc_.bits == 1 && dmc_.timer < 2) {
+        dmc_.shift = dmc_.buffer;
+        dmc_.address = dmc_.sampleAddress;
+        dmc_.remaining = dmc_.sampleLength;
+        dmc_.disableDelay = 3;
+    }
 }
 
 void Apu::clock(uint64_t cycle) {
