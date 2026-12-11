@@ -251,7 +251,7 @@ void Apu::mix() {
     int n = noise_.length && !(noise_.lfsr & 1) ? noise_.env.output() : 0;
     if (gains_[2] != 100) t = t * gains_[2] / 100;
     if (gains_[3] != 100) n = n * gains_[3] / 100;
-    acc_ += pulseTable_[p] + tndTable_[3 * t + 2 * n + dmc_.output];
+    acc_ += pulseTable_[p] + tndTable_[3 * t + 2 * n + dmc_.output] + expansion_;
     ++accCycles_;
     sampleClock_ += 1;
     if (sampleClock_ < cyclesPerSample_) return;

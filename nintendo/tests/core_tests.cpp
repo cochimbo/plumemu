@@ -1436,8 +1436,9 @@ void testNes() {
               nes->ports() == 2 && nes->effectiveRegion() == Region::UsaNtsc,
           "nes: an NROM cartridge");
     std::vector<uint8_t> unknown = nesProgram();
-    unknown[6] = 0x50;  // mapper 5, the MMC5
-    check(!Nes().loadRomData(unknown, &error) && error.find("5") != std::string::npos,
+    unknown[6] = 0x50;  // mapper 85, the VRC7
+    unknown[7] = 0x50;
+    check(!Nes().loadRomData(unknown, &error) && error.find("85") != std::string::npos,
           "nes: a mapper it does not emulate is refused");
     check(!Nes().loadRomData({'N', 'E', 'S', 0x1A, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, &error),
           "nes: a cut ROM is refused");

@@ -77,14 +77,25 @@ void Ppu::reset() {
     x_ = 0;
 }
 
+void Ppu::setMapper(Mapper* m) {
+    mapper_ = m;
+    ownBus_ = m && m->ownsPpuBus();
+}
+
+uint8_t Ppu::spriteRead(uint16_t a) const {
+    return ownBus_ ? mapper_->ppuPeek(a & 0x3FFF, vram.data(), true) : busRead(a);
+}
+
 uint8_t Ppu::busRead(uint16_t a) const {
     a &= 0x3FFF;
+    if (ownBus_) return mapper_->ppuPeek(a, vram.data(), false);
     if (a < 0x2000) return mapper_->chrRead(a);
     return vram[static_cast<size_t>(mapper_->nametable(a)) * 0x400 + (a & 0x3FF)];
 }
 
 void Ppu::busWrite(uint16_t a, uint8_t value) {
     a &= 0x3FFF;
+    if (ownBus_) return mapper_->ppuWrite(a, value, vram.data());
     if (a < 0x2000) mapper_->chrWrite(a, value);
     else vram[static_cast<size_t>(mapper_->nametable(a)) * 0x400 + (a & 0x3FF)] = value;
 }
@@ -94,6 +105,7 @@ void Ppu::setBusAddress(uint16_t a) {
 }
 
 uint8_t Ppu::fetch(uint16_t a) {
+    if (ownBus_) return mapper_->ppuRead(a, vram.data());
     const uint8_t v = busRead(a);
     if (mapper_->watchesPpu()) mapper_->ppuAddress(a, dots_);
     return v;
@@ -190,12 +202,12 @@ uint8_t Ppu::read(uint16_t reg) {
             uint8_t v;
             if (a >= 0x3F00) {
                 v = static_cast<uint8_t>((paletteRead(a) & (mask_ & 1 ? 0x30 : 0x3F)) | decayedOpenBus(0xC0));
-                buffer_ = busRead(static_cast<uint16_t>(a - 0x1000));
+                buffer_ = ownBus_ ? fetch(static_cast<uint16_t>(a - 0x1000)) : busRead(static_cast<uint16_t>(a - 0x1000));
                 driveOpenBus(v, 0x3F);
             } else {
                 v = buffer_;
                 setBusAddress(a);
-                buffer_ = busRead(a);
+                buffer_ = ownBus_ ? fetch(a) : busRead(a);
                 driveOpenBus(v, 0xFF);
             }
             incrementV();
@@ -207,6 +219,7 @@ uint8_t Ppu::read(uint16_t reg) {
 
 void Ppu::write(uint16_t reg, uint8_t value) {
     driveOpenBus(value, 0xFF);
+    if (ownBus_ && (reg == 0x2000 || reg == 0x2001)) mapper_->ppuRegisterWrite(reg, value);
     switch (reg & 7) {
         case 0:
             ctrl_ = value;
@@ -454,7 +467,7 @@ void Ppu::extraSprites() {
         uint16_t a;
         if (height == 16) a = static_cast<uint16_t>((s[1] & 1 ? 0x1000 : 0) | (s[1] & 0xFE) << 4 | (row & 7) | (row & 8) << 1);
         else a = static_cast<uint16_t>((ctrl_ & 0x08 ? 0x1000 : 0) | s[1] << 4 | row);
-        uint8_t lo = busRead(a), hi = busRead(static_cast<uint16_t>(a + 8));
+        uint8_t lo = spriteRead(a), hi = spriteRead(static_cast<uint16_t>(a + 8));
         if (s[2] & 0x40) {
             uint8_t rl = 0, rh = 0;
             for (int b = 0; b < 8; ++b) rl = static_cast<uint8_t>(rl | ((lo >> b) & 1) << (7 - b)), rh = static_cast<uint8_t>(rh | ((hi >> b) & 1) << (7 - b));

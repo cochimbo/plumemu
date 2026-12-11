@@ -203,6 +203,7 @@ private:
     bool holdInterrupts_ = false;
     std::unique_ptr<VideoFrame> frame_;
     std::unique_ptr<nes::Mapper> cart_;
+    bool cartAudio_ = false;  // the cartridge has its own sound
     nes::Ppu ppu_;
     nes::Apu apu_;
     bool pal_ = false;
