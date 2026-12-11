@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -756,6 +757,8 @@ bool ScreenScraper::fetchGame(const Task& task, std::string* error, bool batch) 
             return false;
         }
         if (status != 200 || !isFile(body, k->image)) continue;
+        // A video is an MP4: a truncated or error body is not kept as one.
+        if (id == "video" && std::memcmp(body.data() + 4, "ftyp", 4) != 0) continue;
         std::string ext = k->image ? (body[0] == 0x89 ? ".png" : ".jpg") : "." + (m->format.empty() ? std::string("mp4") : m->format);
         for (const char* e : {".png", ".jpg", ".mp4", ".pdf"}) fs::remove(fs::u8path(dir + k->id + e), ec);
         if (!writeAll(fs::u8path(dir + k->id + ext), body.data(), body.size())) continue;

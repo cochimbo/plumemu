@@ -4,6 +4,8 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdio>
+#include <cstring>
 #include <deque>
 #include <mutex>
 #include <thread>
@@ -25,6 +27,7 @@
 #include <mferror.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include <string>
 #include <wrl/client.h>
 #endif
 
@@ -49,6 +52,20 @@ std::wstring widen(const std::string& s) {
     MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, w.data(), n);
     w.resize(static_cast<size_t>(std::max(n - 1, 0)));
     return w;
+}
+
+// An MP4 starts with a "ftyp" box; anything else (an error page, a cut download) is not one.
+std::string checkMp4(const std::string& path) {
+    FILE* f = _wfopen(widen(path).c_str(), L"rb");
+    if (!f) return "the video file cannot be read";
+    unsigned char h[12] = {};
+    const size_t n = std::fread(h, 1, sizeof h, f);
+    std::fseek(f, 0, SEEK_END);
+    const long size = std::ftell(f);
+    std::fclose(f);
+    if (size < 4096 || n < 12) return "the video file is empty or incomplete; download it again";
+    if (std::memcmp(h + 4, "ftyp", 4) != 0) return "the file is not a valid video (it is not an MP4); download it again";
+    return {};
 }
 
 }  // namespace
@@ -110,12 +127,21 @@ struct VideoPlayer::Impl {
         mfStarted = true;
         ComPtr<IMFAttributes> attrs;
         MFCreateAttributes(&attrs, 2);
-        attrs->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, TRUE);
+        // The two processing flags exclude each other: setting both is E_INVALIDARG (0x80070057).
         attrs->SetUINT32(MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, TRUE);
-        const std::wstring wide = widen(path);
-        HRESULT hr = MFCreateSourceReaderFromURL(wide.c_str(), attrs.Get(), &reader);
+        std::string problem = checkMp4(path);
+        if (!problem.empty()) {
+            if (error) *error = problem;
+            return false;
+        }
+        // From a byte stream: no URL parsing of the path (slashes, accents, "~").
+        std::wstring wide = widen(path);
+        std::replace(wide.begin(), wide.end(), L'/', L'\\');
+        ComPtr<IMFByteStream> stream;
+        HRESULT hr = MFCreateFile(MF_ACCESSMODE_READ, MF_OPENMODE_FAIL_IF_NOT_EXIST, MF_FILEFLAGS_NONE, wide.c_str(), &stream);
+        if (SUCCEEDED(hr)) hr = MFCreateSourceReaderFromByteStream(stream.Get(), attrs.Get(), &reader);
         if (FAILED(hr)) {
-            if (error) *error = "the video cannot be opened (0x" + hex(hr) + ")";
+            if (error) *error = "the video cannot be opened or is damaged; download it again (0x" + hex(hr) + ")";
             return false;
         }
         // The picture as 32-bit RGB, the sound as 16-bit stereo PCM.
