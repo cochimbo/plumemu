@@ -209,6 +209,11 @@ if(PLUMNIN_BUILD_TESTS)
   if(NES_ACCURACYCOIN)
     add_test(NAME nintendo_nes_accuracycoin COMMAND nes-test-roms --accuracycoin ${NES_ACCURACYCOIN})
   endif()
+  # Holy Mapperel, when its built ROMs are given: -DNES_HOLY_MAPPEREL=path/to/testroms
+  set(NES_HOLY_MAPPEREL "" CACHE PATH "Holy Mapperel's testroms folder, for the nes_holy_mapperel test")
+  if(NES_HOLY_MAPPEREL)
+    add_test(NAME nintendo_nes_holy_mapperel COMMAND nes-test-roms --holy-mapperel ${NES_HOLY_MAPPEREL})
+  endif()
 
   # The SNES's test ROMs, when their folder is given: -DSNES_TEST_ROMS=path/to/SNES
   # (a clone of https://github.com/PeterLemon/SNES).

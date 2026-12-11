@@ -74,6 +74,10 @@ releases.
   real console. SHA, SHX, SHY and TAS store the plain register when a DMA halted the
   processor just before the write. A write to 2004 while rendering aligns OAMADDR, and
   2002 reads the sprite flags a moment after VBlank.
+- **The NES passes Holy Mapperel on every board it knows.** It runs Action 53 (mapper 28),
+  Holy Diver and Cosmo Carrier (mapper 78), and TxSROM (mapper 118, the MMC3 whose CHR banks
+  pick the nametables). On SNROM boards, CHR bank 0's bit 4 turns the PRG RAM off, as it
+  does on the board.
 - **The WonderSwan passes FluBBa's CPU and hardware tests.** The V30MZ now does what
   WSCpuTest measured on the console:
   - Shift and rotate counts are taken modulo 32, and the flags follow the console's rules.

@@ -280,6 +280,18 @@ jobs:
           h=./build/app/plumemu-headless
           $h WSCpuTest/WSCpuTest.wsc --frames 290000 --do "60+5 a" --expect-hash 014399e6 --quiet
           $h WSHWTest/WSHWTest.wsc --frames 1500 --do "60+5 down" --do "80+5 a" --expect-hash 3e0f4e19 --quiet
+      # Holy Mapperel (pinobatch): a test ROM for each board it knows, built with cc65 at
+      # a fixed commit; each must find its mapper and give a detailed result of 0000.
+      - name: NES Holy Mapperel
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          sudo apt-get install -y cc65 python3-pil
+          git clone -q https://github.com/pinobatch/holy-mapperel holy
+          git -C holy checkout -q 4e48b59432b5f1d3c011ac830e40ddf7ed5bbc61
+          make -C holy testroms/M1_P128K_C128K.nes
+          cmake build -DNES_HOLY_MAPPEREL="$PWD/holy/testroms"
+          cmake --build build --parallel --target nes-test-roms
+          ctest --test-dir build --output-on-failure -R nes_holy_mapperel
       - name: Sample runs with an input script
         if: steps.changes.outputs.build == 'true'
         run: |

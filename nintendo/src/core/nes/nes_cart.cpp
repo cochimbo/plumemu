@@ -115,6 +115,9 @@ private:
         if (control_ & 0x10) setChr4(0, chr0_), setChr4(1, chr1_);
         else setChr8(chr0_ >> 1);
         ramEnabled_ = !(prgReg_ & 0x10);
+        // SNROM (8 KB of CHR RAM, up to 256 KB of PRG): CHR bank 0's bit 4 also turns the
+        // PRG RAM off (Holy Mapperel).
+        if (chrIsRam_ && chr_.size() == 0x2000 && prg_.size() <= 0x40000 && (chr0_ & 0x10)) ramEnabled_ = false;
         // SOROM and SXROM: 16 or 32 KB of PRG RAM, banked by CHR bank 0's bits 2-3.
         if (prgRam_.size() > 0x2000) ramOffset_ = static_cast<uint32_t>(((chr0_ >> 2) & 3) * 0x2000) % prgRam_.size();
     }
@@ -233,6 +236,27 @@ protected:
     bool reload_ = false, irqEnabled_ = false, irq_ = false, a12_ = false;
     uint64_t lowSince_ = 0;
     NES_MAPPER_STATE(select_, regs_, latch_, counter_, reload_, irqEnabled_, irq_, a12_, lowSince_)
+};
+
+// 118: TxSROM, an MMC3 whose CHR banks' bit 7 picks each nametable's page instead of
+// the mirroring register.
+class Txsrom : public Mmc3 {
+public:
+    void cpuWrite(uint16_t address, uint8_t value) override {
+        if ((address & 0xE001) == 0xA000) return;
+        Mmc3::cpuWrite(address, value);
+    }
+
+protected:
+    void update() override {
+        Mmc3::update();
+        if (select_ & 0x80) {
+            for (size_t i = 0; i < 4; ++i) ntMap_[i] = regs_[2 + i] >> 7;
+        } else {
+            ntMap_[0] = ntMap_[1] = regs_[0] >> 7;
+            ntMap_[2] = ntMap_[3] = regs_[1] >> 7;
+        }
+    }
 };
 
 // 206: Namco 108 (DxROM), the MMC3's ancestor: no IRQ, fixed mirroring.
@@ -370,6 +394,83 @@ public:
     }
 };
 
+// 28: Action 53, the multicart mapper: a register picked at 5000-5FFF, written at
+// 8000-FFFF (CHR bank, inner PRG bank, mode, outer PRG bank).
+class Action53 : public Mapper {
+public:
+    void reset() override {
+        Mapper::reset();
+        select_ = chr_bank_ = inner_ = mode_ = 0;
+        outer_ = 0xFF;  // the last 32 KB at power on
+        update();
+    }
+    void cpuWrite(uint16_t address, uint8_t value) override {
+        if (address >= 0x5000 && address < 0x6000) {
+            select_ = value & 0x81;
+            return;
+        }
+        if (address < 0x8000) {
+            Mapper::cpuWrite(address, value);
+            return;
+        }
+        // In one-screen mode, a write to the CHR or inner bank also picks the screen.
+        if (select_ < 2 && !(mode_ & 2)) mode_ = static_cast<uint8_t>((mode_ & ~1) | ((value >> 4) & 1));
+        switch (select_) {
+            case 0x00: chr_bank_ = value & 3; break;
+            case 0x01: inner_ = value & 0x0F; break;
+            case 0x80: mode_ = value & 0x3F; break;
+            default: outer_ = value; break;
+        }
+        update();
+    }
+
+private:
+    void update() {
+        static const Mirroring mirrors[4] = {Mirroring::SingleA, Mirroring::SingleB, Mirroring::Vertical,
+                                             Mirroring::Horizontal};
+        setMirroring(mirrors[mode_ & 3]);
+        setChr8(chr_bank_);
+        // The inner bank replaces the outer bank's low bits, as many as the bank size has.
+        const int mask = (2 << ((mode_ >> 4) & 3)) - 1, outer = outer_ << 1;
+        auto inner = [&](int bank) { return (outer & ~mask) | (bank & mask); };
+        switch ((mode_ >> 2) & 3) {
+            case 2: setPrg16(0, outer), setPrg16(1, inner(inner_)); break;          // first 16 KB fixed
+            case 3: setPrg16(0, inner(inner_)), setPrg16(1, outer | 1); break;      // last 16 KB fixed
+            default: setPrg16(0, inner(inner_ << 1)), setPrg16(1, inner(inner_ << 1 | 1)); break;  // 32 KB
+        }
+    }
+
+    uint8_t select_ = 0, chr_bank_ = 0, inner_ = 0, mode_ = 0, outer_ = 0xFF;
+    NES_MAPPER_STATE(select_, chr_bank_, inner_, mode_, outer_)
+};
+
+// 78: Irem's Holy Diver (submapper 3) and Jaleco's Cosmo Carrier (submapper 1): a 16 KB
+// PRG bank at 8000, an 8 KB CHR bank and the mirroring in one write.
+class Mapper78 : public Mapper {
+public:
+    void cpuWrite(uint16_t address, uint8_t value) override {
+        if (address < 0x8000) {
+            Mapper::cpuWrite(address, value);
+            return;
+        }
+        value &= prgByte(address);  // bus conflict
+        setPrg16(0, value & 7);
+        setChr8(value >> 4);
+        // Holy Diver (submapper 3, or an old header with the four-screen bit, as Holy
+        // Diver's dumps have it) switches horizontal and vertical; the other one-screen.
+        const bool holyDiver = info_.submapper == 3 || (info_.submapper == 0 && fourScreenHeader());
+        if (holyDiver) setMirroring(value & 8 ? Mirroring::Vertical : Mirroring::Horizontal);
+        else setMirroring(value & 8 ? Mirroring::SingleB : Mirroring::SingleA);
+    }
+    void reset() override {
+        Mapper::reset();
+        if (fourScreenHeader()) setMirroring(Mirroring::Horizontal);
+    }
+
+private:
+    bool fourScreenHeader() const { return info_.mirroring == Mirroring::FourScreen; }
+};
+
 // 71: Camerica / Codemasters.
 class Camerica : public Mapper {
 public:
@@ -497,10 +598,13 @@ std::unique_ptr<Mapper> Mapper::create(const std::vector<uint8_t>& f, std::strin
         case 9: m = std::make_unique<Mmc2>(false); break;
         case 10: m = std::make_unique<Mmc2>(true); break;
         case 11: m = std::make_unique<ColorDreams>(); break;
+        case 28: m = std::make_unique<Action53>(); break;
         case 34: m = std::make_unique<Bnrom>(); break;
         case 66: m = std::make_unique<Gxrom>(); break;
         case 69: m = std::make_unique<Fme7>(); break;
         case 71: m = std::make_unique<Camerica>(); break;
+        case 78: m = std::make_unique<Mapper78>(); break;
+        case 118: m = std::make_unique<Txsrom>(); break;
         case 180: m = std::make_unique<Unrom180>(); break;
         case 206: m = std::make_unique<Namco108>(); break;
         default: return fail(trf("el cartucho usa el mapper %d, que plumnin no emula todavía", info.mapper));
