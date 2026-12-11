@@ -26,7 +26,11 @@ releases.
   Crisis Force, Salamander, Madara...), the VRC6 with its two pulses and sawtooth. Without
   an NES 2.0 submapper, the VRC2 and VRC4 boards are told apart as Mesen does. It passes
   Quietust's MMC5 ExRAM test, Drag's MMC5 CHR bank test and the VRC2a CHR banking test,
-  now in Full checks. The VRC7's FM sound is not emulated yet.
+  now in Full checks.
+
+- **The NES plays VRC7 cartridges with their FM sound** (mapper 85: Lagrange Point, Tiny
+  Toon Adventures 2 in Japan). The six FM channels come from ymfm's YM2413 variant with
+  the VRC7's own instrument set.
 
 - **Castlevania: Circle of the Moon (Game Boy Advance): the whole castle.** Its 257 rooms, each
   where the castle's map puts them, read from the cartridge with their tiles and colours, and
