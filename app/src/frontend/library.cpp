@@ -511,6 +511,20 @@ void Library::work() {
         uint64_t coverKey = 0, labelKey = 0;
         std::string cover;
         if (findLocal(job, &cover)) r.found = loadImage(cover, r.pixels, &r.width, &r.height, &coverKey);
+        // A cover in the covers folder that is only a front must not hide the whole sleeve
+        // that ScreenScraper downloaded (Medios > Portada completa): the 3D boxes use it.
+        if (r.found && BoxShelf::coverFront(r.width, r.height, job.system) <= 0 && !BoxShelf::coverTurned(r.width, r.height, job.system)) {
+            std::string whole;
+            Result s{job.index, job.generation, false, {}, 0, 0, {}, 0, 0, {0, 0, 0}, {0, 0, 0}, false};
+            uint64_t wholeKey = 0;
+            if (findMedia(job, {"portada-completa"}, &whole) && loadImage(whole, s.pixels, &s.width, &s.height, &wholeKey) &&
+                (BoxShelf::coverFront(s.width, s.height, job.system) > 0 || BoxShelf::coverTurned(s.width, s.height, job.system))) {
+                r.pixels = std::move(s.pixels);
+                r.width = s.width;
+                r.height = s.height;
+                coverKey = wholeKey;
+            }
+        }
         // A Super Nintendo sleeve scanned with its faces on their side (their tops to the
         // left), turned upright: back, spine and front from the top down.
         if (r.found && BoxShelf::coverTurned(r.width, r.height, job.system)) turnClockwise(r.pixels, &r.width, &r.height);
