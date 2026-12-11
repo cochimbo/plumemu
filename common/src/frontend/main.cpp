@@ -483,13 +483,33 @@ int main(int argc, char** argv) {
     };
     // The automatic state, in its own slot so the manual ones stay as they are: saved when the
     // game is closed (or another one replaces it), loaded when the game is opened.
-    auto autoSave = [&] {
-        if (!settings.autoSaveState || !app->romLoaded || !app->console || netPlaying()) return;
+    auto autoSaveNow = [&] {
+        if (!app->romLoaded || !app->console || netPlaying()) return;
         const std::string why = app->saveState(kAutoSlot);
         std::error_code ec;
         if (achievements.gameLoaded()) writeFile(app->progressPath(kAutoSlot), achievements.saveProgress());
         else std::filesystem::remove(std::filesystem::u8path(app->progressPath(kAutoSlot)), ec);
         (void)why;
+    };
+    auto autoSave = [&] {
+        if (settings.autoSaveState) autoSaveNow();
+    };
+    // The cyclic one: every autoSaveMinutes of play, never while paused or in a menu.
+    Uint32 cyclicAt = SDL_GetTicks(), cyclicLast = cyclicAt;
+    int cyclicMinutes = settings.autoSaveMinutes;
+    auto cyclicAutoSave = [&](bool idle) {
+        const Uint32 now = SDL_GetTicks();
+        const Uint32 step = now - cyclicLast;
+        cyclicLast = now;
+        if (cyclicMinutes != settings.autoSaveMinutes) {  // changed in the menu: count again
+            cyclicMinutes = settings.autoSaveMinutes;
+            cyclicAt = now;
+        }
+        if (idle || !app->romLoaded) cyclicAt += step;  // the time stopped does not count
+        else if (settings.autoSaveMinutes > 0 && now - cyclicAt >= static_cast<Uint32>(settings.autoSaveMinutes) * 60000u) {
+            cyclicAt = now;
+            autoSaveNow();
+        }
     };
     auto autoLoad = [&] {
         if (!settings.autoLoadState || !app->romLoaded || hardcore() || netPlaying()) return;
@@ -1073,6 +1093,7 @@ int main(int argc, char** argv) {
             cam.tilt = std::clamp(cam.tilt + sy * step, kMinTilt, kMaxTilt);
         }
 
+        cyclicAutoSave(paused || padMenuOpen);
         uiState.speed.clear();
         bool ranFrame = false;
         if (net) {

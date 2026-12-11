@@ -472,6 +472,16 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             settings_.autoLoadState = !settings_.autoLoadState;
             out.settingsChanged = true;
         }
+        if (ImGui::BeginMenu(tr("Autoguardado cíclico"))) {
+            for (const int m : Settings::kAutoSaveMinutes) {
+                const std::string label = m == 0 ? std::string(tr("Desactivado")) : trf("Cada %d min", m);
+                if (ImGui::MenuItem(label.c_str(), nullptr, settings_.autoSaveMinutes == m)) {
+                    settings_.autoSaveMinutes = m;
+                    out.settingsChanged = true;
+                }
+            }
+            ImGui::EndMenu();
+        }
         ImGui::SeparatorText(tr("Ranura (F6 / F7)"));
         for (int i = 0; i < static_cast<int>(state.slots.size()); ++i) {
             const SlotInfo& info = state.slots[static_cast<size_t>(i)];

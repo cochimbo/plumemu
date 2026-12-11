@@ -182,6 +182,7 @@ void Settings::parse(std::istream& in, Settings& s) {
             if (key == "slot") s.stateSlot = std::clamp(std::atoi(value.c_str()), 0, 9);
             else if (key == "auto_save_on_exit") s.autoSaveState = yes(value);
             else if (key == "auto_load_on_start") s.autoLoadState = yes(value);
+            else if (key == "auto_save_minutes") s.autoSaveMinutes = std::clamp(std::atoi(value.c_str()), 0, 120);
         } else if (section == "library") {
             if (key == "folder") {
                 if (!value.empty() && std::find(s.libraryFolders.begin(), s.libraryFolders.end(), value) == s.libraryFolders.end())
@@ -331,6 +332,8 @@ void Settings::write(std::ostream& out) const {
         << "# when the game is opened. Neither touches the ten manual slots.\n"
         << "auto_save_on_exit = " << flag(autoSaveState) << "\n"
         << "auto_load_on_start = " << flag(autoLoadState) << "\n"
+        << "# auto_save_minutes: rewrite that same state every so many minutes while playing, 0 (off) to 120.\n"
+        << "auto_save_minutes = " << autoSaveMinutes << "\n"
         << "\n[library]\n"
         << "# folder: where your games are (one line per folder). open_at_start: show the library when\n"
         << "# " << appInfo().name << kLibraryComment

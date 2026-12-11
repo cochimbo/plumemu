@@ -1343,6 +1343,15 @@ msgstr "Load last state on start"
 msgid "Último estado cargado"
 msgstr "Last state loaded"
 
+msgid "Autoguardado cíclico"
+msgstr "Cyclic autosave"
+
+msgid "Desactivado"
+msgstr "Off"
+
+msgid "Cada %d min"
+msgstr "Every %d min"
+
 msgid "Menús (todas las opciones)"
 msgstr "Menus (every option)"
 

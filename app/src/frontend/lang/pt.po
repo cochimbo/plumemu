@@ -1343,6 +1343,15 @@ msgstr "Carregar último estado ao iniciar"
 msgid "Último estado cargado"
 msgstr "Último estado carregado"
 
+msgid "Autoguardado cíclico"
+msgstr "Autoguardado cíclico"
+
+msgid "Desactivado"
+msgstr "Desativado"
+
+msgid "Cada %d min"
+msgstr "A cada %d min"
+
 msgid "Menús (todas las opciones)"
 msgstr "Menus (todas as opções)"
 
