@@ -109,6 +109,7 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/frontend/genres.cpp
   ${PLUM_COMMON_DIR}/src/frontend/http.cpp
   src/frontend/screenscraper.cpp
+  src/frontend/video_player.cpp
   ${PLUM_COMMON_DIR}/src/frontend/screenscraper_data.cpp
   ${PLUM_COMMON_DIR}/src/frontend/ui_media.cpp
   ${PLUM_COMMON_DIR}/src/frontend/ui_base.cpp
@@ -231,7 +232,7 @@ if(TARGET SDL2::SDL2main)
   target_link_libraries(plumemu PRIVATE SDL2::SDL2main)
 endif()
 if(WIN32)
-  target_link_libraries(plumemu PRIVATE comdlg32 wininet dbghelp advapi32)
+  target_link_libraries(plumemu PRIVATE comdlg32 wininet dbghelp advapi32 mfplat mfreadwrite mfuuid ole32 propsys)
 endif()
 # ScreenScraper's developer account for plumemu: the installer's build passes it from the
 # repository's secrets. Without one the user can type one in the library's media window.

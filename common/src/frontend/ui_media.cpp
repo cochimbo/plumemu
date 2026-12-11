@@ -78,6 +78,92 @@ void Ui::openMedia(size_t game) {
     showMedia_ = true;
 }
 
+void Ui::playVideo(const std::string& file, const std::string& title) {
+    videoError_.clear();
+    if (!VideoPlayer::supported()) {
+        openInSystem(file);  // nothing here decodes it: the system's program does
+        return;
+    }
+    std::string error;
+    if (!video_.open(file, &error)) {
+        showError(trf("No se puede reproducir el vídeo: %s", error.c_str()));
+        return;
+    }
+    video_.setVolume(settings_.volume);
+    videoTitle_ = title;
+    playerOpen_ = true;
+    openVideoPopup_ = true;
+}
+
+// The video in a window in front of everything: space pauses, Esc closes.
+void Ui::drawVideo() {
+    if (!playerOpen_) return;
+    if (openVideoPopup_) {
+        ImGui::OpenPopup("##video");
+        openVideoPopup_ = false;
+    }
+    const ImVec2 view = ImGui::GetMainViewport()->Size;
+    ImGui::SetNextWindowSize(ImVec2(view.x * 0.8f, view.y * 0.85f), ImGuiCond_Appearing);
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    bool open = true;
+    if (ImGui::BeginPopupModal("##video", &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+        video_.update();
+        needGlyphs(videoTitle_);
+        ImGui::PushFont(theme::fonts().title);
+        ImGui::TextUnformatted(videoTitle_.c_str());
+        ImGui::PopFont();
+        const float controlsH = ImGui::GetFrameHeightWithSpacing() * 1.2f;
+        const ImVec2 avail = ImGui::GetContentRegionAvail();
+        const ImVec2 box(avail.x, std::max(40.0f, avail.y - controlsH));
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        ImDrawList* draw = ImGui::GetWindowDrawList();
+        draw->AddRectFilled(at, ImVec2(at.x + box.x, at.y + box.y), IM_COL32(0, 0, 0, 255));
+        if (video_.texture() && video_.width() > 0 && video_.height() > 0) {
+            float dw = box.x, dh = box.x * static_cast<float>(video_.height()) / static_cast<float>(video_.width());
+            if (dh > box.y) {
+                dh = box.y;
+                dw = box.y * static_cast<float>(video_.width()) / static_cast<float>(video_.height());
+            }
+            const ImVec2 a(at.x + (box.x - dw) * 0.5f, at.y + (box.y - dh) * 0.5f);
+            draw->AddImage(static_cast<ImTextureID>(video_.texture()), a, ImVec2(a.x + dw, a.y + dh));
+        }
+        ImGui::InvisibleButton("##pantalla", box);
+        if (ImGui::IsItemClicked()) {
+            if (video_.ended()) video_.restart();
+            else video_.setPaused(!video_.paused());
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_Space, false)) {
+            if (video_.ended()) video_.restart();
+            else video_.setPaused(!video_.paused());
+        }
+        const char* playLabel = video_.ended() ? tr("Repetir") : video_.paused() ? tr("Reanudar") : tr("Pausa");
+        if (ImGui::Button(playLabel)) {
+            if (video_.ended()) video_.restart();
+            else video_.setPaused(!video_.paused());
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Desde el principio"))) video_.restart();
+        ImGui::SameLine();
+        const int pos = static_cast<int>(video_.position()), len = static_cast<int>(video_.duration());
+        if (len > 0) ImGui::Text("%d:%02d / %d:%02d", pos / 60, pos % 60, len / 60, len % 60);
+        else ImGui::Text("%d:%02d", pos / 60, pos % 60);
+        ImGui::SameLine();
+        int volume = video_.volume();
+        ImGui::SetNextItemWidth(theme::px(120.0f));
+        if (ImGui::SliderInt(tr("Volumen"), &volume, 0, 100, "%d%%")) video_.setVolume(volume);
+        ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(tr("Cerrar")).x - ImGui::GetStyle().FramePadding.x * 2);
+        if (ImGui::Button(tr("Cerrar")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) open = false;
+        if (!open) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    } else {
+        open = false;
+    }
+    if (!open) {
+        video_.close();
+        playerOpen_ = false;
+    }
+}
+
 void Ui::startMedia(size_t game, int mode) {
     openMedia(game);
     if (!showMedia_) return;
@@ -279,7 +365,10 @@ void Ui::drawMediaFound(const Library::Game& g) {
                                                 IM_COL32(170, 176, 190, 255), what);
             ImGui::Dummy(ImVec2(cell, imageH));
         }
-        if (ImGui::IsItemClicked()) openFile(m.file);
+        if (ImGui::IsItemClicked()) {
+            if (m.kind == "video") playVideo(m.file, g.title);
+            else openFile(m.file);
+        }
         if (ImGui::IsItemHovered()) {
             ImGui::BeginTooltip();
             if (m.texture && m.width > 0) fitImage(m.texture, m.width, m.height, 420.0f, 420.0f);

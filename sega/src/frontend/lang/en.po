@@ -416,9 +416,6 @@ msgstr "Stop and go back to the start"
 msgid "Partitura"
 msgstr "Score"
 
-msgid "Pausa"
-msgstr "Pause"
-
 msgid "Percusión"
 msgstr "Percussive"
 
@@ -486,9 +483,6 @@ msgstr "D#"
 
 msgid "Región"
 msgstr "Region"
-
-msgid "Repetir"
-msgstr "Loop"
 
 msgid "Reverb"
 msgstr "Reverb"

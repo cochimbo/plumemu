@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Media and video from the game's panel.** A "Medios..." button right under Jugar opens
+  what was downloaded from ScreenScraper (covers, sleeves, screenshots, videos...), and
+  when the game has its video a play button shows it in a window in front of everything,
+  with sound, pause, restart and volume (Space pauses, Esc closes). On Windows it plays
+  with Media Foundation; elsewhere it opens the file with the system's player.
 - **Neutopia II: the houses, the caves and the labyrinths.** Besides the overworld, each
   of the game's other three maps whole: every house and cave, and both maps of
   labyrinths, each part with its own tiles and colours; the screens no room uses are left

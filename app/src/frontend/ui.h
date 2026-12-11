@@ -35,6 +35,7 @@
 #include "frontend/manual.h"
 #include "screenscraper.h"
 #include "settings.h"
+#include "video_player.h"
 
 namespace plum {
 class BoxShelf;  // render/box_shelf.h
@@ -239,6 +240,9 @@ public:
     // "Medios de ScreenScraper..." for the library's game `game`: what was downloaded of
     // it, and a search to pick the right game.
     void openMedia(size_t game);
+    // Plays a downloaded video in a window in front of everything (or with the system's player).
+    void playVideo(const std::string& file, const std::string& title);
+    void drawVideo();
     // The Scraping menu's window: 0 its account tab, 1 what to download.
     void openScraping(int tab);
     // Every library game ScreenScraper was not asked about yet (or the account, if it cannot ask).
@@ -651,6 +655,13 @@ private:
     size_t coversFirstCount_ = 0;
     // "Medios de ScreenScraper..." for one game of the library.
     bool showMedia_ = false;
+    // The video player's modal.
+    VideoPlayer video_;
+    bool playerOpen_ = false, openVideoPopup_ = false;
+    std::string videoTitle_, videoError_;
+    // The chosen game's video.mp4, looked for now and then.
+    std::string videoFor_, videoFile_;
+    double videoChecked_ = 0;
     bool showScraping_ = false;
     bool scraperFailed_ = false;  // the round's error was already told
     int scrapingTab_ = -1;  // to bring forward
