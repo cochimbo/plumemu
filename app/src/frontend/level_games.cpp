@@ -59,6 +59,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyAdvance, "Metroid Fusion", N_("Cada sector entero, con todas sus salas"), true},
     {ConsoleSystem::GameBoyAdvance, "Metroid - Zero Mission", N_("Cada zona entera, con todas sus salas"), true},
     {ConsoleSystem::GameBoyAdvance, "Castlevania - Aria of Sorrow", N_("El castillo entero, con todas sus salas"), true},
+    {ConsoleSystem::GameBoyAdvance, "Castlevania - Circle of the Moon", N_("El castillo entero, con todas sus salas"), true},
     {ConsoleSystem::GameBoyAdvance, "Castlevania - Harmony of Dissonance", N_("Los dos castillos enteros, con todas sus salas"), true},
     {ConsoleSystem::GameBoy, "Metroid II - Return of Samus", N_("Cada zona por la que se mueve la cámara, entera")},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Seasons", N_("Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"), true},
