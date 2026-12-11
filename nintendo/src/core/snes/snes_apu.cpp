@@ -470,8 +470,33 @@ void Apu::reset() {
     smp_.r.pc = static_cast<uint16_t>(kIpl[62] | kIpl[63] << 8);
 }
 
+// The SPC700's instructions' length in cycles (a branch counted as taken), to keep it from
+// running ahead of the main processor: catchUp runs an instruction only when it ends by the
+// time the main processor has reached, so a port the main processor writes is seen by the
+// instructions that read it after the write and by none that read it before. (Running ahead,
+// Illusion of Gaia's driver echoed a byte's number and read the next byte in its place, the
+// songs came out garbled and the game hung after its title.)
+constexpr uint8_t kSmpCycles[256] = {
+    2, 8, 4, 7, 3, 4, 3, 6, 2, 6, 5, 4, 5, 4, 6, 8,  4, 8, 4, 7, 4, 5, 5, 6, 5, 5, 6, 5, 2, 2, 4, 6,
+    2, 8, 4, 7, 3, 4, 3, 6, 2, 6, 5, 4, 5, 4, 7, 4,  4, 8, 4, 7, 4, 5, 5, 6, 5, 5, 6, 5, 2, 2, 3, 8,
+    2, 8, 4, 7, 3, 4, 3, 6, 2, 6, 4, 4, 5, 4, 6, 6,  4, 8, 4, 7, 4, 5, 5, 6, 5, 5, 4, 5, 2, 2, 4, 3,
+    2, 8, 4, 7, 3, 4, 3, 6, 2, 6, 4, 4, 5, 4, 7, 5,  4, 8, 4, 7, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 3, 6,
+    2, 8, 4, 7, 3, 4, 3, 6, 2, 6, 5, 4, 5, 2, 4, 5,  4, 8, 4, 7, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 12, 5,
+    3, 8, 4, 7, 3, 4, 3, 6, 2, 6, 4, 4, 5, 2, 4, 4,  4, 8, 4, 7, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 3, 4,
+    3, 8, 4, 7, 4, 5, 4, 7, 2, 5, 6, 4, 5, 2, 4, 9,  4, 8, 4, 7, 5, 6, 6, 7, 4, 5, 5, 5, 2, 2, 8, 3,
+    2, 8, 4, 7, 3, 4, 3, 6, 2, 4, 5, 3, 4, 3, 4, 3,  4, 8, 4, 7, 4, 5, 5, 6, 3, 4, 5, 4, 2, 2, 6, 3,
+};
+
 void Apu::catchUp() {
-    while (budget_ > 0) smp_.step();
+    for (;;) {
+        int cycles = 1;
+        if (!smp_.halted()) {
+            const uint16_t pc = smp_.r.pc;
+            cycles = kSmpCycles[pc >= 0xFFC0 && (control_ & 0x80) ? kIpl[pc - 0xFFC0u] : ram_[pc]];
+        }
+        if (budget_ < cycles * masterHz_) break;
+        smp_.step();
+    }
 }
 
 void Apu::cycle() {

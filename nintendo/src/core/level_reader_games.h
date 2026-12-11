@@ -46,6 +46,7 @@ extern const LevelGame kPokemonGba;
 extern const LevelGame kMetroidGba;
 extern const LevelGame kCastlevaniaGba;
 extern const LevelGame kCastlevaniaCotm;
+extern const LevelGame kIllusionOfGaia;
 extern const LevelGame kMetroid2;
 extern const LevelGame kZeldaOracles;
 extern const LevelGame kWarioLand4;
