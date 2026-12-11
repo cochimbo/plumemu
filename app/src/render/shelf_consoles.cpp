@@ -425,7 +425,7 @@ bool BoxShelf::lyingOnShelf(const Item& item) {
 }
 
 BoxShelf::Size BoxShelf::shelfFootprint(const Item& item, const Size& s) {
-    return lyingOnShelf(item) ? Size{s.h, s.d, s.w} : s;
+    return lyingOnShelf(item) ? Size{s.h, s.w, s.d} : s;
 }
 
 BoxShelf::Mat4 BoxShelf::heldBox() const {

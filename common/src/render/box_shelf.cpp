@@ -812,19 +812,16 @@ void BoxShelf::addShelfBox(const Item& item, int index, const Mat4& place) {
     const float bw = S.w, bd = S.d;
     p.model = place * scale(S.w, S.h, S.d);
     if (lyingOnShelf(item)) {
-        // On its back, its front up and its spine (the bottom edge) to the viewer.
+        // Standing like a book: its long edge up, its spine to the viewer and its front to the left.
         const Sleeve cover = sleeve(item.width, item.height, item.system);
-        p.model = place * rotateY(-90) * rotateX(-90) * scale(S.w, S.h, S.d);
+        p.model = place * rotateZ(-90) * scale(S.w, S.h, S.d);
+        p.colour = boxColour(item.system);
+        p.shine = boxShine(item.system);
+        p.box = index;
         p.texture = item.texture;
         p.texFaces = 1 << 3;
         p.texRect = {cover.top[2], cover.top[3], cover.top[0], cover.top[1]};
         parts_.push_back(p);
-        // Its front, face up, seen from above.
-        Part up = p;
-        up.texFaces = 1 << 4;
-        up.texRect = cover.front;
-        up.model = p.model * translate(0, 0, 0.0005f);
-        parts_.push_back(up);
         return;
     }
     p.colour = boxColour(item.system);
