@@ -671,8 +671,11 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         }
         // The manual behind the board, its cover to the front, riding out with the holder.
         const float mz = -bd / 2 + kCard + 0.006f;
-        const Mat4 manual = (side ? translate(bw / 2 - kCard - 0.002f - (bw - 2 * kCard) / 2 + out, 0, mz)
-                                  : translate(0, bh / 2 - kCard - 0.002f - (bh - 2 * kCard) / 2 + out, mz)) *
+        // With the holder all the way out, the manual is pulled up a quarter of the box's
+        // length beyond it, to be seen and clicked.
+        const float shown = out + smooth((open - 0.55f) / 0.25f) * length * 0.25f;
+        const Mat4 manual = (side ? translate(bw / 2 - kCard - 0.002f - (bw - 2 * kCard) / 2 + shown, 0, mz)
+                                  : translate(0, bh / 2 - kCard - 0.002f - (bh - 2 * kCard) / 2 + shown, mz)) *
                             rotateY(180);
         if (withManual && open > 0.001f) {
             add(manual * scale(bw * 0.86f, bh * 0.88f, 0.006f), {0.86f, 0.84f, 0.78f}, 0.1f, 1 << 5);
@@ -1248,9 +1251,34 @@ bool BoxShelf::addDisc(const Item& item, Part p, const Mat4& place) {
     p.texture = art;
     p.texFaces = art ? 1 << 4 : 0;
     parts_.push_back(p);
-    p.model = place * scale(0.111f, 0.111f, 0.0095f);
-    p.colour = {kBackground[0], kBackground[1], kBackground[2]};
+    // The disc's back, seen when it is turned: a mirror with rings of other tints (the
+    // rainbow of a real disc's data side), a darker inner edge and the clear clamping ring.
+    struct Ring {
+        float radius;
+        Vec3 colour;
+    };
+    const Ring rings[] = {
+        {0.865f, {0.86f, 0.87f, 0.9f}},    // the mirror's outer rim
+        {0.80f, {0.72f, 0.76f, 0.86f}},    // the data area, a cool tint
+        {0.70f, {0.84f, 0.74f, 0.84f}},    // magenta
+        {0.60f, {0.72f, 0.84f, 0.88f}},    // cyan
+        {0.50f, {0.80f, 0.86f, 0.74f}},    // green
+        {0.40f, {0.86f, 0.80f, 0.72f}},    // gold
+        {0.33f, {0.62f, 0.64f, 0.70f}},    // the dark inner edge of the data
+        {0.31f, {0.9f, 0.92f, 0.94f}},     // the clear clamping ring
+        {0.19f, {0.74f, 0.76f, 0.8f}},     // and the plastic round the hole
+    };
     p.texFaces = 0;
+    p.shine = 1.0f;
+    float z = -0.0048f;
+    for (const Ring& r : rings) {
+        p.model = place * translate(0, 0, z) * scale(r.radius, r.radius, 0.0003f);
+        p.colour = r.colour;
+        parts_.push_back(p);
+        z -= 0.00025f;
+    }
+    p.model = place * scale(0.111f, 0.111f, 0.02f);
+    p.colour = {kBackground[0], kBackground[1], kBackground[2]};
     p.shine = 0;
     parts_.push_back(p);
     return true;
