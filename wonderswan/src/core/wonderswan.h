@@ -65,6 +65,8 @@ public:
 
     // The cartridge's battery-backed memory (its SRAM or EEPROM), to keep between sessions.
     bool hasSave() const { return !sram_.empty() || cartEeprom_.present(); }
+    // The cartridge's SRAM as it is now (empty if it has none), for the level readers.
+    const std::vector<uint8_t>& sram() const { return sram_; }
     std::vector<uint8_t> saveData() const;
     void setSaveData(const std::vector<uint8_t>& data);
     // Written since clearSaveChanged(): the battery save is due.
