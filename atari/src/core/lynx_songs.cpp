@@ -86,11 +86,13 @@ public:
     }
     void setInterruptsOnly(bool on) override { lynx_.cpu().setInterruptsOnly(on); }
     // The routine at its address (the Lynx's RAM is all one), returning to 0000.
-    void call(uint32_t address, uint64_t, int reg, uint8_t value) override {
+    void call(uint32_t address, uint64_t, const int* regs) override {
         C65SC02& cpu = lynx_.cpu();
         const C65SC02::State saved = cpu.state();
         C65SC02::State& st = cpu.state();
-        (reg == 0 ? st.a : reg == 1 ? st.x : st.y) = value;
+        uint8_t* r[3] = {&st.a, &st.x, &st.y};
+        for (int i = 0; i < 3; ++i)
+            if (regs[i] >= 0) *r[i] = static_cast<uint8_t>(regs[i]);
         const uint8_t s0 = st.sp;
         const int depth = cpu.interruptDepth();
         lynx_.busWrite(static_cast<uint16_t>(0x100 | st.sp--), 0xFF);
@@ -102,7 +104,7 @@ public:
         }
         st = saved;
     }
-    const char* registers() const override { return "AXY"; }
+    const char* registers() const override { return "A X Y"; }
     uint64_t soundClock() const override { return lynx_.ticks(); }
     double soundClockHz() const override { return Lynx::kClockHz; }
 

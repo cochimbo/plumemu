@@ -24,7 +24,7 @@ public:
 class V30MZTracer {
 public:
     virtual ~V30MZTracer() = default;
-    // A CALL to `cs`:`ip` (`far` or near), with AL BL CL DL as they were.
+    // A CALL to `cs`:`ip` (`far` or near), with AL BL CL DL AH BH CH DH as they were.
     virtual void call(uint16_t cs, uint16_t ip, bool far, const uint8_t* regs) = 0;
     // An interrupt taken (hardware or INT), and an IRET.
     virtual void interrupt(uint8_t vector) = 0;
@@ -173,7 +173,7 @@ private:
     int depth_ = 0;  // interrupts being served, for setInterruptsOnly()
     void traceCall(bool far) {
         if (!tracer_) return;
-        const uint8_t regs[4] = {reg8(0), reg8(3), reg8(1), reg8(2)};
+        const uint8_t regs[8] = {reg8(0), reg8(3), reg8(1), reg8(2), reg8(4), reg8(7), reg8(5), reg8(6)};
         tracer_->call(st_.seg[CS], st_.ip, far, regs);
     }
 };

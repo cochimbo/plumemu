@@ -10,6 +10,10 @@ releases.
 - **Dragon's Curse: every room, whole.** The room being played, all its screens side by
   side, as the game unpacks them, with the room's own tiles and colours (the American
   card).
+- **Sacar canciones: Golden Axe and Mr. Driller (WonderSwan Color) give their music.**
+  The hunt now tries a routine that queues the request with its other registers as the
+  game set them (Golden Axe asks with "play" in AL and the song in DL: 76 songs), and
+  looks at the WonderSwan's high registers too (Mr. Driller's song goes in DH: 12 songs).
 - **Neutopia II: the houses, the caves and the labyrinths.** Besides the overworld, each
   of the game's other three maps whole: every house and cave, and both maps of
   labyrinths, each part with its own tiles and colours; the screens no room uses are left

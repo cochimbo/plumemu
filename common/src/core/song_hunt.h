@@ -5,7 +5,10 @@
 // program does: the routines it calls with a number in a register, and the bytes of RAM
 // it writes that the interrupts then read. Each of those is tried from a moment before the
 // game first used it, with a few numbers and only the interrupts running; the one that
-// makes the most different sounds is how the game asks. Then every number is asked for in
+// makes the most different sounds is how the game asks. A routine that queues the request
+// (writes a byte the sound program takes and clears) is also tried with its other
+// registers as the game set them, since it may take what to do in one register ("play")
+// and the song in another. Then every number is asked for in
 // turn: what sounds is recorded until the sound program's memory repeats (its loop) or the
 // sound ends; the short sounds and what repeats an earlier song are left out.
 //
@@ -28,7 +31,7 @@ public:
     virtual ~SongHuntEvents() = default;
     // A call (JSR, CALL...) to `address` (where the routine is in the console's memory,
     // whatever is mapped), with `context` what the machine needs to call it again (its
-    // banks), and the low bytes of its first registers (up to 4: A X Y, or AL BL CL DL).
+    // banks), and its byte registers (up to 8: A X Y, or AL BL CL DL AH BH CH DH).
     virtual void called(uint32_t address, uint64_t context, const uint8_t* regs, int count) = 0;
     // An interrupt taken (by its vector or level), and a return from one.
     virtual void interrupted(uint32_t vector) = 0;
@@ -57,10 +60,12 @@ public:
     virtual int runFrame(bool start) = 0;
     // Out of the interrupts, the processor waits (the game's own program stopped).
     virtual void setInterruptsOnly(bool on) = 0;
-    // Calls the routine seen by called() with `value` in register `reg`, until it returns
-    // (or a while passes), the processor as it was afterwards.
-    virtual void call(uint32_t address, uint64_t context, int reg, uint8_t value) = 0;
-    // The register names, for the report ("AXY").
+    // Calls the routine seen by called() with `regs` in its first registers (as called()
+    // numbers them; -1: left as it is), until it returns (or a while passes), the processor
+    // as it was afterwards.
+    virtual void call(uint32_t address, uint64_t context, const int* regs) = 0;
+    // The registers' names, as called() numbers them, between spaces ("A X Y"): for the
+    // report.
     virtual const char* registers() const = 0;
     // The sound chip's clock now, in its own units, and how many of them a second.
     virtual uint64_t soundClock() const = 0;
