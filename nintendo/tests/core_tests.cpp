@@ -24,6 +24,7 @@
 #include "nes/nes.h"
 #include "snes/snes.h"
 #include "snes/snes_apu.h"
+#include "snes/snes_cx4.h"
 #include "snes/snes_necdsp.h"
 #include "miniz.h"
 #include "core/netplay.h"
@@ -2241,9 +2242,24 @@ void testCx4() {
         rom[0x8001 + i * 2] = static_cast<uint8_t>(program[i] >> 8);
     }
     std::string error;
-    Snes without;
-    check(without.loadRomData(rom, &error) && without.loadNotice().find("cx4.rom") != std::string::npos,
-          "cx4: without its table it says which file it needs");
+    // Its table of constants is built in: the same 3 KB as the chip's (cx4.rom's CRC32,
+    // B6E76A6A), so a game runs without the file.
+    {
+        uint32_t crc = 0xFFFFFFFFu;
+        for (uint32_t word : snes::Cx4::builtinDataRom())
+            for (int b = 0; b < 3; ++b) {
+                crc ^= (word >> (b * 8)) & 0xFF;
+                for (int k = 0; k < 8; ++k) crc = crc >> 1 ^ (0xEDB88320u & (0u - (crc & 1)));
+            }
+        check(~crc == 0xB6E76A6Au, "cx4: the built-in table of constants is the chip's");
+        Snes without;
+        check(without.loadRomData(rom, &error) && without.loadNotice().empty() && without.coprocessor(),
+              "cx4: it loads without cx4.rom");
+        without.runFrame();
+        check(without.peek(0x10) == 0x34 && without.peek(0x11) == 0x12, "cx4: without cx4.rom it runs its program");
+        check(without.peek(0x14) == 0x99 && without.peek(0x15) == 0x19,
+              "cx4: without cx4.rom, the built-in table (1/5 = 199999)");
+    }
     std::error_code ec;
     const fs::path dir = fs::temp_directory_path() / "plumnin_cx4_test";
     fs::create_directories(dir, ec);
@@ -2258,7 +2274,7 @@ void testCx4() {
     Snes snes;
     check(snes.loadRom(game, &error) && snes.loadNotice().empty() && snes.coprocessor() &&
               snes.cartInfo().chip == snes::Chip::Cx4,
-          "cx4: a game with it loads");
+          "cx4: a game with it loads");  // and a cx4.rom given replaces the built-in table
     snes.runFrame();
     check(snes.peek(0x10) == 0x34 && snes.peek(0x11) == 0x12, "cx4: it runs its program from the ROM");
     check(snes.peek(0x12) == 0x9C && snes.peek(0x13) == 0x36, "cx4: the multiplier");

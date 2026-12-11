@@ -67,8 +67,9 @@ there is:
   decompression of graphics as a DMA reads them. The OBC1 (Metal Combat): its sprite
   table in the cartridge's RAM. The Cx4 (Mega Man X2 and X3): Hitachi's HG51B169 runs
   the game's program from its two caches, with its multiplier, data RAM, DMA and
-  interrupt; its table of constants is a firmware file (`cx4.rom`), looked for like the
-  DSPs'. The SPC7110 (Far East of Eden Zero, Momotarou Dentetsu Happy, Super Power
+  interrupt; its table of constants (reciprocals, square roots, sines, arcsines, tangents,
+  cosines) is built from its formulas, the same 3 KB as the chip's, so no firmware file is
+  needed (a `cx4.rom` beside the game or in the firmware folder still replaces it). The SPC7110 (Far East of Eden Zero, Momotarou Dentetsu Happy, Super Power
   League 4): its banks of the data ROM, the data port, the multiplier and divider, and
   the decompressor of 1, 2 and 4 bpp tiles (not Far East of Eden Zero's clock). Games
   with the other chips (the ST018, the Super Game Boy) load with a warning

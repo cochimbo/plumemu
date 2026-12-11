@@ -75,13 +75,12 @@ void Snes::setupCoprocessor() {
         case Chip::Sdd1: copro_ = std::make_unique<snes::Sdd1>(cart_.rom(), cart_.ram()); return;
         case Chip::Spc7110: copro_ = std::make_unique<snes::Spc7110>(cart_.rom(), cart_.ram()); return;
         case Chip::Cx4: {
+            // Its table of constants is built in; a cx4.rom beside the game or in the
+            // firmware folder is used instead if there is one.
             auto cx4 = std::make_unique<snes::Cx4>(cart_.rom(), cart_.ram());
-            if (cx4->setFirmware(findFirmware("cx4.rom"))) {
-                copro_ = std::move(cx4);
-                return;
-            }
-            files = {"cx4.rom"};
-            break;
+            cx4->setFirmware(findFirmware("cx4.rom"));
+            copro_ = std::move(cx4);
+            return;
         }
         case Chip::Dsp1:
             // Most games have the DSP-1B; Pilotwings' demo needs the first DSP-1.
@@ -112,7 +111,6 @@ void Snes::setupCoprocessor() {
             "en la carpeta «firmware» de plumnin.",
             info.coprocessor.c_str(), files.front());
     };
-    if (info.chip == Chip::Cx4) return missingFirmware();
     NecDsp::Map map = NecDsp::Map::LoRom;
     if (model == NecDsp::Model::Upd96050) map = NecDsp::Map::St01x;
     else if (info.mapping != snes::Mapping::LoRom) map = NecDsp::Map::HiRom;

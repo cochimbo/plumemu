@@ -12,14 +12,19 @@ namespace plumnin::snes {
 // processor at 20 MHz that draws the wireframes and rotates the sprites. Its program is
 // in the game's ROM, loaded 512 bytes at a time into one of its two caches; it has a
 // 24 x 24 multiplier, 3 KB of data RAM, a DMA, and a 1024-word table of constants in
-// the chip (sines, reciprocals...), which is the firmware file (cx4.rom, 3 KB).
+// the chip (sines, reciprocals...). That table is the only firmware it has, and it is
+// built here from its formulas, word for word the same as the chip's: no cx4.rom is needed
+// (one given still replaces it).
 //
 // While it works it owns the ROM: the console's processor runs from WRAM then, and its
 // vectors come from the chip's registers (7F60-7F7F).
 class Cx4 : public Coprocessor {
 public:
-    Cx4(const std::vector<uint8_t>& rom, std::vector<uint8_t>& ram) : rom_(rom), ram_(ram) {}
-    // The table of constants: 1024 words of 3 bytes, low byte first.
+    Cx4(const std::vector<uint8_t>& rom, std::vector<uint8_t>& ram)
+        : rom_(rom), ram_(ram), dataRom_(builtinDataRom()) {}
+    // The table of constants, computed: the same 1024 words as the chip's.
+    static std::array<uint32_t, 1024> builtinDataRom();
+    // A dumped table to use instead: 1024 words of 3 bytes, low byte first.
     bool setFirmware(const std::vector<uint8_t>& firmware);
 
     void power() override;
@@ -122,7 +127,7 @@ private:
 
     const std::vector<uint8_t>& rom_;
     std::vector<uint8_t>& ram_;
-    std::array<uint32_t, 1024> dataRom_{};
+    std::array<uint32_t, 1024> dataRom_;
     std::array<std::array<uint16_t, 256>, 2> programRam_{};
     std::array<uint8_t, 3072> dataRam_{};
     std::array<uint32_t, 8> stack_{};

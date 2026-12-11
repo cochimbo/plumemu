@@ -1,5 +1,7 @@
 #include "snes_cx4.h"
 
+#include <algorithm>
+#include <cmath>
 #include <type_traits>
 #include <utility>
 
@@ -15,6 +17,39 @@ constexpr uint8_t kShifts[4] = {0, 1, 8, 16};
 uint32_t signExtend24(uint32_t v) { return v & 0x800000 ? v | 0xFF000000u : v; }
 
 }  // namespace
+
+// The chip's table of constants, without its dump: each of its six parts is a function
+// rounded down, and these give all 1024 words exactly as the chip has them.
+//   000-0FF  1/x:      0x800000 / x (x = 0: FFFFFF)
+//   100-1FF  sqrt(x):  sqrt(x) * 2^20
+//   200-27F  sin:      sin(x * pi/256) * 2^24
+//   280-2FF  asin:     asin(x / 128) / pi * 2^24
+//   300-37F  tan:      tan(x * pi/256) * 2^16
+//   380-3FF  cos:      cos(x * pi/256) * 2^24 (x = 0: FFFFFF)
+// The first two are whole numbers, worked out exactly. The trigonometric ones fall at
+// least 0.0007 away from a whole number except where they are one (0, tan 45 = 1, cos 0),
+// so a double rounded down after adding a millionth can't get any wrong.
+std::array<uint32_t, 1024> Cx4::builtinDataRom() {
+    std::array<uint32_t, 1024> t{};
+    const double pi = std::acos(-1.0);
+    auto down = [](double v) { return std::min<uint32_t>(static_cast<uint32_t>(std::floor(v + 1e-6)), kMask); };
+    t[0] = kMask;
+    for (uint32_t x = 1; x < 256; ++x) t[x] = 0x800000u / x;
+    for (uint64_t x = 0; x < 256; ++x) {
+        const uint64_t n = x << 40;  // the square root of x * 2^40, rounded down
+        uint64_t r = static_cast<uint64_t>(std::sqrt(static_cast<double>(n)));
+        while (r * r > n) --r;
+        while ((r + 1) * (r + 1) <= n) ++r;
+        t[0x100 + x] = static_cast<uint32_t>(r);
+    }
+    for (int x = 0; x < 128; ++x) {
+        t[0x200 + x] = down(std::sin(x * pi / 256) * 16777216.0);
+        t[0x280 + x] = down(std::asin(x / 128.0) / pi * 16777216.0);
+        t[0x300 + x] = down(std::tan(x * pi / 256) * 65536.0);
+        t[0x380 + x] = down(std::cos(x * pi / 256) * 16777216.0);
+    }
+    return t;
+}
 
 bool Cx4::setFirmware(const std::vector<uint8_t>& firmware) {
     if (firmware.size() != 3072) return false;
