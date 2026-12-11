@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Mega Man X2 and X3: every stage whole.** The stage being played, scene by scene as the
+  game unpacks it (the American cartridges, now that the Cx4 needs no firmware). Their far
+  backgrounds are not read yet.
 - **Mega Man X2 and X3 without cx4.rom.** The Cx4's table of constants is now built from its
   formulas, word for word the chip's own (the same CRC as cx4.rom), so these two games run
   with no firmware file, exactly as with it.

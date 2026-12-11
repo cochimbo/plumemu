@@ -11,7 +11,7 @@
 //   start to its end, reads each column of metatiles, and goes back to where the game was.
 //   The metatiles' tiles are the game's tables; their patterns and colours, the PPU's.
 //
-//   The Legend of Zelda, Metroid, Mega Man 2 (NES), Super Metroid, Super Mario World, Mega Man X (SNES)
+//   The Legend of Zelda, Metroid, Mega Man 2 (NES), Super Metroid, Super Mario World, Mega Man X, X2 and X3 (SNES)
 //   Metroid II (Game Boy), Link's Awakening DX, Oracle of Seasons and Oracle of Ages, Pokémon
 //   Gold, Silver and Crystal (Game Boy Color), Pokémon Ruby, Sapphire, Emerald, FireRed and LeafGreen, Metroid Fusion, Metroid:
 //   Zero Mission, Castlevania: Aria of Sorrow and Harmony of Dissonance, Wario Land 4 (Game Boy Advance):

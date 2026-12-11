@@ -2259,3 +2259,6 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
+
+msgid "Cada fase entera"
+msgstr "Cada fase inteira"
