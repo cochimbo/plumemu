@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Automatic state.** Two options in the Estado menu: "Guardar estado al salir" saves a state
+  when the game is closed (or another replaces it) and "Cargar último estado al iniciar" loads
+  it when the game is opened. It has a slot of its own, so the ten manual ones are untouched.
+  "Autoguardado cíclico" rewrites that same state every 1 to 30 minutes while playing.
 - **Vampire Killer: every stage whole.** The first map for the MSX: the stage being played,
   all its screens side by side in the game's own order, with the castle's tiles and colours
   (and the prologue at the gate). The cartridge is found by its code, whatever the file is

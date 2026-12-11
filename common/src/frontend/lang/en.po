@@ -1797,3 +1797,6 @@ msgstr "Percussive organ"
 
 msgid "Órgano de rock"
 msgstr "Rock organ"
+
+msgid "Último estado cargado"
+msgstr "Last state loaded"

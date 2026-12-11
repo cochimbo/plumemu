@@ -106,6 +106,9 @@ msgstr "Effets synthé"
 msgid "El VGM no es de una Game Boy ni de una NES: no tiene su chip de sonido."
 msgstr "Le VGM n'est ni d'une Game Boy ni d'une NES : il n'a pas sa puce sonore."
 
+msgid "El audio tal cual lo genera el chip del juego, sin SoundFont ni efectos. Va a mp3/<juego>/original/."
+msgstr "L'audio tel que la puce du jeu le produit, sans SoundFont ni effets. Va dans mp3/<jeu>/original/."
+
 msgid "El juego no ha tocado música en el tiempo que se ha mirado."
 msgstr "Le jeu n'a joué aucune musique pendant le temps observé."
 
@@ -451,6 +454,9 @@ msgstr "Cette chanson seulement"
 msgid "Sonido original"
 msgstr "Son d'origine"
 
+msgid "Sonido original (sin sintetizador)"
+msgstr "Son d'origine (sans synthétiseur)"
+
 msgid "SoundFont"
 msgstr "SoundFont"
 
@@ -633,9 +639,3 @@ msgstr "Ethniques"
 
 msgid "Órganos"
 msgstr "Orgues"
-
-msgid "Sonido original (sin sintetizador)"
-msgstr "Son d'origine (sans synthétiseur)"
-
-msgid "El audio tal cual lo genera el chip del juego, sin SoundFont ni efectos. Va a mp3/<juego>/original/."
-msgstr "L'audio tel que la puce du jeu le produit, sans SoundFont ni effets. Va dans mp3/<jeu>/original/."

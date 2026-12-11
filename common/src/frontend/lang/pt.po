@@ -1797,3 +1797,6 @@ msgstr "Órgão percussivo"
 
 msgid "Órgano de rock"
 msgstr "Órgão de rock"
+
+msgid "Último estado cargado"
+msgstr "Último estado carregado"

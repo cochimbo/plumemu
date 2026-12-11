@@ -56,6 +56,14 @@ struct SettingsBase {
     static constexpr int kMaxOverclock = 400;
     int overclock = 100;
     int stateSlot = 0;  // 0-9
+    // The automatic state, in its own slot (kAutoSlot) apart from the ten manual ones: saved
+    // when the game is closed, loaded when a game is opened.
+    bool autoSaveState = false;
+    bool autoLoadState = false;
+    // Cyclic autosave: the same automatic state rewritten every this many minutes while a game
+    // runs, to lose little after a crash (0 off).
+    static constexpr int kAutoSaveMinutes[] = {0, 1, 2, 5, 10, 15, 30};
+    int autoSaveMinutes = 0;
     int rewindSeconds = 20;  // how far back rewinding reaches, 0 = off
     int fastForward = 4;     // fast-forward speed, times normal (2-10)
     int slowMotion = 50;     // slow-motion speed, percent of normal (10-90)

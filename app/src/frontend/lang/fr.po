@@ -203,6 +203,9 @@ msgstr "Atari 5200"
 msgid "Atari Lynx"
 msgstr "Atari Lynx"
 
+msgid "Autoguardado cíclico"
+msgstr "Sauvegarde auto cyclique"
+
 msgid "Avance rápido (mantener)"
 msgstr "Avance rapide (maintenir)"
 
@@ -315,6 +318,9 @@ msgstr "Chercher dans les dossiers de la bibliothèque"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada %d min"
+msgstr "Toutes les %d min"
+
 msgid "Cada acto entero"
 msgstr "Chaque acte en entier"
 
@@ -323,6 +329,9 @@ msgstr "Chaque acte entier et les niveaux spéciaux"
 
 msgid "Cada acto entero, con su fondo"
 msgstr "Chaque acte entier, avec son arrière-plan"
+
+msgid "Cada fase entera"
+msgstr "Chaque niveau en entier"
 
 msgid "Cada fase entera con sus caminos: los robots y los castillos de Cossack y de Wily"
 msgstr "Chaque niveau en entier avec ses chemins : les robots et les châteaux de Cossack et de Wily"
@@ -401,6 +410,9 @@ msgstr "Charger l'état"
 
 msgid "Cargar estado (ranura %d)"
 msgstr "Charger l'état (emplacement %d)"
+
+msgid "Cargar último estado al iniciar"
+msgstr "Charger le dernier état au démarrage"
 
 msgid "Carpeta: %s"
 msgstr "Dossier : %s"
@@ -915,6 +927,9 @@ msgstr "Sauvegarder l'état"
 
 msgid "Guardar estado (ranura %d)"
 msgstr "Sauvegarder l'état (emplacement %d)"
+
+msgid "Guardar estado al salir"
+msgstr "Sauvegarder l'état en quittant"
 
 msgid "Guardar la pantalla ancha solo para este juego"
 msgstr "Enregistrer l'écran large seulement pour ce jeu"
@@ -2262,6 +2277,3 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
-
-msgid "Cada fase entera"
-msgstr "Chaque niveau en entier"

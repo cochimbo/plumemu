@@ -203,6 +203,9 @@ msgstr "Atari 5200"
 msgid "Atari Lynx"
 msgstr "Atari Lynx"
 
+msgid "Autoguardado cíclico"
+msgstr "Cyclic autosave"
+
 msgid "Avance rápido (mantener)"
 msgstr "Fast forward (hold)"
 
@@ -315,6 +318,9 @@ msgstr "Search the library's folders"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada %d min"
+msgstr "Every %d min"
+
 msgid "Cada acto entero"
 msgstr "Every act in full"
 
@@ -323,6 +329,9 @@ msgstr "Each whole act and the special stages"
 
 msgid "Cada acto entero, con su fondo"
 msgstr "Each whole act, with its background"
+
+msgid "Cada fase entera"
+msgstr "Every stage whole"
 
 msgid "Cada fase entera con sus caminos: los robots y los castillos de Cossack y de Wily"
 msgstr "Every stage in full with its paths: the robots and Cossack's and Wily's castles"
@@ -401,6 +410,9 @@ msgstr "Load state"
 
 msgid "Cargar estado (ranura %d)"
 msgstr "Load state (slot %d)"
+
+msgid "Cargar último estado al iniciar"
+msgstr "Load last state on start"
 
 msgid "Carpeta: %s"
 msgstr "Folder: %s"
@@ -915,6 +927,9 @@ msgstr "Save state"
 
 msgid "Guardar estado (ranura %d)"
 msgstr "Save state (slot %d)"
+
+msgid "Guardar estado al salir"
+msgstr "Save state on exit"
 
 msgid "Guardar la pantalla ancha solo para este juego"
 msgstr "Save the widescreen only for this game"
@@ -2262,6 +2277,3 @@ msgstr "· %d without a cover"
 
 msgid "· %d sin carátulas"
 msgstr "· %d without a cover"
-
-msgid "Cada fase entera"
-msgstr "Every stage whole"
