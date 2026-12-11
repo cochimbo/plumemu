@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Vampire Killer: every stage whole.** The first map for the MSX: the stage being played,
+  all its screens side by side in the game's own order, with the castle's tiles and colours
+  (and the prologue at the gate). The cartridge is found by its code, whatever the file is
+  called.
 - **Mega Man X2 and X3: every stage whole.** The stage being played, scene by scene as the
   game unpacks it (the American cartridges, now that the Cx4 needs no firmware). Their far
   backgrounds are not read yet.

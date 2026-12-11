@@ -360,6 +360,9 @@ msgstr "Each room of each level, whole, with its background"
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Each room whole, with all its screens"
 
+msgid "Cada fase entera, con todas sus pantallas"
+msgstr "Each stage whole, with all its screens"
+
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Each whole sector, with all its rooms"
 
