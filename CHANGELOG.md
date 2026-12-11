@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Mega Man X2 and X3 without cx4.rom.** The Cx4's table of constants is now built from its
+  formulas, word for word the chip's own (the same CRC as cx4.rom), so these two games run
+  with no firmware file, exactly as with it.
 - **Dragon's Curse: every room, whole.** The room being played, all its screens side by
   side, as the game unpacks them, with the room's own tiles and colours (the American
   card).
