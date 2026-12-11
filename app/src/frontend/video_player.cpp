@@ -81,6 +81,7 @@ struct VideoPlayer::Impl {
     int width = 0, height = 0;
     LONG stride = 0;  // bytes; negative: the picture is upside down in memory
     bool hasAudio = false;
+    DWORD videoIndex = 0xFFFFFFFF, audioIndex = 0xFFFFFFFF;  // real stream numbers: ReadSample reports these, not the FIRST_* aliases
     double durationSeconds = 0;
 
     SDL_AudioDeviceID audio = 0;
@@ -197,6 +198,15 @@ struct VideoPlayer::Impl {
         } else {
             reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM), FALSE);
         }
+        // ReadSample says which stream a sample is from by its real number, not by the FIRST_* aliases.
+        for (DWORD i = 0; i < 16; ++i) {
+            ComPtr<IMFMediaType> t;
+            if (FAILED(reader->GetCurrentMediaType(i, &t))) break;
+            GUID major{};
+            if (FAILED(t->GetGUID(MF_MT_MAJOR_TYPE, &major))) continue;
+            if (major == MFMediaType_Video && videoIndex == 0xFFFFFFFF) videoIndex = i;
+            if (major == MFMediaType_Audio && audioIndex == 0xFFFFFFFF) audioIndex = i;
+        }
         PROPVARIANT var;
         PropVariantInit(&var);
         if (SUCCEEDED(reader->GetPresentationAttribute(static_cast<DWORD>(MF_SOURCE_READER_MEDIASOURCE), MF_PD_DURATION, &var)) &&
@@ -307,9 +317,8 @@ struct VideoPlayer::Impl {
                 continue;
             }
             if (!sample) continue;
-            if (hasAudio && stream == static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM)) pushAudio(sample.Get());
-            else if (stream == static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM) || !hasAudio) pushFrame(sample.Get(), time);
-            else pushAudio(sample.Get());
+            if (hasAudio && stream == audioIndex) pushAudio(sample.Get());
+            else if (stream == videoIndex) pushFrame(sample.Get(), time);
         }
         CoUninitialize();
     }
