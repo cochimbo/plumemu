@@ -938,12 +938,22 @@ bool donkeyKongCountryCamera(Console& c, LevelCamera& camera) {
 // left, bottom right) in the level's table of maps; the level's width and height in scenes
 // are the first two bytes of its packed layout (MegaED X's reading of the cartridge). The
 // level is drawn with BG1's tiles, the background with BG2's.
+//
+// Mega Man X2 and X3 keep the layout at 7E:E800 too, but 32 scenes a row whatever the
+// level's width, and the scenes' maps from 7E:2800 (X2) and 7E:2A00 (X3) on, as the
+// tables MegaED X gives for them say (X3's maps table at 86:8B00, where its level loader
+// reads it). Their backgrounds' tables are not known: only the level is read. Their camera
+// is at 7E:00B5 (X3 keeps it 256 pixels past the left edge, and puts it to 0 in the menus).
 
 struct MegaManX {
     const char* title;
     uint32_t level;                       // its number in RAM
-    uint32_t state;                       // 2 while playing
-    uint32_t layouts, maps, backLayouts;  // the tables, a long per level
+    uint32_t state;                       // 2 while playing (0: not known)
+    uint32_t layouts, maps, backLayouts;  // the tables, a long per level (backLayouts 0: not known)
+    uint32_t scenes;                      // the scenes' maps in RAM
+    int stride;                           // scenes a row of the layout in RAM (0: the level's width)
+    uint32_t camera;                      // its left edge, then its top (X3: 256 past its left edge)
+    int cameraOffset;
     const char* const* names;
     int levels;
 };
@@ -952,15 +962,27 @@ const char* const kMmxLevels[] = {"Autopista central", "Launch Octopus", "Sting 
                                   "Storm Eagle", "Spark Mandrill", "Boomer Kuwanger", "Chill Penguin", "Fortaleza de Sigma 1",
                                   "Fortaleza de Sigma 2", "Fortaleza de Sigma 3", "Fortaleza de Sigma 4"};
 
-const MegaManX kMegaManX1 = {"MEGAMAN X", 0x1F7A, 0x1F11, 0x868D24, 0x868E71, 0x868F4F, kMmxLevels, 13};
+const char* const kMmx2Levels[] = {"Fase inicial", "Morph Moth", "Wire Sponge", "Bubble Crab", "Flame Stag",
+                                   "Magna Centipede", "Crystal Snail", "Overdrive Ostrich", "Wheel Gator", "Fase de Sigma 1",
+                                   "Fase de Sigma 2", "Fase de Sigma 3", "Fase de Sigma 4"};
+
+const char* const kMmx3Levels[] = {"Fase inicial", "Blast Hornet", "Blizzard Buffalo", "Gravity Beetle", "Toxic Seahorse",
+                                   "Volt Catfish", "Crush Crawfish", "Tunnel Rhino", "Neon Tiger", "Fase de Vile",
+                                   "Fortaleza de Doppler 1", "Fortaleza de Doppler 2", "Fortaleza de Doppler 3",
+                                   "Fortaleza de Doppler 4", "Fortaleza de Doppler 2 (b)"};
+
+const MegaManX kMegaManX1 = {"MEGAMAN X", 0x1F7A, 0x1F11, 0x868D24, 0x868E71, 0x868F4F, 0x2000, 0, 0x00B4, 0, kMmxLevels, 13};
+const MegaManX kMegaManX2 = {"MEGAMAN X2", 0x1FAD, 0, 0x868888, 0x8689D5, 0, 0x2800, 32, 0x00B5, 0, kMmx2Levels, 13};
+const MegaManX kMegaManX3 = {"MEGAMAN X3", 0x1FAE, 0, 0x8689B3, 0x868B00, 0, 0x2A00, 32, 0x00B5, 256, kMmx3Levels, 15};
 
 const MegaManX* megaManX(Console& c) {
-    if (titleIs(c, kMegaManX1.title)) return &kMegaManX1;
+    for (const MegaManX* g : {&kMegaManX1, &kMegaManX2, &kMegaManX3})
+        if (titleIs(c, g->title)) return g;
     return nullptr;
 }
 
 struct MmxLevel {
-    int number = -1, width = 0, height = 0, backWidth = 0, backHeight = 0;
+    int number = -1, width = 0, height = 0, stride = 0, backWidth = 0, backHeight = 0;
     uint32_t maps = 0;
 };
 
@@ -969,17 +991,23 @@ uint32_t snesLong(Snes& s, uint32_t at) { return static_cast<uint32_t>(s.peek(at
 bool mmxLevel(Snes& s, const MegaManX& g, MmxLevel& l) {
     l.number = s.wramByte(g.level);
     // Only while playing (not paused, not between levels).
-    if (l.number >= g.levels || s.wramByte(g.state) != 2) return false;
+    if (l.number >= g.levels || (g.state && s.wramByte(g.state) != 2)) return false;
+    // X3: the camera is put back to 0 in the menus (pausing too), whose tiles are not the level's.
+    if (g.cameraOffset && static_cast<int>(wramWord(s, g.camera)) < g.cameraOffset) return false;
     const uint32_t layout = snesLong(s, g.layouts + static_cast<uint32_t>(l.number) * 3);
     l.width = s.peek(layout), l.height = s.peek(layout + 1);
-    const uint32_t back = snesLong(s, g.backLayouts + static_cast<uint32_t>(l.number) * 3);
-    l.backWidth = s.peek(back), l.backHeight = s.peek(back + 1);
+    l.stride = g.stride ? g.stride : l.width;
+    if (g.backLayouts) {
+        const uint32_t back = snesLong(s, g.backLayouts + static_cast<uint32_t>(l.number) * 3);
+        l.backWidth = s.peek(back), l.backHeight = s.peek(back + 1);
+    }
     l.maps = snesLong(s, g.maps + static_cast<uint32_t>(l.number) * 3);
     // The layout in RAM is the one in the cartridge: as wide and high as it says, and only
     // scenes there is room for.
-    if (l.width <= 0 || l.height <= 0 || l.width * l.height > 0x400) return false;
-    for (int i = 0; i < l.width * l.height; ++i)
-        if (s.wramByte(0xE800 + static_cast<uint32_t>(i)) >= (0xA600 - 0x2000) / 0x200) return false;
+    if (l.width <= 0 || l.height <= 0 || l.width > l.stride || l.stride * l.height > 0x400) return false;
+    for (int y = 0; y < l.height; ++y)
+        for (int x = 0; x < l.width; ++x)
+            if (s.wramByte(0xE800 + static_cast<uint32_t>(y * l.stride + x)) >= (0xA600 - g.scenes) / 0x200) return false;
     return s.ppu().modeMid() == 1;
 }
 
@@ -991,14 +1019,15 @@ std::string mmxName(Console& c) {
 }
 
 // The scenes of a layout (at `layout` in RAM, `width` by `height`), their maps at `scenes`.
-std::vector<uint32_t> mmxPlane(Snes& s, const MmxLevel& l, uint32_t layout, uint32_t scenes, int width, int height, int bg, uint32_t& backdrop) {
+std::vector<uint32_t> mmxPlane(Snes& s, const MmxLevel& l, uint32_t layout, uint32_t scenes, int width, int height, int stride, int bg,
+                               uint32_t& backdrop) {
     const SnesArt art(s, bg, 4);
     backdrop = art.backdrop();
     const int w = width * 256, h = height * 256;
     std::vector<uint32_t> pixels(static_cast<size_t>(w) * h, 0);
     for (int sy = 0; sy < height; ++sy)
         for (int sx = 0; sx < width; ++sx) {
-            const uint32_t scene = s.wramByte(layout + static_cast<uint32_t>(sy * width + sx));
+            const uint32_t scene = s.wramByte(layout + static_cast<uint32_t>(sy * stride + sx));
             for (int my = 0; my < 16; ++my)
                 for (int mx = 0; mx < 16; ++mx) {
                     const uint32_t map = wramWord(s, scenes + scene * 0x200 + static_cast<uint32_t>(my * 16 + mx) * 2);
@@ -1019,11 +1048,11 @@ bool readMegaManX(Console& c, std::vector<LevelMap::Scene>& scenes) {
     MmxLevel l;
     if (!g || !mmxLevel(s, *g, l)) return false;
     uint32_t backdrop = 0;
-    std::vector<uint32_t> front = mmxPlane(s, l, 0xE800, 0x2000, l.width, l.height, 0, backdrop);
+    std::vector<uint32_t> front = mmxPlane(s, l, 0xE800, g->scenes, l.width, l.height, l.stride, 0, backdrop);
     scenes.push_back(gameScene(std::move(front), l.width * 256, l.height * 256, backdrop, g->names[l.number]));
     if (l.backWidth > 0 && l.backHeight > 0 && l.backWidth * l.backHeight <= 0x400) {
         uint32_t back = 0;
-        std::vector<uint32_t> pixels = mmxPlane(s, l, 0xEC00, 0xA600, l.backWidth, l.backHeight, 1, back);
+        std::vector<uint32_t> pixels = mmxPlane(s, l, 0xEC00, 0xA600, l.backWidth, l.backHeight, l.backWidth, 1, back);
         for (uint32_t& p : pixels)
             if (!p) p = back;
         scenes.push_back(gameScene(std::move(pixels), l.backWidth * 256, l.backHeight * 256, back, g->names[l.number], true));
@@ -1037,8 +1066,8 @@ bool megaManXCamera(Console& c, LevelCamera& camera) {
     MmxLevel l;
     if (!g || !mmxLevel(s, *g, l)) return false;
     camera.level = g->names[l.number];
-    camera.x = wramWord(s, 0x00B4);
-    camera.y = wramWord(s, 0x00B6);
+    camera.x = wramWord(s, g->camera) - g->cameraOffset;
+    camera.y = wramWord(s, g->camera + 2);
     camera.width = 256;
     camera.height = 224;
     return true;

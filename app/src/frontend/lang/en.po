@@ -2259,3 +2259,6 @@ msgstr "· %d without a cover"
 
 msgid "· %d sin carátulas"
 msgstr "· %d without a cover"
+
+msgid "Cada fase entera"
+msgstr "Every stage whole"

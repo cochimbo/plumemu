@@ -2259,3 +2259,6 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
+
+msgid "Cada fase entera"
+msgstr "Chaque niveau en entier"
