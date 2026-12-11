@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Final Fantasy (WonderSwan Color): the whole world, and every town, castle and dungeon.**
+  The first map for the WonderSwan: the world whole (255 by 255 squares), and the map you
+  are in, read from the cartridge with the tiles and colours the game has loaded for it.
 - **Every setting from the command line.** `--set section.key=value` (repeatable) gives any
   setting of plumemu.ini for that run only, without touching the file; keys it does not know
   are refused. Shortcuts for the usual ones: `--no-sprite-limit`, `--auto-save-on-exit`,

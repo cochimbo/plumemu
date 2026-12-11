@@ -21,6 +21,7 @@
 #include "../../../nintendo/src/core/level_reader.h"
 #include "../../../pcengine/src/core/level_reader.h"
 #include "../../../msx/src/core/level_reader.h"
+#include "../../../wonderswan/src/core/level_reader.h"
 #include "../../../nintendo/src/core/nes/nes.h"
 #include "../../../sega/src/core/cheats.h"
 #include "../../../sega/src/core/system.h"
@@ -876,11 +877,27 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
     plumnin::Console* nin = m_->app.romLoaded ? nintendo() : nullptr;
     plumpce::PcEngine* pce = m_->app.romLoaded && m_->app.console ? m_->app.console->pcEngine() : nullptr;
     plummsx::Msx* msx = m_->app.romLoaded && m_->app.console ? m_->app.console->msx() : nullptr;
+    plumws::WonderSwan* ws = m_->app.romLoaded && m_->app.console ? m_->app.console->wonderSwan() : nullptr;
     if (MegaDrive* md = m_->app.romLoaded ? sega() : nullptr) reader = plumsg::levelReaderFor(*md);
     else if (nin) reader = plumnin::levelReaderFor(*nin);
     else if (pce) reader = plumpce::levelReaderFor(*pce);
     else if (msx) reader = plummsx::levelReaderFor(*msx);
+    else if (ws) reader = plumws::levelReaderFor(*ws);
     if (reader.empty()) maps.setReader({}, {}, {});
+    else if (ws)
+        maps.setReader(
+            reader,
+            [this](std::vector<plum::LevelMap::Scene>& scenes) {
+                plumws::WonderSwan* w = m_->app.console ? m_->app.console->wonderSwan() : nullptr;
+                return w && plumws::readLevel(*w, scenes);
+            },
+            [this](LevelMapsWindow::Camera& camera) {
+                plumws::WonderSwan* w = m_->app.console ? m_->app.console->wonderSwan() : nullptr;
+                plumws::LevelCamera c;
+                if (!w || !plumws::readCamera(*w, c)) return false;
+                camera = {c.level, c.x, c.y, c.width, c.height};
+                return true;
+            });
     else if (msx)
         maps.setReader(
             reader,
