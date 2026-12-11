@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Castlevania: Circle of the Moon (Game Boy Advance): the whole castle.** Its 257 rooms, each
+  where the castle's map puts them, read from the cartridge with their tiles and colours, and
+  where you are on it.
 - **Music to MP3 from scripts.** In `plumemu-headless`, `--extract-songs` (Mega Drive and
   friends) and `--rip-songs` (Game Boy, Color, NES, Super Nintendo) take `--rip-mp3` to write
   each song also as an .mp3 (twice round its loop, faded out), through the Roland sound or the
