@@ -42,7 +42,7 @@ public:
     void call(uint16_t cs, uint16_t ip, bool far, const uint8_t* regs) override {
         if (!events_) return;
         const uint32_t address = ((static_cast<uint32_t>(cs) << 4) + ip) & 0xFFFFF;
-        events_->called(address, static_cast<uint64_t>(far) << 32 | static_cast<uint64_t>(cs) << 16 | ip, regs, 4);
+        events_->called(address, static_cast<uint64_t>(far) << 32 | static_cast<uint64_t>(cs) << 16 | ip, regs, 8);
     }
     void interrupt(uint8_t vector) override {
         if (events_) events_->interrupted(vector);
@@ -84,15 +84,18 @@ public:
     void setInterruptsOnly(bool on) override { ws_.cpu().setInterruptsOnly(on); }
     // Near or far as the game called it, returning to F000:FFF0 (far) or FFF0 in its own
     // segment (near), where it is stopped.
-    void call(uint32_t, uint64_t context, int reg, uint8_t value) override {
+    void call(uint32_t, uint64_t context, const int* regs) override {
         V30MZ& cpu = ws_.cpu();
         const V30MZ::State saved = cpu.state();
         V30MZ::State& st = cpu.state();
         const bool far = (context >> 32) & 1;
         const uint16_t cs = static_cast<uint16_t>(context >> 16), ip = static_cast<uint16_t>(context);
         static constexpr int kReg[4] = {V30MZ::AX, V30MZ::BX, V30MZ::CX, V30MZ::DX};
-        uint16_t& r = st.r[kReg[reg & 3]];
-        r = static_cast<uint16_t>((r & 0xFF00) | value);
+        for (int i = 0; i < 8; ++i) {
+            uint16_t& r = st.r[kReg[i & 3]];
+            if (regs[i] < 0) continue;
+            r = i < 4 ? static_cast<uint16_t>((r & 0xFF00) | regs[i]) : static_cast<uint16_t>((r & 0x00FF) | regs[i] << 8);
+        }
         st.halted = 0;
         constexpr uint16_t kBackCs = 0xF000, kBackIp = 0xFFF0;
         if (far) {
@@ -113,7 +116,7 @@ public:
         st = saved;
         st.cycles = now;
     }
-    const char* registers() const override { return "ABCD"; }  // AL BL CL DL
+    const char* registers() const override { return "AL BL CL DL AH BH CH DH"; }
     uint64_t soundClock() const override { return ws_.cpu().state().cycles; }
     double soundClockHz() const override { return WonderSwan::kClockHz; }
 

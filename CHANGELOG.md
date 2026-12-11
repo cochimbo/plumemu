@@ -14,6 +14,14 @@ releases.
   width, so a wider (European) front leaves nothing of itself on the spine, and its box is as
   wide as that front. The cover on an NES cartridge is cut at the sides to the label's shape
   instead of squashed, and the strip above its label no longer reads "Mike Tyson's Punch-Out!!".
+- **Sacar canciones: Golden Axe and Mr. Driller (WonderSwan Color) give their music.**
+  The hunt now tries a routine that queues the request with its other registers as the
+  game set them (Golden Axe asks with "play" in AL and the song in DL: 76 songs), and
+  looks at the WonderSwan's high registers too (Mr. Driller's song goes in DH: 12 songs).
+- **Neutopia II: the houses, the caves and the labyrinths.** Besides the overworld, each
+  of the game's other three maps whole: every house and cave, and both maps of
+  labyrinths, each part with its own tiles and colours; the screens no room uses are left
+  black.
 - **Mega Man X: every stage whole, with its background.** The stage being played, scene by
   scene as the game unpacks it, and its far background as a scene of its own (the American
   cartridge). Parts of a stage that load other tiles further on come out with the tiles
