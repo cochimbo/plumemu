@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Sacar canciones: Golden Axe and Mr. Driller (WonderSwan Color) give their music.**
+  The hunt now tries a routine that queues the request with its other registers as the
+  game set them (Golden Axe asks with "play" in AL and the song in DL: 76 songs), and
+  looks at the WonderSwan's high registers too (Mr. Driller's song goes in DH: 12 songs).
 - **Zelda: Oracle of Seasons and Oracle of Ages: every dungeon, floor by floor.** Each floor
   whole, its large rooms where the dungeon's map puts them, laid out by the game's own
   routines like the overworld.
