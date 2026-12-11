@@ -151,6 +151,19 @@ msgstr "Agudos"
 msgid "Ajustar"
 msgstr "Ajustar"
 
+msgid ""
+"Ajustes que acepta --set seccion.clave=valor (los mismos que el fichero plumemu.ini, aquí con su valor\n"
+"por defecto). Valen solo para esta vez: el fichero no se toca. Los valores sí/no pueden darse como\n"
+"yes/no, 1/0 o true/false. Los mandos, el historial, los favoritos y las claves de\n"
+"las cuentas no se pueden dar así.\n"
+"Ejemplo: plumemu juego.sfc --set video.filter=crt --set states.auto_load_on_start=yes"
+msgstr ""
+"Ajustes que --set secção.chave=valor aceita (os mesmos do ficheiro plumemu.ini, aqui com o seu valor\n"
+"por omissão). Valem só desta vez: o ficheiro não é alterado. Os valores sim/não podem dar-se como\n"
+"yes/no, 1/0 ou true/false. Os comandos, o histórico, os favoritos e as chaves das contas não\n"
+"podem ser dados assim.\n"
+"Exemplo: plumemu jogo.sfc --set video.filter=crt --set states.auto_load_on_start=yes"
+
 msgid "Alejar"
 msgstr "Afastar"
 
@@ -202,6 +215,9 @@ msgstr "Atari 5200"
 
 msgid "Atari Lynx"
 msgstr "Atari Lynx"
+
+msgid "Autoguardado cíclico"
+msgstr "Autoguardado cíclico"
 
 msgid "Avance rápido (mantener)"
 msgstr "Avanço rápido (segurar)"
@@ -315,6 +331,9 @@ msgstr "Procurar nas pastas da biblioteca"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "Cada %d min"
+msgstr "A cada %d min"
+
 msgid "Cada acto entero"
 msgstr "Cada ato inteiro"
 
@@ -323,6 +342,9 @@ msgstr "Cada ato inteiro e as fases especiais"
 
 msgid "Cada acto entero, con su fondo"
 msgstr "Cada ato inteiro, com o seu fundo"
+
+msgid "Cada fase entera"
+msgstr "Cada fase inteira"
 
 msgid "Cada fase entera con sus caminos: los robots y los castillos de Cossack y de Wily"
 msgstr "Cada fase inteira com os seus caminhos: os robôs e os castelos de Cossack e de Wily"
@@ -338,6 +360,9 @@ msgstr "Cada fase inteira, com o seu fundo"
 
 msgid "Cada fase entera, con sus dos partes"
 msgstr "Cada fase inteira, com as suas duas partes"
+
+msgid "Cada fase entera, con todas sus pantallas"
+msgstr "Cada fase inteira, com todos os seus ecrãs"
 
 msgid "Cada fase entera: los robots, Doc Robot y el castillo de Wily"
 msgstr "Cada fase inteira: os robôs, Doc Robot e o castelo de Wily"
@@ -359,9 +384,6 @@ msgstr "Cada sala de cada nível, inteira, com o seu fundo"
 
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Cada sala inteira, com todos os seus ecrãs"
-
-msgid "Cada fase entera, con todas sus pantallas"
-msgstr "Cada fase inteira, com todos os seus ecrãs"
 
 msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
 msgstr "O mundo inteiro, e a vila, castelo ou masmorra em que estás"
@@ -404,6 +426,9 @@ msgstr "Carregar estado"
 
 msgid "Cargar estado (ranura %d)"
 msgstr "Carregar estado (slot %d)"
+
+msgid "Cargar último estado al iniciar"
+msgstr "Carregar último estado ao iniciar"
 
 msgid "Carpeta: %s"
 msgstr "Pasta: %s"
@@ -918,6 +943,9 @@ msgstr "Salvar estado"
 
 msgid "Guardar estado (ranura %d)"
 msgstr "Salvar estado (slot %d)"
+
+msgid "Guardar estado al salir"
+msgstr "Guardar estado ao sair"
 
 msgid "Guardar la pantalla ancha solo para este juego"
 msgstr "Guardar o ecrã panorâmico só para este jogo"
@@ -1502,6 +1530,41 @@ msgstr "Opacidade"
 
 msgid "Opciones"
 msgstr "Opções"
+
+msgid ""
+"Opciones de ajustes (valen solo para esta vez; el fichero de ajustes no se toca):\n"
+"  --set seccion.clave=valor   cualquier ajuste del fichero plumemu.ini (se puede repetir):\n"
+"                         --set states.auto_load_on_start=yes --set speed.run_ahead=2\n"
+"  --no-sprite-limit      dibujar todos los sprites de una línea (video.no_sprite_limit)\n"
+"  --auto-save-on-exit    guardar el estado automático al cerrar el juego (states.auto_save_on_exit)\n"
+"  --auto-load            cargar el estado automático al abrir un juego (states.auto_load_on_start)\n"
+"  --auto-save-minutes N  autoguardado cíclico cada N minutos, 0 sin él (states.auto_save_minutes)\n"
+"  --volume N / --mute    volumen 0-100 / silencio (audio.volume, audio.mute)\n"
+"  --scale s              integer, fit o stretch (video.scale)\n"
+"  --window-scale N       tamaño de la ventana, 1-8 veces la pantalla (video.window_scale)\n"
+"  --run-ahead N          fotogramas de adelanto, 0-4 (speed.run_ahead)\n"
+"  --rewind S             segundos de rebobinado, 0-60 (speed.rewind_seconds)\n"
+"  --overclock N          velocidad del procesador en %, 100-400 (console.overclock)\n"
+"  --language l           es, en, fr o pt (interface.language)\n"
+"  --ui-size N            tamaño de la interfaz en %, 75-250, o auto (interface.size)\n"
+"  --help-set             la lista de todos los ajustes que acepta --set, con sus valores"
+msgstr ""
+"Opções de ajustes (valem só desta vez; o ficheiro de ajustes não é alterado):\n"
+"  --set secção.chave=valor  qualquer ajuste do ficheiro plumemu.ini (pode repetir-se):\n"
+"                         --set states.auto_load_on_start=yes --set speed.run_ahead=2\n"
+"  --no-sprite-limit      desenhar todos os sprites de uma linha (video.no_sprite_limit)\n"
+"  --auto-save-on-exit    guardar o estado automático ao fechar o jogo (states.auto_save_on_exit)\n"
+"  --auto-load            carregar o estado automático ao abrir um jogo (states.auto_load_on_start)\n"
+"  --auto-save-minutes N  gravação automática cíclica a cada N minutos, 0 sem ela (states.auto_save_minutes)\n"
+"  --volume N / --mute    volume 0-100 / silêncio (audio.volume, audio.mute)\n"
+"  --scale s              integer, fit ou stretch (video.scale)\n"
+"  --window-scale N       tamanho da janela, 1-8 vezes o ecrã (video.window_scale)\n"
+"  --run-ahead N          fotogramas de avanço, 0-4 (speed.run_ahead)\n"
+"  --rewind S             segundos de retrocesso, 0-60 (speed.rewind_seconds)\n"
+"  --overclock N          velocidade do processador em %, 100-400 (console.overclock)\n"
+"  --language l           es, en, fr ou pt (interface.language)\n"
+"  --ui-size N            tamanho da interface em %, 75-250, ou auto (interface.size)\n"
+"  --help-set             a lista de todos os ajustes que --set aceita, com os seus valores"
 
 msgid "Opciones de este juego..."
 msgstr "Opções deste jogo..."
@@ -2265,6 +2328,3 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
-
-msgid "Cada fase entera"
-msgstr "Cada fase inteira"

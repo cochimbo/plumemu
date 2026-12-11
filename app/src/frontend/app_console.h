@@ -46,6 +46,8 @@ struct AppCommandLine {
     int testPattern() const { return test; }
 };
 extern const char* const kHelp;
+extern const char* const kHelpSettings;       // --help-set: the head of the list of settings
+extern const char* const kHelpSettingsShort;  // what --help adds about --set
 
 // The console before any game: a Mega Drive with none, as plumsg had.
 void newConsole(std::unique_ptr<GameConsole>& console);

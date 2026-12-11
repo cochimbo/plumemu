@@ -103,6 +103,31 @@ const char* const kHelp = N_(
     "en español de las versiones anteriores de plumsg (--pantalla-completa, --biblioteca...)\n"
     "siguen valiendo.");
 
+const char* const kHelpSettingsShort = N_(
+    "Opciones de ajustes (valen solo para esta vez; el fichero de ajustes no se toca):\n"
+    "  --set seccion.clave=valor   cualquier ajuste del fichero plumemu.ini (se puede repetir):\n"
+    "                         --set states.auto_load_on_start=yes --set speed.run_ahead=2\n"
+    "  --no-sprite-limit      dibujar todos los sprites de una línea (video.no_sprite_limit)\n"
+    "  --auto-save-on-exit    guardar el estado automático al cerrar el juego (states.auto_save_on_exit)\n"
+    "  --auto-load            cargar el estado automático al abrir un juego (states.auto_load_on_start)\n"
+    "  --auto-save-minutes N  autoguardado cíclico cada N minutos, 0 sin él (states.auto_save_minutes)\n"
+    "  --volume N / --mute    volumen 0-100 / silencio (audio.volume, audio.mute)\n"
+    "  --scale s              integer, fit o stretch (video.scale)\n"
+    "  --window-scale N       tamaño de la ventana, 1-8 veces la pantalla (video.window_scale)\n"
+    "  --run-ahead N          fotogramas de adelanto, 0-4 (speed.run_ahead)\n"
+    "  --rewind S             segundos de rebobinado, 0-60 (speed.rewind_seconds)\n"
+    "  --overclock N          velocidad del procesador en %, 100-400 (console.overclock)\n"
+    "  --language l           es, en, fr o pt (interface.language)\n"
+    "  --ui-size N            tamaño de la interfaz en %, 75-250, o auto (interface.size)\n"
+    "  --help-set             la lista de todos los ajustes que acepta --set, con sus valores");
+
+const char* const kHelpSettings = N_(
+    "Ajustes que acepta --set seccion.clave=valor (los mismos que el fichero plumemu.ini, aquí con su valor\n"
+    "por defecto). Valen solo para esta vez: el fichero no se toca. Los valores sí/no pueden darse como\n"
+    "yes/no, 1/0 o true/false. Los mandos, el historial, los favoritos y las claves de\n"
+    "las cuentas no se pueden dar así.\n"
+    "Ejemplo: plumemu juego.sfc --set video.filter=crt --set states.auto_load_on_start=yes");
+
 bool AppCommandLine::parse(const std::string& a, int& i, int argc, char** argv) {
     auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
     if (a == "--bios") bios = true;
