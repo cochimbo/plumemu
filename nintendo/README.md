@@ -30,7 +30,7 @@ there is:
   chosen), the sound (two pulses, triangle, noise and DMC), and the mappers NROM, MMC1,
   UxROM, CNROM, MMC3 (MMC3A and MMC6 too), AxROM, MMC2, MMC4, Color Dreams, BNROM /
   NINA-001, GxROM, Camerica, UNROM 180, Sunsoft FME-7 (without its sound), Namco 108,
-  Action 53, Holy Diver, TxSROM, MMC5 (with its sound) and Konami's VRC1, VRC2, VRC3, VRC4
+  Action 53, Holy Diver, TxSROM, MMC5 (with its sound) and Konami's VRC1, VRC2, VRC3, VRC4,
   VRC6 and VRC7 (with their sound), from iNES and NES 2.0 files. Battery saves, cheats in Game Genie and Pro Action Replay
   codes, and RetroAchievements. It passes the 140 test ROMs of the suite in Tests:
   blargg's processor, PPU, APU and DMA tests (also on PAL), the sprite 0 hit and overflow
