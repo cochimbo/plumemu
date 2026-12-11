@@ -270,6 +270,9 @@ private:
     RoomTextures roomTextures_;
     std::vector<RoomPiece> room_;
     void upload(Custom& c, const GltfModel& model);
+    // A compact disc's data side, drawn in code (a mirror with its sheen and clamping ring).
+    gl::GLuint discBack_ = 0;
+    static gl::GLuint makeDiscBack();
     gl::GLuint fbo_ = 0, colour_ = 0, depth_ = 0;
     // Drawn first with 4 samples a pixel, then resolved into colour_: the boxes' thin
     // edges no longer shimmer as they move.

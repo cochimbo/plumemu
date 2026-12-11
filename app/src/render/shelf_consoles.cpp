@@ -1251,32 +1251,16 @@ bool BoxShelf::addDisc(const Item& item, Part p, const Mat4& place) {
     p.texture = art;
     p.texFaces = art ? 1 << 4 : 0;
     parts_.push_back(p);
-    // The disc's back, seen when it is turned: a mirror with rings of other tints (the
-    // rainbow of a real disc's data side), a darker inner edge and the clear clamping ring.
-    struct Ring {
-        float radius;
-        Vec3 colour;
-    };
-    const Ring rings[] = {
-        {0.865f, {0.86f, 0.87f, 0.9f}},    // the mirror's outer rim
-        {0.80f, {0.72f, 0.76f, 0.86f}},    // the data area, a cool tint
-        {0.70f, {0.84f, 0.74f, 0.84f}},    // magenta
-        {0.60f, {0.72f, 0.84f, 0.88f}},    // cyan
-        {0.50f, {0.80f, 0.86f, 0.74f}},    // green
-        {0.40f, {0.86f, 0.80f, 0.72f}},    // gold
-        {0.33f, {0.62f, 0.64f, 0.70f}},    // the dark inner edge of the data
-        {0.31f, {0.9f, 0.92f, 0.94f}},     // the clear clamping ring
-        {0.19f, {0.74f, 0.76f, 0.8f}},     // and the plastic round the hole
-    };
-    p.texFaces = 0;
+    // The disc's back, seen when it is turned: the mirror drawn in code (discBack_).
+    p.model = place * translate(0, 0, -0.0001f) * scale(0.889f, 0.889f, 0.009f);
+    p.colour = {1, 1, 1};
     p.shine = 1.0f;
-    float z = -0.0048f;
-    for (const Ring& r : rings) {
-        p.model = place * translate(0, 0, z) * scale(r.radius, r.radius, 0.0003f);
-        p.colour = r.colour;
-        parts_.push_back(p);
-        z -= 0.00025f;
-    }
+    p.texture = discBack_;
+    p.texFaces = 1 << 5;
+    p.texRect = {0, 0, 1, 1};
+    parts_.push_back(p);
+    p.texture = 0;
+    p.texFaces = 0;
     p.model = place * scale(0.111f, 0.111f, 0.02f);
     p.colour = {kBackground[0], kBackground[1], kBackground[2]};
     p.shine = 0;

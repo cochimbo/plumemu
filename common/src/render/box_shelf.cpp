@@ -185,6 +185,64 @@ BoxShelf::BoxShelf() {
     }
 
     vertexArray(v, &vao_, &vbo_);
+    discBack_ = makeDiscBack();
+}
+
+gl::GLuint BoxShelf::makeDiscBack() {
+    // The data side of a compact disc seen from above: a silver mirror whose fine tracks
+    // split the light into a faint rainbow that sweeps round in bright and dark wedges, the
+    // clear plastic of the clamping ring in the middle, and the thin rim.
+    constexpr int n = 768;
+    std::vector<unsigned char> px(static_cast<size_t>(n) * n * 4, 255);
+    auto smooth = [](float a, float b, float x) {
+        const float t = std::min(1.0f, std::max(0.0f, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+    };
+    auto hue = [](float h, float* c) {
+        for (int i = 0; i < 3; ++i) c[i] = 0.5f + 0.5f * std::cos(2 * kPi * (h - i / 3.0f));
+    };
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            const float dx = (x + 0.5f) / n * 2 - 1, dy = (y + 0.5f) / n * 2 - 1;
+            const float r = std::sqrt(dx * dx + dy * dy), a = std::atan2(dy, dx);
+            float c[3];
+            if (r < 0.30f) {
+                // The clear clamping ring: pale plastic with a soft ring of light.
+                const float k = 0.80f + 0.06f * std::cos(r * 60.0f);
+                c[0] = k * 0.96f, c[1] = k * 0.97f, c[2] = k;
+            } else {
+                // Brushed silver, brighter in two opposite wedges, with the rainbow on top.
+                const float wedge = 0.5f + 0.5f * std::cos(2 * a + 0.7f);
+                const float wedge2 = 0.5f + 0.5f * std::cos(3 * a - 0.9f + r * 3.0f);
+                float rainbow[3];
+                hue(a / (2 * kPi) * 2.0f + r * 1.3f, rainbow);
+                const float sheen = 0.28f * wedge + 0.12f * wedge2;
+                const float grooves = 0.02f * std::sin(r * 900.0f) + 0.015f * std::sin(r * 310.0f + a * 3);
+                const float base = 0.66f + sheen + grooves;
+                const float tint = 0.20f * (0.35f + wedge);
+                for (int i = 0; i < 3; ++i) c[i] = base * (1 - tint) + rainbow[i] * tint * 1.15f;
+                // The mirror band next to the clamping ring is smoother, the data area darker at its edges.
+                const float data = smooth(0.40f, 0.43f, r) * (1 - smooth(0.965f, 0.985f, r));
+                const float dark = 1 - 0.12f * data;
+                for (float& v : c) v *= dark;
+                // A thin groove where the clamping ring ends, and the rim's bevel.
+                const float groove = smooth(0.29f, 0.31f, r) * (1 - smooth(0.31f, 0.335f, r));
+                for (float& v : c) v *= 1 - 0.35f * groove;
+                const float rim = smooth(0.985f, 0.995f, r);
+                for (float& v : c) v = v * (1 - rim) + 0.93f * rim;
+            }
+            unsigned char* o = &px[(static_cast<size_t>(y) * n + x) * 4];
+            for (int i = 0; i < 3; ++i) o[i] = static_cast<unsigned char>(std::min(1.0f, std::max(0.0f, c[i])) * 255);
+        }
+    }
+    gl::GLuint t = 0;
+    gl::GenTextures(1, &t);
+    gl::BindTexture(gl::TEXTURE_2D, t);
+    gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, gl::LINEAR_MIPMAP_LINEAR);
+    gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, gl::LINEAR);
+    gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA8, n, n, 0, gl::RGBA, gl::UNSIGNED_BYTE, px.data());
+    gl::GenerateMipmap(gl::TEXTURE_2D);
+    return t;
 }
 
 void BoxShelf::vertexArray(const std::vector<float>& v, gl::GLuint* vao, gl::GLuint* vbo) {
@@ -317,6 +375,7 @@ BoxShelf::~BoxShelf() {
     if (msFbo_) gl::DeleteFramebuffers(1, &msFbo_);
     if (msColour_) gl::DeleteRenderbuffers(1, &msColour_);
     if (msDepth_) gl::DeleteRenderbuffers(1, &msDepth_);
+    if (discBack_) gl::DeleteTextures(1, &discBack_);
     if (colour_) gl::DeleteTextures(1, &colour_);
     if (depth_) gl::DeleteTextures(1, &depth_);
     if (vbo_) gl::DeleteBuffers(1, &vbo_);
@@ -705,6 +764,8 @@ void BoxShelf::addCartridge(const Item& item, const Mat4& place) {
         // A cover's middle, cut to the picture's shape.
         if (!p.labelWhole && item.width > 0 && item.height > 0) {
             std::array<float, 4>& r = p.labelRect;
+            // A GBA box's silver band ("GAME BOY ADVANCE") is not part of a label's picture.
+            if (item.system == ConsoleSystem::GameBoyAdvance) r[0] += (r[2] - r[0]) * 0.20f;
             const float w = (r[2] - r[0]) * static_cast<float>(item.width), ph = (r[3] - r[1]) * static_cast<float>(item.height);
             if (w / ph > own.pictureAspect) {
                 // Wider than the picture: its sides are cut off, not squashed in.
