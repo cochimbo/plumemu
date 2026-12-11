@@ -543,6 +543,9 @@ msgstr "Descarregar: %s"
 msgid "Descripción"
 msgstr "Descrição"
 
+msgid "Desde el principio"
+msgstr "Desde o início"
+
 msgid "Disparo"
 msgstr "Tiro"
 
@@ -1095,6 +1098,9 @@ msgstr "Não é possível conectar ao RetroAchievements."
 msgid "No se puede grabar con ese tamaño"
 msgstr "Não é possível gravar com esse tamanho"
 
+msgid "No se puede reproducir el vídeo: %s"
+msgstr "Não foi possível reproduzir o vídeo: %s"
+
 msgid "No se pueden conseguir en %s"
 msgstr "Não podem ser conquistadas no %s"
 
@@ -1142,6 +1148,9 @@ msgstr "Ecrã panorâmico"
 
 msgid "Pantalla de título"
 msgstr "Ecrã de título"
+
+msgid "Pausa"
+msgstr "Pausa"
 
 msgid "Piano brillante"
 msgstr "Piano brilhante"
@@ -1266,6 +1275,9 @@ msgstr "Slot %d (%s)"
 msgid "Ranura %d (vacía)"
 msgstr "Slot %d (vazio)"
 
+msgid "Reanudar"
+msgstr "Retomar"
+
 msgid "Recibiendo la partida del anfitrión..."
 msgstr "Recebendo a partida do anfitrião..."
 
@@ -1292,6 +1304,9 @@ msgstr "Reescala (experimental)"
 
 msgid "Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."
 msgstr "Atualização alta desativada: a placa de vídeo não deixa esperar pelo monitor (vsync)."
+
+msgid "Repetir"
+msgstr "Repetir"
 
 msgid "Respiración"
 msgstr "Respiração"

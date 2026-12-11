@@ -274,7 +274,7 @@ void BoxShelf::setConsoleModel(ConsoleModel which, const GltfModel& model, float
 
 void BoxShelf::setCartridgeModel(ConsoleSystem system, const GltfModel& model, float turnX, float turnZ, const float labelArea[4],
                                  const float pictureArea[4], int labelTurn, float pictureAspect, float pictureMiddle, float turnY,
-                                 int labelImage) {
+                                 int labelImage, int headerImage) {
     Custom& c = custom_[kCartCustom + static_cast<int>(system)];
     upload(c, model);
     // Turned to stand, then centred and stretched to the cartridge's real size.
@@ -302,6 +302,7 @@ void BoxShelf::setCartridgeModel(ConsoleSystem system, const GltfModel& model, f
     std::copy(pictureArea, pictureArea + 4, c.pictureArea);
     c.labelTurn = labelTurn;
     c.labelImage = labelImage;
+    c.headerImage = headerImage;
     c.pictureAspect = pictureAspect;
     c.pictureMiddle = pictureMiddle;
 }
@@ -704,11 +705,19 @@ void BoxShelf::addCartridge(const Item& item, const Mat4& place) {
         // A cover's middle, cut to the picture's shape.
         if (!p.labelWhole && item.width > 0 && item.height > 0) {
             std::array<float, 4>& r = p.labelRect;
-            const float w = (r[2] - r[0]) * static_cast<float>(item.width);
-            const float h = std::min(w / own.pictureAspect / static_cast<float>(item.height), r[3] - r[1]);
-            const float mid = r[1] + (r[3] - r[1]) * own.pictureMiddle;
-            r[1] = std::clamp(mid - h / 2, r[1], r[3] - h);
-            r[3] = r[1] + h;
+            const float w = (r[2] - r[0]) * static_cast<float>(item.width), ph = (r[3] - r[1]) * static_cast<float>(item.height);
+            if (w / ph > own.pictureAspect) {
+                // Wider than the picture: its sides are cut off, not squashed in.
+                const float cut = ph * own.pictureAspect / static_cast<float>(item.width);
+                const float mid = (r[0] + r[2]) / 2;
+                r[0] = mid - cut / 2;
+                r[2] = mid + cut / 2;
+            } else {
+                const float h = std::min(w / own.pictureAspect / static_cast<float>(item.height), r[3] - r[1]);
+                const float mid = r[1] + (r[3] - r[1]) * own.pictureMiddle;
+                r[1] = std::clamp(mid - h / 2, r[1], r[3] - h);
+                r[3] = r[1] + h;
+            }
         }
         p.texRect = {0, 0, 1, 1};
         p.reflect = true;
@@ -749,6 +758,7 @@ void BoxShelf::addShelfBox(const Item& item, int index, const Mat4& place) {
         p.texture = item.texture;
         p.texFaces = 1 << 1;
         if (cover.spine[2] > cover.spine[0]) p.texRect = cover.spine;
+        else if (spineFromEdge(item.system)) p.texRect = edgeOfFront(cover.front);
         else p.texRect = {cover.front[0], cover.front[1], cover.front[0] + (cover.front[2] - cover.front[0]) * bd / bw,
                           cover.front[3]};
     }
@@ -1115,7 +1125,10 @@ unsigned int BoxShelf::render(const std::vector<Item>& items, int selected, int 
             gl::BindVertexArray(c.vao);
             const int images = static_cast<int>(c.textures.size());
             for (const GltfModel::Batch& b : c.batches) {
-                const bool textured = b.image >= 0 && b.image < images, bumped = b.normals >= 0 && b.normals < images;
+                // The strip that names another game (the NES model's) is left plain dark.
+                const bool header = c.headerImage >= 0 && b.image == c.headerImage;
+                const bool textured = !header && b.image >= 0 && b.image < images, bumped = b.normals >= 0 && b.normals < images;
+                if (header) gl::Uniform3f(uColour, 0.03f, 0.03f, 0.035f);
                 gl::Uniform1i(uTexFaces, textured ? 1 << kGltfFace : 0);
                 if (textured) gl::BindTexture(gl::TEXTURE_2D, c.textures[static_cast<size_t>(b.image)]);
                 gl::Uniform1i(uMask, textured && b.mask ? 1 : 0);
@@ -1127,6 +1140,7 @@ unsigned int BoxShelf::render(const std::vector<Item>& items, int selected, int 
                     gl::ActiveTexture(gl::TEXTURE0);
                 }
                 gl::DrawArrays(gl::TRIANGLES, b.first, b.count);
+                if (header) gl::Uniform3f(uColour, p.colour.x, p.colour.y, p.colour.z);
             }
             gl::Uniform1i(uHasNormals, 0);
             gl::Uniform1i(uHasLabel, 0);

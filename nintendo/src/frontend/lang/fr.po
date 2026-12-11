@@ -347,9 +347,6 @@ msgstr "Arrêter"
 msgid "Parar la grabación"
 msgstr "Arrêter l'enregistrement"
 
-msgid "Pausa"
-msgstr "Pause"
-
 msgid "Percusión"
 msgstr "Percussions"
 
@@ -408,9 +405,6 @@ msgstr "Ré#"
 
 msgid "Región"
 msgstr "Région"
-
-msgid "Repetir"
-msgstr "Répéter"
 
 msgid "Ruido"
 msgstr "Bruit"

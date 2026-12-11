@@ -333,6 +333,9 @@ msgstr "Cada fase inteira com os seus caminhos: os robôs e os castelos de Proto
 msgid "Cada fase entera con sus caminos: los robots, la fortaleza de Mr. X y el castillo de Wily"
 msgstr "Cada fase inteira com os seus caminhos: os robôs, a fortaleza de Mr. X e o castelo de Wily"
 
+msgid "Cada fase entera, con su fondo"
+msgstr "Cada fase inteira, com o seu fundo"
+
 msgid "Cada fase entera, con sus dos partes"
 msgstr "Cada fase inteira, com as suas duas partes"
 
@@ -351,6 +354,12 @@ msgstr "Cada nível e o mapa de cada mundo"
 msgid "Cada nivel y el mapa del mundo"
 msgstr "Cada nível e o mapa do mundo"
 
+msgid "Cada sala de cada nivel, entera, con su fondo"
+msgstr "Cada sala de cada nível, inteira, com o seu fundo"
+
+msgid "Cada sala entera, con todas sus pantallas"
+msgstr "Cada sala inteira, com todos os seus ecrãs"
+
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Cada setor inteiro, com todas as suas salas"
 
@@ -365,12 +374,6 @@ msgstr "Cada zona inteira"
 
 msgid "Cada zona entera, con todas sus salas"
 msgstr "Cada zona inteira, com todas as suas salas"
-
-msgid "El castillo entero, con todas sus salas"
-msgstr "O castelo inteiro, com todas as suas salas"
-
-msgid "Los dos castillos enteros, con todas sus salas"
-msgstr "Os dois castelos inteiros, com todas as suas salas"
 
 msgid "Cada zona por la que se mueve la cámara, entera"
 msgstr "Cada zona por onde a câmera passa, inteira"
@@ -401,6 +404,13 @@ msgstr "Pasta: %s"
 
 msgid "Carátula desde imagen..."
 msgstr "Capa a partir de imagem..."
+
+msgid ""
+"Carátulas, imágenes, vídeos y demás que se han descargado\n"
+"de ScreenScraper, y descargar lo que falte."
+msgstr ""
+"Capas, imagens, vídeos e o resto baixados\n"
+"do ScreenScraper, e baixar o que faltar."
 
 msgid ""
 "Cierra el juego (guarda su partida de cartucho) y vuelve a la\n"
@@ -604,6 +614,9 @@ msgstr ""
 "O adaptador de cinco jogadores (TurboTap) na única porta da consola, para os jogos\n"
 "de vários jogadores (Bomberman, Dungeon Explorer...). O plumemu liga-lhe os comandos 1 e 2."
 
+msgid "El castillo entero, con todas sus salas"
+msgstr "O castelo inteiro, com todas as suas salas"
+
 msgid "El fondo de la biblioteca: un color o una imagen tuya."
 msgstr "O fundo da biblioteca: uma cor ou uma imagem sua."
 
@@ -634,6 +647,9 @@ msgstr "O monitor está a %d Hz: é preciso um de 100 Hz ou mais."
 
 msgid "El mundo entero y cada mazmorra"
 msgstr "O mundo inteiro e cada masmorra"
+
+msgid "El mundo entero, cada casa y cueva, y cada laberinto"
+msgstr "O mundo inteiro, cada casa e caverna, e cada labirinto"
 
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
@@ -923,6 +939,9 @@ msgstr "Histórico"
 msgid "Hoenn entera por fuera y cada interior"
 msgstr "Hoenn inteira por fora e cada interior"
 
+msgid "Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"
+msgstr "Holodrum e Subrosia inteiras, cada região na sua estação, e cada piso de cada masmorra"
+
 msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
 msgstr "Hyrule inteira, e cada masmorra e cada grupo de casas e cavernas com todas as suas salas"
 
@@ -1075,6 +1094,9 @@ msgstr "A placa de vídeo não deixa esperar pelo monitor (vsync): está desativ
 msgid "La unidad FM (YM2413) venía en las Master System japonesas; con esto está también en las demás regiones, para los juegos que la usan si la encuentran."
 msgstr "A unidade FM (YM2413) vinha nos Master System japoneses; com isto ela também está nas outras regiões, para os jogos que a usam quando a encontram."
 
+msgid "Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"
+msgstr "Labrynna inteira, no presente e no passado, e cada piso de cada masmorra"
+
 msgid "Las cajas de los juegos en 3D: ábrelas y lleva el cartucho a la consola para jugar."
 msgstr "As caixas dos jogos em 3D: abra uma e leve o cartucho ao console para jogar."
 
@@ -1172,6 +1194,9 @@ msgstr ""
 
 msgid "Los discos de PC Engine CD arrancan con la System Card, que plumemu tampoco incluye. Usa la 3.0 (o la Super System Card): sirve para todos los discos, también los de Super CD-ROM², y es la que hace falta para los de la Arcade Card."
 msgstr "Os discos de PC Engine CD arrancam com a System Card, que o plumemu também não inclui. Use a 3.0 (ou a Super System Card): serve para todos os discos, também os de Super CD-ROM², e é a que os da Arcade Card precisam."
+
+msgid "Los dos castillos enteros, con todas sus salas"
+msgstr "Os dois castelos inteiros, com todas as suas salas"
 
 msgid ""
 "Los efectos (anillos, saltos, golpes...) suenan como en la consola y solo la música\n"
@@ -1299,6 +1324,9 @@ msgstr "Ficheiros do ScreenScraper..."
 
 msgid "Medios graves"
 msgstr "Médios graves"
+
+msgid "Medios..."
+msgstr "Mídia..."
 
 msgid "Menú de estados"
 msgstr "Menu de estados"
@@ -1680,6 +1708,9 @@ msgstr "Reiniciar"
 
 msgid "Reintentar"
 msgstr "Tentar de novo"
+
+msgid "Reproduce el vídeo descargado de ScreenScraper"
+msgstr "Reproduz o vídeo baixado do ScreenScraper"
 
 msgid "Reset (en la consola)"
 msgstr "Reset (na consola)"
@@ -2228,21 +2259,3 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
-
-msgid "Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"
-msgstr "Holodrum e Subrosia inteiras, cada região na sua estação, e cada piso de cada masmorra"
-
-msgid "Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"
-msgstr "Labrynna inteira, no presente e no passado, e cada piso de cada masmorra"
-
-msgid "El mundo entero, cada casa y cueva, y cada laberinto"
-msgstr "O mundo inteiro, cada casa e caverna, e cada labirinto"
-
-msgid "Cada sala de cada nivel, entera, con su fondo"
-msgstr "Cada sala de cada nível, inteira, com o seu fundo"
-
-msgid "Cada sala entera, con todas sus pantallas"
-msgstr "Cada sala inteira, com todos os seus ecrãs"
-
-msgid "Cada fase entera, con su fondo"
-msgstr "Cada fase inteira, com o seu fundo"

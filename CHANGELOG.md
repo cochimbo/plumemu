@@ -10,6 +10,18 @@ releases.
 - **Dragon's Curse: every room, whole.** The room being played, all its screens side by
   side, as the game unpacks them, with the room's own tiles and colours (the American
   card).
+- **3D shelf, NES and Super Nintendo boxes and cartridges.** A Super Nintendo sleeve scanned
+  stacked (front, spine, back) now shows its back on the box, not a bare black card. A box
+  whose cover is only the front no longer gets a strip of the picture on its spine, but the
+  colours of its edge; and an NES sleeve is split into back, spine and front by the spine's
+  width, so a wider (European) front leaves nothing of itself on the spine, and its box is as
+  wide as that front. The cover on an NES cartridge is cut at the sides to the label's shape
+  instead of squashed, and the strip above its label no longer reads "Mike Tyson's Punch-Out!!".
+- **Media and video from the game's panel.** A "Medios..." button right under Jugar opens
+  what was downloaded from ScreenScraper (covers, sleeves, screenshots, videos...), and
+  when the game has its video a play button shows it in a window in front of everything,
+  with sound, pause, restart and volume (Space pauses, Esc closes). On Windows it plays
+  with Media Foundation; elsewhere it opens the file with the system's player.
 - **Sacar canciones: Golden Axe and Mr. Driller (WonderSwan Color) give their music.**
   The hunt now tries a routine that queues the request with its other registers as the
   game set them (Golden Axe asks with "play" in AL and the song in DL: 76 songs), and
