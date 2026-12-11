@@ -481,7 +481,34 @@ int main(int argc, char** argv) {
         stopVideo();
         if (!same) startVideo(format);
     };
+    // The automatic state, in its own slot so the manual ones stay as they are: saved when the
+    // game is closed (or another one replaces it), loaded when the game is opened.
+    auto autoSave = [&] {
+        if (!settings.autoSaveState || !app->romLoaded || !app->console || netPlaying()) return;
+        const std::string why = app->saveState(kAutoSlot);
+        std::error_code ec;
+        if (achievements.gameLoaded()) writeFile(app->progressPath(kAutoSlot), achievements.saveProgress());
+        else std::filesystem::remove(std::filesystem::u8path(app->progressPath(kAutoSlot)), ec);
+        (void)why;
+    };
+    auto autoLoad = [&] {
+        if (!settings.autoLoadState || !app->romLoaded || hardcore() || netPlaying()) return;
+        std::error_code ec;
+        if (!std::filesystem::exists(std::filesystem::u8path(app->statePath(kAutoSlot)), ec)) return;
+        bool loaded = false;
+        const std::string why = app->loadState(kAutoSlot, &loaded);
+        if (!loaded) {
+            ui->notify(why);
+            return;
+        }
+        extras.stateLoaded(true);
+        std::vector<uint8_t> progress;
+        if (!readFile(app->progressPath(kAutoSlot), progress)) progress.clear();
+        achievements.loadProgress(progress);
+        ui->notify(tr("Último estado cargado"));
+    };
     auto load = [&](const std::string& path, int test = -1) {
+        autoSave();  // the game this one replaces
         extras.beforeLoad(path);
         stopVideo();
         useGameOptions(path);  // before loading: the region may be the game's own
@@ -495,6 +522,7 @@ int main(int argc, char** argv) {
             rewind.clear();
             setRewindLimits();
             runAheadFailed = false;
+            autoLoad();
         } else {
             useGameOptions(app->romLoaded ? app->romPath : std::string());
             extras.loadFailed(path);
@@ -709,6 +737,7 @@ int main(int argc, char** argv) {
         stopNet(tr("Has salido de la partida en red"), false);
         extras.stopping();
         stopVideo();
+        autoSave();
         save();  // the game's own options, while they are still its
         app->unload(capturing ? nullptr : window);
         achievements.unloadGame();
@@ -1267,6 +1296,7 @@ int main(int argc, char** argv) {
     netSocket.reset();
     extras.stopping();
     stopVideo();
+    autoSave();
     app->saveBattery();
     save();
     for (auto& s : app->slots)

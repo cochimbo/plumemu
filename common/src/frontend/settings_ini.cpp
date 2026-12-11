@@ -180,6 +180,8 @@ void Settings::parse(std::istream& in, Settings& s) {
             else if (key == "fps_counter_corner") s.fpsCorner = std::clamp(std::atoi(value.c_str()), 0, kFpsCorners - 1);
         } else if (section == "states") {
             if (key == "slot") s.stateSlot = std::clamp(std::atoi(value.c_str()), 0, 9);
+            else if (key == "auto_save_on_exit") s.autoSaveState = yes(value);
+            else if (key == "auto_load_on_start") s.autoLoadState = yes(value);
         } else if (section == "library") {
             if (key == "folder") {
                 if (!value.empty() && std::find(s.libraryFolders.begin(), s.libraryFolders.end(), value) == s.libraryFolders.end())
@@ -325,6 +327,10 @@ void Settings::write(std::ostream& out) const {
         << "\n[states]\n"
         << "# slot: the active state slot, 0 to 9.\n"
         << "slot = " << stateSlot << "\n"
+        << "# auto_save_on_exit: save a state of its own when the game is closed. auto_load_on_start: load it\n"
+        << "# when the game is opened. Neither touches the ten manual slots.\n"
+        << "auto_save_on_exit = " << flag(autoSaveState) << "\n"
+        << "auto_load_on_start = " << flag(autoLoadState) << "\n"
         << "\n[library]\n"
         << "# folder: where your games are (one line per folder). open_at_start: show the library when\n"
         << "# " << appInfo().name << kLibraryComment

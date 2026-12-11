@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Automatic state.** Two options in the Estado menu: "Guardar estado al salir" saves a state
+  when the game is closed (or another replaces it) and "Cargar último estado al iniciar" loads
+  it when the game is opened. It has a slot of its own, so the ten manual ones are untouched.
 - **Mega Man X2 and X3: every stage whole.** The stage being played, scene by scene as the
   game unpacks it (the American cartridges, now that the Cx4 needs no firmware). Their far
   backgrounds are not read yet.

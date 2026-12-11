@@ -29,6 +29,8 @@
 namespace PLUM_APP_NAMESPACE {
 
 constexpr int kSlots = 10;
+// The automatic state's slot number: after the manual ones, so its file (.s10) is its own.
+constexpr int kAutoSlot = kSlots;
 constexpr size_t kRewindBytes = size_t{256} << 20;  // memory the rewind snapshots may take
 
 inline std::string withoutExtension(const std::string& path) {
@@ -276,7 +278,7 @@ struct App {
         std::filesystem::create_directories(std::filesystem::u8path(statesDir), ec);
         if (!console->saveState(data) || !writeFile(statePath(slot), data))
             return trf("No se pudo guardar el estado en %s: ¿falta espacio en el disco?", statePath(slot).c_str());
-        refreshSlot(slot);
+        if (slot < kSlots) refreshSlot(slot);
         return trf("Estado guardado en la ranura %d", slot);
     }
 

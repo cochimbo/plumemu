@@ -1334,6 +1334,15 @@ msgstr "States menu"
 msgid "Menú de estados..."
 msgstr "States menu..."
 
+msgid "Guardar estado al salir"
+msgstr "Save state on exit"
+
+msgid "Cargar último estado al iniciar"
+msgstr "Load last state on start"
+
+msgid "Último estado cargado"
+msgstr "Last state loaded"
+
 msgid "Menús (todas las opciones)"
 msgstr "Menus (every option)"
 

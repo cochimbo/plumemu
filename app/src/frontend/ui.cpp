@@ -463,6 +463,15 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
                             state.romLoaded && used && !state.netPlaying && !state.hardcore))
             out.loadState = settings_.stateSlot;
         if (ImGui::MenuItem(tr("Menú de estados..."), "F4")) toggleStateMenu();
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("Guardar estado al salir"), nullptr, settings_.autoSaveState)) {
+            settings_.autoSaveState = !settings_.autoSaveState;
+            out.settingsChanged = true;
+        }
+        if (ImGui::MenuItem(tr("Cargar último estado al iniciar"), nullptr, settings_.autoLoadState)) {
+            settings_.autoLoadState = !settings_.autoLoadState;
+            out.settingsChanged = true;
+        }
         ImGui::SeparatorText(tr("Ranura (F6 / F7)"));
         for (int i = 0; i < static_cast<int>(state.slots.size()); ++i) {
             const SlotInfo& info = state.slots[static_cast<size_t>(i)];
