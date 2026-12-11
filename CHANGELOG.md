@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **3D shelf, NES and Super Nintendo boxes and cartridges.** A Super Nintendo sleeve scanned
+  stacked (front, spine, back) now shows its back on the box, not a bare black card. A box
+  whose cover is only the front no longer gets a strip of the picture on its spine, but the
+  colours of its edge; and an NES sleeve is split into back, spine and front by the spine's
+  width, so a wider (European) front leaves nothing of itself on the spine, and its box is as
+  wide as that front. The cover on an NES cartridge is cut at the sides to the label's shape
+  instead of squashed, and the strip above its label no longer reads "Mike Tyson's Punch-Out!!".
 - **Mega Man X: every stage whole, with its background.** The stage being played, scene by
   scene as the game unpacks it, and its far background as a scene of its own (the American
   cartridge). Parts of a stage that load other tiles further on come out with the tiles
