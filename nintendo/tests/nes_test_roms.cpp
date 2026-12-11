@@ -6,6 +6,10 @@
 //   nes-test-roms ROOT --all        also the ones not expected to pass yet
 //   nes-test-roms --run ROM [--frames N] [--png OUT] [--pad BUTTONS] [--pal]   one ROM, to look at it
 //   nes-test-roms --accuracycoin ROM [--all] [--png OUT]   AccuracyCoin (see below)
+//   nes-test-roms --holy-mapperel DIR   Holy Mapperel's ROMs (github.com/pinobatch/holy-mapperel,
+//                                       built: its testroms folder): each must find the mapper
+//                                       its name says (M4_..., M78.3_...) and a detailed result
+//                                       of 0000
 //
 // A test passes in one of three ways, depending on how it reports:
 //   status     blargg's newer ones: 0 at 6000 once DE B0 61 is at 6001 (0x81 asks for a reset)
@@ -581,10 +585,44 @@ int runOne(int argc, char** argv) {
     return 0;
 }
 
+// Holy Mapperel finds the mapper, the PRG and CHR sizes, then prints a four-digit detailed
+// result (PRG RAM, PRG ROM, IRQ, CHR), 0000 when all is as it should be.
+int runHolyMapperel(const std::filesystem::path& dir) {
+    std::vector<std::filesystem::path> roms;
+    for (const auto& e : std::filesystem::directory_iterator(dir))
+        if (e.path().extension() == ".nes") roms.push_back(e.path());
+    std::sort(roms.begin(), roms.end());
+    int bad = 0;
+    for (const auto& rom : roms) {
+        const std::string name = rom.filename().string();
+        std::string error;
+        auto nes = load(rom.string(), &error);
+        std::string text;
+        if (nes) {
+            for (int f = 0; f < 900; ++f) nes->runFrame();
+            text = nes->screenText();
+        } else {
+            text = error;
+        }
+        // The first line starts with the mapper's number, three digits.
+        const int mapper = std::atoi(name.c_str() + 1);
+        char want[8];
+        std::snprintf(want, sizeof want, "%03d", mapper);
+        size_t first = text.find_first_not_of(" \n");
+        const bool found = first != std::string::npos && text.compare(first, 3, want) == 0;
+        const bool pass = found && text.find(": 0000") != std::string::npos;
+        if (!pass) ++bad;
+        std::printf("%s %s%s\n", pass ? "pass" : "FAIL", name.c_str(), pass ? "" : (": " + oneLine(text)).c_str());
+    }
+    std::printf("Holy Mapperel: %zu ROMs, %d failed\n", roms.size(), bad);
+    return bad || roms.empty() ? 1 : 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc >= 3 && std::strcmp(argv[1], "--run") == 0) return runOne(argc, argv);
+    if (argc == 3 && std::strcmp(argv[1], "--holy-mapperel") == 0) return runHolyMapperel(argv[2]);
     if (argc >= 3 && std::strcmp(argv[1], "--accuracycoin") == 0) return runAccuracyCoin(argc, argv);
     if (argc < 2) {
         std::fprintf(stderr, "usage: nes-test-roms ROOT [--all] | --run ROM [--frames N] [--png OUT] [--pad AB] |\n"
