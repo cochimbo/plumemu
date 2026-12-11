@@ -245,6 +245,9 @@ SleeveShape sleeveShape(ConsoleSystem s, float aspect) {
     if (s == ConsoleSystem::Nes) d = {12.7f / 18.2f, 3.8f / 18.2f};
     else if (s == ConsoleSystem::Snes) d = {18.0f / 12.7f, 3.8f / 12.7f};
     else if (familyOf(s) == Family::VirtualBoy) d = {1.12f, 0.14f};
+    // A Japanese Game Boy sleeve (1.9 times as wide as tall): fronts 0.857 times as wide as
+    // tall and a spine of 0.183 (seams measured on its scans).
+    if (d.front == 1.0f && aspect < 2.0f && aspect > 1.7f) d.spine = 0.183f;
     const float left = aspect - 2 * d.front;
     if (left >= d.spine * 0.7f && left <= d.spine * 1.45f) d.spine = left;
     d.front = std::max(0.3f, (aspect - d.spine) / 2);
@@ -599,8 +602,9 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         const bool hasTop = cover.top[2] > cover.top[0] && cover.top[3] > cover.top[1];
         // What a cover with only its front leaves bare is painted in its colours: the back
         // with the front's (a little darker), the sides with those along its edge.
-        const Vec3 backColour = item.tinted ? Vec3{item.tint[0] * 0.85f, item.tint[1] * 0.85f, item.tint[2] * 0.85f} : card;
-        const Vec3 sideColour = item.tinted ? Vec3{item.edge[0], item.edge[1], item.edge[2]} : card;
+        // (darker than the front, so that the sides and the back are told apart from it)
+        const Vec3 backColour = item.tinted ? Vec3{item.tint[0] * 0.6f, item.tint[1] * 0.6f, item.tint[2] * 0.6f} : card;
+        const Vec3 sideColour = item.tinted ? Vec3{item.edge[0] * 0.7f, item.edge[1] * 0.7f, item.edge[2] * 0.7f} : card;
         const bool side = opensAtSide(item.system, S.w, S.h);
         // The front, the back and the spine (left), then the other sides but the open end.
         add(translate(0, 0, bd / 2 - kCard / 2) * scale(bw, bh, kCard), item.texture ? Vec3{1, 1, 1} : card, cardShine, 1 << 4);
