@@ -2235,8 +2235,8 @@ msgstr "Holodrum et Subrosia en entier, chaque région dans sa saison, et chaque
 msgid "Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"
 msgstr "Labrynna en entier, dans le présent et dans le passé, et chaque étage de chaque donjon"
 
-msgid "El mundo entero, cada zona con sus gráficos"
-msgstr "Le monde entier, chaque région avec ses graphismes"
+msgid "El mundo entero, cada casa y cueva, y cada laberinto"
+msgstr "Le monde entier, chaque maison et grotte, et chaque labyrinthe"
 
 msgid "Cada sala de cada nivel, entera, con su fondo"
 msgstr "Chaque salle de chaque niveau, entière, avec son arrière-plan"

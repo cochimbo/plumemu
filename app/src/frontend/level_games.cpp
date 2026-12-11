@@ -61,7 +61,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoy, "Metroid II - Return of Samus", N_("Cada zona por la que se mueve la cámara, entera")},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Seasons", N_("Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Ages", N_("Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"), true},
-    {ConsoleSystem::PcEngine, "Neutopia II", N_("El mundo entero, cada zona con sus gráficos"), true},
+    {ConsoleSystem::PcEngine, "Neutopia II", N_("El mundo entero, cada casa y cueva, y cada laberinto"), true},
     {ConsoleSystem::GameBoyAdvance, "Wario Land 4", N_("Cada sala de cada nivel, entera, con su fondo"), true},
 };
 

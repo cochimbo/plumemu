@@ -1,7 +1,7 @@
 // Level readers for PC Engine games (level_reader.h).
 //
 //   Neutopia II (the American card). The game keeps each map (0 the overworld, 1 the
-//   houses and caves, 2 and 3 the dungeons) as 16x16 screens of 16x12 blocks (16x16
+//   houses and caves, 2 and 3 the labyrinths) as 16x16 screens of 16x12 blocks (16x16
 //   pixels each). Its header (bank 40, 6 bytes a map) points to three tables: each
 //   screen's entry in the list of packed screens, something per screen, and each screen's
 //   part of the world. A part (its header: 9 bytes) says where its packing tree is (the
@@ -20,6 +20,9 @@
 //   02:9D86 its colours to the palette buffer at 0A8A) with interrupts off, and then the
 //   savestate taken before is put back. A block's tile is the half's (+100 or +200), its
 //   palette its nibble plus the half's (+0 or +6), as 25AA has them.
+//
+//   Maps 1 to 3 fill the grid's unused screens with packed screen 0 of part 0 (an empty
+//   room): those are left black.
 #include "level_reader.h"
 
 #include <algorithm>
@@ -72,6 +75,9 @@ struct Neutopia {
     // The map's three tables: screens to packed screens, (unused here), screens to parts.
     uint16_t table(int map, int k) const { return word(static_cast<uint32_t>(map * 6 + k * 2)); }
     int partOf(int map, int screen) const { return byte(table(map, 2) + static_cast<uint32_t>(screen)); }
+    int packedOf(int map, int screen) const { return byte(table(map, 0) + static_cast<uint32_t>(screen)); }
+    // A screen no room uses (maps 1 to 3 only).
+    bool unused(int map, int screen) const { return map != 0 && packedOf(map, screen) == 0 && partOf(map, screen) == 0; }
     uint16_t partHeader(int map, int part) const {
         const uint32_t at = table(map, 2) + 0x100u + static_cast<uint32_t>(part) * 2;
         return static_cast<uint16_t>(byte(at) | byte(at + 1) << 8);
@@ -82,7 +88,7 @@ struct Neutopia {
 std::vector<uint8_t> unpackScreen(const Neutopia& n, int map, int screen) {
     const uint16_t header = n.partHeader(map, n.partOf(map, screen));
     const uint32_t tree = n.word(header), list = tree + 0x240;
-    const int packed = n.byte(n.table(map, 0) + static_cast<uint32_t>(screen));
+    const int packed = n.packedOf(map, screen);
     uint32_t at = static_cast<uint32_t>(n.byte(list + static_cast<uint32_t>(packed)) | n.byte(list + 0x100u + static_cast<uint32_t>(packed)) << 8);
     int shift = 0x80, current = 0;
     auto bit = [&]() {
@@ -146,27 +152,32 @@ uint32_t colour(int c) {
 std::string neutopiaName(PcEngine& pce) {
     if (!isNeutopia2(pce)) return {};
     const Neutopia n{pce};
-    // Walking the overworld: its tables where the map's header has them.
-    if (n.ram(kMap) != 0) return {};
-    if ((n.ram(kMapTables) | n.ram(kMapTables + 1) << 8) != n.table(0, 0)) return {};
-    if (n.ram(kPart) != n.partOf(0, n.ram(kScreen))) return {};
-    return "Neutopia";
+    // In a map: its tables where the map's header has them.
+    const int map = n.ram(kMap);
+    if (map > 3) return {};
+    if ((n.ram(kMapTables) | n.ram(kMapTables + 1) << 8) != n.table(map, 0)) return {};
+    if (n.ram(kPart) != n.partOf(map, n.ram(kScreen)) || n.unused(map, n.ram(kScreen))) return {};
+    static const char* const kNames[] = {"Neutopia", "Casas y cuevas", "Laberintos 1", "Laberintos 2"};
+    return kNames[map];
 }
 
 bool readNeutopia(PcEngine& pce, std::vector<LevelMap::Scene>& scenes) {
     const std::string name = neutopiaName(pce);
     if (name.empty()) return false;
     const Neutopia n{pce};
-    const int map = 0;
+    const int map = n.ram(kMap);
     std::vector<std::vector<uint8_t>> screens(256);
-    for (int s = 0; s < 256; ++s) screens[static_cast<size_t>(s)] = unpackScreen(n, map, s);
+    std::vector<bool> drawn(256, false);
+    for (int s = 0; s < 256; ++s) {
+        if (n.unused(map, s)) drawn[static_cast<size_t>(s)] = true;
+        else screens[static_cast<size_t>(s)] = unpackScreen(n, map, s);
+    }
 
     const int width = 16 * kScreenWidth, height = 16 * kScreenHeight;
     std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0xFF000000u);
     std::vector<uint8_t> state;
     if (!pce.saveState(state, true)) return false;
     bool ok = true;
-    std::vector<bool> drawn(256, false);
     uint32_t backdrop = 0xFF000000u;
     for (int first = 0; first < 256 && ok; ++first) {
         if (drawn[static_cast<size_t>(first)]) continue;
@@ -185,7 +196,7 @@ bool readNeutopia(PcEngine& pce, std::vector<LevelMap::Scene>& scenes) {
         };
         uint32_t colours[256];
         for (int i = 0; i < 256; ++i) colours[i] = colour(n.ram(static_cast<uint16_t>(kPalettes + i * 2)) | n.ram(static_cast<uint16_t>(kPalettes + i * 2 + 1)) << 8);
-        if (first == 0) backdrop = colours[0];
+        if (first == 0 && map == 0) backdrop = colours[0];
         const uint16_t* vram = pce.vdc().state().vram;
         for (int s = first; s < 256; ++s) {
             if (drawn[static_cast<size_t>(s)] || n.partOf(map, s) != part) continue;
