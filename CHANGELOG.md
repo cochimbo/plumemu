@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- **Final Fantasy II (WonderSwan Color): every town, castle and dungeon.** The map you are in,
+  whole, as the game unpacks it, with its tiles and colours. Its world is not read yet.
 - **Final Fantasy (WonderSwan Color): the whole world, and every town, castle and dungeon.**
   The first map for the WonderSwan: the world whole (255 by 255 squares), and the map you
   are in, read from the cartridge with the tiles and colours the game has loaded for it.

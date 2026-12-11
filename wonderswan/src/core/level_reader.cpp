@@ -13,6 +13,14 @@
 //   world. The map is at 0602 and the player, in blocks, at 0604 (x) and 0605 (y), drawn
 //   104 pixels from the screen's left and 64 from its top. The tiles are the ones loaded for the
 //   map, with its palettes.
+//
+//   Final Fantasy II (its WonderSwan Color cartridge, 4 MB), in a town, castle or dungeon:
+//   the game unpacks the map into the cartridge's SRAM, 48x48 blocks a word each, the back
+//   screen's at 4602 and the front one's at 5802 (block 0 and block 1 nothing). A block is
+//   4 tile words at the bank and offset at D603 and D600 (8 bytes a block, both screens).
+//   C01C is the map (0 the world, which the game keeps only round the player and is not read
+//   yet) and the player, in blocks, is at C020 (x) and C022 (y), drawn where Final Fantasy
+//   draws it. The screens are at 3000 and 3800.
 #include "level_reader.h"
 
 #include <algorithm>
@@ -186,6 +194,117 @@ bool readFinalFantasy(WonderSwan& ws, std::vector<LevelMap::Scene>& scenes) {
     return true;
 }
 
+// ---- Final Fantasy II.
+
+constexpr uint16_t kFf2Map = 0xC01C, kFf2X = 0xC020, kFf2Y = 0xC022, kFf2Blocks = 0xD600, kFf2BlockBank = 0xD603;
+constexpr uint32_t kFf2Back = 0x4602, kFf2Front = 0x5802;  // in the SRAM
+constexpr int kFf2Side = 48;
+
+bool isFinalFantasy2(WonderSwan& ws) {
+    const std::vector<uint8_t>& rom = ws.rom();
+    if (rom.size() != kRomSize || !ws.color() || ws.sram().size() < kFf2Front + kFf2Side * kFf2Side * 2) return false;
+    // Where the game draws a block from the map in the SRAM (3B77D1) and a block's four words (3B9000).
+    static const uint8_t map[] = {0xB8, 0x00, 0x10, 0x8E, 0xD8, 0xBE, 0x02, 0x46};
+    static const uint8_t block[] = {0xC1, 0xE0, 0x03, 0x8B, 0xD8, 0xB8, 0x00, 0x00, 0x8E, 0xD8, 0x8E, 0xC0, 0xBE, 0x00, 0xC6};
+    return std::equal(std::begin(map), std::end(map), rom.begin() + 0x3B77D1) &&
+           std::equal(std::begin(block), std::end(block), rom.begin() + 0x3B9000);
+}
+
+struct Ff2Map {
+    bool ok = false;
+    int map = 0, width = 0, height = 0;  // the blocks the map has (from 0,0)
+    uint32_t blocks = 0;
+};
+
+uint16_t sramWord(const std::vector<uint8_t>& sram, uint32_t at) {
+    return at + 1 < sram.size() ? static_cast<uint16_t>(sram[at] | sram[at + 1] << 8) : 0;
+}
+uint16_t ff2Cell(WonderSwan& ws, uint32_t grid, int x, int y) {
+    return sramWord(ws.sram(), grid + static_cast<uint32_t>((y * kFf2Side + x) * 2));
+}
+
+Ff2Map ff2Map(WonderSwan& ws) {
+    Ff2Map m;
+    m.map = ramWord(ws, kFf2Map);
+    if (m.map == 0) return m;  // the world
+    const Display& d = ws.display();
+    if (!d.fourBits() || d.state().port[Display::MapBase] != 0x76) return m;
+    m.blocks = static_cast<uint32_t>(ws.ram()[kFf2BlockBank] & 0x3F) << 16 | ramWord(ws, kFf2Blocks);
+    for (int y = 0; y < kFf2Side; ++y)
+        for (int x = 0; x < kFf2Side; ++x)
+            if (ff2Cell(ws, kFf2Back, x, y) != 0) m.width = std::max(m.width, x + 1), m.height = std::max(m.height, y + 1);
+    if (m.width == 0) return m;
+    // The block under the player as the back screen shows it (not a menu or a fight).
+    const std::vector<uint8_t>& rom = ws.rom();
+    const uint8_t* p = d.state().port;
+    const int px = ws.ram()[kFf2X], py = ws.ram()[kFf2Y];
+    int same = 0, cells = 0;
+    for (int dy = -2; dy <= 2; ++dy)
+        for (int dx = -5; dx <= 5; ++dx) {
+            const int bx = px + dx, by = py + dy;
+            if (bx < 0 || by < 0 || bx >= m.width || by >= m.height) continue;
+            const int sx = kPlayerLeft + dx * kBlock + p[Display::Scr1X], sy = kPlayerTop + dy * kBlock + p[Display::Scr1Y];
+            const uint16_t at = static_cast<uint16_t>(0x3000 + (((sy & 0xFF) >> 3) * 32 + ((sx & 0xFF) >> 3)) * 2);
+            ++cells;
+            if (ramWord(ws, at) == romWord(rom, m.blocks + ff2Cell(ws, kFf2Back, bx, by) * 8u)) ++same;
+        }
+    m.ok = cells > 0 && same * 5 >= cells * 3;
+    return m;
+}
+
+std::string ff2Name(const Ff2Map& m) {
+    char name[16];
+    std::snprintf(name, sizeof name, "Mapa %02d", m.map);
+    return m.ok ? name : std::string();
+}
+
+bool readFinalFantasy2(WonderSwan& ws, std::vector<LevelMap::Scene>& scenes) {
+    const Ff2Map m = ff2Map(ws);
+    if (!m.ok) return false;
+    const std::vector<uint8_t>& rom = ws.rom();
+    const Display& d = ws.display();
+    const uint8_t back = d.state().port[Display::BackColor];
+    const uint32_t backdrop = d.paletteColor(back >> 4, back & 0x0F);
+    const int width = m.width * kBlock, height = m.height * kBlock;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (int by = 0; by < m.height; ++by)
+        for (int bx = 0; bx < m.width; ++bx) {
+            const uint16_t cell = ff2Cell(ws, kFf2Back, bx, by);
+            if (cell == 0) continue;  // outside the map
+            for (int y = 0; y < kBlock; ++y)
+                std::fill_n(pixels.begin() + static_cast<ptrdiff_t>((by * kBlock + y) * width + bx * kBlock), kBlock, backdrop);
+            for (const uint32_t grid : {kFf2Back, kFf2Front}) {
+                const uint32_t block = m.blocks + static_cast<uint32_t>(ff2Cell(ws, grid, bx, by)) * 8;
+                for (int q = 0; q < 4; ++q) {
+                    const uint16_t e = romWord(rom, block + static_cast<uint32_t>(q) * 2);
+                    const int tile = (e & 0x1FF) | (e & 0x2000 ? 0x200 : 0), pal = (e >> 9) & 0x0F;
+                    const int x0 = bx * kBlock + (q & 1) * 8, y0 = by * kBlock + (q >> 1) * 8;
+                    for (int y = 0; y < 8; ++y)
+                        for (int x = 0; x < 8; ++x) {
+                            const int c = tilePixel(ws.ram(), d, tile, (e & 0x8000) ? 7 - y : y, (e & 0x4000) ? 7 - x : x);
+                            if (c != 0) pixels[static_cast<size_t>(y0 + y) * width + x0 + x] = d.paletteColor(pal, c);
+                        }
+                }
+            }
+        }
+    LevelMap::Scene scene = LevelMap::sceneOf(std::move(pixels), width, height, backdrop);
+    scene.name = ff2Name(m);
+    scene.fromGame = true;
+    scenes.push_back(std::move(scene));
+    return true;
+}
+
+bool finalFantasy2Camera(WonderSwan& ws, LevelCamera& camera) {
+    const Ff2Map m = ff2Map(ws);
+    if (!m.ok) return false;
+    camera.level = ff2Name(m);
+    camera.x = ws.ram()[kFf2X] * kBlock - kPlayerLeft;
+    camera.y = ws.ram()[kFf2Y] * kBlock - kPlayerTop;
+    camera.width = 224;
+    camera.height = 144;
+    return true;
+}
+
 bool finalFantasyCamera(WonderSwan& ws, LevelCamera& camera) {
     const FfMap m = ffMap(ws);
     if (!m.ok) return false;
@@ -199,13 +318,21 @@ bool finalFantasyCamera(WonderSwan& ws, LevelCamera& camera) {
 
 }  // namespace
 
-std::string levelReaderFor(WonderSwan& ws) { return isFinalFantasy(ws) ? "Final Fantasy" : std::string(); }
+std::string levelReaderFor(WonderSwan& ws) {
+    if (isFinalFantasy(ws)) return "Final Fantasy";
+    if (isFinalFantasy2(ws)) return "Final Fantasy II";
+    return {};
+}
 
 bool readLevel(WonderSwan& ws, std::vector<plum::LevelMap::Scene>& scenes) {
     scenes.clear();
-    return isFinalFantasy(ws) && readFinalFantasy(ws, scenes);
+    if (isFinalFantasy(ws)) return readFinalFantasy(ws, scenes);
+    return isFinalFantasy2(ws) && readFinalFantasy2(ws, scenes);
 }
 
-bool readCamera(WonderSwan& ws, LevelCamera& camera) { return isFinalFantasy(ws) && finalFantasyCamera(ws, camera); }
+bool readCamera(WonderSwan& ws, LevelCamera& camera) {
+    if (isFinalFantasy(ws)) return finalFantasyCamera(ws, camera);
+    return isFinalFantasy2(ws) && finalFantasy2Camera(ws, camera);
+}
 
 }  // namespace plumws

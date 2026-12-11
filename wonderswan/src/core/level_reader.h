@@ -1,7 +1,8 @@
 #pragma once
 
 // Mapas de niveles read from the game itself, for the WonderSwan games plumemu knows the
-// levels of (as sega/src/core/level_reader.h and the others do for theirs): Final Fantasy.
+// levels of (as sega/src/core/level_reader.h and the others do for theirs): Final Fantasy
+// and Final Fantasy II.
 #include <string>
 #include <vector>
 

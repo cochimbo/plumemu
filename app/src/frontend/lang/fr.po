@@ -388,6 +388,9 @@ msgstr "Chaque salle entière, avec tous ses écrans"
 msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
 msgstr "Le monde entier, et la ville, le château ou le donjon où vous êtes"
 
+msgid "El pueblo, castillo o mazmorra en que estés"
+msgstr "La ville, le château ou le donjon où vous êtes"
+
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Chaque secteur entier, avec toutes ses salles"
 
