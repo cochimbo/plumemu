@@ -7,7 +7,11 @@
 //   Neutopia II (the American card): the overworld whole, its 16x16 screens of 16x12
 //   blocks. Each screen's blocks are read from the cartridge as the game reads them (see
 //   level_reader.cpp); the tiles and colours of each part of the world are loaded with
-//   the game's own routines, and then the savestate taken before is put back.
+//   the game's own routines, and then the savestate taken before is put back. Its houses
+//   and caves and its two maps of labyrinths, the same way.
+//
+//   Dragon's Curse (the American card): each room whole, all its screens side by side, as
+//   the game unpacks them, with the room's own tiles and colours.
 #include <string>
 #include <vector>
 

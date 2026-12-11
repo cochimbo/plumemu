@@ -247,15 +247,116 @@ bool neutopiaCamera(PcEngine& pce, LevelCamera& camera) {
     return true;
 }
 
+// ---- Dragon's Curse (the American card), the PC Engine's Wonder Boy III: The Dragon's
+// Trap, with the Master System's rooms (sega/src/core/level_reader.cpp). Each room is up to
+// six screens side by side, each 16x11 blocks of 16x16 pixels. Its record (from 104B8, 18
+// bytes each, 178 of them: six bytes of addresses, four more, its screens' numbers, FF after
+// the last, and two more) is copied to 3426 when the hero walks in, and the game unpacks its
+// screens into the block map at 2FC8 (0x60 blocks a row, 11 rows). A block's four tiles are
+// in the table at 180B5 that every room shares (bank 0C; 04:82EC finds it): their low bytes
+// (the top left's 256, then the top right's, the bottom left's and the bottom right's), then
+// a byte each with the palette in its high nibble and the tiles' ninth bits (top left in bit
+// 3, then top right, bottom left, bottom right). The room's tiles are at 100 on, so 100 is
+// added to each. The camera's left edge, in pixels, is at 3456.
+
+constexpr uint32_t kDcRooms = 0x104B8, kDcBlocks = 0x180B5;
+constexpr int kDcRoomSize = 18, kDcRoomCount = 178, kDcRows = 11, kDcStride = 0x60;
+constexpr uint16_t kDcRecord = 0x1426, kDcMap = 0x0FC8, kDcCameraX = 0x1456;
+
+bool isDragonsCurse(PcEngine& pce) {
+    if (pce.cdMode() || pce.rom().size() != 0x40000) return false;
+    const std::vector<uint8_t>& rom = pce.rom();
+    // The first room's record, and 04:82EC (the blocks' table found).
+    static const uint8_t first[6] = {0x48, 0x11, 0x58, 0x26, 0x2E, 0x34};
+    static const uint8_t finds[11] = {0x43, 0x04, 0x48, 0xA9, 0x44, 0x85, 0x6B, 0xA9, 0x84, 0x85, 0x6C};
+    return std::equal(first, first + 6, rom.begin() + kDcRooms) && std::equal(finds, finds + 11, rom.begin() + 0x82EC);
+}
+
+struct DcRoom {
+    int number = -1;
+    int screens = 0;
+};
+
+// The room being played: the record whose first six bytes are those at 3426.
+DcRoom dcRoom(PcEngine& pce) {
+    const std::vector<uint8_t>& rom = pce.rom();
+    const uint8_t* now = &pce.ram()[kDcRecord];
+    for (int n = 0; n < kDcRoomCount; ++n) {
+        const uint8_t* r = &rom[kDcRooms + static_cast<uint32_t>(n * kDcRoomSize)];
+        if (!std::equal(r, r + 6, now)) continue;
+        DcRoom room;
+        while (room.screens < 6 && r[10 + room.screens] != 0xFF) ++room.screens;
+        if (room.screens == 0) return {};
+        room.number = n;
+        return room;
+    }
+    return {};
+}
+
+std::string dcName(const DcRoom& room) { return room.number < 0 ? std::string() : "Sala " + std::to_string(room.number + 1); }
+
+bool readDragonsCurse(PcEngine& pce, std::vector<LevelMap::Scene>& scenes) {
+    const DcRoom room = dcRoom(pce);
+    if (room.number < 0) return false;
+    const std::vector<uint8_t>& rom = pce.rom();
+    const uint16_t* vram = pce.vdc().state().vram;
+    const uint16_t* colours = pce.vce().state().colors;
+    const int columns = room.screens * 16, width = columns * 16, height = kDcRows * 16;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0xFF000000u);
+    for (int by = 0; by < kDcRows; ++by)
+        for (int bx = 0; bx < columns; ++bx) {
+            const int block = pce.ram()[kDcMap + by * kDcStride + bx];
+            const int attrs = rom[kDcBlocks + 0x400 + static_cast<uint32_t>(block)];
+            for (int q = 0; q < 4; ++q) {
+                const int tile = 0x100 + (rom[kDcBlocks + static_cast<uint32_t>(q * 0x100 + block)] | ((attrs >> (3 - q)) & 1) << 8);
+                const int palette = attrs >> 4;
+                const uint16_t* t = &vram[(tile * 16) & 0x7FFF];
+                const int x0 = bx * 16 + (q & 1) * 8, y0 = by * 16 + (q >> 1) * 8;
+                for (int y = 0; y < 8; ++y) {
+                    const uint16_t a = t[y], b = t[y + 8];
+                    for (int x = 0; x < 8; ++x) {
+                        const int bit = 7 - x;
+                        const int v = ((a >> bit) & 1) | ((a >> (8 + bit)) & 1) << 1 | ((b >> bit) & 1) << 2 | ((b >> (8 + bit)) & 1) << 3;
+                        pixels[static_cast<size_t>(y0 + y) * width + x0 + x] = colour(colours[v ? palette * 16 + v : 0]);
+                    }
+                }
+            }
+        }
+    LevelMap::Scene scene = LevelMap::sceneOf(std::move(pixels), width, height, colour(colours[0]));
+    scene.name = dcName(room);
+    scene.fromGame = true;
+    scenes.push_back(std::move(scene));
+    return true;
+}
+
+bool dragonsCurseCamera(PcEngine& pce, LevelCamera& camera) {
+    const DcRoom room = dcRoom(pce);
+    if (room.number < 0) return false;
+    camera.level = dcName(room);
+    camera.x = pce.ram()[kDcCameraX] | pce.ram()[kDcCameraX + 1] << 8;
+    camera.y = 0;
+    camera.width = kScreenWidth;
+    camera.height = kDcRows * 16;
+    return true;
+}
+
 }  // namespace
 
-std::string levelReaderFor(PcEngine& pce) { return isNeutopia2(pce) ? "Neutopia II" : std::string(); }
+std::string levelReaderFor(PcEngine& pce) {
+    if (isNeutopia2(pce)) return "Neutopia II";
+    if (isDragonsCurse(pce)) return "Dragon's Curse";
+    return {};
+}
 
 bool readLevel(PcEngine& pce, std::vector<plum::LevelMap::Scene>& scenes) {
     scenes.clear();
+    if (isDragonsCurse(pce)) return readDragonsCurse(pce, scenes);
     return isNeutopia2(pce) && readNeutopia(pce, scenes) && !scenes.empty();
 }
 
-bool readCamera(PcEngine& pce, LevelCamera& camera) { return isNeutopia2(pce) && neutopiaCamera(pce, camera); }
+bool readCamera(PcEngine& pce, LevelCamera& camera) {
+    if (isDragonsCurse(pce)) return dragonsCurseCamera(pce, camera);
+    return isNeutopia2(pce) && neutopiaCamera(pce, camera);
+}
 
 }  // namespace plumpce

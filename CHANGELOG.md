@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Dragon's Curse: every room, whole.** The room being played, all its screens side by
+  side, as the game unpacks them, with the room's own tiles and colours (the American
+  card).
 - **Neutopia II: the houses, the caves and the labyrinths.** Besides the overworld, each
   of the game's other three maps whole: every house and cave, and both maps of
   labyrinths, each part with its own tiles and colours; the screens no room uses are left
