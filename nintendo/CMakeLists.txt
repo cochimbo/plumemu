@@ -241,6 +241,11 @@ if(PLUMNIN_BUILD_TESTS)
   if(SNES_GILYON_CPUTEST)
     add_test(NAME nintendo_snes_gilyon_cputest COMMAND snes-test-roms --gilyon ${SNES_GILYON_CPUTEST})
   endif()
+  # blargg's SPC tests, when their folder is given: -DSNES_BLARGG_SPC=path/to/blargg-spc-6
+  set(SNES_BLARGG_SPC "" CACHE PATH "blargg's SPC tests (blargg-spc-6 in higan's snes-test-roms)")
+  if(SNES_BLARGG_SPC)
+    add_test(NAME nintendo_snes_blargg_spc COMMAND snes-test-roms --blargg-spc ${SNES_BLARGG_SPC})
+  endif()
 
   # SingleStepTests' processor tests, when their folders are given:
   # -DSNES_CPU_TESTS=path/to/65816/v1 and -DSNES_SPC_TESTS=path/to/spc700/v1

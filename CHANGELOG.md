@@ -74,6 +74,30 @@ releases.
   real console. SHA, SHX, SHY and TAS store the plain register when a DMA halted the
   processor just before the write. A write to 2004 while rendering aligns OAMADDR, and
   2002 reads the sprite flags a moment after VBlank.
+- **The WonderSwan passes FluBBa's CPU and hardware tests.** The V30MZ now does what
+  WSCpuTest measured on the console:
+  - Shift and rotate counts are taken modulo 32, and the flags follow the console's rules.
+  - DAA, DAS, AAA and AAS set their flags as the console does. AAM and AAD use their second
+    byte instead of always 10.
+  - The multiplies and divisions set their flags as the console does. That includes the
+    multiply zero flag, which differs between the Color and the mono model, and the flags a
+    division leaves when it faults. IDIV faults on a quotient of -128, and 0x8000 / 0 gives
+    0x81 (0x80000000 / 0 gives 0x8001).
+  - A register operand to LEA, LES, LDS or a far CALL or JMP picks one of the console's
+    extra addressing modes.
+  - FE /2-/6 work as FF; F6/F7 C8 and FF /7 do nothing.
+  - A far CALL pushes the return address before it reads where to go.
+
+  WSHWTest found these:
+  - A timer counter at 1 raises its interrupt even with the timer off.
+  - Every I/O port reads back only the bits the console keeps.
+  - The interrupt base, 0xA0 and the serial port behave as on the console.
+
+  From WSTimingTest, segment prefixes take no time, and IN AL,imm, INS/OUTS, POPA, BOUND,
+  DAS, IMUL imm and MOV r,seg take the console's cycles.
+- **The Super Nintendo passes blargg's SPC tests** (the sound processor's instructions,
+  timers and memory timing). spc_dsp6 is listed as a known failure: it times the DSP's BRR
+  reads to the cycle, and plumemu's DSP works a sample at a time.
 - **The NES passes 143 of AccuracyCoin's 147 tests (134 before).** The PPU's sprite
   search treats OAMADDR as the chip does, misaligned addresses included, and sprite 0 is
   whichever sprite the search starts on. Each sprite is fetched through the secondary OAM

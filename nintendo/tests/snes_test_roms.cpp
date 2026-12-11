@@ -8,6 +8,10 @@
 //   snes-test-roms --gilyon ROM         gilyon's cputest (github.com/gilyon/snes-tests): every
 //                                       65816 instruction in every addressing mode; it prints
 //                                       "Success", or "Failed" and the test's number
+//   snes-test-roms --blargg-spc DIR     blargg's SPC tests (spc_smp, spc_timer,
+//                                       spc_mem_access_times, spc_dsp6; in higan's collection,
+//                                       gitlab.com/higan/snes-test-roms, blargg-spc-6): each prints
+//                                       "PASSED TESTS" or "Failed" and a code
 //
 // A test passes in one of two ways, depending on what it does:
 //   screen   it prints its results: every line says PASS (or PASSED), none FAIL, at
@@ -313,10 +317,45 @@ int runGilyon(const std::string& rom) {
     return text.find("Success") != std::string::npos ? 0 : 1;
 }
 
+// blargg's SPC tests. spc_dsp6 times when the DSP reads each voice's BRR header after a
+// key-on to the cycle, which plumnin's DSP (a sample at a time) cannot: a known failure.
+int runBlarggSpc(const std::filesystem::path& dir) {
+    struct Spc {
+        const char* file;
+        bool expected;
+    };
+    const Spc tests[] = {{"spc_smp.sfc", true}, {"spc_timer.sfc", true}, {"spc_mem_access_times.sfc", true}, {"spc_dsp6.sfc", false}};
+    int bad = 0;
+    for (const Spc& t : tests) {
+        Snes snes;
+        std::string error;
+        const std::string rom = (dir / t.file).string();
+        if (!snes.loadRom(rom, &error)) {
+            std::printf("FAIL %s: %s\n", t.file, error.c_str());
+            ++bad;
+            continue;
+        }
+        std::string text;
+        for (int f = 0; f < 3600; ++f) {
+            snes.runFrame();
+            text = snes.screenText();
+            if (text.find("PASSED") != std::string::npos || text.find("Failed") != std::string::npos) break;
+        }
+        const bool pass = text.find("PASSED") != std::string::npos;
+        if (pass == t.expected) std::printf("%s %s\n", pass ? "pass" : "known failure", t.file);
+        else {
+            std::printf("%s %s: %s\n", pass ? "PASSES NOW (mark it expected)" : "FAIL", t.file, oneLine(text).c_str());
+            ++bad;
+        }
+    }
+    return bad ? 1 : 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc == 3 && std::strcmp(argv[1], "--gilyon") == 0) return runGilyon(argv[2]);
+    if (argc == 3 && std::strcmp(argv[1], "--blargg-spc") == 0) return runBlarggSpc(argv[2]);
     if (argc >= 3 && std::strcmp(argv[1], "--run") == 0) return runOne(argc, argv);
     if (argc == 2 && std::strcmp(argv[1], "--list") == 0) {
         for (const Test& t : kTests) {
