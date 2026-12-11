@@ -58,6 +58,24 @@ public:
         next_ = current_;
         refill_ = true;
     }
+    // For the processor's tests (gba-single-step): the current mode's SPSR, and the
+    // pipeline as the test gives it (r15 as the instruction sees it, the instruction to run
+    // and the one after it, fetched; `seq`: the next fetch is sequential).
+    uint32_t spsr() const { return spsr_; }
+    void setSpsr(uint32_t v) { spsr_ = v; }
+    void setPipeline(uint32_t r15, uint32_t first, uint32_t second, bool seq) {
+        current_ = next_ = r15 - (t_ ? 4 : 8);
+        r_[15] = r15;
+        pipe_[0] = first;
+        pipe_[1] = second;
+        refill_ = false;
+        seqFetch_ = seq;
+    }
+    // Fetches again after a branch now rather than at the next instruction.
+    void fillPipeline() {
+        if (refill_) refill();
+    }
+    uint32_t pipeline(int i) const { return pipe_[i]; }
     // The last instruction fetched, which an unmapped or protected read gives back.
     uint32_t openBus() const { return lastFetch_; }
     // The address of the instruction being run (or the last one).

@@ -8,10 +8,20 @@
 //
 // A test passes in one of three ways, depending on how it reports:
 //   serial     blargg's: "Passed" sent through the link cable (or in the cartridge RAM)
-//   mooneye    LD B,B with the Fibonacci numbers 3 5 8 13 21 34 in B C D E H L
-//   screen     the picture after a number of frames is the reference PNG
+//   mooneye    LD B,B with the Fibonacci numbers 3 5 8 13 21 34 in B C D E H L (mooneye,
+//              SameSuite, age and Mealybug Tearoom's DMA ones)
+//   screen     the picture after a number of frames is the reference PNG; or, for those
+//              that end with LD B,B (Mealybug Tearoom's PPU ones, age's m3-*), the picture
+//              once there
+//   micro      gbmicrotest's: 01 at FF82 (FF on failure)
+//
+// The folders' tests are found by name, and only those for the models plumnin is run as:
+// the original Game Boy (DMG, CPU revision C) for a cartridge without the Color's flag,
+// the Color (CGB, CPU revision E) for one with it. A Game Boy game on the Color (its
+// compatibility mode, "ncm" in age's names) is not emulated, so those are left out.
 
 #include <array>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
@@ -38,11 +48,12 @@
 
 #include "gb/gb.h"
 
+using plumnin::ConsoleSystem;
 using plumnin::GameBoy;
 
 namespace {
 
-enum class Kind { Serial, Mooneye, Screen };
+enum class Kind { Serial, Mooneye, Screen, ScreenAtEnd, Micro };
 
 struct Test {
     const char* path;
@@ -145,6 +156,23 @@ Result run(const std::string& rom, Kind kind, int frames, const std::string& ref
                 r.detail = text;
                 return r;
             }
+        } else if (kind == Kind::Micro) {
+            const uint8_t v = gb->peek(0xFF82);
+            if (v == 0x01 || v == 0xFF) {
+                r.pass = v == 0x01;
+                if (!r.pass) {
+                    char b[64];
+                    std::snprintf(b, sizeof b, "got %02X, expected %02X", gb->peek(0xFF80), gb->peek(0xFF81));
+                    r.detail = b;
+                }
+                return r;
+            }
+        } else if (kind == Kind::ScreenAtEnd && gb->hitBreakpoint()) {
+            // The frame being drawn when it stopped: one more, so it is all there.
+            gb->runFrame();
+            gb->audio().clearSamples();
+            r.pass = comparePng(*gb, ref, &r.detail);
+            return r;
         } else if (kind == Kind::Mooneye && gb->hitBreakpoint()) {
             // A few more instructions' worth: the test sets the registers just before.
             const auto regs = gb->registers();
@@ -164,8 +192,10 @@ Result run(const std::string& rom, Kind kind, int frames, const std::string& ref
         for (auto& c : r.detail)
             if (c == '\n') c = ' ';
         if (r.detail.empty()) r.detail = "no result";
-    } else if (kind == Kind::Mooneye) {
+    } else if (kind == Kind::Mooneye || kind == Kind::ScreenAtEnd) {
         r.detail = "never reached LD B,B";
+    } else if (kind == Kind::Micro) {
+        r.detail = "no result at FF82";
     } else {
         r.pass = comparePng(*gb, ref, &r.detail);
     }
@@ -186,17 +216,333 @@ const Test kTests[] = {
     {"cgb-acid2/cgb-acid2.gbc", Kind::Screen, 60, "cgb-acid2/cgb-acid2.png"},
 };
 
-// mooneye's acceptance tests and the cartridge ones, all of them but those for other
-// models (boot_* of the dmg0, mgb, sgb and the Color).
-const char* const kMooneyeFolders[] = {"mooneye-test-suite/acceptance", "mooneye-test-suite/emulator-only"};
-// Those that do not pass yet, if any: run only with --all, and not counted as failures.
-const char* const kMooneyeKnownFailures[] = {nullptr};
+// The folders whose tests are found by name. A ROM that ends with LD B,B and has a
+// picture for this model next to it is compared with that (ScreenAtEnd); the rest of an
+// LD B,B folder is checked by the registers.
+struct Folder {
+    const char* path;
+    Kind kind;
+    int frames;
+};
+const Folder kFolders[] = {
+    {"mooneye-test-suite/acceptance", Kind::Mooneye, 600},
+    {"mooneye-test-suite/emulator-only", Kind::Mooneye, 600},
+    {"mooneye-test-suite/misc", Kind::Mooneye, 600},
+    {"same-suite", Kind::Mooneye, 600},
+    {"age-test-roms", Kind::Mooneye, 600},
+    {"mealybug-tearoom-tests/ppu", Kind::ScreenAtEnd, 600},
+    {"mealybug-tearoom-tests/dma", Kind::Mooneye, 600},
+    // is_if_set_during_ime0 needs about 380 ms; the rest end in two frames.
+    {"gbmicrotest", Kind::Micro, 30},
+};
+
+// Those that do not pass yet: run only with --all, and not counted as failures. Each is
+// a path below ROOT.
+const char* const kKnownFailures[] = {
+    // SameSuite: the sound channels to the cycle, the HDMA and EI before HALT.
+    "same-suite/apu/channel_1/channel_1_align.gb",
+    "same-suite/apu/channel_1/channel_1_align_cpu.gb",
+    "same-suite/apu/channel_1/channel_1_delay.gb",
+    "same-suite/apu/channel_1/channel_1_duty.gb",
+    "same-suite/apu/channel_1/channel_1_duty_delay.gb",
+    "same-suite/apu/channel_1/channel_1_freq_change.gb",
+    "same-suite/apu/channel_1/channel_1_freq_change_timing-cgbDE.gb",
+    "same-suite/apu/channel_1/channel_1_nrx2_glitch.gb",
+    "same-suite/apu/channel_1/channel_1_nrx2_speed_change.gb",
+    "same-suite/apu/channel_1/channel_1_restart.gb",
+    "same-suite/apu/channel_1/channel_1_restart_nrx2_glitch.gb",
+    "same-suite/apu/channel_1/channel_1_stop_div.gb",
+    "same-suite/apu/channel_1/channel_1_stop_restart.gb",
+    "same-suite/apu/channel_1/channel_1_sweep.gb",
+    "same-suite/apu/channel_1/channel_1_sweep_restart.gb",
+    "same-suite/apu/channel_1/channel_1_sweep_restart_2.gb",
+    "same-suite/apu/channel_1/channel_1_volume.gb",
+    "same-suite/apu/channel_1/channel_1_volume_div.gb",
+    "same-suite/apu/channel_2/channel_2_align.gb",
+    "same-suite/apu/channel_2/channel_2_align_cpu.gb",
+    "same-suite/apu/channel_2/channel_2_delay.gb",
+    "same-suite/apu/channel_2/channel_2_duty.gb",
+    "same-suite/apu/channel_2/channel_2_duty_delay.gb",
+    "same-suite/apu/channel_2/channel_2_freq_change.gb",
+    "same-suite/apu/channel_2/channel_2_nrx2_glitch.gb",
+    "same-suite/apu/channel_2/channel_2_nrx2_speed_change.gb",
+    "same-suite/apu/channel_2/channel_2_restart.gb",
+    "same-suite/apu/channel_2/channel_2_restart_nrx2_glitch.gb",
+    "same-suite/apu/channel_2/channel_2_stop_div.gb",
+    "same-suite/apu/channel_2/channel_2_stop_restart.gb",
+    "same-suite/apu/channel_2/channel_2_volume.gb",
+    "same-suite/apu/channel_2/channel_2_volume_div.gb",
+    "same-suite/apu/channel_4/channel_4_align.gb",
+    "same-suite/apu/channel_4/channel_4_delay.gb",
+    "same-suite/apu/channel_4/channel_4_equivalent_frequencies.gb",
+    "same-suite/apu/channel_4/channel_4_freq_change.gb",
+    "same-suite/apu/channel_4/channel_4_frequency_alignment.gb",
+    "same-suite/apu/channel_4/channel_4_lfsr_7_15.gb",
+    "same-suite/apu/channel_4/channel_4_lfsr_restart.gb",
+    "same-suite/apu/channel_4/channel_4_lfsr_restart_fast.gb",
+    "same-suite/apu/div_trigger_volume_10.gb",
+    "same-suite/apu/div_write_trigger_10.gb",
+    "same-suite/apu/div_write_trigger_volume_10.gb",
+    "same-suite/dma/gdma_addr_mask.gb",
+    "same-suite/dma/hdma_lcd_off.gb",
+    "same-suite/dma/hdma_mode0.gb",
+    "same-suite/interrupt/ei_delay_halt.gb",
+    // age: the PPU's modes and LY to the cycle, the speed switch, mode 3 pictures.
+    "age-test-roms/halt/ei-halt-dmgC-cgbBCE.gb",
+    "age-test-roms/halt/halt-m0-interrupt-dmgC-cgbBCE.gb",
+    "age-test-roms/lcd-align-ly/lcd-align-ly-cgbE.gb",
+    "age-test-roms/ly/ly-cgbE.gb",
+    "age-test-roms/m3-bg-bgp/m3-bg-bgp.gb",
+    "age-test-roms/m3-bg-lcdc/m3-bg-lcdc-ds.gb",
+    "age-test-roms/m3-bg-lcdc/m3-bg-lcdc-nocgb.gb",
+    "age-test-roms/m3-bg-lcdc/m3-bg-lcdc.gb",
+    "age-test-roms/m3-bg-scx/m3-bg-scx-ds.gb",
+    "age-test-roms/m3-bg-scx/m3-bg-scx-nocgb.gb",
+    "age-test-roms/m3-bg-scx/m3-bg-scx.gb",
+    "age-test-roms/oam/oam-read-cgbE.gb",
+    "age-test-roms/oam/oam-write-cgbBCE.gb",
+    "age-test-roms/speed-switch/caution/spsw-interrupts-cgbE.gb",
+    "age-test-roms/speed-switch/spsw-ch2-lc-delay-cgbBCE.gb",
+    "age-test-roms/speed-switch/spsw-mode0-cgbBCE.gb",
+    "age-test-roms/speed-switch/spsw-stop-prefetch-cgbBCE.gb",
+    "age-test-roms/speed-switch/spsw-tima-cgbE.gb",
+    "age-test-roms/stat-interrupt/stat-int-dmgC-cgbBCE.gb",
+    "age-test-roms/stat-mode/stat-mode-cgbE.gb",
+    "age-test-roms/stat-mode/stat-mode-ds-cgbBCE.gb",
+    "age-test-roms/stat-mode-sprites/stat-mode-sprites-dmgC-cgbBCE.gb",
+    "age-test-roms/stat-mode-sprites/stat-mode-sprites-ds-cgbBCE.gb",
+    "age-test-roms/stat-mode-window/stat-mode-window-cgbBCE.gb",
+    "age-test-roms/stat-mode-window/stat-mode-window-dmgC.gb",
+    "age-test-roms/stat-mode-window/stat-mode-window-ds-cgbBCE.gb",
+    "age-test-roms/vram/vram-read-cgbBCE.gb",
+    // Mealybug Tearoom: registers changed in the middle of mode 3 (no pixel FIFO yet).
+    "mealybug-tearoom-tests/ppu/m3_bgp_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_bgp_change_sprites.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_bg_en_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_bg_map_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change_variant.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_obj_size_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_obj_size_change_scx.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_tile_sel_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_tile_sel_win_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple_wx.gb",
+    "mealybug-tearoom-tests/ppu/m3_lcdc_win_map_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_obp0_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_scx_high_5_bits.gb",
+    "mealybug-tearoom-tests/ppu/m3_scx_low_3_bits.gb",
+    "mealybug-tearoom-tests/ppu/m3_scy_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_window_timing.gb",
+    "mealybug-tearoom-tests/ppu/m3_window_timing_wx_0.gb",
+    "mealybug-tearoom-tests/ppu/m3_wx_4_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_wx_4_change_sprites.gb",
+    "mealybug-tearoom-tests/ppu/m3_wx_5_change.gb",
+    "mealybug-tearoom-tests/ppu/m3_wx_6_change.gb",
+    "mealybug-tearoom-tests/dma/hdma_timing-C.gb",
+    // gbmicrotest: interrupt and STAT timing to the dot, the state at power on; a few
+    // are not tests (no result at FF82: minimal, temp, the testbenches...).
+    "gbmicrotest/000-oam_lock.gb",
+    "gbmicrotest/000-write_to_x8000.gb",
+    "gbmicrotest/001-vram_unlocked.gb",
+    "gbmicrotest/002-vram_locked.gb",
+    "gbmicrotest/004-tima_boot_phase.gb",
+    "gbmicrotest/004-tima_cycle_timer.gb",
+    "gbmicrotest/007-lcd_on_stat.gb",
+    "gbmicrotest/400-dma.gb",
+    "gbmicrotest/500-scx-timing.gb",
+    "gbmicrotest/800-ppu-latch-scx.gb",
+    "gbmicrotest/801-ppu-latch-scy.gb",
+    "gbmicrotest/802-ppu-latch-tileselect.gb",
+    "gbmicrotest/803-ppu-latch-bgdisplay.gb",
+    "gbmicrotest/audio_testbench.gb",
+    "gbmicrotest/cpu_bus_1.gb",
+    "gbmicrotest/dma_basic.gb",
+    "gbmicrotest/flood_vram.gb",
+    "gbmicrotest/halt_op_dupe_delay.gb",
+    "gbmicrotest/hblank_int_if_a.gb",
+    "gbmicrotest/hblank_int_scx0_if_a.gb",
+    "gbmicrotest/hblank_int_scx0_if_b.gb",
+    "gbmicrotest/hblank_int_scx0_if_c.gb",
+    "gbmicrotest/hblank_int_scx1.gb",
+    "gbmicrotest/hblank_int_scx1_if_a.gb",
+    "gbmicrotest/hblank_int_scx1_if_b.gb",
+    "gbmicrotest/hblank_int_scx1_if_c.gb",
+    "gbmicrotest/hblank_int_scx1_nops_b.gb",
+    "gbmicrotest/hblank_int_scx2.gb",
+    "gbmicrotest/hblank_int_scx2_if_a.gb",
+    "gbmicrotest/hblank_int_scx2_if_b.gb",
+    "gbmicrotest/hblank_int_scx2_if_c.gb",
+    "gbmicrotest/hblank_int_scx2_nops_b.gb",
+    "gbmicrotest/hblank_int_scx3_if_a.gb",
+    "gbmicrotest/hblank_int_scx3_if_b.gb",
+    "gbmicrotest/hblank_int_scx3_if_c.gb",
+    "gbmicrotest/hblank_int_scx3_nops_b.gb",
+    "gbmicrotest/hblank_int_scx4_if_a.gb",
+    "gbmicrotest/hblank_int_scx4_if_b.gb",
+    "gbmicrotest/hblank_int_scx4_if_c.gb",
+    "gbmicrotest/hblank_int_scx4_nops_b.gb",
+    "gbmicrotest/hblank_int_scx5.gb",
+    "gbmicrotest/hblank_int_scx5_if_a.gb",
+    "gbmicrotest/hblank_int_scx5_if_b.gb",
+    "gbmicrotest/hblank_int_scx5_if_c.gb",
+    "gbmicrotest/hblank_int_scx5_nops_b.gb",
+    "gbmicrotest/hblank_int_scx6.gb",
+    "gbmicrotest/hblank_int_scx6_if_a.gb",
+    "gbmicrotest/hblank_int_scx6_if_b.gb",
+    "gbmicrotest/hblank_int_scx6_if_c.gb",
+    "gbmicrotest/hblank_int_scx6_nops_b.gb",
+    "gbmicrotest/hblank_int_scx7_if_a.gb",
+    "gbmicrotest/hblank_int_scx7_if_b.gb",
+    "gbmicrotest/hblank_int_scx7_if_c.gb",
+    "gbmicrotest/hblank_int_scx7_nops_b.gb",
+    "gbmicrotest/hblank_scx3_if_b.gb",
+    "gbmicrotest/int_hblank_halt_scx0.gb",
+    "gbmicrotest/int_hblank_halt_scx3.gb",
+    "gbmicrotest/int_hblank_halt_scx4.gb",
+    "gbmicrotest/int_hblank_halt_scx7.gb",
+    "gbmicrotest/int_oam_incs.gb",
+    "gbmicrotest/int_oam_nops.gb",
+    "gbmicrotest/int_timer_halt.gb",
+    "gbmicrotest/int_timer_halt_div_b.gb",
+    "gbmicrotest/lcdon_to_oam_int_l0.gb",
+    "gbmicrotest/lcdon_to_oam_int_l1.gb",
+    "gbmicrotest/lcdon_to_oam_int_l2.gb",
+    "gbmicrotest/lcdon_to_stat1_a.gb",
+    "gbmicrotest/lcdon_to_stat1_d.gb",
+    "gbmicrotest/lcdon_write_timing.gb",
+    "gbmicrotest/line_144_oam_int_b.gb",
+    "gbmicrotest/line_144_oam_int_c.gb",
+    "gbmicrotest/line_144_oam_int_d.gb",
+    "gbmicrotest/line_153_lyc0_int_inc_sled.gb",
+    "gbmicrotest/line_153_lyc0_stat_timing_b.gb",
+    "gbmicrotest/line_153_lyc0_stat_timing_c.gb",
+    "gbmicrotest/line_153_lyc0_stat_timing_f.gb",
+    "gbmicrotest/line_153_lyc153_stat_timing_a.gb",
+    "gbmicrotest/line_153_lyc153_stat_timing_b.gb",
+    "gbmicrotest/line_153_lyc153_stat_timing_e.gb",
+    "gbmicrotest/line_153_lyc_a.gb",
+    "gbmicrotest/line_153_lyc_b.gb",
+    "gbmicrotest/line_153_lyc_int_b.gb",
+    "gbmicrotest/line_65_ly.gb",
+    "gbmicrotest/ly_while_lcd_off.gb",
+    "gbmicrotest/lyc1_int_if_edge_a.gb",
+    "gbmicrotest/lyc1_int_if_edge_c.gb",
+    "gbmicrotest/minimal.gb",
+    "gbmicrotest/mode2_stat_int_to_oam_unlock.gb",
+    "gbmicrotest/oam_int_halt_a.gb",
+    "gbmicrotest/oam_int_halt_b.gb",
+    "gbmicrotest/oam_int_if_level_d.gb",
+    "gbmicrotest/oam_int_inc_sled.gb",
+    "gbmicrotest/oam_int_nops_a.gb",
+    "gbmicrotest/oam_int_nops_b.gb",
+    "gbmicrotest/oam_sprite_trashing.gb",
+    "gbmicrotest/poweron.gb",
+    "gbmicrotest/poweron_ly_119.gb",
+    "gbmicrotest/poweron_ly_233.gb",
+    "gbmicrotest/poweron_oam_000.gb",
+    "gbmicrotest/poweron_oam_005.gb",
+    "gbmicrotest/poweron_oam_069.gb",
+    "gbmicrotest/poweron_oam_119.gb",
+    "gbmicrotest/poweron_oam_183.gb",
+    "gbmicrotest/poweron_oam_233.gb",
+    "gbmicrotest/poweron_stat_000.gb",
+    "gbmicrotest/poweron_stat_005.gb",
+    "gbmicrotest/poweron_stat_006.gb",
+    "gbmicrotest/poweron_stat_026.gb",
+    "gbmicrotest/poweron_stat_069.gb",
+    "gbmicrotest/poweron_stat_119.gb",
+    "gbmicrotest/poweron_stat_120.gb",
+    "gbmicrotest/poweron_stat_140.gb",
+    "gbmicrotest/poweron_stat_183.gb",
+    "gbmicrotest/poweron_stat_234.gb",
+    "gbmicrotest/poweron_vram_025.gb",
+    "gbmicrotest/poweron_vram_069.gb",
+    "gbmicrotest/poweron_vram_139.gb",
+    "gbmicrotest/poweron_vram_183.gb",
+    "gbmicrotest/ppu_scx_vs_bgp.gb",
+    "gbmicrotest/ppu_sprite_testbench.gb",
+    "gbmicrotest/ppu_spritex_vs_scx.gb",
+    "gbmicrotest/ppu_win_vs_wx.gb",
+    "gbmicrotest/ppu_wx_early.gb",
+    "gbmicrotest/stat_write_glitch_l0_a.gb",
+    "gbmicrotest/stat_write_glitch_l0_b.gb",
+    "gbmicrotest/stat_write_glitch_l143_c.gb",
+    "gbmicrotest/stat_write_glitch_l154_a.gb",
+    "gbmicrotest/stat_write_glitch_l154_b.gb",
+    "gbmicrotest/stat_write_glitch_l154_d.gb",
+    "gbmicrotest/stat_write_glitch_l1_c.gb",
+    "gbmicrotest/temp.gb",
+    "gbmicrotest/toggle_lcdc.gb",
+    "gbmicrotest/vblank2_int_if_a.gb",
+    "gbmicrotest/vblank2_int_if_c.gb",
+    "gbmicrotest/vblank_int_if_a.gb",
+    "gbmicrotest/vblank_int_if_c.gb",
+    "gbmicrotest/wave_write_to_0xC003.gb",
+};
 // clang-format on
 
-bool otherModel(const std::string& name) {
-    for (const char* m : {"-dmg0", "-mgb", "-sgb", "-S.", "-S-", "-C.", "-A.", "-cgb", "-ags"})
-        if (name.find(m) != std::string::npos && name.find("dmgABC") == std::string::npos) return true;
+bool knownFailure(const std::string& path) {
+    for (const char* f : kKnownFailures)
+        if (f && path == f) return true;
     return false;
+}
+
+// The models a test is for, from the tags in its name ("boot_regs-dmgABC", "ly-dmgC-cgbBC",
+// "hdma_timing-C", "channel_1_extra_length_clocking-cgb0B"): true if one of them is the
+// one plumnin is run as for it (DMG revision C, or CGB revision E). A name without tags
+// is for every model.
+bool forThisModel(const std::string& base, bool color) {
+    bool tagged = false, here = false;
+    size_t start = base.find('-');
+    while (start != std::string::npos) {
+        const size_t end = base.find('-', start + 1);
+        const std::string tag = base.substr(start + 1, end == std::string::npos ? std::string::npos : end - start - 1);
+        start = end;
+        auto revisions = [&](size_t from, const char* ours) {
+            // "dmgABC", "cgb0B": the letters after the model; none means every revision.
+            std::string letters;
+            for (size_t i = from; i < tag.size() && (std::isupper(static_cast<unsigned char>(tag[i])) || std::isdigit(static_cast<unsigned char>(tag[i]))); ++i)
+                letters.push_back(tag[i]);
+            return letters.empty() || letters.find(ours) != std::string::npos;
+        };
+        if (tag.rfind("dmg", 0) == 0) {
+            tagged = true;
+            here = here || (!color && revisions(3, "C"));
+        } else if (tag.rfind("cgb", 0) == 0) {
+            tagged = true;
+            here = here || (color && revisions(3, "E"));
+        } else if (tag.rfind("mgb", 0) == 0 || tag.rfind("sgb", 0) == 0 || tag.rfind("agb", 0) == 0 ||
+                   tag.rfind("ags", 0) == 0 || tag.rfind("ncm", 0) == 0) {
+            tagged = true;
+        } else if (!tag.empty() && tag.find_first_not_of("GSCA") == std::string::npos) {
+            // mooneye's groups: G the DMG and MGB, S the SGBs, C the CGB, A the AGB.
+            tagged = true;
+            here = here || (color ? tag.find('C') != std::string::npos : tag.find('G') != std::string::npos);
+        }
+    }
+    return !tagged || here;
+}
+
+// The reference picture for this model next to an LD B,B test, if there is one: age's
+// "m3-bg-scx-dmgC.png" for "m3-bg-scx.gb", Mealybug's "m3_bgp_change_dmg_blob.png".
+std::string referenceFor(const std::filesystem::path& rom, bool color) {
+    const std::string stem = rom.stem().string();
+    std::error_code ec;
+    for (const auto& e : std::filesystem::directory_iterator(rom.parent_path(), ec)) {
+        if (e.path().extension() != ".png") continue;
+        const std::string name = e.path().stem().string();
+        if (name.rfind(stem, 0) != 0 || name.size() <= stem.size()) continue;
+        const std::string tags = name.substr(stem.size());
+        if (tags[0] == '_') {
+            // Mealybug: _dmg_blob, _cgb_c, _cgb_d (no E pictures; D is the nearest).
+            if (tags == (color ? "_cgb_d" : "_dmg_blob")) return e.path().generic_string();
+        } else if (tags[0] == '-' && tags.find_first_of("-", 1) == std::string::npos &&
+                   forThisModel("x" + tags, color) && tags.find("ncm") == std::string::npos) {
+            return e.path().generic_string();
+        }
+    }
+    return "";
 }
 
 }  // namespace
@@ -253,25 +599,39 @@ int main(int argc, char** argv) {
         if (r.pass) ++passed;
         else if (t.expected) ++failed;
     }
-    for (const char* folder : kMooneyeFolders) {
-        std::vector<std::string> roms;
+    int skipped = 0;
+    for (const Folder& folder : kFolders) {
+        std::vector<std::filesystem::path> roms;
         std::error_code ec;
-        for (const auto& e : std::filesystem::recursive_directory_iterator(root + folder, ec))
-            if (e.path().extension() == ".gb") roms.push_back(e.path().generic_string());
+        for (const auto& e : std::filesystem::recursive_directory_iterator(root + folder.path, ec))
+            if (e.path().extension() == ".gb" || e.path().extension() == ".gbc") roms.push_back(e.path());
         std::sort(roms.begin(), roms.end());
-        for (const std::string& rom : roms) {
-            const std::string name = rom.substr(root.size() + std::strlen("mooneye-test-suite/"));
-            if (otherModel(name)) continue;
-            bool expected = true;
-            for (const char* f : kMooneyeKnownFailures) expected = expected && (!f || name != f);
-            if (!expected && !all) continue;
-            const Result r = run(rom, Kind::Mooneye, 600, "");
-            std::printf("%s mooneye/%s%s%s\n", r.pass ? "ok  " : expected ? "FAIL" : "fail", name.c_str(),
+        for (const auto& rom : roms) {
+            const std::string path = rom.generic_string().substr(root.size());
+            std::string error;
+            auto probe = load(rom.generic_string(), &error);
+            const bool color = probe && probe->system() == ConsoleSystem::GameBoyColor;
+            if (!forThisModel(rom.stem().string(), color) || path.find("/sgb/") != std::string::npos) continue;
+            Kind kind = folder.kind;
+            std::string ref;
+            if (kind == Kind::Mooneye || kind == Kind::ScreenAtEnd) {
+                ref = referenceFor(rom, color);
+                if (!ref.empty()) kind = Kind::ScreenAtEnd;
+                else if (kind == Kind::ScreenAtEnd) continue;  // no picture for this model
+            }
+            const bool expected = !knownFailure(path);
+            if (!expected && !all) {
+                ++skipped;
+                continue;
+            }
+            const Result r = run(rom.generic_string(), kind, folder.frames, ref);
+            std::printf("%s %s%s%s\n", r.pass ? "ok  " : expected ? "FAIL" : "fail", path.c_str(),
                         r.detail.empty() ? "" : "  ", r.detail.c_str());
             if (r.pass) ++passed;
             else if (expected) ++failed;
         }
     }
+    if (skipped) std::printf("%d known failures not run (--all runs them)\n", skipped);
     std::printf("%d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

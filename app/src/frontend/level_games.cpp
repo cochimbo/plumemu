@@ -21,6 +21,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::MasterSystem, "Sonic The Hedgehog", N_("Cada acto entero y las fases especiales")},
     {ConsoleSystem::MasterSystem, "Sonic The Hedgehog 2", N_("Cada acto entero")},
     {ConsoleSystem::MasterSystem, "Sonic Chaos", N_("Cada acto entero")},
+    {ConsoleSystem::MasterSystem, "Wonder Boy III - The Dragon's Trap", N_("Cada sala entera, con todas sus pantallas"), true},
     {ConsoleSystem::GameGear, "Sonic The Hedgehog - Triple Trouble", N_("Cada acto entero")},
     {ConsoleSystem::Nes, "Super Mario Bros.", N_("Cada nivel entero")},
     {ConsoleSystem::Nes, "The Legend of Zelda", N_("El mundo entero y cada mazmorra")},
@@ -37,6 +38,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::Snes, "Super Mario World 2 - Yoshi's Island", N_("Cada zona de cada nivel")},
     {ConsoleSystem::Snes, "Super Castlevania IV", N_("Cada tramo de cada bloque, entero")},
     {ConsoleSystem::Snes, "Donkey Kong Country", N_("Cada nivel entero")},
+    {ConsoleSystem::Snes, "Mega Man X", N_("Cada fase entera, con su fondo"), true},
     {ConsoleSystem::Snes, "The Legend of Zelda - A Link to the Past", N_("El Mundo de la Luz y el Mundo Oscuro enteros, y cada sala por dentro")},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX", N_("Koholint entera y cada mazmorra")},
     {ConsoleSystem::GameBoyAdvance, "The Legend of Zelda - The Minish Cap", N_("Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"), true},
@@ -60,6 +62,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Seasons", N_("Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Ages", N_("Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::PcEngine, "Neutopia II", N_("El mundo entero, cada zona con sus gráficos"), true},
+    {ConsoleSystem::GameBoyAdvance, "Wario Land 4", N_("Cada sala de cada nivel, entera, con su fondo"), true},
 };
 
 std::string normalized(const std::string& s) {

@@ -930,6 +930,119 @@ bool donkeyKongCountryCamera(Console& c, LevelCamera& camera) {
     camera.height = 224;
     return true;
 }
+
+// ---- Mega Man X (the American cartridge). The level's layout of 256x256 scenes is at
+// 7E:E800 (a byte each, the level's width a row), unpacked by the game; each scene's 16x16
+// maps at 7E:2000 + scene * 0x200 (a word each, 16 a row), and the background's at 7E:EC00
+// and 7E:A600 the same way. A map is four tile map words (the top left, top right, bottom
+// left, bottom right) in the level's table of maps; the level's width and height in scenes
+// are the first two bytes of its packed layout (MegaED X's reading of the cartridge). The
+// level is drawn with BG1's tiles, the background with BG2's.
+
+struct MegaManX {
+    const char* title;
+    uint32_t level;                       // its number in RAM
+    uint32_t state;                       // 2 while playing
+    uint32_t layouts, maps, backLayouts;  // the tables, a long per level
+    const char* const* names;
+    int levels;
+};
+
+const char* const kMmxLevels[] = {"Autopista central", "Launch Octopus", "Sting Chameleon", "Armored Armadillo", "Flame Mammoth",
+                                  "Storm Eagle", "Spark Mandrill", "Boomer Kuwanger", "Chill Penguin", "Fortaleza de Sigma 1",
+                                  "Fortaleza de Sigma 2", "Fortaleza de Sigma 3", "Fortaleza de Sigma 4"};
+
+const MegaManX kMegaManX1 = {"MEGAMAN X", 0x1F7A, 0x1F11, 0x868D24, 0x868E71, 0x868F4F, kMmxLevels, 13};
+
+const MegaManX* megaManX(Console& c) {
+    if (titleIs(c, kMegaManX1.title)) return &kMegaManX1;
+    return nullptr;
+}
+
+struct MmxLevel {
+    int number = -1, width = 0, height = 0, backWidth = 0, backHeight = 0;
+    uint32_t maps = 0;
+};
+
+uint32_t snesLong(Snes& s, uint32_t at) { return static_cast<uint32_t>(s.peek(at) | s.peek(at + 1) << 8 | s.peek(at + 2) << 16); }
+
+bool mmxLevel(Snes& s, const MegaManX& g, MmxLevel& l) {
+    l.number = s.wramByte(g.level);
+    // Only while playing (not paused, not between levels).
+    if (l.number >= g.levels || s.wramByte(g.state) != 2) return false;
+    const uint32_t layout = snesLong(s, g.layouts + static_cast<uint32_t>(l.number) * 3);
+    l.width = s.peek(layout), l.height = s.peek(layout + 1);
+    const uint32_t back = snesLong(s, g.backLayouts + static_cast<uint32_t>(l.number) * 3);
+    l.backWidth = s.peek(back), l.backHeight = s.peek(back + 1);
+    l.maps = snesLong(s, g.maps + static_cast<uint32_t>(l.number) * 3);
+    // The layout in RAM is the one in the cartridge: as wide and high as it says, and only
+    // scenes there is room for.
+    if (l.width <= 0 || l.height <= 0 || l.width * l.height > 0x400) return false;
+    for (int i = 0; i < l.width * l.height; ++i)
+        if (s.wramByte(0xE800 + static_cast<uint32_t>(i)) >= (0xA600 - 0x2000) / 0x200) return false;
+    return s.ppu().modeMid() == 1;
+}
+
+std::string mmxName(Console& c) {
+    const MegaManX* g = megaManX(c);
+    MmxLevel l;
+    if (!g || !mmxLevel(static_cast<Snes&>(c), *g, l)) return {};
+    return g->names[l.number];
+}
+
+// The scenes of a layout (at `layout` in RAM, `width` by `height`), their maps at `scenes`.
+std::vector<uint32_t> mmxPlane(Snes& s, const MmxLevel& l, uint32_t layout, uint32_t scenes, int width, int height, int bg, uint32_t& backdrop) {
+    const SnesArt art(s, bg, 4);
+    backdrop = art.backdrop();
+    const int w = width * 256, h = height * 256;
+    std::vector<uint32_t> pixels(static_cast<size_t>(w) * h, 0);
+    for (int sy = 0; sy < height; ++sy)
+        for (int sx = 0; sx < width; ++sx) {
+            const uint32_t scene = s.wramByte(layout + static_cast<uint32_t>(sy * width + sx));
+            for (int my = 0; my < 16; ++my)
+                for (int mx = 0; mx < 16; ++mx) {
+                    const uint32_t map = wramWord(s, scenes + scene * 0x200 + static_cast<uint32_t>(my * 16 + mx) * 2);
+                    const uint32_t at = l.maps + (map & 0x3FF) * 8;
+                    for (int t = 0; t < 4; ++t) {
+                        const uint32_t w2 = (at & 0xFF0000) | ((at + static_cast<uint32_t>(t) * 2) & 0xFFFF);
+                        const uint16_t word = static_cast<uint16_t>(s.peek(w2) | s.peek((w2 & 0xFF0000) | ((w2 + 1) & 0xFFFF)) << 8);
+                        art.tile(word, false, false, pixels, w, sx * 256 + mx * 16 + (t & 1) * 8, sy * 256 + my * 16 + (t >> 1) * 8);
+                    }
+                }
+        }
+    return pixels;
+}
+
+bool readMegaManX(Console& c, std::vector<LevelMap::Scene>& scenes) {
+    const MegaManX* g = megaManX(c);
+    Snes& s = static_cast<Snes&>(c);
+    MmxLevel l;
+    if (!g || !mmxLevel(s, *g, l)) return false;
+    uint32_t backdrop = 0;
+    std::vector<uint32_t> front = mmxPlane(s, l, 0xE800, 0x2000, l.width, l.height, 0, backdrop);
+    scenes.push_back(gameScene(std::move(front), l.width * 256, l.height * 256, backdrop, g->names[l.number]));
+    if (l.backWidth > 0 && l.backHeight > 0 && l.backWidth * l.backHeight <= 0x400) {
+        uint32_t back = 0;
+        std::vector<uint32_t> pixels = mmxPlane(s, l, 0xEC00, 0xA600, l.backWidth, l.backHeight, 1, back);
+        for (uint32_t& p : pixels)
+            if (!p) p = back;
+        scenes.push_back(gameScene(std::move(pixels), l.backWidth * 256, l.backHeight * 256, back, g->names[l.number], true));
+    }
+    return true;
+}
+
+bool megaManXCamera(Console& c, LevelCamera& camera) {
+    const MegaManX* g = megaManX(c);
+    Snes& s = static_cast<Snes&>(c);
+    MmxLevel l;
+    if (!g || !mmxLevel(s, *g, l)) return false;
+    camera.level = g->names[l.number];
+    camera.x = wramWord(s, 0x00B4);
+    camera.y = wramWord(s, 0x00B6);
+    camera.width = 256;
+    camera.height = 224;
+    return true;
+}
 }  // namespace
 
 const LevelGame kDonkeyKongCountry = {
@@ -938,6 +1051,14 @@ const LevelGame kDonkeyKongCountry = {
     dkcName,
     readDonkeyKongCountry,
     donkeyKongCountryCamera,
+};
+
+const LevelGame kMegaManX = {
+    "Mega Man X",
+    [](Console& c) { return megaManX(c) != nullptr; },
+    mmxName,
+    readMegaManX,
+    megaManXCamera,
 };
 
 const LevelGame kSuperCastlevania4 = {

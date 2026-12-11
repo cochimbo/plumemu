@@ -5,6 +5,7 @@
 //   nes-test-roms ROOT              the suite below; exit code 1 if one that should pass fails
 //   nes-test-roms ROOT --all        also the ones not expected to pass yet
 //   nes-test-roms --run ROM [--frames N] [--png OUT] [--pad BUTTONS] [--pal]   one ROM, to look at it
+//   nes-test-roms --accuracycoin ROM [--all] [--png OUT]   AccuracyCoin (see below)
 //
 // A test passes in one of three ways, depending on how it reports:
 //   status     blargg's newer ones: 0 at 6000 once DE B0 61 is at 6001 (0x81 asks for a reset)
@@ -210,6 +211,166 @@ struct Result {
     std::string detail;
 };
 
+// AccuracyCoin (https://github.com/100thCoin/AccuracyCoin, at a4807f1): 147 tests of the
+// processor, the DMAs, the sound chip's timing and the PPU on one NROM cartridge. Start on
+// its menu runs them all; each leaves its result in a byte of RAM: 1 passed, 2 + 4 * code
+// failed (the code says which part, in its README), 0 not run, 3 running.
+struct CoinTest {
+    uint16_t address;
+    const char* page;
+    const char* name;
+    bool expected = true;  // false: known to fail for now
+};
+const CoinTest kCoinTests[] = {
+    {0x0405, "CPU Behavior", "ROM is not writable"},
+    {0x0403, "CPU Behavior", "RAM Mirroring"},
+    {0x044D, "CPU Behavior", "PC Wraparound"},
+    {0x0474, "CPU Behavior", "The Decimal Flag"},
+    {0x0475, "CPU Behavior", "The B Flag"},
+    {0x0406, "CPU Behavior", "Dummy read cycles"},
+    {0x0407, "CPU Behavior", "Dummy write cycles"},
+    {0x0408, "CPU Behavior", "Open Bus"},
+    {0x047D, "CPU Behavior", "All NOP instructions"},
+    {0x046E, "Addressing mode wraparound", "Absolute Indexed"},
+    {0x046F, "Addressing mode wraparound", "Zero Page Indexed"},
+    {0x0470, "Addressing mode wraparound", "Indirect"},
+    {0x0471, "Addressing mode wraparound", "Indirect, X"},
+    {0x0472, "Addressing mode wraparound", "Indirect, Y"},
+    {0x0473, "Addressing mode wraparound", "Relative"},
+    {0x0409, "Unofficial instructions", "$03 SLO"},
+    {0x040A, "Unofficial instructions", "$07 SLO"},
+    {0x040B, "Unofficial instructions", "$0F SLO"},
+    {0x040C, "Unofficial instructions", "$13 SLO"},
+    {0x040D, "Unofficial instructions", "$17 SLO"},
+    {0x040E, "Unofficial instructions", "$1B SLO"},
+    {0x040F, "Unofficial instructions", "$1F SLO"},
+    {0x0419, "Unofficial instructions", "$23 RLA"},
+    {0x041A, "Unofficial instructions", "$27 RLA"},
+    {0x041B, "Unofficial instructions", "$2F RLA"},
+    {0x041C, "Unofficial instructions", "$33 RLA"},
+    {0x041D, "Unofficial instructions", "$37 RLA"},
+    {0x041E, "Unofficial instructions", "$3B RLA"},
+    {0x041F, "Unofficial instructions", "$3F RLA"},
+    {0x0420, "Unofficial instructions", "$43 SRE"},
+    {0x047F, "Unofficial instructions", "$47 SRE"},
+    {0x0422, "Unofficial instructions", "$4F SRE"},
+    {0x0423, "Unofficial instructions", "$53 SRE"},
+    {0x0424, "Unofficial instructions", "$57 SRE"},
+    {0x0425, "Unofficial instructions", "$5B SRE"},
+    {0x0426, "Unofficial instructions", "$5F SRE"},
+    {0x0427, "Unofficial instructions", "$63 RRA"},
+    {0x0428, "Unofficial instructions", "$67 RRA"},
+    {0x0429, "Unofficial instructions", "$6F RRA"},
+    {0x042A, "Unofficial instructions", "$73 RRA"},
+    {0x042B, "Unofficial instructions", "$77 RRA"},
+    {0x042C, "Unofficial instructions", "$7B RRA"},
+    {0x042D, "Unofficial instructions", "$7F RRA"},
+    {0x042E, "Unofficial instructions", "$83 SAX"},
+    {0x042F, "Unofficial instructions", "$87 SAX"},
+    {0x0430, "Unofficial instructions", "$8F SAX"},
+    {0x0431, "Unofficial instructions", "$97 SAX"},
+    {0x0432, "Unofficial instructions", "$A3 LAX"},
+    {0x0433, "Unofficial instructions", "$A7 LAX"},
+    {0x0434, "Unofficial instructions", "$AF LAX"},
+    {0x0435, "Unofficial instructions", "$B3 LAX"},
+    {0x0436, "Unofficial instructions", "$B7 LAX"},
+    {0x0437, "Unofficial instructions", "$BF LAX"},
+    {0x0438, "Unofficial instructions", "$C3 DCP"},
+    {0x0439, "Unofficial instructions", "$C7 DCP"},
+    {0x043A, "Unofficial instructions", "$CF DCP"},
+    {0x043B, "Unofficial instructions", "$D3 DCP"},
+    {0x043C, "Unofficial instructions", "$D7 DCP"},
+    {0x043D, "Unofficial instructions", "$DB DCP"},
+    {0x043E, "Unofficial instructions", "$DF DCP"},
+    {0x043F, "Unofficial instructions", "$E3 ISC"},
+    {0x0440, "Unofficial instructions", "$E7 ISC"},
+    {0x0441, "Unofficial instructions", "$EF ISC"},
+    {0x0442, "Unofficial instructions", "$F3 ISC"},
+    {0x0443, "Unofficial instructions", "$F7 ISC"},
+    {0x0444, "Unofficial instructions", "$FB ISC"},
+    {0x0445, "Unofficial instructions", "ISCAbsolute"},
+    {0x0446, "Unofficial instructions", "$93 SHA"},
+    {0x0447, "Unofficial instructions", "$9F SHA"},
+    {0x0448, "Unofficial instructions", "$9B SHS"},
+    {0x0449, "Unofficial instructions", "$9C SHY"},
+    {0x044A, "Unofficial instructions", "$9E SHX"},
+    {0x044B, "Unofficial instructions", "$BB LAE"},
+    {0x0410, "Unofficial Immediates", "$0B ANC"},
+    {0x0411, "Unofficial Immediates", "$2B ANC"},
+    {0x0412, "Unofficial Immediates", "$4B ASR"},
+    {0x0413, "Unofficial Immediates", "$6B ARR"},
+    {0x0414, "Unofficial Immediates", "$8B ANE"},
+    {0x0415, "Unofficial Immediates", "$AB LXA"},
+    {0x0416, "Unofficial Immediates", "$CB AXS"},
+    {0x0417, "Unofficial Immediates", "$EB SBC"},
+    {0x0461, "CPU Interrupts", "Interrupt flag latency"},
+    {0x0462, "CPU Interrupts", "NMI Overlap BRK"},
+    {0x0463, "CPU Interrupts", "NMI Overlap IRQ"},
+    {0x046C, "APU Registers and DMA tests", "DMA + Open Bus"},
+    {0x0488, "APU Registers and DMA tests", "DMA + $2002 Read"},
+    {0x044C, "APU Registers and DMA tests", "DMA + $2007 Read"},
+    {0x044F, "APU Registers and DMA tests", "DMA + $2007 Write"},
+    {0x045D, "APU Registers and DMA tests", "DMA + $4015 Read"},
+    {0x045E, "APU Registers and DMA tests", "DMA + $4016 Read"},
+    {0x046B, "APU Registers and DMA tests", "DMC DMA Bus Conflicts"},
+    {0x0477, "APU Registers and DMA tests", "DMC DMA + OAM DMA"},
+    {0x0479, "APU Registers and DMA tests", "Explicit DMA Abort"},
+    {0x0478, "APU Registers and DMA tests", "Implicit DMA Abort", false},
+    {0x0465, "APU Tests", "Length Counter"},
+    {0x0466, "APU Tests", "Length Table"},
+    {0x0467, "APU Tests", "Frame Counter IRQ"},
+    {0x0468, "APU Tests", "Frame Counter 4-step"},
+    {0x0469, "APU Tests", "Frame Counter 5-step"},
+    {0x046A, "APU Tests", "Delta Modulation Channel"},
+    {0x045C, "APU Tests", "APU Register Activation"},
+    {0x045F, "APU Tests", "Controller Strobing"},
+    {0x047A, "APU Tests", "Controller Clocking"},
+    {0x0460, "CPU Behavior 2", "Instruction Timing"},
+    {0x046D, "CPU Behavior 2", "Implied Dummy Reads"},
+    {0x048B, "CPU Behavior 2", "Branch Dummy Reads"},
+    {0x047C, "CPU Behavior 2", "JSR Edge Cases"},
+    {0x0490, "CPU Behavior 2", "Internal Data Bus"},
+    {0x0496, "CPU Behavior 2", "DMA Landing on Write"},
+    {0x0497, "CPU Behavior 2", "DMC Reload Timing"},
+    {0x0498, "CPU Behavior 2", "DMC Playback Rate"},
+    {0x0485, "PPU Behavior", "CHR ROM is not writable"},
+    {0x0404, "PPU Behavior", "PPU Register Mirroring"},
+    {0x044E, "PPU Behavior", "PPU Register Open Bus"},
+    {0x0476, "PPU Behavior", "PPU Read Buffer"},
+    {0x047E, "PPU Behavior", "Palette RAM Quirks"},
+    {0x0450, "PPU VBlank Timing", "VBlank beginning"},
+    {0x0451, "PPU VBlank Timing", "VBlank end"},
+    {0x0452, "PPU VBlank Timing", "NMI Control"},
+    {0x0453, "PPU VBlank Timing", "NMI Timing"},
+    {0x0454, "PPU VBlank Timing", "NMI Suppression"},
+    {0x0455, "PPU VBlank Timing", "NMI at VBlank end"},
+    {0x0456, "PPU VBlank Timing", "NMI disabled at VBlank"},
+    {0x0459, "Sprite Evaluation", "Sprite overflow behavior"},
+    {0x0457, "Sprite Evaluation", "Sprite 0 Hit behavior"},
+    {0x048D, "Sprite Evaluation", "$2002 flag timing"},
+    {0x0489, "Sprite Evaluation", "Suddenly Resize Sprite"},
+    {0x0494, "Sprite Evaluation", "Misaligned OAM DMA"},
+    {0x0458, "Sprite Evaluation", "Arbitrary Sprite zero", false},
+    {0x045A, "Sprite Evaluation", "Misaligned OAM behavior", false},
+    {0x047B, "Sprite Evaluation", "OAM Corruption", false},
+    {0x0482, "PPU Misc.", "t Register Quirks"},
+    {0x045B, "PPU Misc.", "Address $2004 behavior"},
+    {0x0480, "PPU Misc.", "INC $4014"},
+    {0x0486, "PPU Misc.", "Rendering Flag Behavior"},
+    {0x048A, "PPU Misc.", "$2007 read w/ rendering"},
+    {0x048C, "PPU Misc.", "$2004 Stress Test", false},
+    {0x048E, "PPU Misc.", "$2007 Stress Test", false},
+    {0x0481, "Advanced Background Evaluation", "Attributes As Tiles"},
+    {0x0483, "Advanced Background Evaluation", "Stale BG Shift Registers", false},
+    {0x0487, "Advanced Background Evaluation", "BG Serial In", false},
+    {0x0491, "Advanced Background Evaluation", "ALE + Read", false},
+    {0x0492, "Advanced Background Evaluation", "Hybrid Addresses"},
+    {0x0484, "Advanced Sprite Evaluation", "Sprites On Scanline 0", false},
+    {0x048F, "Advanced Sprite Evaluation", "Stale Sprite Shift Regs", false},
+    {0x0493, "Advanced Sprite Evaluation", "Frozen OAM2 Increment", false},
+    {0x0495, "Advanced Sprite Evaluation", "Misaligned OAM2 Address", false},
+};
+
 plumnin::PadState padFrom(const std::string& buttons) {
     plumnin::PadState p;
     for (char c : buttons) {
@@ -337,6 +498,62 @@ bool writePng(const Nes& nes, const std::string& path) {
     return stbi_write_png(path.c_str(), f.width, f.height, 3, rgb.data(), f.width * 3) != 0;
 }
 
+int runAccuracyCoin(int argc, char** argv) {
+    std::string rom, png;
+    bool all = false;
+    for (int i = 2; i < argc; ++i) {
+        const std::string a = argv[i];
+        if (a == "--png" && i + 1 < argc) png = argv[++i];
+        else if (a == "--all") all = true;
+        else rom = a;
+    }
+    std::string error;
+    auto nes = load(rom, &error);
+    if (!nes) {
+        std::fprintf(stderr, "%s: %s\n", rom.c_str(), error.c_str());
+        return 2;
+    }
+    // The menu, then Start held for a few frames: every test, one after the other.
+    for (int f = 0; f < 30; ++f) nes->runFrame();
+    plumnin::PadState start;
+    start.start = true;
+    nes->setPads(start, {});
+    for (int f = 0; f < 10; ++f) nes->runFrame();
+    nes->setPads({}, {});
+    // Done when every result is in (none 0 or 3); two minutes at most.
+    auto done = [&] {
+        for (const CoinTest& t : kCoinTests) {
+            const uint8_t v = nes->peek(t.address);
+            if (v == 0 || v == 3) return false;
+        }
+        return true;
+    };
+    int frames = 0;
+    for (; frames < 60 * 120 && !done(); ++frames) nes->runFrame();
+    for (int f = 0; f < 30; ++f) nes->runFrame();  // the table of results drawn
+    int passed = 0, failed = 0, unexpected = 0, skipped = 0;
+    for (const CoinTest& t : kCoinTests) {
+        const uint8_t v = nes->peek(t.address);
+        const bool pass = (v & 3) == 1;
+        char detail[48] = "";
+        if (!pass) {
+            if ((v & 3) == 2) std::snprintf(detail, sizeof detail, "  error %X", v >> 2);
+            else std::snprintf(detail, sizeof detail, "  not run (%02X)", v);
+        }
+        if (!t.expected && !all && !pass) {
+            ++skipped;
+            continue;
+        }
+        std::printf("%s %s: %s%s\n", pass ? "pass" : t.expected ? "FAIL" : "fail", t.page, t.name, detail);
+        if (pass) ++passed;
+        else if (++failed && t.expected) ++unexpected;
+    }
+    std::printf("\nAccuracyCoin, %d frames: %d passed, %d failed (%d expected to pass), %d known failures\n", frames,
+                passed, failed, unexpected, skipped);
+    if (!png.empty() && !writePng(*nes, png)) std::fprintf(stderr, "could not write %s\n", png.c_str());
+    return unexpected ? 1 : 0;
+}
+
 int runOne(int argc, char** argv) {
     std::string rom, png, pad;
     int frames = 600;
@@ -368,8 +585,10 @@ int runOne(int argc, char** argv) {
 
 int main(int argc, char** argv) {
     if (argc >= 3 && std::strcmp(argv[1], "--run") == 0) return runOne(argc, argv);
+    if (argc >= 3 && std::strcmp(argv[1], "--accuracycoin") == 0) return runAccuracyCoin(argc, argv);
     if (argc < 2) {
-        std::fprintf(stderr, "usage: nes-test-roms ROOT [--all] | --run ROM [--frames N] [--png OUT] [--pad AB]\n");
+        std::fprintf(stderr, "usage: nes-test-roms ROOT [--all] | --run ROM [--frames N] [--png OUT] [--pad AB] |\n"
+                             "       --accuracycoin ROM [--all] [--png OUT]\n");
         return 2;
     }
     const std::filesystem::path root = argv[1];

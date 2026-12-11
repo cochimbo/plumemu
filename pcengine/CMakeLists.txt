@@ -41,4 +41,14 @@ if(PLUMPCE_BUILD_TESTS)
   target_link_libraries(plumpce_core_tests PRIVATE plumpce_core)
   set_target_properties(plumpce_core_tests PROPERTIES OUTPUT_NAME core_tests)
   add_test(NAME pcengine_core_tests COMMAND plumpce_core_tests)
+
+  # SingleStepTests' tests of the HuC6280, when their folder is given:
+  # -DHUC6280_TESTS=path/to/HuC6280/v1 (https://github.com/SingleStepTests/HuC6280; the
+  # .json.bin files, which may be cut short).
+  add_executable(huc6280-single-step tests/huc6280_single_step.cpp)
+  target_link_libraries(huc6280-single-step PRIVATE plumpce_core)
+  set(HUC6280_TESTS "" CACHE PATH "Folder of SingleStepTests' HuC6280 .json.bin files")
+  if(HUC6280_TESTS)
+    add_test(NAME pcengine_huc6280_tests COMMAND huc6280-single-step ${HUC6280_TESTS})
+  endif()
 endif()

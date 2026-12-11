@@ -11,6 +11,54 @@ releases.
   The hunt now tries a routine that queues the request with its other registers as the
   game set them (Golden Axe asks with "play" in AL and the song in DL: 76 songs), and
   looks at the WonderSwan's high registers too (Mr. Driller's song goes in DH: 12 songs).
+- **Mega Man X: every stage whole, with its background.** The stage being played, scene by
+  scene as the game unpacks it, and its far background as a scene of its own (the American
+  cartridge). Parts of a stage that load other tiles further on come out with the tiles
+  loaded now.
+- **Wonder Boy III: The Dragon's Trap: every room, whole.** The room being played, all its
+  screens side by side, as the game unpacks them, with the room's own tiles and colours (the
+  Master System cartridge sold in America and Europe).
+- **Wario Land 4: every room of every level, whole.** Read from the cartridge: the room
+  being played with its three layers in the game's order (the translucent ones blended), and
+  its far background as a scene of its own. Every passage's levels and bosses (the
+  cartridge sold in America and Europe).
+- **Overdrive 2 (Titan's demo) shows almost every scene as it should** (plumsg #205). The
+  Mega Drive's VDP now has its test register at $C0001C: the demo forces a layer onto
+  the picture with it to blend planes and sprites (the greetings, the arcade, the
+  checkerboards and the tunnels were garbage). In 128 KB VRAM mode each word writes one
+  byte in one slot, at the address the hardware gives it, which the demo's fast 8-bit
+  DMA uploads count on (the OVERDRIVE logo and the coloured tunnel at the end). The
+  arcade scene still shows black bands at times: it opens the bottom border and keeps
+  its HINT chain going across frames, which plumemu does not follow yet.
+- **More accuracy tests, and what they found fixed.** The Z80 (Master System, Game Gear,
+  Mega Drive, ColecoVision, MSX, Neo Geo) passes ZEXALL and all of SingleStepTests' Z80
+  tests: the undocumented flags of LDIR, CPIR, INIR and OTIR when they go round again, and
+  those of SCF and CCF after another instruction, are now the real chip's. The NES's
+  processor passes SingleStepTests' 2A03 tests, and AccuracyCoin runs (118 of its 147
+  tests pass). The Game Boy runs SameSuite, age, Mealybug Tearoom and gbmicrotest as well
+  (506 tests pass), and the Color's PCM12 and PCM34 registers read what the sound channels
+  put out.
+- **The SNES passes gilyon's 65816 test, and the Game Boy Advance jsmolka's tests.** On the
+  SNES, (dp,X) in emulation mode with the direct page off a page boundary reads its
+  pointer as the real chip does. The Game Boy Advance passes all of jsmolka's tests (ARM,
+  Thumb, memory, BIOS calls, saves) with the BIOS plumemu stands in for.
+- **The NES passes 134 of AccuracyCoin's 147 tests (118 before).** Writing to 2002 no
+  longer writes to the PPU's memory (it corrupted the palette or VRAM, and bumped the
+  address). The pads are strobed on the APU's "put" cycles only, and a read while
+  strobed no longer shifts them. A 4015 read clears the frame IRQ on the next "get"
+  cycle, and the flag shows for two cycles even with the IRQ inhibited. On the DMC: a
+  4010 write as the timer reloads takes effect at once, a sample started by 4015 waits
+  for its own delay, and a DMA reading over 4015 or the pads mixes with them as on the
+  real console. SHA, SHX, SHY and TAS store the plain register when a DMA halted the
+  processor just before the write. A write to 2004 while rendering aligns OAMADDR, and
+  2002 reads the sprite flags a moment after VBlank.
+- **The Game Boy Advance's processor passes SingleStepTests' ARM7TDMI tests.** Multiplies
+  that set the flags now leave the carry the real chip's multiplier does (from zaydlang's
+  model of it), where they used to keep the old one. The tests' UNPREDICTABLE
+  instructions are not run.
+- **The Game Boy's and the PC Engine's processors pass SingleStepTests' tests too.** On the
+  PC Engine, TMA with more than one bit ORs the MPRs it picks, and SBC in decimal mode
+  works digit by digit as the 65C02 does, without touching V (nor does ADC).
 - **Zelda: Oracle of Seasons and Oracle of Ages: every dungeon, floor by floor.** Each floor
   whole, its large rooms where the dungeon's map puts them, laid out by the game's own
   routines like the overworld.
@@ -199,6 +247,9 @@ releases.
   Z80 touches it, so its timers interrupt the sound program on time: tempos no longer
   wobble.
 - `plumemu-headless --rip-songs` with a Neo Geo game creates the output folder.
+- **Paprium's X, Y and Z buttons work.** The Mega Drive's 6-button pad counts TH rising
+  edges, as the real one does, not falling ones. Paprium leaves TH low between reads, and
+  counting falls it never saw the 6-button pad's 0000, so it read it as a 3-button one.
 
 ## 0.0.11-alpha
 

@@ -21,6 +21,9 @@
 //
 //   Sonic the Hedgehog for the Master System: the act's layout of 32x32 blocks at C000, its
 //   blocks' tiles in the ROM where the act's header says (see readSonicSms).
+//
+//   Wonder Boy III: The Dragon's Trap: the room's blocks at CB00, unpacked by the game, and
+//   the blocks' tiles in the ROM (see readWonderBoy3).
 #include <string>
 #include <vector>
 

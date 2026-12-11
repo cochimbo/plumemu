@@ -446,6 +446,18 @@ void Apu::run(int cycles) {
     mix(cycles);
 }
 
+uint8_t Apu::pcm(int pair) const {
+    if (!power_) return 0;
+    if (pair == 0) {
+        auto square = [](const Square& s) { return s.on && kDuty[s.duty][s.step] ? s.volume : 0; };
+        return static_cast<uint8_t>(square(sq_[1]) << 4 | square(sq_[0]));
+    }
+    static const int shift[4] = {4, 0, 1, 2};
+    const int wave = wave_.on ? wave_.sample >> shift[wave_.level] : 0;
+    const int noise = noise_.on && !(noise_.lfsr & 1) ? noise_.volume : 0;
+    return static_cast<uint8_t>(noise << 4 | wave);
+}
+
 void Apu::mix(int cycles) {
     int left = 0, right = 0;
     if (power_) {

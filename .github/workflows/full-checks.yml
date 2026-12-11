@@ -1,6 +1,7 @@
-# Every check: each family's core on its own with its extra suites (ZEXDOC, the 68000's
-# single-step tests), plumemu, the headless runs compared with the base and the Game Boy,
-# NES and SNES test ROMs. Too slow for every pull request until the beta: run it by hand
+# Every check: each family's core on its own with its extra suites (ZEXDOC and ZEXALL, the
+# 68000's and the Z80's single-step tests), plumemu, the headless runs compared with the
+# base, the Game Boy, NES (with AccuracyCoin), SNES and Game Boy Advance test ROMs and the
+# other processors' single-step tests. Too slow for every pull request until the beta: run it by hand
 # from the Actions tab (Run workflow) when a change touches a core.
 name: Full checks
 
@@ -47,11 +48,24 @@ jobs:
       - name: Tests
         if: steps.changes.outputs.build == 'true'
         run: ctest --test-dir build --output-on-failure
-      - name: Z80 exerciser (ZEXDOC)
+      - name: Z80 exercisers (ZEXDOC, ZEXALL)
         if: steps.changes.outputs.build == 'true' && matrix.app == 'sega'
         run: |
           curl -sSfL -o zexdoc.com https://raw.githubusercontent.com/anotherlin/z80emu/master/testfiles/zexdoc.com
+          curl -sSfL -o zexall.com https://raw.githubusercontent.com/anotherlin/z80emu/master/testfiles/zexall.com
           ./build/sega/zex_runner zexdoc.com
+          ./build/sega/zex_runner zexall.com
+      # SingleStepTests' Z80 (the one Sega, ColecoVision, MSX and Neo Geo share): the start
+      # of each of its 1604 files, at a fixed commit. Their names have spaces ("cb 00.json").
+      - name: Z80 single-step tests (SingleStepTests)
+        if: steps.changes.outputs.build == 'true' && matrix.app == 'sega'
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/SingleStepTests/z80 z80ss
+          git -C z80ss ls-tree --name-only ebe1875d48f374bcfd4b505d8eb8ee751568b5f7 v1/ | sed 's|^v1/||' > z80-files.txt
+          mkdir -p z80tests
+          xargs -P 16 -d '\n' -I{} sh -c 'curl -sSfL -r 0-80000 -o "z80tests/$1" \
+            "https://raw.githubusercontent.com/SingleStepTests/z80/ebe1875d48f374bcfd4b505d8eb8ee751568b5f7/v1/$(echo "$1" | sed "s/ /%20/g")"' _ {} < z80-files.txt
+          ./build/sega/z80-single-step z80tests
       - name: 68000 single-step tests (Tom Harte)
         if: steps.changes.outputs.build == 'true' && matrix.app == 'sega'
         run: |
@@ -120,7 +134,8 @@ jobs:
           b=../base/build/app/plumemu-headless
           tools/reference/run.sh $b $b reference-roms reference-base.txt > /dev/null
           tools/reference/compare.sh reference-now.txt reference-base.txt
-      # The Game Boy's test ROMs (blargg, mooneye, the acid2 pictures): downloaded, never committed.
+      # The Game Boy's test ROMs (blargg, mooneye, the acid2 pictures, SameSuite, age,
+      # Mealybug Tearoom, gbmicrotest): downloaded, never committed.
       - name: Game Boy test ROMs
         if: steps.changes.outputs.build == 'true'
         run: |
@@ -129,15 +144,54 @@ jobs:
           cmake build -DGB_TEST_ROMS="$PWD/gbtr"
           cmake --build build --parallel --target gb-test-roms
           ctest --test-dir build --output-on-failure -R gb_test_roms
-      # The NES's (blargg, sprite hit and overflow, MMC3...), at a fixed commit.
+      # SingleStepTests' Game Boy processor (sm83): the start of each file, at a fixed commit.
+      - name: Game Boy processor single-step tests
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/SingleStepTests/sm83 sm83ss
+          git -C sm83ss ls-tree --name-only f9c30210245dd691661db39f5ace022c465ecc2f v1/ | sed 's|^v1/||' > sm83-files.txt
+          mkdir -p sssm83
+          xargs -P 16 -d '\n' -I{} sh -c 'curl -sSfL -r 0-60000 -o "sssm83/$1" \
+            "https://raw.githubusercontent.com/SingleStepTests/sm83/f9c30210245dd691661db39f5ace022c465ecc2f/v1/$(echo "$1" | sed "s/ /%20/g")"' _ {} < sm83-files.txt
+          cmake build -DGB_CPU_TESTS="$PWD/sssm83"
+          cmake --build build --parallel --target gb-single-step
+          ctest --test-dir build --output-on-failure -R gb_cpu_tests
+      # The NES's (blargg, sprite hit and overflow, MMC3...), at a fixed commit, and
+      # AccuracyCoin (147 tests of the processor, DMA, sound chip and PPU timing).
       - name: NES test ROMs
         if: steps.changes.outputs.build == 'true'
         run: |
           curl -sSL -o nestr.zip https://github.com/christopherpow/nes-test-roms/archive/95d8f621ae55cee0d09b91519a8989ae0e64753b.zip
           unzip -q nestr.zip && mv nes-test-roms-95d8f621ae55cee0d09b91519a8989ae0e64753b nestr
-          cmake build -DNES_TEST_ROMS="$PWD/nestr"
+          curl -sSfL -o AccuracyCoin.nes https://raw.githubusercontent.com/100thCoin/AccuracyCoin/a4807f1cd4d0ef47e86a599b9acc04e5d09ab1b7/AccuracyCoin.nes
+          cmake build -DNES_TEST_ROMS="$PWD/nestr" -DNES_ACCURACYCOIN="$PWD/AccuracyCoin.nes"
           cmake --build build --parallel --target nes-test-roms
-          ctest --test-dir build --output-on-failure -R nes_test_roms
+          ctest --test-dir build --output-on-failure -R "nes_test_roms|nes_accuracycoin"
+      # SingleStepTests' 6502s (the start of each file): the NES's 2A03 (nes6502) and the
+      # NMOS 6502 of the Atari consoles.
+      - name: 6502 single-step tests (NES, Atari)
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          base=https://raw.githubusercontent.com/SingleStepTests/65x02/2f6980a2d95757486c7bee24355c360e40e2a224
+          mkdir -p ssnes6502 ss6502
+          for i in $(seq 0 255); do printf '%02x.json\n' $i; done > hex.txt
+          xargs -P 16 -I{} curl -sSfL -r 0-150000 -o ssnes6502/{} $base/nes6502/v1/{} < hex.txt
+          xargs -P 16 -I{} curl -sSfL -r 0-150000 -o ss6502/{} $base/6502/v1/{} < hex.txt
+          cmake build -DNES_CPU_TESTS="$PWD/ssnes6502" -DATARI_6502_TESTS="$PWD/ss6502"
+          cmake --build build --parallel --target nes-single-step atari-single-step
+          ctest --test-dir build --output-on-failure -R "nes_cpu_tests|atari_6502_tests"
+      # SingleStepTests' HuC6280 (the PC Engine's processor, made with Mesen): the start of
+      # each file, in their binary format.
+      - name: HuC6280 single-step tests
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          mkdir -p sshuc6280
+          for i in $(seq 0 255); do printf '%02x.json.bin\n' $i; done |
+            xargs -P 16 -I{} curl -sSfL -r 0-200000 -o sshuc6280/{} \
+              https://raw.githubusercontent.com/SingleStepTests/HuC6280/4ce378e04e243437e6f74dfe76c3cb7c70e45bf1/v1/{}
+          cmake build -DHUC6280_TESTS="$PWD/sshuc6280"
+          cmake --build build --parallel --target huc6280-single-step
+          ctest --test-dir build --output-on-failure -R huc6280_tests
       # The SNES's: krom's test ROMs (only the ones the suite runs, at a fixed commit) and
       # SingleStepTests' processor tests (the start of each 65816 file is enough).
       - name: SNES test ROMs
@@ -157,6 +211,50 @@ jobs:
           cmake build -DSNES_TEST_ROMS="$PWD/snestr" -DSNES_CPU_TESTS="$PWD/ss65816" -DSNES_SPC_TESTS="$PWD/ssspc700"
           cmake --build build --parallel --target snes-test-roms snes-single-step
           ctest --test-dir build --output-on-failure -R "snes_test_roms|snes_cpu_tests|snes_spc_tests"
+      # jsmolka's Game Boy Advance tests (ARM, Thumb, memory, BIOS calls, saves), at a fixed commit.
+      - name: Game Boy Advance test ROMs
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          git clone -q https://github.com/jsmolka/gba-tests gbatr
+          git -C gbatr checkout -q a7113b67e63f83a9b321696ddd7042ccfad6c881
+          cmake build -DGBA_TEST_ROMS="$PWD/gbatr"
+          cmake --build build --parallel --target gba-test-roms
+          ctest --test-dir build --output-on-failure -R gba_test_roms
+      # SingleStepTests' ARM7TDMI (the Game Boy Advance's processor, made with
+      # NanoBoyAdvance): the start of each file, in their binary format, at a fixed commit.
+      - name: ARM7TDMI single-step tests
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          mkdir -p ssarm7
+          for f in arm_b_bl arm_bx arm_cdp arm_data_proc_immediate arm_data_proc_immediate_shift \
+                   arm_data_proc_register_shift arm_ldm_stm arm_ldr_str_immediate_offset \
+                   arm_ldr_str_register_offset arm_ldrh_strh arm_ldrsb_ldrsh arm_mcr_mrc arm_mrs \
+                   arm_msr_imm arm_msr_reg arm_mul_mla arm_mull_mlal arm_stc_ldc arm_swi arm_swp \
+                   thumb_add_cmp_mov_hi thumb_add_sp_or_pc thumb_add_sub thumb_add_sub_sp thumb_b \
+                   thumb_bcc thumb_bl_blx_prefix thumb_bl_suffix thumb_bx thumb_data_proc \
+                   thumb_ldm_stm thumb_ldr_pc_rel thumb_ldr_str_imm_offset thumb_ldr_str_reg_offset \
+                   thumb_ldr_str_sp_rel thumb_ldrb_strb_imm_offset thumb_ldrh_strh_imm_offset \
+                   thumb_ldrh_strh_reg_offset thumb_ldrsb_strb_reg_offset \
+                   thumb_ldrsh_ldrsb_reg_offset thumb_lsl_lsr_asr thumb_mov_cmp_add_sub \
+                   thumb_push_pop thumb_swi thumb_undefined_bcc; do echo "$f.json.bin"; done |
+            xargs -P 16 -I{} curl -sSfL -r 0-400000 -o ssarm7/{} \
+              https://raw.githubusercontent.com/SingleStepTests/ARM7TDMI/e3097d88d428752736b949d94c094d5da50f0db6/v1/{}
+          cmake build -DGBA_CPU_TESTS="$PWD/ssarm7"
+          cmake --build build --parallel --target gba-single-step
+          ctest --test-dir build --output-on-failure -R gba_cpu_tests
+      # gilyon's 65816 test (every instruction and addressing mode, the undocumented
+      # wrapping in emulation mode), built from its source at a fixed commit with cc65.
+      - name: SNES 65816 test (gilyon)
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          sudo apt-get install -y cc65
+          git clone -q https://github.com/gilyon/snes-tests gilyon
+          git -C gilyon checkout -q 5ecdf555da920f0bd7b157542141965a8120186d
+          (cd gilyon/cputest && python3 make_cpu_tests.py > /dev/null && ca65 main.asm -o cputest.o &&
+            ld65 -C lorom.cfg -o cputest-full.sfc cputest.o)
+          cmake build -DSNES_GILYON_CPUTEST="$PWD/gilyon/cputest/cputest-full.sfc"
+          cmake --build build --parallel --target snes-test-roms
+          ctest --test-dir build --output-on-failure -R snes_gilyon_cputest
       - name: Sample runs with an input script
         if: steps.changes.outputs.build == 'true'
         run: |

@@ -443,6 +443,89 @@ bool readAspectSonic(MegaDrive& md, const AspectSonic& g, std::vector<LevelMap::
     scenes.push_back(std::move(s));
     return true;
 }
+
+// ---- Wonder Boy III: The Dragon's Trap (Master System). Each room is up to six screens
+// side by side, each 16x11 blocks of 16x16 pixels. The room's record (bank 4, from 10000, 18
+// bytes each: six bytes of addresses, two more, a word to its objects, its screens' numbers,
+// FF after the last, and two more bytes) is copied to CF5E when Wonder Boy walks in; the game
+// unpacks its screens into the block map at CB00 (0x60 blocks a row, 11 rows). A block is 2x2
+// nametable words, the left column then the right, in the table at 18000 (bank 6, at 8000)
+// that every room shares; the room loads its own patterns and colours into the VDP. The
+// camera's left edge, in pixels, is at D00F.
+
+constexpr size_t kWb3Rooms = 0x10000, kWb3RoomSize = 18, kWb3Blocks = 0x18000;
+constexpr uint16_t kWb3Record = 0xCF5E, kWb3Map = 0xCB00, kWb3CameraX = 0xD00F;
+constexpr int kWb3MapStride = 0x60, kWb3Rows = 11;
+
+bool isWonderBoy3(const MegaDrive& md) {
+    if (!md.isMasterSystem() || md.isGameGear()) return false;
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    // Product 7026 in the header, and the first room's record where it should be.
+    static const uint8_t first[6] = {0x9C, 0x8C, 0xB0, 0xA1, 0x91, 0xAD};
+    return rom.size() == 0x40000 && rom[0x7FFC] == 0x26 && rom[0x7FFD] == 0x70 &&
+           std::memcmp(&rom[kWb3Rooms], first, sizeof first) == 0;
+}
+
+struct Wb3Room {
+    int number = -1;  // the record's, counted from 10000
+    int screens = 0;
+};
+
+// The room being played: the record whose first six bytes are those at CF5E (they are
+// different in each), as long as the records look like records.
+Wb3Room wb3Room(const MegaDrive& md) {
+    Wb3Room room;
+    const MasterSystem& sms = *md.masterSystem();
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    uint8_t now[6];
+    for (int i = 0; i < 6; ++i) now[i] = sms.read(static_cast<uint16_t>(kWb3Record + i));
+    for (size_t at = kWb3Rooms, n = 0; at + kWb3RoomSize <= 0x14000; at += kWb3RoomSize, ++n) {
+        const uint8_t* r = &rom[at];
+        if (r[1] < 0x80 || r[1] >= 0xC0 || r[3] < 0x80 || r[3] >= 0xC0 || r[5] < 0x80 || r[5] >= 0xC0) break;
+        if (std::memcmp(r, now, 6) != 0) continue;
+        while (room.screens < 6 && r[10 + room.screens] != 0xFF) ++room.screens;
+        if (room.screens == 0) return {};
+        room.number = static_cast<int>(n);
+        return room;
+    }
+    return {};
+}
+
+std::string wb3Name(const Wb3Room& room) { return room.number < 0 ? std::string() : "Sala " + std::to_string(room.number + 1); }
+
+bool readWonderBoy3(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
+    const Wb3Room room = wb3Room(md);
+    if (room.number < 0) return false;
+    const MasterSystem& sms = *md.masterSystem();
+    const VdpSms& vdp = sms.vdp();
+    const std::vector<uint8_t>& rom = md.cartridge().rom();
+    const int columns = room.screens * 16, width = columns * 16, height = kWb3Rows * 16;
+    std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
+    for (int by = 0; by < kWb3Rows; ++by)
+        for (int bx = 0; bx < columns; ++bx) {
+            const size_t block = kWb3Blocks + static_cast<size_t>(sms.read(static_cast<uint16_t>(kWb3Map + by * kWb3MapStride + bx))) * 8;
+            for (int t = 0; t < 4; ++t) {
+                const int w = rom[block + static_cast<size_t>(t) * 2] | rom[block + static_cast<size_t>(t) * 2 + 1] << 8;
+                const uint8_t* pattern = &vdp.vram()[static_cast<size_t>(w & 0x1FF) * 32];
+                const int palette = (w >> 11 & 1) * 16;
+                const int x0 = bx * 16 + (t >> 1) * 8, y0 = by * 16 + (t & 1) * 8;
+                for (int y = 0; y < 8; ++y) {
+                    const int row = (w & 0x400) ? 7 - y : y;
+                    for (int x = 0; x < 8; ++x) {
+                        const int bit = (w & 0x200) ? x : 7 - x;
+                        const int index = (pattern[row * 4] >> bit & 1) | (pattern[row * 4 + 1] >> bit & 1) << 1 |
+                                          (pattern[row * 4 + 2] >> bit & 1) << 2 | (pattern[row * 4 + 3] >> bit & 1) << 3;
+                        pixels[static_cast<size_t>(y0 + y) * width + x0 + x] = vdp.color(palette + index);
+                    }
+                }
+            }
+        }
+    LevelMap::Scene s = LevelMap::sceneOf(std::move(pixels), width, height, vdp.color(16));
+    s.name = wb3Name(room);
+    s.fromGame = true;
+    scenes.push_back(std::move(s));
+    return true;
+}
 }  // namespace
 
 std::string levelReaderFor(const MegaDrive& md) {
@@ -451,6 +534,7 @@ std::string levelReaderFor(const MegaDrive& md) {
     if (isSonic3(md)) return "Sonic 3 / Sonic & Knuckles";
     if (isSonicSms(md)) return "Sonic the Hedgehog (Master System)";
     if (const AspectSonic* g = aspectSonic(md)) return g->title;
+    if (isWonderBoy3(md)) return "Wonder Boy III: The Dragon's Trap";
     return {};
 }
 
@@ -460,6 +544,7 @@ std::string levelName(const MegaDrive& md) {
         return level.number < 0 ? std::string() : smsSonicName(level.number);
     }
     if (const AspectSonic* g = aspectSonic(md)) return aspectLevel(md, *g).name;
+    if (isWonderBoy3(md)) return wb3Name(wb3Room(md));
     const std::array<uint8_t, 0x10000>& ram = md.workRam();
     const int zone = ram[0xFE10], act = ram[0xFE11];
     if (!inLevel(ram)) return {};
@@ -497,6 +582,15 @@ bool readCamera(MegaDrive& md, LevelCamera& camera) {
         }
         return true;
     }
+    if (isWonderBoy3(md)) {
+        const MasterSystem& sms = *md.masterSystem();
+        camera.x = sms.read(kWb3CameraX) | sms.read(static_cast<uint16_t>(kWb3CameraX + 1)) << 8;
+        // The playfield, under the bar at the top.
+        camera.y = 0;
+        camera.width = 256;
+        camera.height = kWb3Rows * 16;
+        return true;
+    }
     const std::array<uint8_t, 0x10000>& ram = md.workRam();
     // The screen's top left corner in the level, in pixels (the high word of a long in 2 and 3).
     const size_t at = isSonic1(md) ? 0xF700 : isSonic2(md) ? 0xEE00 : 0xEE78;
@@ -514,6 +608,7 @@ bool readLevel(MegaDrive& md, std::vector<LevelMap::Scene>& scenes) {
     if (isSonic3(md)) return readSonic3(md, scenes);
     if (isSonicSms(md)) return readSonicSms(md, scenes);
     if (const AspectSonic* g = aspectSonic(md)) return readAspectSonic(md, *g, scenes);
+    if (isWonderBoy3(md)) return readWonderBoy3(md, scenes);
     return false;
 }
 

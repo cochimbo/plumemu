@@ -20,6 +20,10 @@ public:
     uint8_t read(uint16_t address) const;
     void write(uint16_t address, uint8_t value);
 
+    // The Color's PCM12 and PCM34 (FF76, FF77): what the first two channels (`pair` 0) or
+    // the last two (1) put out now, 0-15 each, the higher channel in the high nibble.
+    uint8_t pcm(int pair) const;
+
     // The registers FF10-FF3F as last written, the wave RAM included, for a recording.
     void registers(uint8_t out[0x30]) const;
 

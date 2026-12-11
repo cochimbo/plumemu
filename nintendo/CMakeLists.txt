@@ -92,6 +92,7 @@ add_library(plumnin_core STATIC
   src/core/gba/gba_bios.cpp
   src/core/gba/gba_cart.cpp
   src/core/gba/gba_cpu.cpp
+  src/core/gba/gba_multiply_carry.cpp
   src/core/gba/gba_ppu.cpp
   src/core/gba/m4a.cpp
   src/core/snes/snes.cpp
@@ -121,6 +122,7 @@ add_library(plumnin_core STATIC
   src/core/level_reader_pokemon_gba.cpp
   src/core/level_reader_metroid_gba.cpp
   src/core/level_reader_castlevania_gba.cpp
+  src/core/level_reader_wario_land4.cpp
   src/core/level_reader_snes.cpp
   src/core/level_reader_gb.cpp
   src/core/songs_snes.cpp
@@ -202,6 +204,11 @@ if(PLUMNIN_BUILD_TESTS)
   if(NES_TEST_ROMS)
     add_test(NAME nintendo_nes_test_roms COMMAND nes-test-roms ${NES_TEST_ROMS})
   endif()
+  # AccuracyCoin, when its ROM is given: -DNES_ACCURACYCOIN=path/to/AccuracyCoin.nes
+  set(NES_ACCURACYCOIN "" CACHE FILEPATH "AccuracyCoin.nes, for the nes_accuracycoin test")
+  if(NES_ACCURACYCOIN)
+    add_test(NAME nintendo_nes_accuracycoin COMMAND nes-test-roms --accuracycoin ${NES_ACCURACYCOIN})
+  endif()
 
   # The SNES's test ROMs, when their folder is given: -DSNES_TEST_ROMS=path/to/SNES
   # (a clone of https://github.com/PeterLemon/SNES).
@@ -211,6 +218,28 @@ if(PLUMNIN_BUILD_TESTS)
   set(SNES_TEST_ROMS "" CACHE PATH "Folder of PeterLemon's SNES repository, for the snes_test_roms test")
   if(SNES_TEST_ROMS)
     add_test(NAME nintendo_snes_test_roms COMMAND snes-test-roms ${SNES_TEST_ROMS})
+  endif()
+  # SingleStepTests' ARM7TDMI tests, when their folder is given: -DGBA_CPU_TESTS=path/to/ARM7TDMI/v1
+  add_executable(gba-single-step tests/gba_single_step.cpp)
+  target_link_libraries(gba-single-step PRIVATE plumnin_app)
+  set(GBA_CPU_TESTS "" CACHE PATH "Folder of SingleStepTests' ARM7TDMI .json.bin files")
+  if(GBA_CPU_TESTS)
+    add_test(NAME nintendo_gba_cpu_tests COMMAND gba-single-step ${GBA_CPU_TESTS})
+  endif()
+
+  # jsmolka's Game Boy Advance tests, when their folder is given: -DGBA_TEST_ROMS=path/to/gba-tests
+  add_executable(gba-test-roms tests/gba_test_roms.cpp)
+  target_link_libraries(gba-test-roms PRIVATE plumnin_app)
+  set(GBA_TEST_ROMS "" CACHE PATH "Folder of jsmolka's gba-tests repository")
+  if(GBA_TEST_ROMS)
+    add_test(NAME nintendo_gba_test_roms COMMAND gba-test-roms ${GBA_TEST_ROMS})
+  endif()
+
+  # gilyon's 65816 test, when the ROM is given: -DSNES_GILYON_CPUTEST=path/to/cputest-full.sfc
+  # (built from https://github.com/gilyon/snes-tests with cc65).
+  set(SNES_GILYON_CPUTEST "" CACHE FILEPATH "gilyon's cputest-full.sfc")
+  if(SNES_GILYON_CPUTEST)
+    add_test(NAME nintendo_snes_gilyon_cputest COMMAND snes-test-roms --gilyon ${SNES_GILYON_CPUTEST})
   endif()
 
   # SingleStepTests' processor tests, when their folders are given:
@@ -225,6 +254,24 @@ if(PLUMNIN_BUILD_TESTS)
   endif()
   if(SNES_SPC_TESTS)
     add_test(NAME nintendo_snes_spc_tests COMMAND snes-single-step spc700 ${SNES_SPC_TESTS})
+  endif()
+
+  # The Game Boy processor's, when their folder is given: -DGB_CPU_TESTS=path/to/sm83/v1
+  add_executable(gb-single-step tests/gb_single_step.cpp)
+  target_link_libraries(gb-single-step PRIVATE plumnin_app)
+  target_include_directories(gb-single-step PRIVATE ${CMAKE_SOURCE_DIR}/tests/common)
+  set(GB_CPU_TESTS "" CACHE PATH "Folder of SingleStepTests' sm83 JSON files")
+  if(GB_CPU_TESTS)
+    add_test(NAME nintendo_gb_cpu_tests COMMAND gb-single-step ${GB_CPU_TESTS})
+  endif()
+
+  # The NES processor's, when their folder is given: -DNES_CPU_TESTS=path/to/65x02/nes6502/v1
+  add_executable(nes-single-step tests/nes_single_step.cpp)
+  target_link_libraries(nes-single-step PRIVATE plumnin_app)
+  target_include_directories(nes-single-step PRIVATE ${CMAKE_SOURCE_DIR}/tests/common)
+  set(NES_CPU_TESTS "" CACHE PATH "Folder of SingleStepTests' nes6502 JSON files")
+  if(NES_CPU_TESTS)
+    add_test(NAME nintendo_nes_cpu_tests COMMAND nes-single-step ${NES_CPU_TESTS})
   endif()
 
   # Every text in tr() has its translation in every .po, the common ones and this program's

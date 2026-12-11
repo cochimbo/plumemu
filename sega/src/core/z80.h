@@ -49,6 +49,10 @@ public:
     bool iff2 = false;
     int im = 0;
     bool halted = false;
+    // Q, the flags the last instruction left if it set them (SCF and CCF show it in their
+    // undocumented flags). Not part of the state: a state loaded starts with it at 0.
+    uint8_t q() const { return q_; }
+    void setQ(uint8_t q) { q_ = q; }
     // How many T-states into the instruction its last port access came (for devices that
     // care where in the instruction it happens). Not part of the state.
     int ioCycle = 0;
@@ -60,6 +64,13 @@ public:
     }
 
 private:
+    int stepInstruction();
+    void setF(uint8_t v) {
+        af.b.l = v;
+        fSet_ = true;
+    }
+    void repeatFlags();
+    void repeatIoFlags(uint8_t v);
     uint8_t& A() { return af.b.h; }
     uint8_t& F() { return af.b.l; }
 
@@ -104,6 +115,8 @@ private:
     bool irqLine_ = false;
     bool nmiPending_ = false;
     bool eiDelay_ = false;
+    uint8_t q_ = 0;
+    bool fSet_ = false;
 };
 
 }  // namespace plumsg

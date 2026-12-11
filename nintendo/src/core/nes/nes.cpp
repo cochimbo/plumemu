@@ -75,8 +75,8 @@ void Nes::regionChanged() {
 void Nes::powerCycle() {
     if (!cart_) return;
     ram_.fill(0);
-    openBus_ = 0;
-    strobe_ = false;
+    openBus_ = internalBus_ = 0;
+    strobe_ = out0_ = false;
     shift_.fill(0);
     cart_->reset();
     ppu_.power(pal_);
@@ -129,6 +129,7 @@ void Nes::startCycle(bool forRead) {
 
 void Nes::endCycle(bool forRead) {
     master_ += forRead ? endClocks_ + 1u : endClocks_ - 1u;
+    if ((cycle_ & 1) && out0_ != strobe_) setStrobe(out0_);
     runPpu(master_ - 1);
     // The NMI is an edge, seen in the cycle after the one it happened in; the IRQ a
     // level, masked by I as it was at the end of the cycle.
@@ -151,6 +152,7 @@ void Nes::stopDmc() {
 }
 
 uint8_t Nes::busRead(uint16_t a) {
+    if (flat_) return flat_[a];
     uint8_t v;
     if (a < 0x2000) {
         v = ram_[a & 0x7FF];
@@ -158,8 +160,10 @@ uint8_t Nes::busRead(uint16_t a) {
         v = ppu_.read(a);
     } else if (a < 0x4020) {
         if (a == 0x4015) {
-            // An internal register: the value does not reach the outside bus.
-            return static_cast<uint8_t>((apu_.readStatus(static_cast<uint64_t>(cycle_)) & ~0x20) | (openBus_ & 0x20));
+            // An internal register: the value does not reach the outside bus, and bit 5
+            // is whatever the bus of the reader (the processor's own, or the DMA's, the
+            // outside one) last held.
+            return static_cast<uint8_t>((apu_.readStatus(static_cast<uint64_t>(cycle_)) & ~0x20) | ((inDma_ ? openBus_ : internalBus_) & 0x20));
         }
         if (a == 0x4016 || a == 0x4017) v = static_cast<uint8_t>((openBus_ & 0xE0) | readPad(a & 1));
         else v = openBus_;
@@ -174,6 +178,10 @@ uint8_t Nes::busRead(uint16_t a) {
 }
 
 void Nes::busWrite(uint16_t a, uint8_t v) {
+    if (flat_) {
+        flat_[a] = v;
+        return;
+    }
     openBus_ = v;
     if (a < 0x2000) {
         ram_[a & 0x7FF] = v;
@@ -184,8 +192,10 @@ void Nes::busWrite(uint16_t a, uint8_t v) {
             spriteDma_ = needHalt_ = true;
             spriteDmaPage_ = v;
         } else if (a == 0x4016) {
-            strobe_ = v & 1;
-            if (strobe_) latchPads();
+            // OUT0 reaches the pads on "put" cycles only: written on a "get" cycle, it
+            // waits for the next one (and a value written over it by then is never seen).
+            out0_ = v & 1;
+            if (cycle_ & 1) setStrobe(out0_);
         } else if (a < 0x4018) {
             apu_.write(a, v, static_cast<uint64_t>(cycle_));
             if (recorder_) recorder_->nesWrite(a - 0x4000, v, static_cast<uint64_t>(cycle_));
@@ -218,6 +228,11 @@ void Nes::latchPads() {
     }
 }
 
+void Nes::setStrobe(bool on) {
+    strobe_ = on;
+    if (on) latchPads();
+}
+
 uint8_t Nes::readPad(int port) {
     const PadType type = padTypes_[static_cast<size_t>(port)];
     if (type == PadType::Zapper) {
@@ -226,8 +241,13 @@ uint8_t Nes::readPad(int port) {
         return static_cast<uint8_t>((ppu_.lightSensed() ? 0 : 0x08) | (g.trigger ? 0x10 : 0));
     }
     if (type != PadType::Pad) return 0;
-    if (strobe_) latchPads();
     uint8_t& s = shift_[static_cast<size_t>(port)];
+    // While strobed the shift register keeps loading the buttons: a read sees A and
+    // shifts nothing.
+    if (strobe_) {
+        latchPads();
+        return s & 1;
+    }
     const uint8_t bit = s & 1;
     s = static_cast<uint8_t>(0x80 | s >> 1);  // an official pad answers 1 after its eight buttons
     return bit;
@@ -237,6 +257,13 @@ uint8_t Nes::readPad(int port) {
 // register the address bus still selects: a 4015 read clears the frame IRQ, a pad
 // read loses a bit, and their values mix with the DMA's.
 uint8_t Nes::dmaRead(uint16_t a, uint16_t& previous, bool internal) {
+    inDma_ = true;
+    const uint8_t v = dmaReadBus(a, previous, internal);
+    inDma_ = false;
+    return v;
+}
+
+uint8_t Nes::dmaReadBus(uint16_t a, uint16_t& previous, bool internal) {
     uint8_t v;
     if (!internal) {
         v = a >= 0x4000 && a < 0x4020 ? openBus_ : busRead(a);
@@ -255,7 +282,8 @@ uint8_t Nes::dmaRead(uint16_t a, uint16_t& previous, bool internal) {
             v = pal_ || previous == reg ? openBus_ : busRead(reg);
             if (!same) {
                 const uint8_t outside = busRead(a);
-                v = static_cast<uint8_t>((outside & 0xE0) | (v & outside & 0x1F));
+                v = static_cast<uint8_t>((outside & 0xE0) | (v & 0x1F));
+                openBus_ = v;
             }
             break;
         }
@@ -523,6 +551,8 @@ bool Nes::loadBlock(uint32_t id, StateReader& r) {
         ppuDivider_ = pal_ ? 5 : 4;
     } else if (id == fourcc("NSMM")) {
         r(ram_, openBus_, strobe_, shift_);
+        internalBus_ = openBus_;
+        out0_ = strobe_;
     } else if (id == fourcc("NSPP")) {
         ppu_.clearLightSensor();
         ppu_.state(r);

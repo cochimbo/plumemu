@@ -84,8 +84,17 @@ Cpu::Ea Cpu::address(Mode m, bool forWrite) {
                 idle();
                 offset += r.x;
             }
-            const uint8_t lo = readDirect(offset);
-            const uint8_t hi = readDirect(offset + 1);
+            uint8_t lo, hi;
+            if (m == Mode::IndX && r.e && (r.d & 0xFF)) {
+                // Emulation mode with D off a page: the pointer's low byte at D+u+X, its
+                // high byte at the next address but within the same page.
+                const uint16_t at = static_cast<uint16_t>(r.d + offset);
+                lo = read(at);
+                hi = read(static_cast<uint16_t>((at & 0xFF00) | ((at + 1) & 0xFF)));
+            } else {
+                lo = readDirect(offset);
+                hi = readDirect(offset + 1);
+            }
             const uint32_t base = static_cast<uint32_t>(r.db) << 16 | static_cast<uint32_t>(hi << 8 | lo);
             if (m != Mode::IndY) return {base, false};
             const uint32_t to = base + r.y;
