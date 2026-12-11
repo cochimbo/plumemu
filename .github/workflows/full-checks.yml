@@ -107,7 +107,10 @@ jobs:
         if: steps.changes.outputs.build == 'true'
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLUM_BUILD_FRONTEND=OFF
-          cmake --build build --parallel --target plumsg_core_tests plumnin_core_tests plumemu-headless
+          # Every family's core tests: the headless tests of each family run them.
+          cmake --build build --parallel --target plumemu-headless plumsg_core_tests plumnin_core_tests \
+            plumpce_core_tests plumws_core_tests plumatari_core_tests plumneo_core_tests plumngp_core_tests \
+            plumcv_core_tests plummsx_core_tests plumvb_core_tests plumvec_core_tests
       - name: Headless tests
         if: steps.changes.outputs.build == 'true'
         run: ctest --test-dir build --output-on-failure -R "headless|core_tests|240p"
