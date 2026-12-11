@@ -42,6 +42,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::Snes, "Mega Man X2", N_("Cada fase entera"), true},
     {ConsoleSystem::Snes, "Mega Man X3", N_("Cada fase entera"), true},
     {ConsoleSystem::Snes, "The Legend of Zelda - A Link to the Past", N_("El Mundo de la Luz y el Mundo Oscuro enteros, y cada sala por dentro")},
+    {ConsoleSystem::Snes, "Illusion of Gaia", N_("El sitio en que estés, entero"), true},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Link's Awakening DX", N_("Koholint entera y cada mazmorra")},
     {ConsoleSystem::GameBoyAdvance, "The Legend of Zelda - The Minish Cap", N_("Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"), true},
     {ConsoleSystem::GameBoy, "Pokemon - Red Version", N_("Kanto entera por fuera y cada interior")},

@@ -391,6 +391,9 @@ msgstr "The whole world, and the town, castle or dungeon you are in"
 msgid "El pueblo, castillo o mazmorra en que estés"
 msgstr "The town, castle or dungeon you are in"
 
+msgid "El sitio en que estés, entero"
+msgstr "The place you are in, whole"
+
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Each whole sector, with all its rooms"
 

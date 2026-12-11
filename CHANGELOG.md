@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Illusion of Gaia (Super Nintendo): the place you are in.** Each town, house, ruin or
+  dungeon whole, read from the cartridge with its tiles and colours.
+- **Illusion of Gaia no longer hangs after its title screen.** The sound chip no longer runs
+  ahead of the main processor, so it reads each byte the game sends it when the game has
+  written it (the songs reached it garbled and the game waited for an answer forever).
 - **3D shelf: whole sleeves, Super Nintendo spines and a real Game Boy Advance cartridge.** A
   whole sleeve downloaded under Medios > Portada completa now wins over a front-only cover in
   the covers folder (Tetris, Tetris Attack). Super Nintendo sleeves are cut at their real
