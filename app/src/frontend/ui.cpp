@@ -2538,7 +2538,36 @@ void Ui::toggleLevelMap() {
 
 void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
     const auto& games = library_.games();
-    const float coverW = static_cast<float>(settings_.libraryCoverWidth), coverH = std::round(coverW * 1.4f);
+    const float coverW = static_cast<float>(settings_.libraryCoverWidth);
+    // The cards are as tall as a cover of 1:1.4, unless only one console is shown: then
+    // they take the shape of most of its covers (square for Game Boy, wide for a Lynx...),
+    // and any cover of another shape is scaled down to fit it, with no big gaps around.
+    float cardAspect = 1 / 1.4f;
+    if (!visible.empty()) {
+        bool one = true;
+        std::map<int, std::vector<float>> bins;  // by aspect rounded to 0.05
+        const ConsoleSystem first = games[visible.front()].system;
+        for (const size_t i : visible) {
+            const Library::Game& v = games[i];
+            if (v.system != first) {
+                one = false;
+                break;
+            }
+            if (!v.texture || v.height <= 0) continue;
+            const std::array<float, 4> r = BoxShelf::coverFrontRect(v.width, v.height, v.system);
+            const float a = static_cast<float>(v.width) * (r[2] - r[0]) / (static_cast<float>(v.height) * (r[3] - r[1]));
+            if (a > 0.25f && a < 4.0f) bins[static_cast<int>(std::lround(a / 0.05f))].push_back(a);
+        }
+        if (one && !bins.empty()) {
+            const std::vector<float>* best = nullptr;
+            for (const auto& b : bins)
+                if (!best || b.second.size() > best->size()) best = &b.second;
+            std::vector<float> m = *best;
+            std::nth_element(m.begin(), m.begin() + static_cast<std::ptrdiff_t>(m.size() / 2), m.end());
+            cardAspect = std::clamp(m[m.size() / 2], 0.5f, 2.0f);
+        }
+    }
+    const float coverH = std::round(coverW / cardAspect);
     const ImGuiStyle& style = ImGui::GetStyle();
     const float textH = ImGui::GetTextLineHeight() * 2 + 4;
     const ImVec2 card(coverW + 12, coverH + textH + 12);
