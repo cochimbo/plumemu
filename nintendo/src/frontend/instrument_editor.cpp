@@ -827,6 +827,11 @@ void InstrumentEditor::drawTrack(const EditorView& view, EditorRequests& out) {
                               folder_.c_str());
         if (ImGui::BeginPopup("exportar")) {
             if (!synth_.ready()) ImGui::TextDisabled("%s", tr("Sin SoundFont: saldrá el sonido original."));
+            else {
+                ImGui::Checkbox(tr("Sonido original (sin sintetizador)"), &exportOriginal_);
+                if (ImGui::IsItemHovered())
+                    ImGui::SetTooltip("%s", tr("El audio tal cual lo genera el chip del juego, sin SoundFont ni efectos. Va a mp3/<juego>/original/."));
+            }
             ImGui::BeginDisabled(track_.path.empty());
             if (ImGui::Selectable(trf("Esta canción (%s)", track_.path.empty() ? tr("ninguna") : track_.title.c_str()).c_str()))
                 startExport({track_});
@@ -1330,7 +1335,8 @@ void InstrumentEditor::startExport(const std::vector<Track>& which) {
     stop();
     message_.clear();
     std::vector<Export> list;
-    const std::string dir = folder_ + "mp3/" + fileSafe(gameName_) + "/";
+    const bool original = exportOriginal_ || !synth_.ready();
+    const std::string dir = folder_ + "mp3/" + fileSafe(gameName_) + "/" + (original && synth_.ready() ? "original/" : "");
     std::set<std::string> names;
     for (const Track& t : which) {
         Export e;
@@ -1351,7 +1357,7 @@ void InstrumentEditor::startExport(const std::vector<Track>& which) {
     // The synthesizer it plays them on: the editor's SoundFont, shared here (and closed
     // here, on this thread, when it is done).
     exportSynth_.reset();
-    if (synth_.ready()) {
+    if (synth_.ready() && !original) {
         exportSynth_ = std::make_unique<SynthMusic>();
         if (!exportSynth_->shareSoundfont(synth_)) exportSynth_.reset();
     }

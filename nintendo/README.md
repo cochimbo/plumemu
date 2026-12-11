@@ -149,7 +149,9 @@ there is:
   **Export to MP3...** saves the open song, or every song of the game, as it plays here
   (the synthesizer with what was chosen for each song, and the chip under it at its
   volume): its start, twice round its loop and an eight-second fade, at 192 kbit/s with
-  its title, game and number in the tag, in `sound/mp3/<game>/`.
+  its title, game and number in the tag, in `sound/mp3/<game>/`. Tick **Original sound (no
+  synthesizer)** in its menu for the chip's own sound, no SoundFont or effects, in
+  `sound/mp3/<game>/original/`.
   `plumnin-headless game.gb --rip-songs DIR` does it without a
   window, `--vgm FILE` records a run, `--spc FILE` saves a SNES game's music after it, and a
   `.vgm`, `.vgz` or `.spc` given instead of a game is played to `--wav` (or exported with

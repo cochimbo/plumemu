@@ -633,3 +633,9 @@ msgstr "Ethnic"
 
 msgid "Órganos"
 msgstr "Organ"
+
+msgid "Sonido original (sin sintetizador)"
+msgstr "Original sound (no synthesizer)"
+
+msgid "El audio tal cual lo genera el chip del juego, sin SoundFont ni efectos. Va a mp3/<juego>/original/."
+msgstr "The audio exactly as the game's chip makes it, with no SoundFont or effects. It goes to mp3/<game>/original/."
