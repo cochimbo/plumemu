@@ -8,7 +8,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <memory>
+#include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -91,6 +94,10 @@ struct CommandLine {
     std::string netJoin;          // --join address: join that host
     std::string record;           // --record file.avi|file.gif: record the game from the start
     bool help = false;            // --help
+    bool helpSet = false;         // --help-set: every setting --set takes
+    // --set section.key=value (and the short options that stand for some): ini settings for
+    // this session only, as "section.key=value".
+    std::vector<std::string> sets;
     std::vector<std::string> unknown;  // options the program does not know
 };
 
@@ -112,6 +119,14 @@ std::string optionName(const std::string& a) {
         if (a == es) return en;
     return a;
 }
+
+// The options with a value that are a shortcut for a setting.
+const std::map<std::string, std::string> kShortSets = {
+    {"--auto-save-minutes", "states.auto_save_minutes"}, {"--volume", "audio.volume"},
+    {"--window-scale", "video.window_scale"},           {"--scale", "video.scale"},
+    {"--run-ahead", "speed.run_ahead"},                 {"--rewind", "speed.rewind_seconds"},
+    {"--overclock", "console.overclock"},               {"--language", "interface.language"},
+    {"--ui-size", "interface.size"}};
 
 CommandLine parse(int argc, char** argv) {
     CommandLine c;
@@ -145,6 +160,24 @@ CommandLine parse(int argc, char** argv) {
             }
         }
         else if (a == "--fps") c.fps = true;
+        else if (a == "--set") {
+            const std::string v = next();
+            const size_t dot = v.find('.'), eq = v.find('=');
+            if (dot == std::string::npos || eq == std::string::npos || dot == 0 || dot > eq || eq + 1 >= v.size())
+                c.unknown.push_back(a + " " + v);
+            else c.sets.push_back(v);
+        }
+        else if (a == "--no-sprite-limit") c.sets.push_back("video.no_sprite_limit=yes");
+        else if (a == "--auto-save-on-exit") c.sets.push_back("states.auto_save_on_exit=yes");
+        else if (a == "--auto-load") c.sets.push_back("states.auto_load_on_start=yes");
+        else if (a == "--mute") c.sets.push_back("audio.mute=yes");
+        else if (a == "--help-set") c.helpSet = true;
+        else if (kShortSets.count(a)) {
+            // Short options with a value: --volume 50 is --set audio.volume=50.
+            const std::string v = next();
+            if (v.empty()) c.unknown.push_back(a);
+            else c.sets.push_back(kShortSets.at(a) + "=" + v);
+        }
         else if (a == "--library") c.library.push_back(next());
         else if (a == "--list") c.libraryList = true;
         else if (a == "--boxes") {
@@ -204,6 +237,112 @@ CommandLine parse(int argc, char** argv) {
     return c;
 }
 
+// The sections that are not settings to change from the command line (what the program
+// remembers, and the secrets).
+bool isMemorySection(const std::string& section) {
+    return section == "recent" || section == "history" || section == "favorites" || section == "genres" ||
+           section == "controls";
+}
+bool isSecretKey(const std::string& key) { return key == "token" || key == "password" || key == "dev_password"; }
+
+std::string lowerCase(std::string v) {
+    for (char& c : v) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return v;
+}
+
+// "section.key=value" split in three, section and key lowercase with - as _.
+bool splitSet(const std::string& arg, std::string& section, std::string& key, std::string& value) {
+    const size_t dot = arg.find('.'), eq = arg.find('=');
+    if (dot == std::string::npos || eq == std::string::npos || dot > eq) return false;
+    section = lowerCase(arg.substr(0, dot));
+    key = lowerCase(arg.substr(dot + 1, eq - dot - 1));
+    value = arg.substr(eq + 1);
+    for (std::string* t : {&section, &key}) std::replace(t->begin(), t->end(), '-', '_');
+    return value.find('\n') == std::string::npos;
+}
+
+// What the settings file writes, as lines of [section] key = value, for the keys and the help.
+std::string iniText(const Settings& s) {
+    std::ostringstream out;
+    s.write(out);
+    return out.str();
+}
+
+// The line "key = value" of `section` in an ini text; empty if there is none.
+std::string iniLine(const std::string& text, const std::string& section, const std::string& key) {
+    std::istringstream in(text);
+    std::string line, current;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        if (line[0] == '[') {
+            current = lowerCase(line.substr(1, line.find(']') - 1));
+            continue;
+        }
+        const size_t eq = line.find('=');
+        if (current != section || eq == std::string::npos) continue;
+        std::string k = lowerCase(line.substr(0, eq));
+        k.erase(k.find_last_not_of(" \t") + 1);
+        if (k == key) return line;
+    }
+    return "";
+}
+
+// Applies "section.key=value" settings onto `s`; the ones it does not know are returned.
+std::vector<std::string> applySets(Settings& s, const std::vector<std::string>& sets) {
+    std::vector<std::string> bad;
+    const std::string known = iniText(Settings{});
+    for (const std::string& arg : sets) {
+        std::string section, key, value;
+        if (!splitSet(arg, section, key, value) || isMemorySection(section) || isSecretKey(key) ||
+            iniLine(known, section, key).empty()) {
+            bad.push_back("--set " + arg);
+            continue;
+        }
+        std::istringstream in("[" + section + "]\n" + key + " = " + value + "\n");
+        Settings::parse(in, s);
+    }
+    return bad;
+}
+
+// Puts back on `s` what the settings file had for the keys --set changed for this session.
+void restoreSets(Settings& s, const Settings& file, const std::vector<std::string>& sets) {
+    const std::string text = iniText(file);
+    for (const std::string& arg : sets) {
+        std::string section, key, value;
+        if (!splitSet(arg, section, key, value)) continue;
+        const std::string line = iniLine(text, section, key);
+        if (line.empty()) continue;
+        std::istringstream in("[" + section + "]\n" + line + "\n");
+        Settings::parse(in, s);
+    }
+}
+
+// Every setting --set takes: the settings file's own text for a new one, with its comments.
+std::string settingsReference() {
+    std::istringstream in(iniText(Settings{}));
+    std::string line, out, section;
+    bool skip = false;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line[0] == '[') {
+            section = lowerCase(line.substr(1, line.find(']') - 1));
+            skip = isMemorySection(section);
+            if (!skip) out += "\n" + line + "\n";
+            continue;
+        }
+        if (skip || line.empty()) continue;
+        const size_t eq = line.find('=');
+        if (line[0] != '#' && eq != std::string::npos) {
+            std::string k = line.substr(0, eq);
+            k.erase(k.find_last_not_of(" \t") + 1);
+            if (isSecretKey(lowerCase(k))) continue;
+            out += "  --set " + section + "." + k + "=" + (eq + 2 <= line.size() ? line.substr(eq + 2) : "") + "\n";
+        } else if (line[0] == '#') {
+            out += "    " + line + "\n";
+        }
+    }
+    return out;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -215,19 +354,25 @@ int main(int argc, char** argv) {
     const std::string crashDir = settingsDir + "crash-reports/";
     installCrashHandler(crashDir);
     Settings settings = Settings::load(paths.ini);
+    const Settings fileSettings = settings;  // what --set changes for this session only
+    std::vector<std::string> unknown = cmd.unknown;
+    for (const std::string& bad : applySets(settings, cmd.sets)) unknown.push_back(bad);
     AppMain::settingsLoaded(paths);
     // Until a language is picked in Opciones > Idioma, the system's.
     applyLanguage(settings.language.empty() ? systemLanguage() : settings.language);
-    if (cmd.help || !cmd.unknown.empty()) {
+    if (cmd.help || cmd.helpSet || !unknown.empty()) {
         // A window build on Windows has no console, so this goes to a message box too.
         std::string text = tr(kHelp);
-        if (!cmd.unknown.empty()) {
-            text = trf("Opción desconocida: %s", cmd.unknown.front().c_str()) + "\n\n" + text;
+        if (cmd.helpSet) text = std::string(tr(kHelpSettings)) + "\n" + settingsReference();
+        else text += std::string("\n\n") + tr(kHelpSettingsShort);
+        if (!unknown.empty()) {
+            text = trf("Opción desconocida: %s", unknown.front().c_str()) + "\n\n" + text;
         }
-        std::fprintf(cmd.help ? stdout : stderr, "%s\n", text.c_str());
-        SDL_ShowSimpleMessageBox(cmd.help ? SDL_MESSAGEBOX_INFORMATION : SDL_MESSAGEBOX_ERROR, appInfo().name, text.c_str(),
+        const bool ok = !cmd.help && !cmd.helpSet ? false : unknown.empty();
+        std::fprintf(ok ? stdout : stderr, "%s\n", text.c_str());
+        SDL_ShowSimpleMessageBox(ok ? SDL_MESSAGEBOX_INFORMATION : SDL_MESSAGEBOX_ERROR, appInfo().name, text.c_str(),
                                  nullptr);
-        return cmd.help ? 0 : 2;
+        return ok ? 0 : 2;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0) {
         std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
@@ -262,6 +407,7 @@ int main(int argc, char** argv) {
         settings.showMenu = false;
     }
     auto toSave = [&](Settings s) {
+        restoreSets(s, fileSettings, cmd.sets);
         if (consoleStart) {
             s.fullscreen = fileFullscreen;
             s.showMenu = fileShowMenu;
