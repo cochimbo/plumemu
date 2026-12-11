@@ -1,4 +1,5 @@
 #include "nes_cart.h"
+#include "nes_mappers.h"
 
 #include <algorithm>
 #include <cstring>
@@ -607,6 +608,14 @@ std::unique_ptr<Mapper> Mapper::create(const std::vector<uint8_t>& f, std::strin
         case 118: m = std::make_unique<Txsrom>(); break;
         case 180: m = std::make_unique<Unrom180>(); break;
         case 206: m = std::make_unique<Namco108>(); break;
+        case 5:
+            // Without an NES 2.0 header the board's RAM is unknown: 64 KB covers them all.
+            if (!nes2) info.prgRamSize = 0x10000;
+            m = makeMmc5();
+            break;
+        case 21: case 22: case 23: case 24: case 25: case 26: case 73: case 75: case 85:
+            m = makeVrc(info.mapper, info.submapper);
+            break;
         default: return fail(trf("el cartucho usa el mapper %d, que plumnin no emula todavía", info.mapper));
     }
     m->info_ = info;

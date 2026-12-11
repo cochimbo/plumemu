@@ -107,7 +107,10 @@ jobs:
         if: steps.changes.outputs.build == 'true'
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLUM_BUILD_FRONTEND=OFF
-          cmake --build build --parallel --target plumsg_core_tests plumnin_core_tests plumemu-headless
+          # Every family's core tests: the headless tests of each family run them.
+          cmake --build build --parallel --target plumemu-headless plumsg_core_tests plumnin_core_tests \
+            plumpce_core_tests plumws_core_tests plumatari_core_tests plumneo_core_tests plumngp_core_tests \
+            plumcv_core_tests plummsx_core_tests plumvb_core_tests plumvec_core_tests
       - name: Headless tests
         if: steps.changes.outputs.build == 'true'
         run: ctest --test-dir build --output-on-failure -R "headless|core_tests|240p"
@@ -167,6 +170,19 @@ jobs:
           cmake build -DNES_TEST_ROMS="$PWD/nestr" -DNES_ACCURACYCOIN="$PWD/AccuracyCoin.nes"
           cmake --build build --parallel --target nes-test-roms
           ctest --test-dir build --output-on-failure -R "nes_test_roms|nes_accuracycoin"
+          # MMC5 and VRC2a: they show their result, checked once by eye and kept as a hash
+          # of the screen (the ExRAM copper bars, the fill mode with a scanline IRQ, four
+          # settings of Drag's CHR bank test: 8x16 sprites, 8x8, extended attributes and
+          # another write order, and the last CHR page of the VRC2a test).
+          cmake --build build --parallel --target plumemu-headless
+          h=./build/app/plumemu-headless
+          $h nestr/exram/mmc5exram.nes --frames 120 --expect-hash 9f45ab2d --quiet
+          $h nestr/mmc5test/mmc5test.nes --frames 120 --expect-hash 1426576f --quiet
+          $h nestr/mmc5test_v2/mmc5test.nes --frames 120 --expect-hash 2a31a3bf --quiet
+          $h nestr/mmc5test_v2/mmc5test.nes --frames 160 --do "100+5 start" --expect-hash 9c22f078 --quiet
+          $h nestr/mmc5test_v2/mmc5test.nes --frames 160 --do "100+5 select" --expect-hash f0b4f285 --quiet
+          $h nestr/mmc5test_v2/mmc5test.nes --frames 160 --do "100+5 right" --expect-hash 7a927c97 --quiet
+          $h nestr/m22chrbankingtest/0-127.nes --frames 2044 --expect-hash 004a75d7 --quiet
       # SingleStepTests' 6502s (the start of each file): the NES's 2A03 (nes6502) and the
       # NMOS 6502 of the Atari consoles.
       - name: 6502 single-step tests (NES, Atari)

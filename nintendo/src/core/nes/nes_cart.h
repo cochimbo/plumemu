@@ -57,6 +57,21 @@ public:
     // One processor cycle, for the mappers that count them.
     virtual void cpuClock() {}
     virtual bool irq() const { return false; }
+    // The cartridge's own sound (VRC6, MMC5), on the scale of the APU's mixed output
+    // (about 0 to 1), as it is this cycle.
+    virtual float audio() const { return 0; }
+    virtual bool hasAudio() const { return false; }
+
+    // Mappers that take the picture processor's whole bus (MMC5): every read the PPU
+    // makes (ppuRead: the fetches while rendering and 2007's), its writes, and a read
+    // that is not seen on the bus (ppuPeek, for the level readers and the unlimited
+    // sprites; `sprite` says it is a sprite's pattern). `vram` is the console's 2 KB
+    // (or 4 KB) of nametable RAM. The PPU also tells them its 2000 and 2001 writes.
+    virtual bool ownsPpuBus() const { return false; }
+    virtual uint8_t ppuRead(uint16_t /*address*/, uint8_t* /*vram*/) { return 0; }
+    virtual void ppuWrite(uint16_t /*address*/, uint8_t /*value*/, uint8_t* /*vram*/) {}
+    virtual uint8_t ppuPeek(uint16_t /*address*/, const uint8_t* /*vram*/, bool /*sprite*/) const { return 0; }
+    virtual void ppuRegisterWrite(uint16_t /*address*/, uint8_t /*value*/) {}
 
     const CartInfo& info() const { return info_; }
     bool hasBattery() const { return info_.battery && !prgRam_.empty(); }

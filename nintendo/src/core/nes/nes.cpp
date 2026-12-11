@@ -47,6 +47,8 @@ bool Nes::insert(const std::vector<uint8_t>& rom, std::string* error) {
     if (!cart) return false;
     cart_ = std::move(cart);
     ppu_.setMapper(cart_.get());
+    cartAudio_ = cart_ && cart_->hasAudio();
+    apu_.setExpansion(0);
     romCheats_.clear();
     ramCheats_.clear();
     setupRegion();
@@ -121,6 +123,7 @@ void Nes::startCycle(bool forRead) {
     ++cycle_;
     runPpu(master_ - 1);
     cart_->cpuClock();
+    if (cartAudio_) apu_.setExpansion(cart_->audio());
     apu_.clock(static_cast<uint64_t>(cycle_));
     if (synth_ && (cycle_ - lastPoll_ >= 3728 || cycle_ < lastPoll_)) pollMusic();
     if (apu_.takeDmcRequest()) dmcRunning_ = needDummyRead_ = needHalt_ = true;

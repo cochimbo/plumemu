@@ -62,6 +62,8 @@ void Ppu::power(bool pal) {
     ignoreRead_ = 0;
     pendingDelay_ = 0;
     pendingV_ = 0;
+    readDelay_ = 0;
+    aleClash_ = readBump_ = oamCorrupt_ = false;
     ntByte_ = atByte_ = loByte_ = hiByte_ = 0;
     bgLo_ = bgHi_ = atLo_ = atHi_ = 0;
     copyBuffer_ = secAddr_ = spriteH_ = spriteL_ = 0;
@@ -77,14 +79,25 @@ void Ppu::reset() {
     x_ = 0;
 }
 
+void Ppu::setMapper(Mapper* m) {
+    mapper_ = m;
+    ownBus_ = m && m->ownsPpuBus();
+}
+
+uint8_t Ppu::spriteRead(uint16_t a) const {
+    return ownBus_ ? mapper_->ppuPeek(a & 0x3FFF, vram.data(), true) : busRead(a);
+}
+
 uint8_t Ppu::busRead(uint16_t a) const {
     a &= 0x3FFF;
+    if (ownBus_) return mapper_->ppuPeek(a, vram.data(), false);
     if (a < 0x2000) return mapper_->chrRead(a);
     return vram[static_cast<size_t>(mapper_->nametable(a)) * 0x400 + (a & 0x3FF)];
 }
 
 void Ppu::busWrite(uint16_t a, uint8_t value) {
     a &= 0x3FFF;
+    if (ownBus_) return mapper_->ppuWrite(a, value, vram.data());
     if (a < 0x2000) mapper_->chrWrite(a, value);
     else vram[static_cast<size_t>(mapper_->nametable(a)) * 0x400 + (a & 0x3FF)] = value;
 }
@@ -94,9 +107,38 @@ void Ppu::setBusAddress(uint16_t a) {
 }
 
 uint8_t Ppu::fetch(uint16_t a) {
+    if (aleClash_) {
+        // The read of the data state machine on the dot this fetch sets up its address:
+        // the octal latch keeps the bus's last data, so the low byte of the address is
+        // that, and the read buffer gets what this fetch reads (AccuracyCoin's "ALE + Read").
+        aleClash_ = false;
+        a = static_cast<uint16_t>((a & 0x3F00) | lastFetch_);
+        lastFetch_ = fetch(a);
+        buffer_ = lastFetch_;
+        return lastFetch_;
+    }
+    if (ownBus_) return lastFetch_ = mapper_->ppuRead(a, vram.data());
     const uint8_t v = busRead(a);
     if (mapper_->watchesPpu()) mapper_->ppuAddress(a, dots_);
+    lastFetch_ = v;
     return v;
+}
+
+// The data state machine's read, readDelay_ dots after the processor's 2007 read.
+void Ppu::bufferRead() {
+    if (!(rendering() && (scanline_ < 240 || scanline_ == lastLine_))) {
+        buffer_ = ownBus_ ? fetch(readAddress_) : busRead(readAddress_);
+        if (readBump_) readBump_ = false, incrementV();
+        return;
+    }
+    // Rendering: on the dots where the PPU reads (even ones) the buffer takes what that
+    // read gets; on the others it clashes with the next fetch's address set-up.
+    if (dot_ & 1) aleClash_ = true;
+    else buffer_ = lastFetch_;
+    if (readBump_) {
+        readBump_ = false;
+        incrementV();
+    }
 }
 
 uint8_t Ppu::paletteRead(uint16_t a) const {
@@ -190,15 +232,18 @@ uint8_t Ppu::read(uint16_t reg) {
             uint8_t v;
             if (a >= 0x3F00) {
                 v = static_cast<uint8_t>((paletteRead(a) & (mask_ & 1 ? 0x30 : 0x3F)) | decayedOpenBus(0xC0));
-                buffer_ = busRead(static_cast<uint16_t>(a - 0x1000));
+                readAddress_ = static_cast<uint16_t>(a - 0x1000);
                 driveOpenBus(v, 0x3F);
             } else {
                 v = buffer_;
                 setBusAddress(a);
-                buffer_ = busRead(a);
+                readAddress_ = a;
                 driveOpenBus(v, 0xFF);
             }
-            incrementV();
+            readDelay_ = kReadDelay;
+            // While rendering, the scroll counters move when the state machine reads.
+            if (rendering() && (scanline_ < 240 || scanline_ == lastLine_)) readBump_ = true;
+            else incrementV();
             return v;
         }
         default: return decayedOpenBus(0xFF);
@@ -207,6 +252,7 @@ uint8_t Ppu::read(uint16_t reg) {
 
 void Ppu::write(uint16_t reg, uint8_t value) {
     driveOpenBus(value, 0xFF);
+    if (ownBus_ && (reg == 0x2000 || reg == 0x2001)) mapper_->ppuRegisterWrite(reg, value);
     switch (reg & 7) {
         case 0:
             ctrl_ = value;
@@ -380,6 +426,18 @@ void Ppu::evaluateDot() {
     oamAddr_ = static_cast<uint8_t>((spriteL_ & 3) | spriteH_ << 2);
 }
 
+// The secondary OAM address on `dot` of a line with sprite evaluation (0-31), the row of
+// OAM that turning rendering off there corrupts.
+uint8_t Ppu::oamCorruptionRow(int dot) const {
+    if (dot >= 1 && dot <= 64) return static_cast<uint8_t>((dot - 1) >> 1);
+    if (dot >= 65 && dot <= 256) {
+        // Rounded up to a whole sprite; a full secondary OAM is back at 0.
+        const int a = (secAddr_ + 3) & ~3;
+        return static_cast<uint8_t>(a >= 0x20 ? 0 : a);
+    }
+    return secAddr_ & 0x1F;
+}
+
 void Ppu::spriteFetch() {
     const int slot = (dot_ - 257) >> 3, phase = (dot_ - 257) & 7;
     // Each sprite's bytes come through the OAM buffer from wherever the secondary OAM
@@ -401,7 +459,11 @@ void Ppu::spriteFetch() {
         return static_cast<uint16_t>((ctrl_ & 0x08 ? 0x1000 : 0) | tile << 4 | (row & 7));
     };
     switch (phase) {
-        case 0: fetch(static_cast<uint16_t>(0x2000 | (v_ & 0x0FFF))); next(); break;
+        case 0:
+            // On dot 257 the address's low byte is still v's before the horizontal reset.
+            fetch(static_cast<uint16_t>(0x2000 | (v_ & 0x0F00) | ((dot_ == 257 ? preResetV_ : v_) & 0xFF)));
+            next();
+            break;
         case 1: fetchY_ = prev; next(); break;
         case 2:
             fetchTile_ = prev;
@@ -454,7 +516,7 @@ void Ppu::extraSprites() {
         uint16_t a;
         if (height == 16) a = static_cast<uint16_t>((s[1] & 1 ? 0x1000 : 0) | (s[1] & 0xFE) << 4 | (row & 7) | (row & 8) << 1);
         else a = static_cast<uint16_t>((ctrl_ & 0x08 ? 0x1000 : 0) | s[1] << 4 | row);
-        uint8_t lo = busRead(a), hi = busRead(static_cast<uint16_t>(a + 8));
+        uint8_t lo = spriteRead(a), hi = spriteRead(static_cast<uint16_t>(a + 8));
         if (s[2] & 0x40) {
             uint8_t rl = 0, rh = 0;
             for (int b = 0; b < 8; ++b) rl = static_cast<uint8_t>(rl | ((lo >> b) & 1) << (7 - b)), rh = static_cast<uint8_t>(rh | ((hi >> b) & 1) << (7 - b));
@@ -593,7 +655,16 @@ void Ppu::blankPixel() {
 
 void Ppu::step() {
     ++dots_;
-    if (maskDelay_ && --maskDelay_ == 0) mask_ = pendingMask_;
+    if (maskDelay_ && --maskDelay_ == 0) {
+        const bool was = rendering();
+        mask_ = pendingMask_;
+        // Rendering turned off on a line with sprite evaluation: OAM is corrupted the next
+        // time it renders, on the row the secondary OAM address points at now.
+        if (was && !rendering() && (scanline_ < 240 || scanline_ == lastLine_)) {
+            oamCorrupt_ = true;
+            corruptRow_ = oamCorruptionRow(dot_ == 340 ? 0 : dot_ + 1);
+        }
+    }
     if (ignoreRead_) --ignoreRead_;
     if (++dot_ > 340) {
         dot_ = 0;
@@ -615,6 +686,7 @@ void Ppu::step() {
         odd_ = !odd_;
         ++frames_;
     }
+    if (readDelay_ && --readDelay_ == 0) bufferRead();
     const bool visible = scanline_ < 240, pre = scanline_ == lastLine_;
     if (pendingDelay_ && --pendingDelay_ == 0) {
         if ((visible || pre) && rendering()) {
@@ -631,6 +703,13 @@ void Ppu::step() {
 
     if (visible || pre) {
         if (pre && dot_ == 1) status_ &= 0x1F;  // vblank, sprite 0 hit and overflow end
+        if (oamCorrupt_ && rendering()) {
+            // Row 0 of OAM (8 bytes) is copied over the seeded row, and secondary OAM's
+            // first byte over the byte the address pointed at (AccuracyCoin's "OAM Corruption").
+            oamCorrupt_ = false;
+            std::copy_n(oam.begin(), 8, oam.begin() + corruptRow_ * 8);
+            secondary_[corruptRow_] = secondary_[0];
+        }
         // Rendering on at dots 63, 255 and 339, the secondary OAM address (and its
         // wrapped flag) is cleared a dot and a half later.
         if (oam2Reset_ && --oam2Reset_ == 0) secAddr_ = 0;
@@ -651,6 +730,7 @@ void Ppu::step() {
             if (dot_ == 256) incY();
         } else if (dot_ >= 257 && dot_ <= 320) {
             if (dot_ == 257) {
+                preResetV_ = v_;
                 v_ = static_cast<uint16_t>((v_ & ~0x41F) | (t_ & 0x41F));
                 lineSprites_ = 8;
                 sprite0Line_ = (visible || pre) && sprite0Added_;
@@ -665,6 +745,7 @@ void Ppu::step() {
             ntByte_ = fetch(static_cast<uint16_t>(0x2000 | (v_ & 0x0FFF)));
         }
         if (dot_ >= 321) copyBuffer_ = secondary_[secAddr_ & 0x1F];
+        if (aleClash_) aleClash_ = false, buffer_ = lastFetch_;  // no fetch on this dot
         return;
     }
     if (scanline_ == 241 && dot_ == 1) {

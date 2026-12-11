@@ -23,7 +23,7 @@ class Ppu {
 public:
     Ppu();
     void setFrame(VideoFrame* f) { frame_ = f; }
-    void setMapper(Mapper* m) { mapper_ = m; }
+    void setMapper(Mapper* m);
     void power(bool pal);
     void reset();
     void setDrawing(bool on) { drawing_ = on; }
@@ -88,7 +88,11 @@ public:
 private:
     bool rendering() const { return mask_ & 0x18; }
     uint8_t fetch(uint16_t address);
+    void bufferRead();
+    uint8_t oamCorruptionRow(int dot) const;
+    static constexpr uint8_t kReadDelay = 5;
     uint8_t busRead(uint16_t address) const;
+    uint8_t spriteRead(uint16_t address) const;
     void busWrite(uint16_t address, uint8_t value);
     void setBusAddress(uint16_t address);
     uint8_t paletteRead(uint16_t address) const;
@@ -108,6 +112,7 @@ private:
 
     VideoFrame* frame_ = nullptr;
     Mapper* mapper_ = nullptr;
+    bool ownBus_ = false;  // the mapper takes every access to the PPU's bus (MMC5)
     bool pal_ = false, drawing_ = true, unlimited_ = false;
     int lastLine_ = 261;  // the pre-render line
 
@@ -141,6 +146,16 @@ private:
     uint8_t oam2Reset_ = 0;  // dots until the secondary OAM address is cleared
     uint8_t fetchY_ = 0xFF, fetchTile_ = 0xFF, fetchAttr_ = 0xFF, fetchX_ = 0xFF;  // the sprite being fetched  // evaluation is still on the sprite it started with
     uint8_t pendingMask_ = 0, maskDelay_ = 0;  // a 2001 write on its way
+    // A 2007 read fills the read buffer a few dots after the processor's read ends (the
+    // PPU's data state machine). While rendering, the buffer gets whatever the fetch on
+    // that dot reads; on a dot where the fetch sets up its address (ALE) the two clash.
+    uint8_t readDelay_ = 0;
+    uint16_t readAddress_ = 0;
+    bool aleClash_ = false, readBump_ = false;
+    uint8_t lastFetch_ = 0;    // the data of the PPU's last read on its bus
+    uint16_t preResetV_ = 0;   // v before dot 257's horizontal reset
+    bool oamCorrupt_ = false;  // rendering was turned off mid-line: OAM row corruptRow_ awaits
+    uint8_t corruptRow_ = 0;
     uint8_t overflowCount_ = 0;
     uint8_t foundSprites_ = 0;  // found by this line's evaluation
     uint8_t lineSprites_ = 0;   // drawn on this line (more than 8 with unlimited sprites)

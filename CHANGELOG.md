@@ -14,6 +14,31 @@ releases.
   longer upside down (its front and back are the other way up from each other in the scan),
   and its spine is on the bottom edge of the box. A cover with only its front paints the back
   and sides with its own colours instead of leaving them white or stretched.
+- **The NES passes all 147 of AccuracyCoin's tests (143 before).** A 2007 read fills the
+  read buffer a few dots later, through the PPU's data state machine: while rendering, the
+  buffer gets whatever the fetch on that dot reads, the scroll counters move then, and a
+  read that lands as a fetch sets up its address leaves that fetch reading through the
+  stale octal latch (the "ALE + Read" artifact of boing2k7). Sprite fetching's first dummy
+  nametable read uses v from before the horizontal reset. Turning rendering off on a line
+  with sprite evaluation corrupts a row of OAM the next time it renders, as on the
+  console. A 1-byte DMC sample whose fetch ends just before the bit counter restarts
+  halts the processor for one cycle (the implicit DMA abort).
+
+- **The NES plays MMC5 and Konami VRC cartridges.** The MMC5 (Castlevania III, Just Breed,
+  Uchuu Keibitai SDF, the Koei games) with its PRG RAM banks, its two sets of CHR banks for
+  8x16 sprites, ExRAM as a nametable, as a tile and palette for each background tile or as
+  RAM, the fill nametable, the vertical split, the scanline IRQ it finds by watching the
+  PPU's reads, the multiplier and its two pulses and PCM. Konami's VRC1, VRC2, VRC3, VRC4
+  and VRC6 (mappers 21-26, 73 and 75: Akumajou Densetsu, Contra and Gradius II in Japan,
+  Crisis Force, Salamander, Madara...), the VRC6 with its two pulses and sawtooth. Without
+  an NES 2.0 submapper, the VRC2 and VRC4 boards are told apart as Mesen does. It passes
+  Quietust's MMC5 ExRAM test, Drag's MMC5 CHR bank test and the VRC2a CHR banking test,
+  now in Full checks.
+
+- **The NES plays VRC7 cartridges with their FM sound** (mapper 85: Lagrange Point, Tiny
+  Toon Adventures 2 in Japan). The six FM channels come from ymfm's YM2413 variant with
+  the VRC7's own instrument set.
+
 - **Castlevania: Circle of the Moon (Game Boy Advance): the whole castle.** Its 257 rooms, each
   where the castle's map puts them, read from the cartridge with their tiles and colours, and
   where you are on it.

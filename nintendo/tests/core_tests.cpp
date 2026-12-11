@@ -1436,9 +1436,36 @@ void testNes() {
               nes->ports() == 2 && nes->effectiveRegion() == Region::UsaNtsc,
           "nes: an NROM cartridge");
     std::vector<uint8_t> unknown = nesProgram();
-    unknown[6] = 0x50;  // mapper 5, the MMC5
-    check(!Nes().loadRomData(unknown, &error) && error.find("5") != std::string::npos,
+    unknown[6] = 0x30;  // mapper 19, the Namco 163
+    unknown[7] = 0x10;
+    check(!Nes().loadRomData(unknown, &error) && error.find("19") != std::string::npos,
           "nes: a mapper it does not emulate is refused");
+    {
+        // A VRC7 (mapper 85) playing a note with its FM sound: instrument 1 at full
+        // volume, F-number 0x1AC, block 4 (about 650 Hz).
+        std::vector<uint8_t> rom = {'N', 'E', 'S', 0x1A, 2, 1, 0x50, 0x50, 0, 0, 0, 0, 0, 0, 0, 0};
+        std::vector<uint8_t> prg(0x8000, 0xFF);
+        std::vector<uint8_t> code = {0x78, 0xA2, 0xFF, 0x9A, 0xA9, 0x00, 0x8D, 0x00, 0xE0};
+        for (auto [reg, value] : {std::pair<int, int>{0x30, 0x10}, {0x10, 0xAC}, {0x20, 0x19}}) {
+            const std::vector<uint8_t> w = {0xA9, static_cast<uint8_t>(reg), 0x8D, 0x10, 0x90, 0xEA, 0xEA, 0xEA,
+                                            0xA9, static_cast<uint8_t>(value), 0x8D, 0x30, 0x90, 0xEA, 0xEA, 0xEA};
+            code.insert(code.end(), w.begin(), w.end());
+        }
+        const uint16_t loop = static_cast<uint16_t>(0xE000 + code.size());
+        code.insert(code.end(), {0x4C, static_cast<uint8_t>(loop & 0xFF), static_cast<uint8_t>(loop >> 8)});
+        std::copy(code.begin(), code.end(), prg.begin() + 0x6000);
+        for (size_t i = 0x7FFA; i < 0x8000; i += 2) prg[i] = 0x00, prg[i + 1] = 0xE0;
+        rom.insert(rom.end(), prg.begin(), prg.end());
+        rom.resize(rom.size() + 0x2000, 0);
+        Nes vrc7;
+        check(vrc7.loadRomData(rom, &error), "nes: a VRC7 cartridge");
+        for (int i = 0; i < 30; ++i) vrc7.runFrame();
+        vrc7.audio().clearSamples();
+        vrc7.runFrame();
+        const auto& s = vrc7.audio().samples();
+        const auto [lo, hi] = std::minmax_element(s.begin(), s.end());
+        check(!s.empty() && *hi - *lo > 2000, "nes: the VRC7's FM sound plays");
+    }
     check(!Nes().loadRomData({'N', 'E', 'S', 0x1A, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, &error),
           "nes: a cut ROM is refused");
     for (int i = 0; i < 10; ++i) nes->runFrame();

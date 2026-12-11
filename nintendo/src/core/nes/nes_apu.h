@@ -50,6 +50,8 @@ public:
     void dmcFill(uint8_t value);
 
     void setSampleRate(double hz) { sampleRate_ = hz, updateRate(); }
+    // The cartridge's sound (VRC6, MMC5) this cycle, mixed in with the APU's own.
+    void setExpansion(float v) { expansion_ = v; }
     void takeSamples(std::vector<int16_t>& out) {
         out.insert(out.end(), samples_.begin(), samples_.end());
         samples_.clear();
@@ -181,6 +183,7 @@ private:
     // high-pass that takes the DC off.
     double sampleRate_ = 44100, cyclesPerSample_ = 40;
     double acc_ = 0, sampleClock_ = 0, dc_ = 0;
+    float expansion_ = 0;
     uint32_t accCycles_ = 0;
     std::vector<int16_t> samples_;
     float pulseTable_[31] = {}, tndTable_[203] = {};
