@@ -62,6 +62,7 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Seasons", N_("Holodrum y Subrosia enteras, cada zona en su estación, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Ages", N_("Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::PcEngine, "Neutopia II", N_("El mundo entero, cada casa y cueva, y cada laberinto"), true},
+    {ConsoleSystem::PcEngine, "Dragon's Curse", N_("Cada sala entera, con todas sus pantallas"), true},
     {ConsoleSystem::GameBoyAdvance, "Wario Land 4", N_("Cada sala de cada nivel, entera, con su fondo"), true},
 };
 

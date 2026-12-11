@@ -7,6 +7,9 @@ releases.
 
 ## Unreleased
 
+- **Dragon's Curse: every room, whole.** The room being played, all its screens side by
+  side, as the game unpacks them, with the room's own tiles and colours (the American
+  card).
 - **3D shelf, NES and Super Nintendo boxes and cartridges.** A Super Nintendo sleeve scanned
   stacked (front, spine, back) now shows its back on the box, not a bare black card. A box
   whose cover is only the front no longer gets a strip of the picture on its spine, but the
