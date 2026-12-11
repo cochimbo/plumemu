@@ -7,6 +7,17 @@ releases.
 
 ## Unreleased
 
+- **Music to MP3 from scripts.** In `plumemu-headless`, `--extract-songs` (Mega Drive and
+  friends) and `--rip-songs` (Game Boy, Color, NES, Super Nintendo) take `--rip-mp3` to write
+  each song also as an .mp3 (twice round its loop, faded out), through the Roland sound or the
+  synthesizer with `--roland` / `--synth` and in the chips' own sound ("Original sound")
+  without them; and `--rip-only LIST` to take just some songs. The PC Engine, WonderSwan,
+  Lynx, Neo Geo and Game Boy Advance already wrote .mp3 files. `--list-songs` only lists them
+  (number, length, loop). `--mp3-bitrate`, `--mp3-loops`, `--mp3-fade` and `--mp3-max` set
+  the quality, the times round the loop, the fade and the longest length of every MP3.
+- **Bit rate in Exportar a MP3.** The instrument editors' export popup has a "Calidad"
+  selector (64 to 320 kbps, 192 by default) that the settings remember (`[audio] mp3_bitrate`).
+
 - **Final Fantasy II (WonderSwan Color): every town, castle and dungeon.** The map you are in,
   whole, as the game unpacks it, with its tiles and colours. Its world is not read yet.
 - **Final Fantasy (WonderSwan Color): the whole world, and every town, castle and dungeon.**

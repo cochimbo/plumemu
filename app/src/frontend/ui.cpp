@@ -194,11 +194,13 @@ UiActions Ui::frame(const UiState& state) {
         EditorView view = state.editor;
         view.drawSoundfont = [&] { drawSoundfontCombo(out, false); };  // the same list as Sonido's
         view.drawEqualizer = [&] { drawEqualizer(out); };
+        view.mp3Kbps = settings_.mp3Kbps;
         view.ripBusy = neoGeoSongs_.running();
         view.ripRunning = view.ripBusy && neoGeoSongs_.game() == editor_->game();
         view.ripFound = neoGeoSongs_.found();
         view.ripFraction = neoGeoSongs_.fraction();
         editor_->draw(view, r);
+        if (r.mp3Kbps) settings_.mp3Kbps = r.mp3Kbps, out.settingsChanged = true;
         if (r.ripSongs && !neoGeoSongs_.running()) startSongs(editor_->game(), detectSystem(editor_->game()));
         if (r.stopRip) neoGeoSongs_.stop();
         if (r.chooseTrack) chooseTrack(false);
@@ -236,8 +238,10 @@ UiActions Ui::frame(const UiState& state) {
         view.drawSoundfont = [&] { drawSoundfontCombo(out, false); };
         view.equalizer = settings_.equalizer;
         view.drawEqualizer = [&] { drawEqualizer(out); };
+        view.mp3Kbps = settings_.mp3Kbps;
         plumnin::EditorRequests asked;
         nintendoEditor_.draw(view, asked);
+        if (asked.mp3Kbps) settings_.mp3Kbps = asked.mp3Kbps, out.settingsChanged = true;
         if (!asked.load.empty()) out.load = asked.load;
         if (asked.chooseTrack) chooseTrack(true);
     }

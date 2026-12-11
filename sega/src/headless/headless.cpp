@@ -6,6 +6,7 @@
 //
 // Run it without arguments (or with --help) for the options and the script format.
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <thread>
@@ -18,6 +19,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <mutex>
 #include <sstream>
 #include <set>
 #include <string>
@@ -57,6 +59,20 @@ const char* kUsage = R"(usage: plumsg-headless <game|--test-rom|--pad-test-rom|-
   --extract-songs DIR   take the game's songs out of its ROM (sound drivers like
                         Sonic's, Streets of Rage 2's, EA's or GEMS), one .vgz each in DIR,
                         saying what it finds
+  --list-songs          with --extract-songs: only list the songs (number, length, loop), writing
+                        no files
+  --mp3-bitrate KBPS    the MP3s' bit rate: 32 40 48 56 64 80 96 112 128 160 192 (default)
+                        224 256 or 320
+  --mp3-loops N         times round a song's loop in an MP3 (default 2)
+  --mp3-fade S          seconds it fades out (default 8; 0 for none)
+  --mp3-max S           the longest an MP3 can be, fade included (default 600)
+  --rip-mp3             with --extract-songs: each song also as an .mp3 (Song 01.mp3...),
+                        twice round its loop and faded out, as Exportar a MP3 does; with
+                        --roland SF2 through the Roland sound (the instruments the
+                        extraction finds to be sound effects stay original unless
+                        --effects says otherwise), without it in the chips' own sound
+  --rip-only LIST       with --extract-songs: only those songs (hex numbers, as in the
+                        file names: 01,0A,1F), to a .vgz and, with --rip-mp3, an .mp3
   --test-rom            the built-in test program (planes, sprites, scroll, a tone)
   --pad-test-rom        the built-in pad test: the backdrop shows the pressed buttons
   --sms-test-rom        the built-in Master System test (tiles, a sprite, scroll, a tone)
@@ -153,10 +169,43 @@ script, 3 a check failed.
 
 }  // namespace
 
+// How the MP3 exports are rendered, with --mp3-loops, --mp3-fade and --mp3-max.
+SongRender songRender() {
+    SongRender how;
+    const plum::Mp3Export& e = plum::mp3Export();
+    how.loops = e.loops;
+    how.fadeSeconds = e.fadeSeconds;
+    how.maxSeconds = e.maxSeconds;
+    return how;
+}
+
 // --extract-songs: the instrument editor's Sacar canciones, without a window.
-int extractSongs(const std::string& game, const std::string& dir) {
+int extractSongs(const std::string& game, const std::string& dir, bool mp3, const std::string& rolandFile,
+                 const std::string& effectsList, const std::string& only, bool listOnly) {
+    std::set<unsigned long> wanted;  // (empty: every song)
+    for (size_t at = 0; at < only.size();) {
+        char* stop = nullptr;
+        const unsigned long n = std::strtoul(only.c_str() + at, &stop, 16);
+        if (stop == only.c_str() + at) {
+            std::fprintf(stderr, "--rip-only needs song numbers in hex, as 01,0A\n");
+            return 2;
+        }
+        wanted.insert(n);
+        at = static_cast<size_t>(stop - only.c_str());
+        while (at < only.size() && (only[at] == ',' || only[at] == ' ')) ++at;
+    }
+    RolandSound rolandSound;
+    if (mp3 && !rolandFile.empty()) {
+        std::vector<uint8_t> font;
+        if (!readFile(rolandFile, font) || !rolandSound.loadSoundfont(font)) {
+            std::fprintf(stderr, "%s is not a SoundFont\n", rolandFile.c_str());
+            return 1;
+        }
+    }
+    std::vector<std::pair<unsigned, std::vector<uint8_t>>> kept;  // the songs to turn into MP3
+    std::mutex keptLock;  // (the songs can arrive from several threads)
     std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
+    if (!listOnly) std::filesystem::create_directories(dir, ec);
     SongExtractor extractor;
     // (PLUMSG_RIP_THREADS=n: on n threads, to compare; as many as there are cores without it.)
     if (const char* n = std::getenv("PLUMSG_RIP_THREADS")) extractor.setThreads(std::atoi(n));
@@ -177,6 +226,17 @@ int extractSongs(const std::string& game, const std::string& dir) {
             return true;
         },
         [&](const SongExtractor::Song& song) {
+            if (!wanted.empty() && !wanted.count(song.number)) return;
+            if (listOnly) {
+                std::lock_guard<std::mutex> lock(keptLock);
+                std::printf("Song %02X: %.1f s%s\n", song.number, song.seconds,
+                            song.loopSeconds > 0 ? (", loop " + std::to_string(song.loopSeconds) + " s").c_str() : ", ends");
+                return;
+            }
+            if (mp3) {
+                std::lock_guard<std::mutex> lock(keptLock);
+                kept.emplace_back(song.number, song.vgz);
+            }
             char name[64];
             std::snprintf(name, sizeof name, "/Song %02X.vgz", song.number);
             std::ofstream out(dir + name, std::ios::binary);
@@ -194,6 +254,42 @@ int extractSongs(const std::string& game, const std::string& dir) {
     if (!ok) {
         std::fprintf(stderr, "%s\n", error.c_str());
         return 1;
+    }
+    if (mp3) {
+        std::sort(kept.begin(), kept.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        std::set<uint32_t> effects;
+        if (!effectsList.empty()) {
+            for (size_t at = 0; at < effectsList.size();) {
+                char* stop = nullptr;
+                const unsigned long fp = std::strtoul(effectsList.c_str() + at, &stop, 16);
+                if (stop == effectsList.c_str() + at) break;
+                effects.insert(static_cast<uint32_t>(fp));
+                at = static_cast<size_t>(stop - effectsList.c_str());
+                while (at < effectsList.size() && (effectsList[at] == ',' || effectsList[at] == ' ')) ++at;
+            }
+        } else {
+            effects = extractor.effectInstruments();
+        }
+        if (!rolandFile.empty()) rolandSound.setSoundEffects(std::move(effects), true);
+        for (const auto& [number, vgz] : kept) {
+            VgmFile file;
+            std::string parseError;
+            std::vector<uint8_t> bytes = vgz;
+            if (!file.parse(std::move(bytes), &parseError)) {
+                std::fprintf(stderr, "Song %02X: %s\n", number, parseError.c_str());
+                return 1;
+            }
+            std::vector<int16_t> sound;
+            if (!renderSong(file, rolandFile.empty() ? nullptr : &rolandSound, nullptr, nullptr, songRender(), &sound)) return 1;
+            const std::vector<uint8_t> data = encodeMp3(sound, 44100, plum::mp3Export().kbps, {file.title.empty() ? name : file.title, name, std::string(), 0});
+            char out[64];
+            std::snprintf(out, sizeof out, "/Song %02X.mp3", number);
+            if (data.empty() || !writeFile(dir + out, data.data(), data.size())) {
+                std::fprintf(stderr, "cannot write %s%s\n", dir.c_str(), out);
+                return 1;
+            }
+            std::printf("Song %02X: %.1f s to %s%s\n", number, static_cast<double>(sound.size() / 2) / 44100.0, dir.c_str(), out);
+        }
     }
     return 0;
 }
@@ -237,8 +333,8 @@ int playVgmFile(const std::string& path, long frames, const std::string& wav, co
     if (!midiLog.empty()) rolandSound.setLog(&midiEvents);
     std::vector<int16_t> sound;
     if (!mp3Out.empty()) {
-        if (!renderSong(file, roland.empty() ? nullptr : &rolandSound, nullptr, nullptr, SongRender{}, &sound)) return 1;
-        const std::vector<uint8_t> mp3 = encodeMp3(sound, 44100, 192, {file.title, file.game, std::string(), 0});
+        if (!renderSong(file, roland.empty() ? nullptr : &rolandSound, nullptr, nullptr, songRender(), &sound)) return 1;
+        const std::vector<uint8_t> mp3 = encodeMp3(sound, 44100, plum::mp3Export().kbps, {file.title, file.game, std::string(), 0});
         if (mp3.empty() || !writeFile(mp3Out, mp3.data(), mp3.size())) return 1;
         if (!wav.empty() && !writeWav(wav, sound, 44100)) return 1;
         std::printf("%.1f s to %s\n", static_cast<double>(sound.size() / 2) / 44100.0, mp3Out.c_str());
@@ -337,7 +433,9 @@ public:
 
 int headlessMain(int argc, char** argv) {
     RunOptions o;
-    std::string effectsList, playVgm, roland, midiLog, biosDir, extractDir, readLevelOut;
+    bool listSongs = false;
+    std::string effectsList, playVgm, roland, midiLog, biosDir, extractDir, readLevelOut, ripOnly;
+    bool ripMp3 = false;
     std::vector<std::string> bios;
     int wideLeft = 0, wideRight = 0;
     bool sixButton = false;
@@ -375,6 +473,9 @@ int headlessMain(int argc, char** argv) {
         else if (a == "--play-vgm") playVgm = args.value();
         else if (a == "--read-level") readLevelOut = args.value();
         else if (a == "--extract-songs") extractDir = args.value();
+        else if (a == "--rip-mp3") ripMp3 = true;
+        else if (a == "--list-songs") listSongs = true;
+        else if (a == "--rip-only") ripOnly = args.value();
         else if (a.size() > 2 && a.compare(0, 2, "--") == 0 && a != "--test-rom" && a != "--pad-test-rom" &&
                  a != "--two-pad-test-rom" && a != "--sms-test-rom" && a != "--gg-test-rom") {
             std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
@@ -394,7 +495,7 @@ int headlessMain(int argc, char** argv) {
         std::fputs(kUsage, stderr);
         return 2;
     }
-    if (!extractDir.empty()) return extractSongs(game, extractDir);
+    if (!extractDir.empty()) return extractSongs(game, extractDir, ripMp3, roland, effectsList, ripOnly, listSongs);
     if (const int code = o.loadInput(); code >= 0) return code;
     const bool netplay = o.netplay();
 

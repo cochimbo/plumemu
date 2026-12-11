@@ -26,6 +26,9 @@ msgstr "%d morceaux :"
 msgid "%d canción:"
 msgstr "%d morceau :"
 
+msgid "%d kbps"
+msgstr "%d kbps"
+
 msgid "%s es una carpeta: abre un juego de dentro, o añádela a la biblioteca"
 msgstr "%s est un dossier : ouvrez un jeu qu'il contient, ou ajoutez-le à la bibliothèque"
 
@@ -95,6 +98,9 @@ msgstr "Recherche de l'endroit où le jeu demande sa musique"
 
 msgid "Buscando los efectos de sonido"
 msgstr "Recherche des effets sonores"
+
+msgid "Calidad"
+msgstr "Qualité"
 
 msgid "Cambiar en:"
 msgstr "Modifier dans :"
@@ -340,6 +346,9 @@ msgstr "Cuivres"
 
 msgid "Mi"
 msgstr "Mi"
+
+msgid "Más kbps, mejor sonido y un archivo más grande. 192 es lo habitual."
+msgstr "Plus de kbps : meilleur son et un fichier plus gros. 192 est l'usage courant."
 
 msgid "No es un archivo VGM."
 msgstr "Ce n'est pas un fichier VGM."

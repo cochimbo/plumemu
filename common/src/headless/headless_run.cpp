@@ -8,6 +8,7 @@
 #include <thread>
 
 #include "core/level_map.h"
+#include "core/mp3_encode.h"
 #include "core/netplay.h"
 #include "core/recording.h"
 #include "net/udp.h"
@@ -55,6 +56,23 @@ bool RunOptions::parse(Args& args) {
     else if (a == "--avi") aviOut = args.value();
     else if (a == "--vgm") vgmOut = args.value();
     else if (a == "--mp3") mp3Out = args.value();
+    else if (a == "--mp3-bitrate") {
+        long kbps = 0;
+        args.number(&kbps);
+        if (!args.missing() && !validMp3Kbps(static_cast<int>(kbps))) args.setMissing();
+        else mp3Export().kbps = static_cast<int>(kbps);
+    } else if (a == "--mp3-loops") {
+        long n = 0;
+        args.number(&n);
+        if (n < 1 || n > 20) args.setMissing();
+        else mp3Export().loops = static_cast<int>(n);
+    } else if (a == "--mp3-fade" || a == "--mp3-max") {
+        const std::string v = args.value();
+        char* end = nullptr;
+        const double seconds = std::strtod(v.c_str(), &end);
+        if (v.empty() || *end != 0 || seconds < (a == "--mp3-fade" ? 0 : 5) || seconds > 3600) args.setMissing();
+        else (a == "--mp3-fade" ? mp3Export().fadeSeconds : mp3Export().maxSeconds) = seconds;
+    }
     else if (a == "--save-state") stateOut = args.value();
     else if (a == "--dump-ram") ramOut = args.value();
     else if (a == "--hash-log") hashLog = args.value();

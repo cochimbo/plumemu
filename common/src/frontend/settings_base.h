@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "core/mp3_encode.h"
 #include "render/renderer.h"
 
 namespace plum {
@@ -50,6 +51,8 @@ struct SettingsBase {
     int highRefresh = 0;
     bool showMenu = true;
     int volume = 80;  // 0-100
+    // The bit rate of the MP3s the instrument editors export, in kbit/s (one of kMp3Kbps).
+    int mp3Kbps = 192;
     bool mute = false;
     // The console's processor speed in percent (100 off, up to kMaxOverclock), for games
     // that slow down. In a netplay game the host's counts; hardcore mode keeps it at 100.

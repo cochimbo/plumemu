@@ -119,7 +119,9 @@ const char* const kHelpSettingsShort = N_(
     "  --overclock N          velocidad del procesador en %, 100-400 (console.overclock)\n"
     "  --language l           es, en, fr o pt (interface.language)\n"
     "  --ui-size N            tamaño de la interfaz en %, 75-250, o auto (interface.size)\n"
-    "  --help-set             la lista de todos los ajustes que acepta --set, con sus valores");
+    "  --help-set             la lista de todos los ajustes que acepta --set, con sus valores\n"
+    "Música: la extracción a MP3 desde scripts es de plumemu-headless (--extract-songs, --rip-songs,\n"
+    "--rip-mp3, --list-songs, --mp3-bitrate...; plumemu-headless --help).");
 
 const char* const kHelpSettings = N_(
     "Ajustes que acepta --set seccion.clave=valor (los mismos que el fichero plumemu.ini, aquí con su valor\n"

@@ -8,6 +8,9 @@ msgstr ""
 msgid " (%+d oct.)"
 msgstr " (%+d oct.)"
 
+msgid "%d kbps"
+msgstr "%d kbps"
+
 msgid "%s: %d %s, de %s a %s. Sugerencia: %s."
 msgstr "%s: %d %s, from %s to %s. Suggestion: %s."
 
@@ -60,6 +63,9 @@ msgstr ""
 "(Song 01, Song 02...), with the game's tracks. It also learns\n"
 "which of its instruments are sound effects. It usually takes less\n"
 "than a minute, and a few in some games."
+
+msgid "Calidad"
+msgstr "Quality"
 
 msgid "Cambiar en:"
 msgstr "Change in:"
@@ -280,6 +286,9 @@ msgstr "E"
 
 msgid "Muestra"
 msgstr "Sample"
+
+msgid "Más kbps, mejor sonido y un archivo más grande. 192 es lo habitual."
+msgstr "More kbps: better sound and a bigger file. 192 is the usual."
 
 msgid "Nada"
 msgstr "Nothing"

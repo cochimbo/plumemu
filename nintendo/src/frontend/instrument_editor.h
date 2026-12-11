@@ -22,6 +22,7 @@ class Console;
 
 // What the editor needs to know about the emulator each frame.
 struct EditorView {
+    int mp3Kbps = 192;  // the bit rate Exportar a MP3 uses (the settings keep it)
     std::string game;            // the game it is for (its path), empty for none
     Console* console = nullptr;  // that game's console, when it is the one running
     SynthMusic* gameSynth = nullptr;  // the console's synthesizer: its SoundFont, and what it hears
@@ -35,6 +36,7 @@ struct EditorView {
 
 // What the editor asks of the emulator.
 struct EditorRequests {
+    int mp3Kbps = 0;  // the bit rate chosen in Exportar a MP3, when it changed
     bool chooseTrack = false;  // pick a .vgm to open (then openTrack())
     std::string load;          // play this game (to record it)
 };
@@ -130,6 +132,7 @@ private:
         std::vector<std::string> labels;  // of each song
         std::vector<std::string> written;
         std::string error, folder;
+        int kbps = 192;  // the MP3s' bit rate
     };
 
     void setGame(const EditorView& view);
@@ -217,6 +220,7 @@ private:
     std::unique_ptr<ExportJob> export_;
     std::unique_ptr<SynthMusic> exportSynth_;  // the export's, sharing the SoundFont
     bool effectsOriginal_ = true;
+    int mp3Kbps_ = 192;  // Exportar a MP3: its bit rate
     bool exportOriginal_ = false;  // Exportar a MP3: the chip's own sound, no synthesizer
     int reverb_ = 40, chorus_ = 20;
     std::string exported_;  // the folder of the last export, to open it
