@@ -153,5 +153,11 @@ inline Sleeve sleeve(int width, int height, ConsoleSystem system) {
     return s;
 }
 
+// A box's spine from a cover that is only the front: not a strip of the picture, but the
+// colours of its left edge stretched across, so that nothing of it leaks onto the side.
+inline std::array<float, 4> edgeOfFront(const std::array<float, 4>& front) {
+    return {front[0], front[1], front[0] + (front[2] - front[0]) * 0.012f, front[3]};
+}
+
 }  // namespace shelf
 }  // namespace plum

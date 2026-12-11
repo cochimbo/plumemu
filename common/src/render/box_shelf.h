@@ -66,6 +66,9 @@ public:
     // the top of each to the right, about 1.6 times as wide as tall (1.26 the Super
     // Famicom's). Turned back they are front, spine and back from the top down.
     static bool coverTurned(int width, int height, ConsoleSystem system);
+    // Whether the spine of a box with only a cover's front is the stretched colours of its
+    // edge (true) or a strip of the picture next to it. Each program's.
+    static bool spineFromEdge(ConsoleSystem system);
 
     BoxShelf();
     ~BoxShelf();
@@ -84,10 +87,11 @@ public:
     // label and the picture in it, which a game's label scan or cover replaces, the label
     // turned `labelTurn` quarter turns there; `pictureAspect` is the picture's width / height,
     // and a cover shows there its part `pictureMiddle` of the way down.
-    // `labelImage` is the texture the label is in, when the model has more (-1: any).
+    // `labelImage` is the texture the label is in, when the model has more (-1: any);
+    // `headerImage` the one of a strip with another game's title on it, drawn plain dark.
     void setCartridgeModel(ConsoleSystem system, const GltfModel& model, float turnX, float turnZ, const float labelArea[4],
                            const float pictureArea[4], int labelTurn, float pictureAspect, float pictureMiddle, float turnY = 0,
-                           int labelImage = -1);
+                           int labelImage = -1, int headerImage = -1);
     // Loads the consoles' and cartridges' models that the program knows how to place
     // (megadrive.glb, nes.glb... and their cartridges), from the first of `folders` that
     // has each. Those it cannot read keep the built-in model. Each program's.
@@ -246,7 +250,7 @@ private:
         float led[3] = {0, 0, 0}, ledTilt = 0;
         // A cartridge's: where its label is in its texture, all of it and its picture.
         float labelArea[4] = {0, 0, 0, 0}, pictureArea[4] = {0, 0, 0, 0};
-        int labelTurn = 0, labelImage = -1;
+        int labelTurn = 0, labelImage = -1, headerImage = -1;
         float pictureAspect = 1, pictureMiddle = 0.5f;
     };
     // The consoles' (by ConsoleModel), then the cartridges' (by ConsoleSystem).
