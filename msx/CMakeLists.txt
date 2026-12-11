@@ -27,6 +27,7 @@ add_library(plummsx_core STATIC
   src/core/scc.cpp
   src/core/msx.cpp
   src/core/game_file.cpp
+  src/core/level_reader.cpp
   ${CMAKE_CURRENT_BINARY_DIR}/cbios.h)
 target_include_directories(plummsx_core PUBLIC src/core PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 

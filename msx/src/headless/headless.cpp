@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../core/game_file.h"
+#include "../core/level_reader.h"
 #include "../core/msx.h"
 #include "headless/headless_run.h"
 #include "headless/headless_tools.h"
@@ -29,6 +30,8 @@ Running
   --mapper NAME         the cartridge's mapper, if it is not the one guessed: plain, konami,
                         konami-scc, ascii8 or ascii16
   --load-state FILE     start from this savestate (after loading the game)
+  --read-level PREFIX   the level being played after the last frame, read from the game
+                        (PREFIX_level.png), and where the screen is in it
 
 Input
   --input FILE          input script (the buttons: up down left right a b for the triggers;
@@ -56,6 +59,27 @@ public:
     std::string title() override { return {}; }
     std::string system() override { return msx.msx2() ? kMsx2SystemKey : kSystemKey; }
     bool pal() override { return false; }
+    std::string readLevelOut;
+    bool writeOutputs() override {
+        if (readLevelOut.empty()) return true;
+        // --read-level: the level being played, read from the game.
+        bool ok = true;
+        std::vector<plum::LevelMap::Scene> scenes;
+        if (!readLevel(msx, scenes)) {
+            std::fprintf(stderr, "no level to read (%s)\n", levelReaderFor(msx).empty() ? "the game has no level reader" : "not in a level now");
+            ok = false;
+        }
+        for (const plum::LevelMap::Scene& s : scenes) {
+            std::vector<uint8_t> png;
+            const std::string path = readLevelOut + "_level.png";
+            if (!plum::LevelMap::encodePng(s, plum::LevelMap::Look{}, png) || !writeFile(path, png.data(), png.size())) ok = false;
+            else std::printf("level %s: %dx%d\n", s.name.c_str(), s.width, s.height);
+        }
+        LevelCamera camera;
+        if (readCamera(msx, camera))
+            std::printf("camera %s: %d,%d %dx%d\n", camera.level.c_str(), camera.x, camera.y, camera.width, camera.height);
+        return ok;
+    }
 };
 
 bool mapperByName(const std::string& name, Mapper* out) {
@@ -80,6 +104,7 @@ bool mapperByName(const std::string& name, Mapper* out) {
 int headlessMain(int argc, char** argv) {
     RunOptions o;
     int msx2 = -1;
+    std::string readLevelOut;
     bool mapperGiven = false;
     Mapper mapper = Mapper::Plain;
     if (argc < 2) {
@@ -94,6 +119,7 @@ int headlessMain(int argc, char** argv) {
         } else if (o.parse(args)) {
         } else if (a == "--msx1") msx2 = 0;
         else if (a == "--msx2") msx2 = 1;
+        else if (a == "--read-level") readLevelOut = args.value();
         else if (a == "--mapper") {
             mapperGiven = true;
             if (!mapperByName(args.value(), &mapper)) args.setMissing();
@@ -116,6 +142,7 @@ int headlessMain(int argc, char** argv) {
     if (const int code = o.loadInput(); code >= 0) return code;
 
     MsxGame run;
+    run.readLevelOut = readLevelOut;
     Msx& msx = run.msx;
     std::vector<uint8_t> rom;
     std::string error;

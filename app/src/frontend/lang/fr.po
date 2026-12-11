@@ -369,6 +369,9 @@ msgstr "Chaque salle de chaque niveau, entière, avec son arrière-plan"
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Chaque salle entière, avec tous ses écrans"
 
+msgid "Cada fase entera, con todas sus pantallas"
+msgstr "Chaque niveau entier, avec tous ses écrans"
+
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Chaque secteur entier, avec toutes ses salles"
 

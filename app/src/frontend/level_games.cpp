@@ -65,6 +65,8 @@ constexpr LevelMapGame kGames[] = {
     {ConsoleSystem::GameBoyColor, "The Legend of Zelda - Oracle of Ages", N_("Labrynna entera, en el presente y en el pasado, y cada piso de cada mazmorra"), true},
     {ConsoleSystem::PcEngine, "Neutopia II", N_("El mundo entero, cada casa y cueva, y cada laberinto"), true},
     {ConsoleSystem::PcEngine, "Dragon's Curse", N_("Cada sala entera, con todas sus pantallas"), true},
+    {ConsoleSystem::Msx2, "Vampire Killer", N_("Cada fase entera, con todas sus pantallas")},
+    {ConsoleSystem::Msx2, "Akumajou Dracula", N_("Cada fase entera, con todas sus pantallas")},
     {ConsoleSystem::GameBoyAdvance, "Wario Land 4", N_("Cada sala de cada nivel, entera, con su fondo"), true},
 };
 
@@ -99,9 +101,15 @@ bool american(const std::string& stem) {
 }  // namespace
 
 bool hasLevelMaps(ConsoleSystem system, const std::string& title, const std::string& stem) {
+    // Some sets (GoodMSX and the like) add the other titles and the maker after a " - ":
+    // "Vampire Killer - Akumajou Dracula - Konami" is still "Vampire Killer".
+    const size_t dash = title.find(" - ");
     const std::string t = normalized(title);
+    const std::string first = dash == std::string::npos ? t : normalized(title.substr(0, dash));
     for (const LevelMapGame& g : kGames)
         if (g.system == system && normalized(g.title) == t) return !g.americanOnly || american(stem);
+    for (const LevelMapGame& g : kGames)
+        if (g.system == system && normalized(g.title) == first) return !g.americanOnly || american(stem);
     return false;
 }
 
