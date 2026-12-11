@@ -45,6 +45,10 @@ public:
         // The cartridge's label (or the disc's), for the 3D boxes: 0 if there is none.
         unsigned int label = 0;
         int labelWidth = 0, labelHeight = 0;
+        // The colours of the cover's front, for the faces of a 3D box that the cover does
+        // not have: all of it, and the strip along its left edge.
+        float tint[3] = {0, 0, 0}, edge[3] = {0, 0, 0};
+        bool tinted = false;
     };
 
     Library();
@@ -117,6 +121,8 @@ private:
         int width, height;
         std::vector<uint32_t> label;
         int labelWidth = 0, labelHeight = 0;
+        float tint[3] = {0, 0, 0}, edge[3] = {0, 0, 0};
+        bool tinted = false;
     };
 
     void work();

@@ -1,6 +1,7 @@
 #include "library.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <iterator>
 #include <cctype>
@@ -99,15 +100,46 @@ bool decode(const std::vector<uint8_t>& data, std::vector<uint32_t>& pixels, int
     return true;
 }
 
-// A quarter turn anticlockwise: what was on the right goes to the top.
-void turnAnticlockwise(std::vector<uint32_t>& pixels, int* width, int* height) {
+// A quarter turn clockwise: what was on the left goes to the top.
+void turnClockwise(std::vector<uint32_t>& pixels, int* width, int* height) {
     const int w = *width, h = *height;
     std::vector<uint32_t> out(pixels.size());
     for (int y = 0; y < h; ++y)
-        for (int x = 0; x < w; ++x) out[static_cast<size_t>(w - 1 - x) * h + y] = pixels[static_cast<size_t>(y) * w + x];
+        for (int x = 0; x < w; ++x) out[static_cast<size_t>(x) * h + (h - 1 - y)] = pixels[static_cast<size_t>(y) * w + x];
     pixels = std::move(out);
     *width = h;
     *height = w;
+}
+
+// The average colour of the front of a cover (`front` is its part from coverFrontRect) and of
+// the strip along its left edge, as 0 to 1: what the faces of a box that the cover does not
+// show are painted with.
+void frontColours(const std::vector<uint32_t>& pixels, int width, int height, const std::array<float, 4>& front,
+                  float* tint, float* edge) {
+    // (A rectangle read from its far corner, as a stacked sleeve's front is, runs backwards.)
+    const int x0 = std::clamp(static_cast<int>(std::min(front[0], front[2]) * static_cast<float>(width)), 0, width - 1);
+    const int x1 = std::clamp(static_cast<int>(std::max(front[0], front[2]) * static_cast<float>(width)), x0 + 1, width);
+    const int y0 = std::clamp(static_cast<int>(std::min(front[1], front[3]) * static_cast<float>(height)), 0, height - 1);
+    const int y1 = std::clamp(static_cast<int>(std::max(front[1], front[3]) * static_cast<float>(height)), y0 + 1, height);
+    const int strip = std::max(1, (x1 - x0) * 3 / 100);
+    const bool flipped = front[0] > front[2];
+    double all[3] = {0, 0, 0}, side[3] = {0, 0, 0};
+    long nAll = 0, nSide = 0;
+    for (int y = y0; y < y1; y += 2)
+        for (int x = x0; x < x1; x += 2) {
+            const uint32_t p = pixels[static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)];
+            const double c[3] = {static_cast<double>(p & 255), static_cast<double>((p >> 8) & 255), static_cast<double>((p >> 16) & 255)};
+            for (int k = 0; k < 3; ++k) all[k] += c[k];
+            ++nAll;
+            if (flipped ? x >= x1 - strip : x < x0 + strip) {
+                for (int k = 0; k < 3; ++k) side[k] += c[k];
+                ++nSide;
+            }
+        }
+    for (int k = 0; k < 3; ++k) {
+        tint[k] = nAll ? static_cast<float>(all[k] / static_cast<double>(nAll) / 255.0) : 0.0f;
+        edge[k] = nSide ? static_cast<float>(side[k] / static_cast<double>(nSide) / 255.0) : tint[k];
+    }
 }
 
 }  // namespace
@@ -376,6 +408,9 @@ void Library::update(int budgetMs) {
         g.texture = uploadTexture(g.texture, r.pixels, r.width, r.height);
         g.width = r.width;
         g.height = r.height;
+        std::copy(r.tint, r.tint + 3, g.tint);
+        std::copy(r.edge, r.edge + 3, g.edge);
+        g.tinted = r.tinted;
         g.cover = Cover::Ready;
     }
 }
@@ -472,12 +507,17 @@ void Library::work() {
             job = std::move(jobs_.front());
             jobs_.pop_front();
         }
-        Result r{job.index, job.generation, false, {}, 0, 0, {}, 0, 0};
+        Result r{job.index, job.generation, false, {}, 0, 0, {}, 0, 0, {0, 0, 0}, {0, 0, 0}, false};
         uint64_t coverKey = 0, labelKey = 0;
         std::string cover;
         if (findLocal(job, &cover)) r.found = loadImage(cover, r.pixels, &r.width, &r.height, &coverKey);
-        // A Super Nintendo sleeve scanned with its faces on their side, turned upright.
-        if (r.found && BoxShelf::coverTurned(r.width, r.height, job.system)) turnAnticlockwise(r.pixels, &r.width, &r.height);
+        // A Super Nintendo sleeve scanned with its faces on their side (their tops to the
+        // left), turned upright: back, spine and front from the top down.
+        if (r.found && BoxShelf::coverTurned(r.width, r.height, job.system)) turnClockwise(r.pixels, &r.width, &r.height);
+        if (r.found) {
+            frontColours(r.pixels, r.width, r.height, BoxShelf::coverFrontRect(r.width, r.height, job.system), r.tint, r.edge);
+            r.tinted = true;
+        }
         std::string label;
         if (r.found && findLabel(job, &label) && !loadImage(label, r.label, &r.labelWidth, &r.labelHeight, &labelKey))
             r.label.clear(), r.labelWidth = r.labelHeight = 0;

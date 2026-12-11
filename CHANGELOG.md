@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **3D boxes: the right shape for every system.** A whole sleeve is now cut where its faces
+  really are (measured on The Cover Project's scans): the Game Boy, Color and Advance boxes
+  are 1.8 cm deep and as wide as their front says, the Virtual Boy's no longer assume a thick
+  box, so the cover no longer spreads over the sides. A Super Nintendo sleeve's back is no
+  longer upside down (its front and back are the other way up from each other in the scan),
+  and its spine is on the bottom edge of the box. A cover with only its front paints the back
+  and sides with its own colours instead of leaving them white or stretched.
 - **The NES passes all 147 of AccuracyCoin's tests (143 before).** A 2007 read fills the
   read buffer a few dots later, through the PPU's data state machine: while rendering, the
   buffer gets whatever the fetch on that dot reads, the scroll counters move then, and a
