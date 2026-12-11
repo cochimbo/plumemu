@@ -758,7 +758,11 @@ void BoxShelf::addShelfBox(const Item& item, int index, const Mat4& place) {
         p.texture = item.texture;
         p.texFaces = 1 << 1;
         if (cover.spine[2] > cover.spine[0]) p.texRect = cover.spine;
-        else if (spineFromEdge(item.system)) p.texRect = edgeOfFront(cover.front);
+        else if (spineFromEdge(item.system) && item.tinted) {
+            // No spine on the cover: painted in the colours along the front's edge.
+            p.texFaces = 0;
+            p.colour = {item.edge[0], item.edge[1], item.edge[2]};
+        } else if (spineFromEdge(item.system)) p.texRect = edgeOfFront(cover.front);
         else p.texRect = {cover.front[0], cover.front[1], cover.front[0] + (cover.front[2] - cover.front[0]) * bd / bw,
                           cover.front[3]};
     }

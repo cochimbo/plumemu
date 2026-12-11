@@ -2726,7 +2726,8 @@ void Ui::drawLibraryBoxes(const std::vector<size_t>& visible) {
     items.reserve(visible.size());
     for (size_t i : visible) {
         const Library::Game& g = games[i];
-        items.push_back({g.texture, g.width, g.height, g.system, g.label, g.labelWidth, g.labelHeight, false});
+        items.push_back({g.texture, g.width, g.height, g.system, g.label, g.labelWidth, g.labelHeight, false, g.tinted,
+                         {g.tint[0], g.tint[1], g.tint[2]}, {g.edge[0], g.edge[1], g.edge[2]}});
     }
     // The chosen game's manual, from what ScreenScraper downloaded of it.
     const int chosen = libraryView_.selected;

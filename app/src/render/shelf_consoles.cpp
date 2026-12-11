@@ -199,17 +199,6 @@ float frontAspect(ConsoleSystem s) {
 }
 
 
-// The spine's width as a part of the box's height: its depth (3.8 cm in the NES's and the
-// Super Nintendo's, 2.5 in the Game Boy's) over its height.
-float spineRatio(ConsoleSystem s) {
-    switch (s) {
-        case ConsoleSystem::Nes: return 3.8f / 18.2f;
-        case ConsoleSystem::Snes: return 3.8f / 12.7f;
-        default: return 2.5f / 12.7f;
-    }
-}
-
-
 // A Super Nintendo box lying down opens at its right end, the others at the top.
 bool opensAtSide(ConsoleSystem s, float w, float h) { return s == ConsoleSystem::Snes && w > h; }
 
@@ -236,7 +225,31 @@ bool vcsBox(ConsoleSystem s) {
 // A Virtual Boy game's box: a little wider than tall, 16.2 x 14 x 3.8 cm (its front, as
 // ScreenScraper's whole sleeves have it, 1.16 times as wide as tall).
 bool vbBox(ConsoleSystem s) { return familyOf(s) == Family::VirtualBoy; }
-constexpr float kVbBoxW = 16.2f / 13.5f, kVbBoxH = 14.0f / 13.5f, kVbBoxD = 3.8f / 13.5f;
+constexpr float kVbBoxW = 16.2f / 13.5f, kVbBoxH = 14.0f / 13.5f, kVbBoxD = 2.0f / 13.5f;
+// The Game Boy family's boxes (Game Boy, Color and Advance): about as wide as tall, 1.8 cm deep.
+constexpr float kGbBoxH = 12.7f / 13.5f;
+
+// How a whole sleeve is laid out, side by side as The Cover Project's are: its front's (and
+// its back's) width and its spine's, over its height. Measured on their scans: the Game
+// Boy family's and the Virtual Boy's spine is a seventh of the height (the Virtual Boy's
+// fronts 1.12 times as wide), the NES's a fifth.
+struct SleeveShape {
+    float front, spine;
+};
+// From the sleeve's own width over height: the spine is what two fronts of the system's
+// box leave of it, when that is about as thick as the system's boxes are; a region's box
+// with another front (a Japanese Game Boy one, 0.85 times as wide as tall) has the
+// system's spine and a front as wide as is left.
+SleeveShape sleeveShape(ConsoleSystem s, float aspect) {
+    SleeveShape d{1.0f, 0.14f};
+    if (s == ConsoleSystem::Nes) d = {12.7f / 18.2f, 3.8f / 18.2f};
+    else if (s == ConsoleSystem::Snes) d = {18.0f / 12.7f, 3.8f / 12.7f};
+    else if (familyOf(s) == Family::VirtualBoy) d = {1.12f, 0.14f};
+    const float left = aspect - 2 * d.front;
+    if (left >= d.spine * 0.7f && left <= d.spine * 1.45f) d.spine = left;
+    d.front = std::max(0.3f, (aspect - d.spine) / 2);
+    return d;
+}
 // A game on a disc: the Mega CD's and the PC Engine CD's.
 bool cdDisc(ConsoleSystem s) { return s == ConsoleSystem::MegaCD || s == ConsoleSystem::PcEngineCd; }
 // A WonderSwan game's box: a cardboard one standing up, 10.2 x 13.3 x 2.3 cm.
@@ -318,7 +331,21 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         switch (item.system) {
             case ConsoleSystem::Nes: s = {12.7f / 13.5f, 18.2f / 13.5f, 3.8f / 13.5f}; break;
             case ConsoleSystem::Snes: s = {18.0f / 13.5f, 12.7f / 13.5f, 3.8f / 13.5f}; break;
-            default: s = {12.7f / 13.5f, 12.7f / 13.5f, 2.5f / 13.5f}; break;  // square, 5 x 5 inches
+            default: s = {kGbBoxH, kGbBoxH, 0.14f * kGbBoxH}; break;  // about square, 1.8 cm deep
+        }
+        const bool known = item.texture && item.width > 0 && item.height > 0;
+        // The Game Boy family's, as wide and as thick as the cover says: a whole sleeve has
+        // its front and its spine in it, a front alone its shape.
+        if (known && (item.system == ConsoleSystem::GameBoy || item.system == ConsoleSystem::GameBoyColor ||
+                      item.system == ConsoleSystem::GameBoyAdvance)) {
+            const float aspect = static_cast<float>(item.width) / static_cast<float>(item.height);
+            if (coverFront(item.width, item.height, item.system) > 0) {
+                const SleeveShape sh = sleeveShape(item.system, aspect);
+                s.w = std::clamp(sh.front, 0.7f, 1.3f) * kGbBoxH;
+                s.d = sh.spine * kGbBoxH;
+            } else {
+                s.w = std::clamp(aspect, 0.7f, 1.3f) * kGbBoxH;
+            }
         }
         // A Super Nintendo cover taller than wide (a Super Famicom one) gets a box standing
         // up, as tall as the other is wide and as narrow as its front.
@@ -333,6 +360,9 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
             const std::array<float, 4> r = coverFrontRect(item.width, item.height, item.system);
             const float aspect = static_cast<float>(item.width) * (r[2] - r[0]) / (static_cast<float>(item.height) * (r[3] - r[1]));
             if (aspect > 12.7f / 18.2f) s.w = std::min(aspect, 0.85f) * 18.2f / 13.5f;
+            // As deep as the sleeve's spine says.
+            if (coverFront(item.width, item.height, item.system) > 0)
+                s.d = sleeveShape(item.system, static_cast<float>(item.width) / static_cast<float>(item.height)).spine * s.h;
         }
         return s;
     }
@@ -359,7 +389,10 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
         if (!item.texture || item.width <= 0 || item.height <= 0) return {kVbBoxW, kVbBoxH, kVbBoxD};
         const float f = coverFront(item.width, item.height, item.system);
         const float aspect = static_cast<float>(item.width) * (1 - f) / static_cast<float>(item.height);
-        return {std::clamp(aspect, 0.7f, 1.5f) * kVbBoxH, kVbBoxH, kVbBoxD};
+        // And as deep as its spine, when it is a whole sleeve.
+        const float depth =
+            f > 0 ? sleeveShape(item.system, static_cast<float>(item.width) / static_cast<float>(item.height)).spine * kVbBoxH : kVbBoxD;
+        return {std::clamp(aspect, 0.7f, 1.5f) * kVbBoxH, kVbBoxH, std::clamp(depth, 0.05f, 0.3f)};
     }
     if (!cdDisc(item.system) || !item.texture || item.width <= 0 || item.height <= 0) return s;
     // The front's shape, from the cover (half of a whole sleeve, less the spine).
@@ -459,7 +492,7 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
         // The front is half of what the spine leaves, the spine being as wide as the box is
         // deep: told by that and not by the front's shape, which differs between regions'
         // boxes (a wider NES front would otherwise leave a strip of itself in the spine).
-        if (w >= h * aspect * 1.6f) return std::clamp(1 - (w - spineRatio(system) * h) / 2 / w, 0.0f, 0.9f);
+        if (w >= h * aspect * 1.6f) return std::clamp(1 - sleeveShape(system, w / h).front * h / w, 0.0f, 0.9f);
         // A Super Famicom one (ScreenScraper's): its fronts stand up, 0.55 times as wide as
         // tall, so a whole sleeve is about 1.26 times as wide as tall.
         if (system == ConsoleSystem::Snes && w >= h * 1.2f && w < h * 1.35f) return std::clamp(1 - 0.551f * h / w, 0.0f, 0.9f);
@@ -478,7 +511,7 @@ float BoxShelf::coverFront(int width, int height, ConsoleSystem system) {
         // A whole sleeve (ScreenScraper's, 2.38 times as wide as tall): back, a thin spine
         // (about a fifteenth of its height) and the front, which is half of the rest.
         if (w < h * 1.8f) return 0;
-        return std::clamp(1 - (w - 0.065f * h) / 2 / w, 0.0f, 0.9f);
+        return std::clamp(1 - sleeveShape(system, w / h).front * h / w, 0.0f, 0.9f);
     }
     if (width < height * 6 / 5) return 0;
     if (smallBox(system)) return std::clamp(1 - kWsBoxW / kWsBoxH * h / w, 0.0f, 0.9f);
@@ -500,11 +533,14 @@ bool BoxShelf::coverTurned(int width, int height, ConsoleSystem system) {
 
 std::array<float, 4> BoxShelf::coverFrontRect(int width, int height, ConsoleSystem system) {
     if (system == ConsoleSystem::Snes && width > 0 && height > 0 && coverTurned(height, width, system)) {
-        // Turned back: front, spine and back from the top down, each as wide as the image.
+        // Turned back: back, spine and front from the top down, each as wide as the image.
         // The spine is 3.8 cm of the 18 the box is wide; the front is half of what is left.
         const float w = static_cast<float>(width), h = static_cast<float>(height);
         const float front = (h - w * 3.8f / 18.0f) / 2;
-        return {0, 0, 1, std::clamp(front / h, 0.2f, 1.0f)};
+        // The front is the half of it that is the other way up (its tops to the right where
+        // the back's are to the left), so its rectangle is read from the bottom right corner
+        // (u0 > u1), which turns it half a turn.
+        return {1, 1, 0, 1 - std::clamp(front / h, 0.2f, 0.9f)};
     }
     return {coverFront(width, height, system), 0, 1, 1};
 }
@@ -560,19 +596,27 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
         const Sleeve cover = sleeve(item.width, item.height, item.system);
         const bool wrap = cover.spine[2] > cover.spine[0];
         const bool hasBack = cover.back[2] > cover.back[0] && cover.back[3] > cover.back[1];
-        const std::array<float, 4> spine =
-            wrap ? cover.spine : edgeOfFront(cover.front);
+        const bool hasTop = cover.top[2] > cover.top[0] && cover.top[3] > cover.top[1];
+        // What a cover with only its front leaves bare is painted in its colours: the back
+        // with the front's (a little darker), the sides with those along its edge.
+        const Vec3 backColour = item.tinted ? Vec3{item.tint[0] * 0.85f, item.tint[1] * 0.85f, item.tint[2] * 0.85f} : card;
+        const Vec3 sideColour = item.tinted ? Vec3{item.edge[0], item.edge[1], item.edge[2]} : card;
         const bool side = opensAtSide(item.system, S.w, S.h);
         // The front, the back and the spine (left), then the other sides but the open end.
         add(translate(0, 0, bd / 2 - kCard / 2) * scale(bw, bh, kCard), item.texture ? Vec3{1, 1, 1} : card, cardShine, 1 << 4);
         parts_.back().texRect = cover.front;
-        add(translate(0, 0, -bd / 2 + kCard / 2) * scale(bw, bh, kCard), hasBack ? Vec3{1, 1, 1} : card, cardShine, hasBack ? 1 << 5 : 0);
+        add(translate(0, 0, -bd / 2 + kCard / 2) * scale(bw, bh, kCard), hasBack ? Vec3{1, 1, 1} : backColour, cardShine, hasBack ? 1 << 5 : 0);
         parts_.back().texRect = cover.back;
-        add(translate(-bw / 2 + kCard / 2, 0, 0) * scale(kCard, bh, bd - 2 * kCard), card, cardShine, 1 << 1);
-        parts_.back().texRect = spine;
-        if (!side) add(translate(bw / 2 - kCard / 2, 0, 0) * scale(kCard, bh, bd - 2 * kCard), card, cardShine);
-        if (side) add(translate(0, bh / 2 - kCard / 2, 0) * scale(bw - 2 * kCard, kCard, bd - 2 * kCard), card, cardShine);
-        add(translate(0, -bh / 2 + kCard / 2, 0) * scale(bw - 2 * kCard, kCard, bd - 2 * kCard), card, cardShine);
+        add(translate(-bw / 2 + kCard / 2, 0, 0) * scale(kCard, bh, bd - 2 * kCard), wrap ? Vec3{1, 1, 1} : sideColour, cardShine, wrap ? 1 << 1 : 0);
+        parts_.back().texRect = cover.spine;
+        if (!side) add(translate(bw / 2 - kCard / 2, 0, 0) * scale(kCard, bh, bd - 2 * kCard), sideColour, cardShine);
+        if (side) add(translate(0, bh / 2 - kCard / 2, 0) * scale(bw - 2 * kCard, kCard, bd - 2 * kCard), sideColour, cardShine);
+        // A Super Nintendo box's spine runs along its bottom edge, where both the front and
+        // the back of the sleeve meet it: read from the far corner, its letters' tops
+        // towards the back.
+        add(translate(0, -bh / 2 + kCard / 2, 0) * scale(bw - 2 * kCard, kCard, bd - 2 * kCard), side && hasTop ? Vec3{1, 1, 1} : sideColour,
+            cardShine, side && hasTop ? 1 << 3 : 0);
+        if (side && hasTop) parts_.back().texRect = {cover.top[2], cover.top[3], cover.top[0], cover.top[1]};
         // The open end, seen with the way out as +y: across it ew, along the way out length.
         const float ew = side ? bh : bw, length = side ? bw : bh;
         const Mat4 end = side ? translate(bw / 2, 0, 0) * rotateZ(-90) : translate(0, bh / 2, 0);

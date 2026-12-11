@@ -41,6 +41,10 @@ public:
         int labelWidth = 0, labelHeight = 0;
         // It has a manual to read (only looked at for the chosen game).
         bool manual = false;
+        // The colours of the cover's front (all of it, and along its left edge), 0 to 1:
+        // what the faces of the box that the cover does not show are painted with.
+        bool tinted = false;
+        float tint[3] = {0, 0, 0}, edge[3] = {0, 0, 0};
     };
     // A page of the chosen game's manual, as far as it has been drawn (texture 0 until then).
     struct Page {
@@ -60,11 +64,11 @@ public:
     // right of a sleeve side by side (coverFront) or the top of one stacked up (a Super
     // Nintendo one once coverTurned).
     static std::array<float, 4> coverFrontRect(int width, int height, ConsoleSystem system = ConsoleSystem{});
-    // Whether a cover as it is scanned has its faces turned a quarter turn clockwise, so
-    // that it is turned back (a quarter turn anticlockwise) as it is loaded: the Super
+    // Whether a cover as it is scanned has its faces turned a quarter turn anticlockwise, so
+    // that it is turned back (a quarter turn clockwise) as it is loaded: the Super
     // Nintendo's whole sleeves (ScreenScraper's), back, spine and front side by side with
-    // the top of each to the right, about 1.6 times as wide as tall (1.26 the Super
-    // Famicom's). Turned back they are front, spine and back from the top down.
+    // the top of each to the left, about 1.6 times as wide as tall (1.26 the Super
+    // Famicom's). Turned back they are back, spine and front from the top down.
     static bool coverTurned(int width, int height, ConsoleSystem system);
     // Whether the spine of a box with only a cover's front is the stretched colours of its
     // edge (true) or a strip of the picture next to it. Each program's.

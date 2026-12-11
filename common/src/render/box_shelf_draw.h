@@ -132,16 +132,22 @@ inline float lerp(float a, float b, float t) { return a + (b - a) * t; }
 // empty (u1 <= u0) on a cover that is only the front.
 struct Sleeve {
     std::array<float, 4> front{0, 0, 1, 1}, spine{0, 0, 0, 1}, back{0, 0, 0, 1};
+    // On a sleeve stacked up (a Super Nintendo's), the spine is a strip along the top of the
+    // box, not at its end: `top`, empty (u1 <= u0) otherwise.
+    std::array<float, 4> top{0, 0, 0, 1};
 };
 
 inline Sleeve sleeve(int width, int height, ConsoleSystem system) {
     Sleeve s;
     const std::array<float, 4> r = BoxShelf::coverFrontRect(width, height, system);
-    if (r[3] < 1) {
-        // Stacked up: the front on top, the back at the bottom (the spine between them runs
-        // across, as no side of the box shows it).
+    if (r[2] < r[0]) {
+        // Stacked up: the back on top, the front at the bottom (read from its far corner,
+        // as it is the other way up) and the spine between them, which runs along the top
+        // of the box and not round its end.
+        const float face = 1 - r[3];
         s.front = r;
-        s.back = {0, 1 - r[3], 1, 1};
+        s.back = {0, 0, 1, face};
+        s.top = {0, face, 1, 1 - face};
         return s;
     }
     const float f = r[0];

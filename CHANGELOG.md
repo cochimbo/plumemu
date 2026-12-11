@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **3D boxes: the right shape for every system.** A whole sleeve is now cut where its faces
+  really are (measured on The Cover Project's scans): the Game Boy, Color and Advance boxes
+  are 1.8 cm deep and as wide as their front says, the Virtual Boy's no longer assume a thick
+  box, so the cover no longer spreads over the sides. A Super Nintendo sleeve's back is no
+  longer upside down (its front and back are the other way up from each other in the scan),
+  and its spine is on the bottom edge of the box. A cover with only its front paints the back
+  and sides with its own colours instead of leaving them white or stretched.
 - **Castlevania: Circle of the Moon (Game Boy Advance): the whole castle.** Its 257 rooms, each
   where the castle's map puts them, read from the cartridge with their tiles and colours, and
   where you are on it.
