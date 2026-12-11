@@ -211,6 +211,11 @@ private:
     // Each program's (render/shelf_consoles.cpp): its boxes, games and consoles.
     // A box's size: its system's, or the one its cover asks for.
     static Size boxSize(const Item& item);
+    // Whether a box lies on its back on the shelf, its spine up to the viewer (a Super
+    // Nintendo one whose sleeve has the spine along its edge), and the room it takes there:
+    // across the shelf, up and into it. Each program's.
+    static bool lyingOnShelf(const Item& item);
+    static Size shelfFootprint(const Item& item, const Size& size);
     // The colour of a box with no cover on it.
     static Vec3 boxColour(ConsoleSystem s);
     // How far the box in front is open (0 closed), from open_.
@@ -286,6 +291,8 @@ private:
     int selected_ = 0, count_ = 0, columns_ = 1, rows_ = 1;
     // Each box's size and where it stands across the shelf; the widest row.
     std::vector<Size> sizes_;
+    // What each takes on the shelf (shelfFootprint), which differs when it lies down.
+    std::vector<Size> onShelf_;
     std::vector<float> spotX_;
     float rowWidth_ = 0;
     Size held_;  // the chosen box's

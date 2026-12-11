@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **3D shelf: whole sleeves, Super Nintendo spines and a real Game Boy Advance cartridge.** A
+  whole sleeve downloaded under Medios > Portada completa now wins over a front-only cover in
+  the covers folder (Tetris, Tetris Attack). Super Nintendo sleeves are cut at their real
+  seams (the spine is 2.8 cm, no longer showing the back's text or the front's band) and
+  their boxes lie on the shelf with the spine, the one with the drawing, to the viewer. Game
+  Boy Advance games come out of the box as Vxcl's cartridge model (CC BY 4.0, credits in
+  `models/CREDITS-nintendo.txt`).
 - **3D boxes: the right shape for every system.** A whole sleeve is now cut where its faces
   really are (measured on The Cover Project's scans): the Game Boy, Color and Advance boxes
   are 1.8 cm deep and as wide as their front says, the Virtual Boy's no longer assume a thick

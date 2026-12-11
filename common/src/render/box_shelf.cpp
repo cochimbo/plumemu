@@ -678,7 +678,7 @@ BoxShelf::Vec3 BoxShelf::shelfSpot(int index) const {
     const int c = index % columns_, r = index / columns_;
     const bool known = index >= 0 && index < static_cast<int>(spotX_.size());
     const float x = known ? spotX_[static_cast<size_t>(index)] : (static_cast<float>(c) - static_cast<float>(columns_ - 1) / 2) * kSpacing;
-    const float h = known ? sizes_[static_cast<size_t>(index)].h : kBoxH;
+    const float h = known && index < static_cast<int>(onShelf_.size()) ? onShelf_[static_cast<size_t>(index)].h : kBoxH;
     // Standing on its board, whatever its height.
     return {x, kFloorY + kPlinth + static_cast<float>(rows_ - 1 - r) * kRowH + h / 2 + 0.002f, kShelfZ};
 }
@@ -750,6 +750,22 @@ void BoxShelf::addShelfBox(const Item& item, int index, const Mat4& place) {
     const Size S = index < static_cast<int>(sizes_.size()) ? sizes_[static_cast<size_t>(index)] : Size{};
     const float bw = S.w, bd = S.d;
     p.model = place * scale(S.w, S.h, S.d);
+    if (lyingOnShelf(item)) {
+        // On its back, its front up and its spine (the bottom edge) to the viewer.
+        const Sleeve cover = sleeve(item.width, item.height, item.system);
+        p.model = place * rotateY(-90) * rotateX(-90) * scale(S.w, S.h, S.d);
+        p.texture = item.texture;
+        p.texFaces = 1 << 3;
+        p.texRect = {cover.top[2], cover.top[3], cover.top[0], cover.top[1]};
+        parts_.push_back(p);
+        // Its front, face up, seen from above.
+        Part up = p;
+        up.texFaces = 1 << 4;
+        up.texRect = cover.front;
+        up.model = p.model * translate(0, 0, 0.0005f);
+        parts_.push_back(up);
+        return;
+    }
     p.colour = boxColour(item.system);
     p.shine = boxShine(item.system);
     p.box = index;
@@ -821,7 +837,7 @@ void BoxShelf::build(const std::vector<Item>& items, int selected) {
         Vec3 s = shelfSpot(i);
         if (i == pulled_) s.z += 0.14f * smooth(pull_);
         addShelfBox(items[static_cast<size_t>(i)], i, translate(s.x, s.y, s.z) * rotateY(90));
-        if (i == selected && state_ == State::Browse) addSelectionFrame(s, sizes_[static_cast<size_t>(i)]);
+        if (i == selected && state_ == State::Browse) addSelectionFrame(s, onShelf_[static_cast<size_t>(i)]);
     }
     if (state_ == State::Browse || selected < 0 || selected >= count_) return;
     const Item& item = items[static_cast<size_t>(selected)];
@@ -932,17 +948,21 @@ unsigned int BoxShelf::render(const std::vector<Item>& items, int selected, int 
     // Each box's size, and the rows laid out with them side by side.
     sizes_.resize(static_cast<size_t>(count_));
     spotX_.resize(static_cast<size_t>(count_));
-    for (int i = 0; i < count_; ++i) sizes_[static_cast<size_t>(i)] = boxSize(items[static_cast<size_t>(i)]);
+    onShelf_.resize(static_cast<size_t>(count_));
+    for (int i = 0; i < count_; ++i) {
+        sizes_[static_cast<size_t>(i)] = boxSize(items[static_cast<size_t>(i)]);
+        onShelf_[static_cast<size_t>(i)] = shelfFootprint(items[static_cast<size_t>(i)], sizes_[static_cast<size_t>(i)]);
+    }
     rowWidth_ = 0;
     for (int first = 0; first < count_; first += columns_) {
         const int last = std::min(count_, first + columns_);
         float w = 0;
-        for (int i = first; i < last; ++i) w += sizes_[static_cast<size_t>(i)].d + (kSpacing - kBoxD);
+        for (int i = first; i < last; ++i) w += onShelf_[static_cast<size_t>(i)].d + (kSpacing - kBoxD);
         // A row of Mega Drive boxes keeps its old spacing; the shelf is as wide as a full one.
         rowWidth_ = std::max(rowWidth_, w);
         float x = -w / 2;
         for (int i = first; i < last; ++i) {
-            const float step = sizes_[static_cast<size_t>(i)].d + (kSpacing - kBoxD);
+            const float step = onShelf_[static_cast<size_t>(i)].d + (kSpacing - kBoxD);
             spotX_[static_cast<size_t>(i)] = x + step / 2;
             x += step;
         }

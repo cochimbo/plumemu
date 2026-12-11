@@ -185,6 +185,10 @@ const CartridgeFile kCartridgeFiles[] = {
     // (a European one) is the long one across its top, mirrored in the texture.
     {ConsoleSystem::Snes, "snes-cartridge.glb", 0, 0, {0.006f, 0.078f, 0.486f, 0.236f}, {0.006f, 0.078f, 0.486f, 0.236f}, 2,
      2.7f, 0.4f, 180.0f},
+    // The Game Boy Advance's, from Vxcl's model (CC BY 4.0): its label is a texture of its own
+    // (the fifth the model reads), the label (Mario Kart's) in the middle of it.
+    {ConsoleSystem::GameBoyAdvance, "gameboyadvance-cartridge.glb", 0, 0, {0.156f, 0.296f, 0.86f, 0.66f}, {0.156f, 0.296f, 0.86f, 0.66f}, 0,
+     1.93f, 0.45f, -90.0f, 4},
 };
 
 
@@ -350,6 +354,10 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
                 s.w = std::clamp(aspect, 0.7f, 1.3f) * kGbBoxH;
             }
         }
+        // A whole sleeve scanned on its side says the box is 2.8 cm deep.
+        if (item.system == ConsoleSystem::Snes && item.texture && item.width > 0 && item.height > 0 &&
+            coverFrontRect(item.width, item.height, item.system)[2] < 0.5f)
+            s.d = 2.8f / 13.5f;
         // A Super Nintendo cover taller than wide (a Super Famicom one) gets a box standing
         // up, as tall as the other is wide and as narrow as its front.
         if (item.system == ConsoleSystem::Snes && item.texture && item.width > 0 && item.height > 0) {
@@ -408,6 +416,16 @@ BoxShelf::Size BoxShelf::boxSize(const Item& item) {
     s.w = std::clamp(aspect * s.h, 0.8f, 1.25f);
     s.d = 0.075f;
     return s;
+}
+
+bool BoxShelf::lyingOnShelf(const Item& item) {
+    if (item.system != ConsoleSystem::Snes || !item.texture || item.width <= 0 || item.height <= 0) return false;
+    const Sleeve cover = sleeve(item.width, item.height, item.system);
+    return cover.top[2] > cover.top[0] && cover.top[3] > cover.top[1] && nintendo_parts::opensAtSide(item.system, boxSize(item).w, boxSize(item).h);
+}
+
+BoxShelf::Size BoxShelf::shelfFootprint(const Item& item, const Size& s) {
+    return lyingOnShelf(item) ? Size{s.h, s.d, s.w} : s;
 }
 
 BoxShelf::Mat4 BoxShelf::heldBox() const {
@@ -537,9 +555,11 @@ bool BoxShelf::coverTurned(int width, int height, ConsoleSystem system) {
 std::array<float, 4> BoxShelf::coverFrontRect(int width, int height, ConsoleSystem system) {
     if (system == ConsoleSystem::Snes && width > 0 && height > 0 && coverTurned(height, width, system)) {
         // Turned back: back, spine and front from the top down, each as wide as the image.
-        // The spine is 3.8 cm of the 18 the box is wide; the front is half of what is left.
+        // The spine is 2.8 cm of the 18 the box is wide (seams measured on the scans: the
+        // back's text ends at 0.451 of the height and the front's band starts at 0.547); the
+        // front is half of what is left.
         const float w = static_cast<float>(width), h = static_cast<float>(height);
-        const float front = (h - w * 3.8f / 18.0f) / 2;
+        const float front = (h - w * 2.8f / 18.0f) / 2;
         // The front is the half of it that is the other way up (its tops to the right where
         // the back's are to the left), so its rectangle is read from the bottom right corner
         // (u0 > u1), which turns it half a turn.

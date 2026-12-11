@@ -51,6 +51,15 @@ snes-cartridge.glb
   Changes: textures reduced from 4096x4096 to 1024x1024. plumnin prints each game's label (or its
   cover) over the cartridge's own.
 
+gameboyadvance-cartridge.glb
+  "Gameboy Advance Cartridge" by Vxcl (https://sketchfab.com/vxclhd).
+  Source: https://sketchfab.com/3d-models/gameboy-advance-cartridge-38c1e6702e5d4f21af1d0930689b1d10
+  License: Creative Commons Attribution 4.0 (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: the shell and its label only (the board and screws inside left out), textures
+  reduced to 1024x1024 (tools/models/prepare_gba_cartridge.py). plumemu prints each game's
+  label (or its cover) over the cartridge's own.
+
 television.glb
   "Television 01" by Gabriel Radić, from Poly Haven (the same file as plumsg's).
   Source: https://polyhaven.com/a/Television_01
