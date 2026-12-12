@@ -84,6 +84,7 @@ public:
         void add(int note);
         int median() const;
         int span() const;  // semitones from its lowest note to its highest
+        int from(int note) const;  // how many notes started at that note or above
     };
     // What the rules give an instrument: from its kind, what makes its sound (duty,
     // wave, noise pitch) and how it is played. Public for the tests.

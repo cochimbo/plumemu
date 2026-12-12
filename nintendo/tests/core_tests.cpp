@@ -2756,6 +2756,17 @@ void testSynth() {
         check(SynthMusic::suggest(t, high).program == 73, "synth: a sine wave is a flute");
         for (int i = 0; i < 32; ++i) t.wave[static_cast<size_t>(i)] = static_cast<uint8_t>(i / 2);
         check(SynthMusic::suggest(t, high).program == 48, "synth: a saw wave, strings");
+        // A voice with the bass and the tune both (Kirby's Dream Land's wave channel): not a
+        // synth bass, which dies away by itself and cuts the tune's held notes short.
+        SynthMusic::Heard both;
+        for (int i = 0; i < 12; ++i) both.add(36);
+        for (int i = 0; i < 8; ++i) both.add(76);
+        check(SynthMusic::suggest(t, both).program == 70, "synth: a wave playing bass and tune holds its notes");
+        SynthMusic::Heard bass;
+        for (int i = 0; i < 19; ++i) bass.add(36);
+        bass.add(76);
+        check(SynthMusic::suggest(t, bass).program == 48 || SynthMusic::suggest(t, bass).program == 38,
+              "synth: a wave that is nearly all bass stays a bass");
     }
     {
         SynthMusic::Assignments a;
