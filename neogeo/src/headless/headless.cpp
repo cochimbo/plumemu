@@ -31,6 +31,8 @@ const char* kUsage = R"(usage: plumemu-headless <game.zip> [options]
   --aes                 a home console, with its BIOS (the default)
   --mvs                 an arcade board, with its BIOS: Select puts in a coin
   --unibios             the Universe BIOS, if the BIOS set has it
+  --dip HEX             the arcade board's DIP switches, in hex (01: setting mode, the BIOS's
+                        menu; 40: free play); the test button is the pad's R
 
 Running
   --frames N            frames to run (default 600); frames are numbered from 0
@@ -75,6 +77,7 @@ int headlessMain(int argc, char** argv) {
     RunOptions o;
     std::string biosPath;
     BiosKind kind = BiosKind::Aes;
+    uint8_t dips = 0;
     std::string ripDir;
     SongRipper::Options ripOptions;
     if (argc < 2) {
@@ -121,6 +124,8 @@ int headlessMain(int argc, char** argv) {
             kind = BiosKind::Aes;
         } else if (a == "--mvs") {
             kind = BiosKind::Mvs;
+        } else if (a == "--dip") {
+            dips = static_cast<uint8_t>(std::strtoul(args.value().c_str(), nullptr, 16));
         } else if (a == "--unibios") {
             kind = BiosKind::Unibios;
         } else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
@@ -196,6 +201,7 @@ int headlessMain(int argc, char** argv) {
         return 0;
     }
     run.ng.setBios(std::move(bios));
+    run.ng.setDipSwitches(dips);
     if (!readRomSet(o.game, set, &error) || !run.ng.loadGame(std::move(set), &error)) {
         std::fprintf(stderr, "cannot load %s: %s\n", o.game.c_str(), error.c_str());
         return 1;

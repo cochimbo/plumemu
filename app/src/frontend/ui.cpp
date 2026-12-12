@@ -61,6 +61,9 @@ static_assert(InputConfig::kButtons == 12 && InputConfig::kHotkeys == 13, "updat
 
 namespace {
 
+constexpr const char* kNeoGeoDipTip =
+    N_("Solo con la BIOS MVS (recreativa): en AES no tienen efecto. El modo de ajustes abre el menú de la BIOS\n"
+       "(dificultad, sangre, continuaciones...); el botón de test de la placa, R del mando, lo abre mientras se mantiene.");
 constexpr const char* kOverclockTip =
     N_("Hace más rápido el procesador de la consola, para los juegos que se ralentizan cuando hay\n"
        "mucho en pantalla. Cuanto más alto, más pide al ordenador. Algún juego puede ir demasiado\n"
@@ -3429,6 +3432,14 @@ void Ui::drawNeoGeoBios(UiActions& out) {
         neoGeoBiosChecked_.clear();
         out.settingsChanged = true;
     }
+    // The arcade board's DIP switches and test button.
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(tr("DIP de la MVS"));
+    ImGui::SameLine();
+    if (ImGui::Checkbox(tr("Modo de ajustes (menú de la BIOS)"), &settings_.neoGeoDipSetting)) out.settingsChanged = true;
+    ImGui::SameLine();
+    if (ImGui::Checkbox(tr("Juego gratis"), &settings_.neoGeoFreePlay)) out.settingsChanged = true;
+    ImGui::TextDisabled("%s", tr(kNeoGeoDipTip));
     ImGui::PopID();
 }
 
@@ -3753,6 +3764,10 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
             }
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
                 ImGui::SetTooltip("%s", tr("Si el neogeo.zip no tiene esa BIOS, se usa otra de las que tenga. Cambiarla reinicia el juego."));
+        } else if (key == "neogeo_dip_setting" || key == "neogeo_free_play") {
+            bool& v = key == "neogeo_dip_setting" ? s.neoGeoDipSetting : s.neoGeoFreePlay;
+            edited |= ImGui::Checkbox(tr(opt.label), &v);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kNeoGeoDipTip));
         } else if (key == "overclock") {
             edited |= overclockCombo(tr(opt.label), s.overclock);
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kOverclockTip));

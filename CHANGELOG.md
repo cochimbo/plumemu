@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Neo Geo: test button and DIP switches of the MVS.** The pad's R is the board's test button: it
+  opens the BIOS menu (difficulty, blood, continues...) while held. The DIP switches (setting
+  mode, free play) are in Settings > Console > Neo Geo, per game too, and `--dip` in the headless.
+  Only on an MVS BIOS; on AES plumemu says they do nothing.
 - **Super Nintendo: `.fig` and `.swc` ROMs open.** Besides `.sfc` and `.smc`, also inside a zip
   or 7z; the copier's 512-byte header is dropped as with `.smc`.
 - **3D shelf: the seams of a whole sleeve are found in the picture.** Where the back ends, the

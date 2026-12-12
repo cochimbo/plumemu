@@ -85,6 +85,10 @@ struct Settings : SettingsBase {
     // its BIOS to use: a home console's (AES), an arcade board's (MVS) or the Universe BIOS.
     std::string neoGeoBios;
     plumneo::BiosKind neoGeoBiosKind = plumneo::BiosKind::Aes;
+    // The arcade board's DIP switches (the MVS only): the setting mode, which opens the BIOS's menu
+    // (difficulty, blood, continues...), and free play.
+    bool neoGeoDipSetting = false;
+    bool neoGeoFreePlay = false;
     // The Game Boy Advance's BIOS (gba_bios.bin, 16 KB): its games start with its logo.
     std::string gbaBios;
     // The ColecoVision's BIOS (coleco.rom, 8 KB; empty: the one beside each game, else
