@@ -52,6 +52,15 @@ add_executable(plumemu-headless src/headless/main.cpp
                ${PLUM_COMMON_DIR}/src/headless/headless_run.cpp)
 target_link_libraries(plumemu-headless PRIVATE plumemu_app plum_net)
 
+# plumemu as a Model Context Protocol server (src/mcp): an AI client loads a game, runs
+# frames, pushes buttons, takes screenshots and reads memory over stdio. See docs/mcp.md.
+add_library(plumemu_mcp_lib STATIC src/core/game_console.cpp src/mcp/json.cpp src/mcp/game_loader.cpp src/mcp/session.cpp src/mcp/bot.cpp src/mcp/pad_names.cpp
+            src/mcp/tools.cpp src/mcp/server.cpp ${PLUM_COMMON_DIR}/src/headless/headless_tools.cpp)
+target_include_directories(plumemu_mcp_lib PUBLIC src)
+target_link_libraries(plumemu_mcp_lib PUBLIC plumemu_app plum_net)
+add_executable(plumemu-mcp src/mcp/main.cpp)
+target_link_libraries(plumemu-mcp PRIVATE plumemu_mcp_lib)
+
 set(SEGA ${PLUM_ROOT}/sega)
 set(NINTENDO ${PLUM_ROOT}/nintendo)
 set(PCENGINE ${PLUM_ROOT}/pcengine)
@@ -76,6 +85,9 @@ add_executable(plumemu WIN32
   src/frontend/app_main.cpp
   src/frontend/neogeo_music.cpp
   src/core/game_console.cpp
+  src/mcp/json.cpp
+  src/mcp/bot.cpp
+  src/mcp/pad_names.cpp
   ${PLUM_COMMON_DIR}/src/frontend/crash.cpp
   ${PLUM_COMMON_DIR}/src/frontend/input.cpp
   src/frontend/buttons.cpp
@@ -315,6 +327,13 @@ if(PLUM_BUILD_TESTS)
   # The 240p Test Suite's screens (sega/tests/240p): each must draw as it did.
   add_test(NAME sega_240p COMMAND ${CMAKE_COMMAND} -DHEADLESS=$<TARGET_FILE:plumemu-headless>
            -DWORK=${CMAKE_CURRENT_BINARY_DIR}/240p_test -P ${SEGA}/tests/240p_tests.cmake)
+endif()
+
+if(PLUM_BUILD_TESTS)
+  # plumemu-mcp's JSON, protocol and tools, on a tiny NES program.
+  add_executable(plumemu_mcp_tests tests/mcp_tests.cpp)
+  target_link_libraries(plumemu_mcp_tests PRIVATE plumemu_mcp_lib)
+  add_test(NAME plumemu_mcp COMMAND plumemu_mcp_tests)
 endif()
 
 if(PLUM_BUILD_TESTS)

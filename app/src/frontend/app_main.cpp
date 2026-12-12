@@ -727,7 +727,33 @@ void AppMain::beforeLoad(const std::string& path) {
     }
 }
 
+void AppMain::loadBot(const std::string& path, bool announce) {
+    std::string error;
+    std::unique_ptr<mcp::BotController> next = mcp::loadBotFile(path, &error);
+    if (!next) {
+        if (announce) m_->ui.showError(trf("No se pudo cargar el bot %s:\n%s", path.c_str(), error.c_str()));
+        return;
+    }
+    bot_ = std::move(next);
+    botPlays_ = false;
+    if (announce) m_->ui.notify(trf("Bot cargado: %s", bot_->name().c_str()));
+}
+
+PadState AppMain::playerTwo(const PadState& polled, bool allowed) {
+    if (!botPlays_ || !bot_ || !allowed || !m_->app.console) return polled;
+    return bot_->next(m_->app.console->base());
+}
+
 void AppMain::loaded(const std::string& path) {
+    // A bot beside the game (game.bot.json) is loaded with it; it plays when the player asks.
+    bot_.reset();
+    botPlays_ = false;
+    {
+        std::filesystem::path p = std::filesystem::u8path(path);
+        p.replace_extension(".bot.json");
+        std::error_code ec;
+        if (std::filesystem::is_regular_file(p, ec)) loadBot(p.u8string(), false);
+    }
     m_->applyConsole();
     applySound();            // now it is known whether it is a disc
     applyInstruments(path);  // the console's song requests, now that it has the game
@@ -1044,6 +1070,9 @@ void AppMain::fillUiState(UiState& uiState, bool paused, bool netSession) {
     App& app = m_->app;
     Ui& ui = m_->ui;
     uiState.cheatsSystem = cheatsSystem_;
+    uiState.botLoaded = bot_ != nullptr;
+    uiState.botPlaying = bot_ && botPlays_;
+    uiState.botName = bot_ ? bot_->name() : std::string();
     uiState.family = app.console ? app.console->family() : Family::Sega;
     uiState.system = app.console ? app.console->system() : ConsoleSystem::MegaDrive;
     plumnin::Console* n = nintendo();
@@ -1162,6 +1191,12 @@ void AppMain::actions(const UiActions& act, bool& paused, bool padMenuOpen) {
     App& app = m_->app;
     const Settings& settings = m_->settings;
     MegaDrive* md = sega();
+    if (!act.loadBot.empty() && app.romLoaded) loadBot(act.loadBot, true);
+    if (act.toggleBot && bot_ && !m_->netPlaying() && !m_->hardcore()) {
+        botPlays_ = !botPlays_;
+        m_->ui.notify(botPlays_ ? trf("El jugador 2 lo juega el bot %s", bot_->name().c_str())
+                                : std::string(tr("El jugador 2 vuelve a ser un mando")));
+    }
     musicSpeed_ = act.musicSpeed;
     // Another BIOS for the Neo Geo game being played: it starts again on it (its backup RAM
     // saved and read again, as on any load).

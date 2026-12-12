@@ -1332,7 +1332,7 @@ int main(int argc, char** argv) {
                         std::vector<uint8_t> snapshot;
                         if (app->console->saveState(snapshot, true)) rewind.push(std::move(snapshot));
                     }
-                    app->console->setPads(input->poll(0, keyboard), input->poll(1, keyboard));
+                    app->console->setPads(input->poll(0, keyboard), extras.playerTwo(input->poll(1, keyboard), !hardcore()));
                     extras.aim(keyboard);
                     app->console->setSampleRate(audio->rate() / (speed * lock.speed));
                     // The picture shown is run-ahead's, so these need not be drawn.

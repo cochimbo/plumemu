@@ -17,6 +17,7 @@
 #include "../../../sega/src/frontend/light_gun.h"
 #include "../../../sega/src/frontend/score_view.h"
 #include "core/rewind.h"
+#include "mcp/bot.h"
 #include "frontend/audio.h"
 #include "frontend/main_parts.h"
 
@@ -65,7 +66,11 @@ public:
     void netGuns(const PadState& one, const PadState& two);
     // The game is being stopped, and has been (also when the program quits: stopping()).
     void stopping() { stopRecording(); }
-    void stopped() { allNotesOff(); }
+    void stopped() {
+        allNotesOff();
+        bot_.reset();
+        botPlays_ = false;
+    }
 
     // Each turn of the loop: the picture's options, the processor's speed when `overclock`
     // can change, and the synthesizer.
@@ -81,6 +86,8 @@ public:
     double musicSpeed() const { return musicSpeed_; }
     // The light guns' and paddles' state, after the pads', for the frame about to run.
     void aim(bool keyboard);
+    // Player 2's pad: the one polled, or the bot's when it plays (and nothing forbids it).
+    PadState playerTwo(const PadState& polled, bool allowed);
 
 private:
     plumsg::MegaDrive* sega() const;
@@ -98,6 +105,11 @@ private:
     // Nintendo's: the synthesizer.
     void watchSongs(std::vector<plumnin::SynthMusic::Song> songs, bool keepAsked);
     void applySynth();
+
+    // The bot of the game, a file of rules over its RAM (mcp/bot.h) that plays player 2.
+    void loadBot(const std::string& path, bool announce);
+    std::unique_ptr<mcp::BotController> bot_;
+    bool botPlays_ = false;
 
     MainContext* m_ = nullptr;
     std::unique_ptr<plumsg::RolandSound> roland_ = std::make_unique<plumsg::RolandSound>();

@@ -2366,3 +2366,38 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
+
+msgid "Jugador 2 con bot"
+msgstr "Joueur 2 avec un bot"
+
+msgid "Cargar bot..."
+msgstr "Charger un bot..."
+
+msgid ""
+"Un bot es un archivo .bot.json con reglas sobre la RAM del juego. plumemu lo carga\n"
+"solo si está junto al juego (juego.bot.json). Con él, el jugador 2 lo maneja plumemu."
+msgstr ""
+"Un bot est un fichier .bot.json avec des règles sur la RAM du jeu. plumemu le charge\n"
+"tout seul s'il est à côté du jeu (jeu.bot.json). Avec lui, plumemu joue le joueur 2."
+
+msgid "Jugar con bot"
+msgstr "Jouer avec le bot"
+
+msgid "Bot cargado: %s"
+msgstr "Bot chargé : %s"
+
+msgid "Este juego no tiene bot cargado"
+msgstr "Ce jeu n'a pas de bot chargé"
+
+msgid ""
+"No se pudo cargar el bot %s:\n"
+"%s"
+msgstr ""
+"Impossible de charger le bot %s :\n"
+"%s"
+
+msgid "El jugador 2 lo juega el bot %s"
+msgstr "Le joueur 2 est joué par le bot %s"
+
+msgid "El jugador 2 vuelve a ser un mando"
+msgstr "Le joueur 2 redevient une manette"

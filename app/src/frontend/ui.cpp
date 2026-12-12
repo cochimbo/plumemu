@@ -274,6 +274,7 @@ UiActions Ui::frame(const UiState& state) {
                 else if (!openNintendoTrack(picked) && editor_) editor_->openTrack(picked);
                 break;
             case BrowseFor::CoverImage: useCoverImage(picked); break;
+            case BrowseFor::Bot: out.loadBot = picked; break;
             case BrowseFor::LibraryBackground:
                 settings_.libraryBackgroundImage = picked;
                 settings_.libraryBackgroundIsImage = true;
@@ -397,6 +398,14 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             out.optionsFor = state.romPath;
             showGameOptions_ = true;
         }
+        ImGui::SeparatorText(tr("Jugador 2 con bot"));
+        if (ImGui::MenuItem(tr("Cargar bot..."), nullptr, false, solo && !state.hardcore)) chooseBot(out);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", tr("Un bot es un archivo .bot.json con reglas sobre la RAM del juego. plumemu lo carga\n"
+                              "solo si está junto al juego (juego.bot.json). Con él, el jugador 2 lo maneja plumemu."));
+        if (ImGui::MenuItem(tr("Jugar con bot"), nullptr, state.botPlaying, solo && !state.hardcore && state.botLoaded)) out.toggleBot = true;
+        if (state.botLoaded) ImGui::TextDisabled(tr("Bot cargado: %s"), state.botName.c_str());
+        else ImGui::TextDisabled("%s", tr("Este juego no tiene bot cargado"));
         ImGui::SeparatorText(tr("Grabar"));
         if (ImGui::MenuItem(tr("Grabar vídeo"), "Ctrl+R", state.recording == 2, state.romLoaded)) out.record = 2;
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -865,6 +874,19 @@ void Ui::chooseSoundfont(UiActions& out) {
             settings_.soundfont = chosen;
             out.settingsChanged = out.soundChanged = true;
             break;
+        case DialogResult::Cancelled: break;
+        case DialogResult::Unavailable: browser_.open(start, Pick::AnyFile); break;
+    }
+}
+
+// A bot file for the game, next to the game's folder when asked.
+void Ui::chooseBot(UiActions& out) {
+    std::string start = settings_.lastFolder;
+    std::string chosen;
+    browseFor_ = BrowseFor::Bot;
+    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
+        case DialogResult::Chosen: out.loadBot = chosen; break;
         case DialogResult::Cancelled: break;
         case DialogResult::Unavailable: browser_.open(start, Pick::AnyFile); break;
     }
@@ -1551,6 +1573,26 @@ void Ui::drawOverlays(const UiState& state) {
         ImGui::SetNextWindowBgAlpha(0.6f);
         ImGui::Begin("##pausa", nullptr, flags);
         ImGui::TextUnformatted(badge);
+        ImGui::End();
+    }
+    if (state.romLoaded && state.botLoaded) {
+        // The game has a bot: dim while it only waits, green while it plays player 2.
+        ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x - 10, top + (badge ? 46 : 10)), ImGuiCond_Always, ImVec2(1, 0));
+        ImGui::SetNextWindowBgAlpha(0.6f);
+        ImGui::Begin("##bot", nullptr, flags);
+        const ImVec4 color = state.botPlaying ? ImVec4(0.35f, 1.0f, 0.45f, 1.0f) : ImVec4(0.6f, 0.6f, 0.6f, 1.0f);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float h = ImGui::GetTextLineHeight();
+        // A little robot: a head with two eyes and an antenna.
+        ImDrawList* d = ImGui::GetWindowDrawList();
+        const ImU32 c = ImGui::ColorConvertFloat4ToU32(color);
+        d->AddRect(ImVec2(p.x, p.y + h * 0.25f), ImVec2(p.x + h, p.y + h), c, 2.0f, 0, 1.5f);
+        d->AddCircleFilled(ImVec2(p.x + h * 0.3f, p.y + h * 0.58f), h * 0.09f, c);
+        d->AddCircleFilled(ImVec2(p.x + h * 0.7f, p.y + h * 0.58f), h * 0.09f, c);
+        d->AddLine(ImVec2(p.x + h * 0.5f, p.y + h * 0.25f), ImVec2(p.x + h * 0.5f, p.y), c, 1.5f);
+        ImGui::Dummy(ImVec2(h, h));
+        ImGui::SameLine();
+        ImGui::TextColored(color, "%s", state.botPlaying ? "BOT P2" : "BOT");
         ImGui::End();
     }
     if (state.romLoaded && settings_.fpsCounter && state.fps) drawFpsCounter(*state.fps, badge != nullptr);
