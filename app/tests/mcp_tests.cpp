@@ -165,6 +165,29 @@ static void gameTests(const std::string& rom) {
     CHECK(back["frame"].asInt() == now["frame"].asInt() - 20);
     CHECK(isError(tool(server, "load_state", "{\"slot\":\"missing\"}")));
 
+    // A bot plays player 2 on its own: A on the frames whose counter is odd, so $12 follows $10's low bit.
+    const std::string spec = "{\"vars\":{\"n\":{\"address\":16}},\"rules\":[{\"when\":[{\"var\":\"n\",\"op\":\"&\",\"value\":1}],\"press\":[\"a\"]}]}";
+    CHECK(!isError(tool(server, "define_bot", "{\"name\":\"odd\",\"spec\":" + spec + "}")));
+    CHECK(isError(tool(server, "define_bot", "{\"name\":\"bad\",\"spec\":{\"rules\":[{\"press\":[\"a\"],\"when\":[{\"var\":\"zz\",\"op\":\"==\",\"value\":1}]}]}}")));
+    CHECK(isError(tool(server, "set_bot", "{\"bot\":\"nope\"}")));
+    CHECK(!isError(tool(server, "set_bot", "{\"player\":2,\"bot\":\"odd\"}")));
+    CHECK(isError(tool(server, "set_input", "{\"player\":2,\"buttons\":[\"a\"]}")));
+    int agree = 0, pressedFrames = 0;
+    for (int i = 0; i < 12; ++i) {
+        tool(server, "step", "{\"frames\":1}");
+        r = tool(server, "read_memory", "{\"address\":16,\"length\":3}");
+        const std::string t = firstText(r);
+        const int counter = std::stoi(t.substr(8, 2), nullptr, 16), a2 = std::stoi(t.substr(14, 2), nullptr, 16);
+        // The bot decided from the counter before the frame, the program read the pad during it.
+        if (a2 == (((counter - 1) & 1))) ++agree;
+        pressedFrames += a2;
+    }
+    CHECK(agree == 12);
+    CHECK(pressedFrames > 3 && pressedFrames < 9);
+    r = tool(server, "bot_status");
+    CHECK(firstText(r).find("bot:odd") != std::string::npos && firstText(r).find("\"n\":") != std::string::npos);
+    CHECK(!isError(tool(server, "set_bot", "{\"player\":2,\"bot\":\"manual\"}")));
+
     // Searching RAM: only the frame counter changes every frame.
     CHECK(!isError(tool(server, "ram_search_start", "{\"address\":0,\"length\":2048}")));
     tool(server, "step", "{\"frames\":1}");

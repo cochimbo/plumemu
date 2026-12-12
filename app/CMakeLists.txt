@@ -54,7 +54,7 @@ target_link_libraries(plumemu-headless PRIVATE plumemu_app plum_net)
 
 # plumemu as a Model Context Protocol server (src/mcp): an AI client loads a game, runs
 # frames, pushes buttons, takes screenshots and reads memory over stdio. See docs/mcp.md.
-add_library(plumemu_mcp_lib STATIC src/core/game_console.cpp src/mcp/json.cpp src/mcp/game_loader.cpp src/mcp/session.cpp
+add_library(plumemu_mcp_lib STATIC src/core/game_console.cpp src/mcp/json.cpp src/mcp/game_loader.cpp src/mcp/session.cpp src/mcp/bot.cpp
             src/mcp/tools.cpp src/mcp/server.cpp ${PLUM_COMMON_DIR}/src/headless/headless_tools.cpp)
 target_include_directories(plumemu_mcp_lib PUBLIC src)
 target_link_libraries(plumemu_mcp_lib PUBLIC plumemu_app plum_net)

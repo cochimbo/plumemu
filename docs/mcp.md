@@ -26,12 +26,11 @@ fotogramas, los mandos, la captura, la memoria y los estados. Nada de ella sabe 
 2. **Modo lento** (preparado): un modelo como jugador 2 o consejero en juegos por turnos o
    lentos. `set_input` y `press` con `player: 2` mandan botones al segundo mando; `press`
    pulsa, suelta, espera y devuelve la captura en una llamada, que es una jugada.
-3. **Bots rápidos** (fase posterior): un LLM no puede decidir en cada fotograma, así que un bot
+3. **Bots rápidos** (hecho, véase abajo): un LLM no puede decidir en cada fotograma, así que un bot
    corre **dentro** del emulador, leyendo la RAM del juego (posiciones, vidas) y decidiendo en
    cada fotograma, sin pasar por el MCP. Quien manda en el mando de un jugador es un
    `PlayerController` (`controller.h`): hoy solo existe `ManualController` (lo que pide el
-   cliente), y un bot será otra implementación de la misma interfaz, que `Session::setController`
-   ya sabe poner. El MCP sirve para *crearlos*: `ram_search_*` y `read_memory` permiten estudiar
+   cliente) y `BotController` (`bot.h`), que `set_bot` pone con `Session::setController`. El MCP sirve para *crearlos*: `ram_search_*` y `read_memory` permiten estudiar
    dónde guarda cada juego lo que importa.
 
 ## Herramientas
@@ -48,7 +47,30 @@ fotogramas, los mandos, la captura, la memoria y los estados. Nada de ella sabe 
 | `poke_memory` | Escribe bytes en RAM durante `frames` fotogramas, con las direcciones de la CPU de la consola, las de los trucos (no siempre las de `read_memory`: en Mega Drive, `0xFF0000` y siguientes). |
 | `ram_search_start` / `ram_search_filter` | Búsqueda de valores como en un buscador de trucos: empieza con todos los bytes y se filtra por `changed`, `unchanged`, `increased`, `decreased` o `equals`. |
 | `save_state` / `load_state` | Estados en memoria (`slot`) o en archivo (`path`). |
+| `define_bot` | Define un bot: variables (bytes de la RAM) y reglas que pulsan botones según condiciones sobre ellas. Puede leerse de un archivo (`path`) o guardarse en uno (`save_to`). |
+| `set_bot` | Da un jugador (por defecto el 2) a un bot, que juega en cada fotograma de `step`, sin modelo; `manual` lo devuelve al cliente. |
+| `bot_status` | Quién manda en un jugador, qué pulsó en el último fotograma y el valor de las variables del bot. |
 | `reset` | El botón de reset, o apagar y encender con `power_cycle`. |
+
+## Bots
+
+Un bot es un dato (`BotSpec`, JSON), no código: así lo puede escribir el propio modelo tras estudiar
+la RAM del juego con `ram_search_*` y `read_memory`, probarlo con `set_bot`, ajustarlo mirando
+`bot_status` y guardarlo en un archivo. Corre dentro del emulador, en cada fotograma, con las
+direcciones de `read_memory`:
+
+```json
+{ "vars":  { "yo": {"address": "0x0300", "size": 2}, "rival": {"address": "0x0310", "size": 2} },
+  "rules": [ { "when": [ {"var": "yo", "op": "<", "var2": "rival", "offset": -24} ], "press": ["right"] },
+             { "when": [ {"var": "yo", "op": ">", "var2": "rival", "offset": 24} ],  "press": ["left"] },
+             { "when": [], "press": ["b"], "every": 20, "for": 3, "chance": 70 } ] }
+```
+
+Cada regla cuyas condiciones se cumplen pulsa sus botones (el mando es la unión). Operadores:
+`== != < <= > >= & !&` (`&`: algún bit activo). `every`/`for` pulsan los primeros `for`
+fotogramas de cada `every`; `chance` es un porcentaje, con números aleatorios propios del bot
+(`seed`), así que la misma partida sale igual. Para lógica que no quepa en reglas, el hueco es
+otra implementación de `PlayerController` en C++.
 
 ## Pruebas
 

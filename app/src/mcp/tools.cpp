@@ -5,6 +5,9 @@
 #include <cstdlib>
 
 #include "../core/system.h"
+#include "bot.h"
+#include <fstream>
+#include <sstream>
 #include "headless/headless_tools.h"
 
 namespace plumemu {
@@ -386,6 +389,68 @@ ToolResult reset(Session& s, const Json& a) {
     return ToolResult::text("done; frame " + std::to_string(s.console().base().frames()));
 }
 
+ToolResult defineBot(Session& s, const Json& a) {
+    const std::string name = a["name"].asString();
+    if (name.empty() || name == "manual") return ToolResult::error("name is required (and is not \"manual\")");
+    Json spec = a["spec"];
+    if (a.has("path")) {
+        std::ifstream in(a["path"].asString());
+        std::stringstream text;
+        text << in.rdbuf();
+        std::string error;
+        if (!in || !Json::parse(text.str(), &spec, &error)) return ToolResult::error("cannot read a bot from " + a["path"].asString() + (error.empty() ? "" : ": " + error));
+    }
+    BotSpec parsed;
+    std::string error;
+    if (!BotSpec::parse(spec, &parsed, &error)) return ToolResult::error("invalid bot: " + error);
+    s.bots()[name] = spec;
+    if (a.has("save_to")) {
+        std::ofstream out(a["save_to"].asString());
+        out << spec.dump() << "\n";
+        if (!out) return ToolResult::error("cannot write " + a["save_to"].asString());
+    }
+    return ToolResult::text("bot '" + name + "' defined: " + std::to_string(parsed.vars.size()) + " var(s), " + std::to_string(parsed.rules.size()) + " rule(s). Give it to a player with set_bot.");
+}
+
+ToolResult setBot(Session& s, const Json& a) {
+    NEED_GAME();
+    const long long p = intArg(a, "player", 2);
+    if (p != 1 && p != 2) return ToolResult::error("player must be 1 or 2");
+    const std::string name = a["bot"].asString();
+    if (name.empty() || name == "manual") {
+        s.setController(static_cast<int>(p) - 1, nullptr);
+        return ToolResult::text("player " + std::to_string(p) + " is driven by the client again");
+    }
+    const auto it = s.bots().find(name);
+    if (it == s.bots().end()) return ToolResult::error("no bot called '" + name + "': call define_bot first");
+    BotSpec spec;
+    std::string error;
+    if (!BotSpec::parse(it->second, &spec, &error)) return ToolResult::error(error);
+    s.setController(static_cast<int>(p) - 1, std::make_unique<BotController>(name, std::move(spec), static_cast<uint32_t>(intArg(a, "seed", 1))));
+    return ToolResult::text("player " + std::to_string(p) + " is now played by bot '" + name + "' on every frame, with no model in the loop");
+}
+
+ToolResult botStatus(Session& s, const Json& a) {
+    NEED_GAME();
+    const long long p = intArg(a, "player", 2);
+    if (p != 1 && p != 2) return ToolResult::error("player must be 1 or 2");
+    const PlayerController& c = s.player(static_cast<int>(p) - 1);
+    Json j = Json::object();
+    j.set("controller", c.kind());
+    Json pressed = Json::array();
+    for (const std::string& b : pressedButtons(c.last())) pressed.push(b);
+    j.set("pressed_last_frame", std::move(pressed));
+    if (const BotController* bot = dynamic_cast<const BotController*>(&c)) {
+        Json vars = Json::object();
+        for (size_t i = 0; i < bot->spec().vars.size() && i < bot->values().size(); ++i) vars.set(bot->spec().vars[i].name, bot->values()[i]);
+        j.set("vars", std::move(vars));
+    }
+    Json defined = Json::array();
+    for (const auto& b : s.bots()) defined.push(b.first);
+    j.set("defined_bots", std::move(defined));
+    return ToolResult::text(j.dump());
+}
+
 std::vector<Tool> makeTools() {
     std::vector<Tool> t;
     auto add = [&](const char* name, const char* description, Json inputSchema, std::function<ToolResult(Session&, const Json&)> run) {
@@ -468,6 +533,21 @@ std::vector<Tool> makeTools() {
         [](Session& s, const Json& a) { return stateTool(s, a, false); });
     add("reset", "The console's reset button (RAM is kept), or with power_cycle a switch off and on.",
         schema({{"power_cycle", prop("boolean", "Switch off and on instead.")}}), reset);
+    add("define_bot",
+        "Defines a bot: a player the emulator plays by itself on every frame from the game's RAM, with no model in the loop (fast enough for fighting or platform games). "
+        "spec is {vars: {name: {address, size 1-4, big_endian?, signed?}}, rules: [{when: [{var, op, value | var2 (+offset)}], press: [buttons], every?, for?, chance?}]}. "
+        "op is == != < <= > >= & !&. Every rule whose conditions hold presses its buttons; every/for press only the first `for` frames of each `every`; chance is a percent. "
+        "Variables use read_memory's addresses: find them with ram_search_start/filter. Example: {\"vars\":{\"me\":{\"address\":\"0x0300\",\"size\":2},\"foe\":{\"address\":\"0x0310\",\"size\":2}},"
+        "\"rules\":[{\"when\":[{\"var\":\"me\",\"op\":\"<\",\"var2\":\"foe\",\"offset\":-24}],\"press\":[\"right\"]},{\"when\":[],\"press\":[\"b\"],\"every\":20,\"for\":3}]}.",
+        schema({{"name", prop("string", "Name of the bot.")}, {"spec", prop("object", "The bot (see above).")},
+                {"path", prop("string", "Read the spec from this JSON file instead.")}, {"save_to", prop("string", "Also write the spec to this JSON file.")}},
+               {"name"}),
+        defineBot);
+    add("set_bot", "Gives a player to a defined bot (default player 2), which plays it on every frame during step; bot \"manual\" gives it back to set_input/press.",
+        schema({{"player", player}, {"bot", prop("string", "Bot name, or \"manual\".")}, {"seed", prop("integer", "Seed of its random numbers (default 1; same seed, same game).")}}, {"bot"}),
+        setBot);
+    add("bot_status", "Who drives a player (default 2), what it pressed on the last frame and, for a bot, the values of its variables: to see why it does what it does.",
+        schema({{"player", player}}), botStatus);
     return t;
 }
 

@@ -11,6 +11,7 @@
 
 #include "controller.h"
 #include "game_loader.h"
+#include "json.h"
 
 namespace plumemu {
 namespace mcp {
@@ -62,6 +63,9 @@ public:
     void poke(uint32_t address, const std::vector<uint8_t>& bytes, long frames);
     size_t activePokes() const { return pokes_.size(); }
 
+    // Bot specs by name (define_bot); each is the JSON it was made from, which set_bot parses.
+    std::map<std::string, Json>& bots() { return bots_; }
+
     // Savestates in memory (by slot name) or in files.
     bool saveState(const std::string& slot, std::string* error);
     bool loadState(const std::string& slot, std::string* error);
@@ -91,6 +95,7 @@ private:
     std::string path_;
     std::unique_ptr<PlayerController> controllers_[2];
     std::map<std::string, std::vector<uint8_t>> states_;
+    std::map<std::string, Json> bots_;
 
     struct Poke {
         plum::CheatPatch patch;
