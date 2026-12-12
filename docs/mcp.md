@@ -72,6 +72,14 @@ fotogramas de cada `every`; `chance` es un porcentaje, con números aleatorios p
 (`seed`), así que la misma partida sale igual. Para lógica que no quepa en reglas, el hueco es
 otra implementación de `PlayerController` en C++.
 
+### Bots en la ventana
+
+Los mismos archivos sirven en la ventana normal, sin MCP. Menú **Juego > Jugador 2 con bot**:
+**Cargar bot...** elige un `.bot.json` (si hay un `juego.bot.json` junto al juego, se carga solo
+al abrirlo) y **Jugar con bot** hace que plumemu maneje el mando del jugador 2 con él. Mientras
+el juego tiene un bot, un robot sale arriba a la derecha: gris si espera, verde (`BOT P2`) si
+juega. No funciona en red ni con el modo hardcore de los logros.
+
 ## Pruebas
 
 `plumemu_mcp_tests` (parte de `ctest`) habla con el servidor sin tubería, sobre un programa de

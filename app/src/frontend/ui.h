@@ -64,6 +64,8 @@ struct UiActions {
     bool fullscreenChanged = false;
     bool settingsChanged = false;  // something in Settings or the controls changed: save the .ini
     bool toggleSlowMotion = false;
+    std::string loadBot;           // a bot file to load for the game (Juego > Cargar bot)
+    bool toggleBot = false;        // player 2 is played by the bot, or by the pad again
     bool rewindChanged = false;    // the rewind length changed
     int profile = -1;              // 1 give the game its own 3D profile, 0 drop it, -1 nothing
     int wideProfile = -1;          // the same for its own widescreen
@@ -121,6 +123,9 @@ struct UiState {
     std::string romPath;
     bool paused = false;
     bool slowMotion = false;
+    bool botLoaded = false;   // the game has a bot loaded
+    bool botPlaying = false;  // and it plays player 2
+    std::string botName;
     std::string speed;     // badge in the corner while not at normal speed ("<< REBOBINANDO", "x4"...)
     bool hasProfile = false;  // the loaded game has its own 3D profile
     bool hasWideProfile = false;  // the loaded game has its own widescreen
@@ -336,6 +341,7 @@ private:
     void drawMenuBar(const UiState& state, UiActions& out);
     void drawSoundMenu(const UiState& state, UiActions& out);
     void chooseSoundfont(UiActions& out);
+    void chooseBot(UiActions& out);
     void chooseTrack(bool forNintendo);  // for that instrument editor
     bool trackForNintendo_ = false;
     const std::map<std::string, int>& gamesWithMusic();
@@ -569,7 +575,7 @@ private:
     std::vector<std::string> localAddresses_;  // this computer's, for the host to share
     bool showFolders_ = false;  // the library's list of folders, unfolded
     // What the file browser (or the system dialog) is choosing a file or folder for.
-    enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage, LibraryBackground };
+    enum class BrowseFor { Game, LibraryFolder, CdBios, Soundfont, Track, CoverImage, LibraryBackground, Bot };
     BrowseFor browseFor_ = BrowseFor::Game;
     int biosSlot_ = 0;  // the region whose BIOS is being chosen, or the System Card's
     static constexpr int kSystemCardSlot = 3, kLynxBootSlot = 4, kNeoGeoSlot = 5, kGbaBiosSlot = 6, kColecoBiosSlot = 7, k5200BiosSlot = 8,

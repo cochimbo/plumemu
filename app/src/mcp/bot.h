@@ -19,6 +19,7 @@
 //
 // Every rule whose conditions hold presses its buttons (the pad is the union of them).
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -62,6 +63,7 @@ public:
         kind_ = "bot:" + name_;
     }
     const char* kind() const override { return kind_.c_str(); }
+    const std::string& name() const { return name_; }
     plum::PadState next(plum::ConsoleBase& console) override;
     const plum::PadState& last() const override { return last_; }
     // The variables as of the last frame, for bot_status.
@@ -75,6 +77,15 @@ private:
     plum::PadState last_;
     std::vector<long long> values_;
 };
+
+}  // namespace mcp
+}  // namespace plumemu
+
+namespace plumemu {
+namespace mcp {
+
+// A bot from a JSON file, named after the file (without .bot.json or .json); null, with why, if it cannot be read.
+std::unique_ptr<BotController> loadBotFile(const std::string& path, std::string* error);
 
 }  // namespace mcp
 }  // namespace plumemu

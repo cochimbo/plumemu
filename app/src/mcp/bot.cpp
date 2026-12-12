@@ -1,9 +1,11 @@
 #include "bot.h"
 
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
-#include "headless/headless_tools.h"
-#include "session.h"
+#include "pad_names.h"
 
 namespace plumemu {
 namespace mcp {
@@ -137,10 +139,40 @@ plum::PadState BotController::next(plum::ConsoleBase& console) {
             rng_ = rng_ * 1103515245u + 12345u;
             if (static_cast<int>((rng_ >> 16) % 100) >= rule.chance) continue;
         }
-        plum::headless::orPad(pad, rule.press);
+        for (const std::string& n : pressedButtons(rule.press)) pressButtons(pad, {n}, nullptr);
     }
     last_ = pad;
     return pad;
+}
+
+}  // namespace mcp
+
+namespace mcp {
+
+std::unique_ptr<BotController> loadBotFile(const std::string& path, std::string* error) {
+    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+    if (!in) {
+        if (error) *error = "cannot read " + path;
+        return nullptr;
+    }
+    std::stringstream text;
+    text << in.rdbuf();
+    Json json;
+    BotSpec spec;
+    std::string why;
+    if (!Json::parse(text.str(), &json, &why) || !BotSpec::parse(json, &spec, &why)) {
+        if (error) *error = why;
+        return nullptr;
+    }
+    std::string name = std::filesystem::u8path(path).filename().u8string();
+    for (const char* ext : {".bot.json", ".json"}) {
+        const std::string e = ext;
+        if (name.size() > e.size() && name.compare(name.size() - e.size(), e.size(), e) == 0) {
+            name.resize(name.size() - e.size());
+            break;
+        }
+    }
+    return std::make_unique<BotController>(name, std::move(spec));
 }
 
 }  // namespace mcp
