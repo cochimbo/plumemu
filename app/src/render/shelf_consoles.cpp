@@ -669,14 +669,16 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
             add(holder * translate(hw / 2 - rail / 2, 0, railZ) * scale(rail, hl, railD), holderColour, 0.15f);
             add(holder * translate(0, -hl / 2 + 0.015f, railZ) * scale(hw, 0.03f, railD), holderColour, 0.15f);
         }
-        // The manual behind the board, its cover to the front, riding out with the holder.
+        // The manual behind the board, its cover to the front. As the box opens it slides out
+        // sideways past the spine, so that more than half of it shows beside the box.
         const float mz = -bd / 2 + kCard + 0.006f;
-        // With the holder all the way out, the manual is pulled up a quarter of the box's
-        // length beyond it, to be seen and clicked.
-        const float shown = out + smooth((open - 0.55f) / 0.25f) * length * 0.25f;
-        const Mat4 manual = (side ? translate(bw / 2 - kCard - 0.002f - (bw - 2 * kCard) / 2 + shown, 0, mz)
-                                  : translate(0, bh / 2 - kCard - 0.002f - (bh - 2 * kCard) / 2 + shown, mz)) *
-                            rotateY(180);
+        const float mw = bw * 0.86f, mh = bh * 0.88f;
+        const float slide = smooth((open - 0.35f) / 0.4f);
+        // An NES box is tipped onto its side as it opens, so the world's left is its bottom edge.
+        const bool tip = item.system == ConsoleSystem::Nes;
+        const float mx = tip ? lerp(0.0f, -(bw - mw) / 2, slide) : lerp(0.0f, -bw / 2 - 0.05f * mw, slide);
+        const float my = tip ? lerp(0.0f, -bh / 2 - 0.05f * mh, slide) : lerp(0.0f, -(bh - mh) / 2, slide);
+        const Mat4 manual = translate(mx, my, mz) * rotateY(180);
         if (withManual && open > 0.001f) {
             add(manual * scale(bw * 0.86f, bh * 0.88f, 0.006f), {0.86f, 0.84f, 0.78f}, 0.1f, 1 << 5);
             parts_.back().texRect = cover.front;
@@ -688,20 +690,6 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
                     parts_.back().texRect = {0, 0, 1, 1};
                     parts_.back().colour = {1, 1, 1};
                 }
-            }
-        }
-        // Closed, the manual would be hidden in the box: the game's own stands out beside it, to
-        // its left, its cover to the front, so that one can tell that there is one to read.
-        if (withManual && item.manual && index == selected_ && open <= 0.001f) {
-            const float mw = bw * 0.86f, mh = bh * 0.88f;
-            add(translate(-bw / 2 - mw / 2 - 0.05f, -(bh - mh) / 2, 0) * scale(mw, mh, 0.012f), {0.86f, 0.84f, 0.78f}, 0.1f,
-                1 << 4);
-            parts_.back().texRect = cover.front;
-            parts_.back().manual = true;
-            if (!pages_.empty() && pages_[0].texture) {
-                parts_.back().texture = pages_[0].texture;
-                parts_.back().texRect = {0, 0, 1, 1};
-                parts_.back().colour = {1, 1, 1};
             }
         }
         return place * manual;
