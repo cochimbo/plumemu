@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Synthesizer: a wave channel that plays the bass and the tune no longer cuts the tune's notes
+  short.** Kirby's Dream Land plays both on one wave (Green Greens), and the rules took it for a
+  synth bass, which dies away by itself, so the held notes of the tune faded before the game let
+  them go. A voice with a good part of its notes above the bass register is now a bassoon (it
+  holds its notes); one that is nearly all bass stays a bass. The chip's own sound, the VGM
+  and the score were already right.
 - **Super Nintendo: `.fig` and `.swc` ROMs open.** Besides `.sfc` and `.smc`, also inside a zip
   or 7z; the copier's 512-byte header is dropped as with `.smc`.
 - **3D shelf: the seams of a whole sleeve are found in the picture.** Where the back ends, the

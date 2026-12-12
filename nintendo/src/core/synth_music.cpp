@@ -122,6 +122,12 @@ int SynthMusic::Heard::span() const {
     return low < 0 ? 0 : high - low;
 }
 
+int SynthMusic::Heard::from(int note) const {
+    int count = 0;
+    for (int n = std::max(note, 0); n < 128; ++n) count += pitches[static_cast<size_t>(n)];
+    return count;
+}
+
 int SynthMusic::Heard::median() const {
     int count = 0;
     for (int n = 0; n < 128; ++n)
@@ -146,11 +152,17 @@ SynthMusic::Assignment SynthMusic::suggest(const Traits& t, const Heard& heard) 
     }
     const int median = heard.notes ? heard.median() : 64;
     const bool plucked = heard.held >= 3 && heard.decayed * 3 >= heard.held * 2;
+    // A voice that plays the bass and the tune both (Kirby's Dream Land's wave channel: its
+    // Green Greens bass and melody on one wave) has its median down in the bass, but a synth
+    // bass dies away by itself, and the tune's held notes with it: they come out cut short.
+    // It is a bass only if most of what it plays is down there.
+    const bool bassAndTune = median < 50 && !plucked && heard.notes >= 8 && heard.from(60) * 4 >= heard.notes;
     switch (t.kind) {
         case Kind::Triangle: a.program = median < 55 ? 33 : 73; break;
         case Kind::Wave: {
             const WaveShape w = waveShape(t.wave);
-            if (median < 50) a.program = w.fundamental > 0.8 ? 33 : 38;
+            if (bassAndTune) a.program = 70;  // a bassoon: low and high, and it holds its notes
+            else if (median < 50) a.program = w.fundamental > 0.8 ? 33 : 38;
             else if (plucked) a.program = 46;
             else if (w.fundamental > 0.85) a.program = 73;
             else if (w.odd > 0.9) a.program = 71;
@@ -227,7 +239,7 @@ SynthMusic::Assignment SynthMusic::suggest(const Traits& t, const Heard& heard) 
         }
         default: {
             static constexpr int kByDuty[4] = {68, 56, 71, 56};
-            if (median < 45) a.program = 38;
+            if (median < 45 && !bassAndTune) a.program = 38;
             else if (plucked) a.program = median < 62 ? 24 : 46;
             else a.program = kByDuty[t.duty & 3];
             break;
