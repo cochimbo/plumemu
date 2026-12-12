@@ -146,7 +146,7 @@ std::array<ConsoleControls, kSystemCount> makeControls() {
     at(ConsoleSystem::Lynx) = nintendoPads(nullptr, "B", "A", "Pause", "Option 1", nullptr, "Option 2", nullptr);
 
     ConsoleControls& neo = at(ConsoleSystem::NeoGeo);
-    neo = nintendoPads("C", "A", "B", "Start", nullptr, "D", nullptr, N_("Select (moneda en una MVS)"));
+    neo = nintendoPads("C", "A", "B", "Start", nullptr, "D", N_("Test (botón de la placa, solo MVS)"), N_("Select (moneda en una MVS)"));
     neo.realPorts = 2;
     neo.ports = {{{}, N_("Joystick de Neo Geo")}, {{}, N_("Joystick de Neo Geo")}};
     for (ConsoleSystem s : {ConsoleSystem::NeoGeoPocket, ConsoleSystem::NeoGeoPocketColor})

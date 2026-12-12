@@ -385,15 +385,6 @@ msgstr "Cada sala de cada nível, inteira, com o seu fundo"
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Cada sala inteira, com todos os seus ecrãs"
 
-msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
-msgstr "O mundo inteiro, e a vila, castelo ou masmorra em que estás"
-
-msgid "El pueblo, castillo o mazmorra en que estés"
-msgstr "A vila, castelo ou masmorra em que estás"
-
-msgid "El sitio en que estés, entero"
-msgstr "O lugar onde você está, inteiro"
-
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Cada setor inteiro, com todas as suas salas"
 
@@ -576,6 +567,9 @@ msgstr "Código"
 msgid "Códigos %s de %s. Se guardan para este juego y se activan al abrirlo."
 msgstr "Códigos %s de %s. São guardados para este jogo e ativados ao abri-lo."
 
+msgid "DIP de la MVS"
+msgstr "DIP da MVS"
+
 msgid ""
 "Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
 "El resto queda en el desplegable de su esquina."
@@ -688,12 +682,21 @@ msgstr "O mundo inteiro e cada masmorra"
 msgid "El mundo entero, cada casa y cueva, y cada laberinto"
 msgstr "O mundo inteiro, cada casa e caverna, e cada labirinto"
 
+msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
+msgstr "O mundo inteiro, e a vila, castelo ou masmorra em que estás"
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
 msgstr ""
 "O plano atrás do cenário. Se o jogo o move mais devagar\n"
 "(parallax), fica desalinhado no mapa: tire-o para ver só o nível."
+
+msgid "El pueblo, castillo o mazmorra en que estés"
+msgstr "A vila, castelo ou masmorra em que estás"
+
+msgid "El sitio en que estés, entero"
+msgstr "O lugar onde você está, inteiro"
 
 msgid "El sonido del chip de la consola, tal cual."
 msgstr "O som do chip do console, tal como é."
@@ -1024,6 +1027,9 @@ msgstr "Joystick da Neo Geo"
 msgid "Juego"
 msgstr "Jogo"
 
+msgid "Juego gratis"
+msgstr "Jogo grátis"
+
 msgid "Juegos con mapas de niveles"
 msgstr "Jogos com mapas de níveis"
 
@@ -1197,6 +1203,9 @@ msgstr ""
 
 msgid "Logros"
 msgstr "Conquistas"
+
+msgid "Los DIP y el botón de test solo valen en una MVS: este juego va en AES"
+msgstr "Os DIP e o botão de teste só valem numa MVS: este jogo corre em AES"
 
 msgid "Los Game Genie cambian la ROM; los Action Replay y GameShark fijan un valor en la RAM en cada cuadro. Algunos juegos comprueban la ROM al arrancar: si no arranca con un truco, reinicia sin él."
 msgstr "Os Game Genie mudam a ROM; os Action Replay e GameShark fixam um valor na RAM a cada quadro. Alguns jogos verificam a ROM ao arrancar: se não arrancar com um truque, reinicie sem ele."
@@ -1396,6 +1405,9 @@ msgstr ""
 msgid "Modo consola"
 msgstr "Modo console"
 
+msgid "Modo de ajustes (menú de la BIOS)"
+msgstr "Modo de ajustes (menu da BIOS)"
+
 msgid "Modo hardcore: sin trucos, cámara lenta ni rebobinado"
 msgstr "Modo hardcore: sem truques, câmera lenta nem voltar"
 
@@ -1428,6 +1440,12 @@ msgstr "Neo Geo"
 
 msgid "Neo Geo: AES o MVS"
 msgstr "Neo Geo: AES ou MVS"
+
+msgid "Neo Geo: juego gratis (DIP 7)"
+msgstr "Neo Geo: jogo grátis (DIP 7)"
+
+msgid "Neo Geo: modo de ajustes (DIP 1, menú de la BIOS)"
+msgstr "Neo Geo: modo de ajustes (DIP 1, menu da BIOS)"
 
 msgid "Ninguno"
 msgstr "Nenhum"
@@ -1934,6 +1952,13 @@ msgstr "Sintetizador (SoundFont)"
 msgid "Sintetizador: la música con un SoundFont"
 msgstr "Sintetizador: a música com um SoundFont"
 
+msgid ""
+"Solo con la BIOS MVS (recreativa): en AES no tienen efecto. El modo de ajustes abre el menú de la BIOS\n"
+"(dificultad, sangre, continuaciones...); el botón de test de la placa, R del mando, lo abre mientras se mantiene."
+msgstr ""
+"Só com a BIOS MVS (arcade): em AES não têm efeito. O modo de ajustes abre o menu da BIOS\n"
+"(dificuldade, sangue, continuações...); o botão de teste da placa, R do comando, abre-o enquanto estiver premido."
+
 msgid "Solo el cartucho americano"
 msgstr "Só o cartucho americano"
 
@@ -2000,6 +2025,9 @@ msgstr "Tecla N"
 
 msgid "Tecla Return"
 msgstr "Tecla Return"
+
+msgid "Test (botón de la placa, solo MVS)"
+msgstr "Test (botão da placa, só MVS)"
 
 msgid "Todas"
 msgstr "Todas"

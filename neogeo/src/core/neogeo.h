@@ -82,6 +82,10 @@ public:
     bool saveChanged() const { return sramChanged_; }
     void clearSaveChanged() { sramChanged_ = false; }
     // The MVS's DIP switches (bit set = switch on), and the date the calendar starts at.
+    // DIP 1 is the setting mode (the BIOS's menu for difficulty, blood, continues...; the test
+    // button, R on the pad, opens it too, as it is read apart), DIP 7 free play.
+    static constexpr uint8_t kDipSettingMode = 0x01;
+    static constexpr uint8_t kDipFreePlay = 0x40;
     void setDipSwitches(uint8_t on) { dips_ = on; }
     void setClock(int64_t seconds) { clockStart_ = seconds; }
 

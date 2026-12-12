@@ -316,6 +316,8 @@ uint16_t NeoGeo::ioRead(uint32_t a) {
     };
     switch ((a >> 16) & 0xE) {
         case 0x0: {  // 0x300000: player 1, and the MVS's DIP switches
+            // 0x300081: the test button, bit 7 (low while pressed): R on the pad.
+            if (a & 0x80) return static_cast<uint16_t>(joystick(pads_[0]) << 8 | (mvs() && pads_[0].r ? 0x7F : 0xFF));
             const uint8_t dips = mvs() ? static_cast<uint8_t>(~dips_) : 0xFF;
             return static_cast<uint16_t>(joystick(pads_[0]) << 8 | dips);
         }

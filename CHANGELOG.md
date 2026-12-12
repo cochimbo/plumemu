@@ -11,6 +11,16 @@ releases.
   Team Model Archive (CC BY 4.0, credits in `models/CREDITS-vectrex.txt`) instead of the plain
   black box: 241 mm wide, its screen dark while it is empty and showing the game's cover once a
   cartridge is in, the cartridge going in from its right side.
+- **Neo Geo: test button and DIP switches of the MVS.** The pad's R is the board's test button: it
+  opens the BIOS menu (difficulty, blood, continues...) while held. The DIP switches (setting
+  mode, free play) are in Settings > Console > Neo Geo, per game too, and `--dip` in the headless.
+  Only on an MVS BIOS; on AES plumemu says they do nothing.
+- **Synthesizer: a wave channel that plays the bass and the tune no longer cuts the tune's notes
+  short.** Kirby's Dream Land plays both on one wave (Green Greens), and the rules took it for a
+  synth bass, which dies away by itself, so the held notes of the tune faded before the game let
+  them go. A voice with a good part of its notes above the bass register is now a bassoon (it
+  holds its notes); one that is nearly all bass stays a bass. The chip's own sound, the VGM
+  and the score were already right.
 - **Super Nintendo: `.fig` and `.swc` ROMs open.** Besides `.sfc` and `.smc`, also inside a zip
   or 7z; the copier's 512-byte header is dropped as with `.smc`.
 - **3D shelf: the seams of a whole sleeve are found in the picture.** Where the back ends, the
