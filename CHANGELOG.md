@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **3D shelf: a real Vectrex.** The Vectrex in the library's 3D view is now the model by Sanic
+  Team Model Archive (CC BY 4.0, credits in `models/CREDITS-vectrex.txt`) instead of the plain
+  black box: 241 mm wide, its screen dark while it is empty and showing the game's cover once a
+  cartridge is in, the cartridge going in from its right side.
 - **Neo Geo: test button and DIP switches of the MVS.** The pad's R is the board's test button: it
   opens the BIOS menu (difficulty, blood, continues...) while held. The DIP switches (setting
   mode, free play) are in Settings > Console > Neo Geo, per game too, and `--dip` in the headless.
