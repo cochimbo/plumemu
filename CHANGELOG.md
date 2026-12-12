@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **3D shelf: the seams of a whole sleeve are found in the picture.** Where the back ends, the
+  spine is and the front starts differs by a few pixels from one scan to the next (a banner or a
+  frame runs over into the spine), so a Game Boy, Game Boy Color, Game Boy Advance or NES sleeve is
+  now read for the two columns where the picture changes most abruptly and redrawn with the seams
+  where the boxes cut it. The front and back no longer leave a strip of themselves on the side;
+  when the seams are not clear the old fixed cut is used. NES boxes' faces are a little wider
+  and the side narrower.
 - **3D shelf: the manual slides out of an opened Nintendo box.** Opening a Game Boy, Game Boy
   Color, Game Boy Advance, NES or Super Nintendo box to see its cartridge now slides the manual out
   past the left edge of the box, more than half of it showing, its cover (its first page once
