@@ -67,8 +67,8 @@ const ModelFile kModelFiles[] = {
     {ConsoleModel::PcEngine, "turbografx16.glb", 356.0f / 135.0f, 0.0f, {0.664f, 0.241f, 0.786f}, nullptr, 0.0f, nullptr},
     // The Vectrex by Sanic Team Model Archive, CC BY 4.0: 241 mm wide, its screen standing
     // up in front (it comes with a game's picture on it, which the shelf covers), the
-    // cartridge going in from above at the right of the raised part at the back.
-    {ConsoleModel::Vectrex, "vectrex.glb", 241.0f / 135.0f, 0.0f, {0.37f, 2.69f, -0.52f}, nullptr, 0.0f, nullptr},
+    // cartridge going in from its right side, at the raised part at the back.
+    {ConsoleModel::Vectrex, "vectrex.glb", 241.0f / 135.0f, 0.0f, {0.0f, 2.2f, -0.45f}, nullptr, 0.0f, nullptr},
 };
 
 // Where things are on plumsg's own Mega-CD, in the millimetres megacd.py measures in
@@ -998,6 +998,11 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
                     screen.glow = 0.6f;
                 }
                 parts_.push_back(screen);
+            }
+            if (own) {
+                // The model's cartridge goes in from the right side of the raised part at the
+                // back, lying on its side: its contacts to the left, its label to the front.
+                return translate(0.8926f + c.h / 2 - c.insert, kFloorY + 2.2f, kConsoleZ - 0.45f) * rotateZ(-90);
             }
             const Vec3 slot = slotOf(ConsoleModel::Vectrex, V::kSlot[0], V::kSlot[1], V::kSlot[2]);
             return translate(slot.x, kFloorY + slot.y + c.h / 2 - c.insert, kConsoleZ + slot.z);

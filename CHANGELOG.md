@@ -10,7 +10,7 @@ releases.
 - **3D shelf: a real Vectrex.** The Vectrex in the library's 3D view is now the model by Sanic
   Team Model Archive (CC BY 4.0, credits in `models/CREDITS-vectrex.txt`) instead of the plain
   black box: 241 mm wide, its screen dark while it is empty and showing the game's cover once a
-  cartridge is in, the cartridge going in at the top of its back.
+  cartridge is in, the cartridge going in from its right side.
 - **Super Nintendo: `.fig` and `.swc` ROMs open.** Besides `.sfc` and `.smc`, also inside a zip
   or 7z; the copier's 512-byte header is dropped as with `.smc`.
 - **3D shelf: the seams of a whole sleeve are found in the picture.** Where the back ends, the

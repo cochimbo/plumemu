@@ -7,5 +7,5 @@ vectrex.glb
   License: Creative Commons Attribution 4.0 (CC BY 4.0),
   https://creativecommons.org/licenses/by/4.0/
   Changes: none to the file; plumemu scales it to the console's real width, covers its
-  screen with the game's cover once a game is in, and puts the cartridge in at the top
-  of its back.
+  screen with the game's cover once a game is in, and puts the cartridge in at the right
+  side of its back.
