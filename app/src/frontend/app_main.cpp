@@ -596,6 +596,9 @@ void AppMain::applyConsole() {
     // The BIOS the next Neo Geo game starts with: the game's own choice, now that its options apply.
     neoGeoBiosKind = settings.neoGeoBiosKind;
     GameConsole& console = *m_->app.console;
+    if (plumneo::NeoGeo* neo = console.neoGeo())
+        neo->setDipSwitches(static_cast<uint8_t>((settings.neoGeoDipSetting ? plumneo::NeoGeo::kDipSettingMode : 0) |
+                                                 (settings.neoGeoFreePlay ? plumneo::NeoGeo::kDipFreePlay : 0)));
     console.setRegion(settings.region);
     // What is plugged into the ports of this console (each takes only its own: controllers.h).
     const ConsoleSystem system = console.system();
@@ -741,6 +744,11 @@ void AppMain::loadNotices() {
         if (vx->halfBios() && vx->callsMineStorm())
             ui.notify(tr("Este juego usa la mitad de la BIOS de la Vectrex que trae Mine Storm: con la BIOS de 4 KB se "
                          "quedará en negro; elige la de 8 KB en Consola > BIOS"));
+        return;
+    }
+    if (plumneo::NeoGeo* neo = m_->app.console ? m_->app.console->neoGeo() : nullptr) {
+        if (!neo->mvs() && (m_->settings.neoGeoDipSetting || m_->settings.neoGeoFreePlay))
+            ui.notify(tr("Los DIP y el botón de test solo valen en una MVS: este juego va en AES"));
         return;
     }
     if (!sega()) return;

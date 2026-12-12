@@ -385,15 +385,6 @@ msgstr "Chaque salle de chaque niveau, entière, avec son arrière-plan"
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Chaque salle entière, avec tous ses écrans"
 
-msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
-msgstr "Le monde entier, et la ville, le château ou le donjon où vous êtes"
-
-msgid "El pueblo, castillo o mazmorra en que estés"
-msgstr "La ville, le château ou le donjon où vous êtes"
-
-msgid "El sitio en que estés, entero"
-msgstr "L'endroit où vous êtes, en entier"
-
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Chaque secteur entier, avec toutes ses salles"
 
@@ -576,6 +567,9 @@ msgstr "Code"
 msgid "Códigos %s de %s. Se guardan para este juego y se activan al abrirlo."
 msgstr "Codes %s de %s. Ils sont gardés pour ce jeu et activés à son ouverture."
 
+msgid "DIP de la MVS"
+msgstr "DIP de la MVS"
+
 msgid ""
 "Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
 "El resto queda en el desplegable de su esquina."
@@ -688,12 +682,21 @@ msgstr "Le monde entier et chaque donjon"
 msgid "El mundo entero, cada casa y cueva, y cada laberinto"
 msgstr "Le monde entier, chaque maison et grotte, et chaque labyrinthe"
 
+msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
+msgstr "Le monde entier, et la ville, le château ou le donjon où vous êtes"
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
 msgstr ""
 "Le plan derrière le décor. Si le jeu le fait défiler plus lentement\n"
 "(parallaxe), il est décalé sur la carte : retirez-le pour ne voir que le niveau."
+
+msgid "El pueblo, castillo o mazmorra en que estés"
+msgstr "La ville, le château ou le donjon où vous êtes"
+
+msgid "El sitio en que estés, entero"
+msgstr "L'endroit où vous êtes, en entier"
 
 msgid "El sonido del chip de la consola, tal cual."
 msgstr "Le son de la puce de la console, tel quel."
@@ -1024,6 +1027,9 @@ msgstr "Joystick Neo Geo"
 msgid "Juego"
 msgstr "Jeu"
 
+msgid "Juego gratis"
+msgstr "Jeu gratuit"
+
 msgid "Juegos con mapas de niveles"
 msgstr "Jeux avec cartes de niveaux"
 
@@ -1197,6 +1203,9 @@ msgstr ""
 
 msgid "Logros"
 msgstr "Succès"
+
+msgid "Los DIP y el botón de test solo valen en una MVS: este juego va en AES"
+msgstr "Les DIP et le bouton test ne valent que sur une MVS : ce jeu tourne en AES"
 
 msgid "Los Game Genie cambian la ROM; los Action Replay y GameShark fijan un valor en la RAM en cada cuadro. Algunos juegos comprueban la ROM al arrancar: si no arranca con un truco, reinicia sin él."
 msgstr "Les codes Game Genie modifient la ROM ; les Action Replay et GameShark fixent une valeur en RAM à chaque image. Certains jeux vérifient leur ROM au démarrage : si un jeu ne démarre pas avec un code, redémarrez-le sans."
@@ -1396,6 +1405,9 @@ msgstr ""
 msgid "Modo consola"
 msgstr "Mode console"
 
+msgid "Modo de ajustes (menú de la BIOS)"
+msgstr "Mode réglages (menu du BIOS)"
+
 msgid "Modo hardcore: sin trucos, cámara lenta ni rebobinado"
 msgstr "Mode hardcore : pas de codes, de ralenti ni de retour arrière"
 
@@ -1428,6 +1440,12 @@ msgstr "Neo Geo"
 
 msgid "Neo Geo: AES o MVS"
 msgstr "Neo Geo : AES ou MVS"
+
+msgid "Neo Geo: juego gratis (DIP 7)"
+msgstr "Neo Geo : jeu gratuit (DIP 7)"
+
+msgid "Neo Geo: modo de ajustes (DIP 1, menú de la BIOS)"
+msgstr "Neo Geo : mode réglages (DIP 1, menu du BIOS)"
 
 msgid "Ninguno"
 msgstr "Aucun"
@@ -1934,6 +1952,13 @@ msgstr "Synthétiseur (SoundFont)"
 msgid "Sintetizador: la música con un SoundFont"
 msgstr "Synthétiseur : la musique avec une SoundFont"
 
+msgid ""
+"Solo con la BIOS MVS (recreativa): en AES no tienen efecto. El modo de ajustes abre el menú de la BIOS\n"
+"(dificultad, sangre, continuaciones...); el botón de test de la placa, R del mando, lo abre mientras se mantiene."
+msgstr ""
+"Seulement avec le BIOS MVS (arcade) : en AES ils n'ont aucun effet. Le mode réglages ouvre le menu du BIOS\n"
+"(difficulté, sang, continues...) ; le bouton test de la carte, R de la manette, l'ouvre tant qu'il est maintenu."
+
 msgid "Solo el cartucho americano"
 msgstr "Seulement la cartouche américaine"
 
@@ -2000,6 +2025,9 @@ msgstr "Touche N"
 
 msgid "Tecla Return"
 msgstr "Touche Return"
+
+msgid "Test (botón de la placa, solo MVS)"
+msgstr "Test (bouton de la carte, MVS seulement)"
 
 msgid "Todas"
 msgstr "Toutes"

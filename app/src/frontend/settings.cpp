@@ -109,6 +109,10 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             s.vectrexOverlay = yes(value);
         } else if (key == "overclock") {
             s.overclock = std::clamp(std::atoi(value.c_str()), 100, kMaxOverclock);
+        } else if (key == "neogeo_dip_setting") {
+            s.neoGeoDipSetting = yes(value);
+        } else if (key == "neogeo_free_play") {
+            s.neoGeoFreePlay = yes(value);
         }
     } else if (section == "bios") {
         for (int i = 0; i < 3; ++i)
@@ -173,7 +177,11 @@ void Settings::writeConsole(std::ostream& out) const {
         << "vectrex_overlay = " << flag(vectrexOverlay) << "\n"
         << "# overclock: the console's processor speed in percent, from 100 (the console's) to 400.\n"
         << "# It removes slowdown in some games; a few may run too fast or fail.\n"
-        << "overclock = " << overclock << "\n";
+        << "overclock = " << overclock << "\n"
+        << "# neogeo_dip_setting, neogeo_free_play: the arcade board's (MVS) DIP switches: the setting mode, which opens the\n"
+        << "# BIOS's menu (difficulty, blood, continues...; the test button, R on the pad, does the same), and free play.\n"
+        << "neogeo_dip_setting = " << flag(neoGeoDipSetting) << "\n"
+        << "neogeo_free_play = " << flag(neoGeoFreePlay) << "\n";
 }
 
 void Settings::writeAfterLibrary(std::ostream& out) const {
@@ -215,6 +223,10 @@ std::vector<GameOption> consoleGameOptions() {
         // Only a Neo Geo game's window shows it: whether it runs on the home console or the arcade board.
         {"neogeo_bios", N_("Neo Geo: AES o MVS"), N_("Consola"),
          [](const Settings& f, Settings& t) { t.neoGeoBiosKind = f.neoGeoBiosKind; }},
+        {"neogeo_dip_setting", N_("Neo Geo: modo de ajustes (DIP 1, menú de la BIOS)"), N_("Consola"),
+         [](const Settings& f, Settings& t) { t.neoGeoDipSetting = f.neoGeoDipSetting; }},
+        {"neogeo_free_play", N_("Neo Geo: juego gratis (DIP 7)"), N_("Consola"),
+         [](const Settings& f, Settings& t) { t.neoGeoFreePlay = f.neoGeoFreePlay; }},
     };
 }
 

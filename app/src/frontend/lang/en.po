@@ -385,15 +385,6 @@ msgstr "Each room of each level, whole, with its background"
 msgid "Cada sala entera, con todas sus pantallas"
 msgstr "Each room whole, with all its screens"
 
-msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
-msgstr "The whole world, and the town, castle or dungeon you are in"
-
-msgid "El pueblo, castillo o mazmorra en que estés"
-msgstr "The town, castle or dungeon you are in"
-
-msgid "El sitio en que estés, entero"
-msgstr "The place you are in, whole"
-
 msgid "Cada sector entero, con todas sus salas"
 msgstr "Each whole sector, with all its rooms"
 
@@ -576,6 +567,9 @@ msgstr "Code"
 msgid "Códigos %s de %s. Se guardan para este juego y se activan al abrirlo."
 msgstr "%s codes for %s. They are kept for this game and turned on when it opens."
 
+msgid "DIP de la MVS"
+msgstr "MVS DIP switches"
+
 msgid ""
 "Deja en la ventana solo el mapa, para tenerlo a la vista mientras juegas.\n"
 "El resto queda en el desplegable de su esquina."
@@ -688,12 +682,21 @@ msgstr "The whole overworld and each dungeon"
 msgid "El mundo entero, cada casa y cueva, y cada laberinto"
 msgstr "The whole world, every house and cave, and every labyrinth"
 
+msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
+msgstr "The whole world, and the town, castle or dungeon you are in"
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
 msgstr ""
 "The plane behind the scenery. If the game moves it more slowly\n"
 "(parallax), it looks out of place in the map: turn it off to see just the level."
+
+msgid "El pueblo, castillo o mazmorra en que estés"
+msgstr "The town, castle or dungeon you are in"
+
+msgid "El sitio en que estés, entero"
+msgstr "The place you are in, whole"
 
 msgid "El sonido del chip de la consola, tal cual."
 msgstr "The console's sound chip, as it is."
@@ -1024,6 +1027,9 @@ msgstr "Neo Geo joystick"
 msgid "Juego"
 msgstr "Game"
 
+msgid "Juego gratis"
+msgstr "Free play"
+
 msgid "Juegos con mapas de niveles"
 msgstr "Games with level maps"
 
@@ -1197,6 +1203,9 @@ msgstr ""
 
 msgid "Logros"
 msgstr "Achievements"
+
+msgid "Los DIP y el botón de test solo valen en una MVS: este juego va en AES"
+msgstr "The DIP switches and the test button only work on an MVS: this game runs on AES"
 
 msgid "Los Game Genie cambian la ROM; los Action Replay y GameShark fijan un valor en la RAM en cada cuadro. Algunos juegos comprueban la ROM al arrancar: si no arranca con un truco, reinicia sin él."
 msgstr "Game Genie codes change the ROM; Action Replay and GameShark codes hold a value in RAM every frame. Some games check their ROM when they start: if one does not start with a cheat, reset it without."
@@ -1396,6 +1405,9 @@ msgstr ""
 msgid "Modo consola"
 msgstr "Console mode"
 
+msgid "Modo de ajustes (menú de la BIOS)"
+msgstr "Setting mode (BIOS menu)"
+
 msgid "Modo hardcore: sin trucos, cámara lenta ni rebobinado"
 msgstr "Hardcore mode: no cheats, slow motion or rewinding"
 
@@ -1428,6 +1440,12 @@ msgstr "Neo Geo"
 
 msgid "Neo Geo: AES o MVS"
 msgstr "Neo Geo: AES or MVS"
+
+msgid "Neo Geo: juego gratis (DIP 7)"
+msgstr "Neo Geo: free play (DIP 7)"
+
+msgid "Neo Geo: modo de ajustes (DIP 1, menú de la BIOS)"
+msgstr "Neo Geo: setting mode (DIP 1, BIOS menu)"
 
 msgid "Ninguno"
 msgstr "None"
@@ -1934,6 +1952,13 @@ msgstr "Synthesizer (SoundFont)"
 msgid "Sintetizador: la música con un SoundFont"
 msgstr "Synthesizer: the music on a SoundFont"
 
+msgid ""
+"Solo con la BIOS MVS (recreativa): en AES no tienen efecto. El modo de ajustes abre el menú de la BIOS\n"
+"(dificultad, sangre, continuaciones...); el botón de test de la placa, R del mando, lo abre mientras se mantiene."
+msgstr ""
+"Only with the MVS (arcade) BIOS: on AES they do nothing. Setting mode opens the BIOS menu\n"
+"(difficulty, blood, continues...); the board's test button, R on the pad, opens it while held."
+
 msgid "Solo el cartucho americano"
 msgstr "Only the American cartridge"
 
@@ -2000,6 +2025,9 @@ msgstr "N key"
 
 msgid "Tecla Return"
 msgstr "Return key"
+
+msgid "Test (botón de la placa, solo MVS)"
+msgstr "Test (board button, MVS only)"
 
 msgid "Todas"
 msgstr "All"

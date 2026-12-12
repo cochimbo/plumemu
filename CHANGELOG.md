@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Neo Geo: test button and DIP switches of the MVS.** The pad's R is the board's test button: it
+  opens the BIOS menu (difficulty, blood, continues...) while held. The DIP switches (setting
+  mode, free play) are in Settings > Console > Neo Geo, per game too, and `--dip` in the headless.
+  Only on an MVS BIOS; on AES plumemu says they do nothing.
 - **Synthesizer: a wave channel that plays the bass and the tune no longer cuts the tune's notes
   short.** Kirby's Dream Land plays both on one wave (Green Greens), and the rules took it for a
   synth bass, which dies away by itself, so the held notes of the tune faded before the game let
