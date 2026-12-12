@@ -7,10 +7,10 @@ releases.
 
 ## Unreleased
 
-- **3D shelf: the manual stands out beside a closed Nintendo box.** A Game Boy, NES or Super
-  Nintendo game that has a manual shows it to the left of its box, its cover to the front, so that
-  one can tell it is there (it used to be hidden inside until the box opened).
-
+- **3D shelf: the manual slides out of an opened Nintendo box.** Opening a Game Boy, Game Boy
+  Color, Game Boy Advance, NES or Super Nintendo box to see its cartridge now slides the manual out
+  past the left edge of the box, more than half of it showing, its cover (its first page once
+  drawn) to the front. It no longer rides up behind the flap, where it could not be seen.
 - **Illusion of Gaia (Super Nintendo): the place you are in.** Each town, house, ruin or
   dungeon whole, read from the cartridge with its tiles and colours.
 - **Illusion of Gaia no longer hangs after its title screen.** The sound chip no longer runs
