@@ -65,6 +65,10 @@ const ModelFile kModelFiles[] = {
     // The TurboGrafx-16 by tudor13mai, CC BY 4.0 (turned to lie flat): 356 mm wide, its
     // HuCard bay at the front, at the right: the card lies on its floor, 31 mm up.
     {ConsoleModel::PcEngine, "turbografx16.glb", 356.0f / 135.0f, 0.0f, {0.664f, 0.241f, 0.786f}, nullptr, 0.0f, nullptr},
+    // The Vectrex by Sanic Team Model Archive, CC BY 4.0: 241 mm wide, its screen standing
+    // up in front (it comes with a game's picture on it, which the shelf covers), the
+    // cartridge going in from above at the right of the raised part at the back.
+    {ConsoleModel::Vectrex, "vectrex.glb", 241.0f / 135.0f, 0.0f, {0.37f, 2.69f, -0.52f}, nullptr, 0.0f, nullptr},
 };
 
 // Where things are on plumsg's own Mega-CD, in the millimetres megacd.py measures in
@@ -976,10 +980,14 @@ BoxShelf::Mat4 BoxShelf::addConsole(const Item& item, float light, float rise, f
             using V = plumvec::ConsoleLayout;
             mesh(ConsoleModel::Vectrex, identity());
             const bool own = custom_[static_cast<int>(ConsoleModel::Vectrex)].vao != 0;
-            if (!own) {
+            {
+                // The built-in's screen, or the glass of the given model (measured on it, in
+                // this scale): a little in front of the picture it comes with, so that it
+                // is dark while the console is empty and shows the cover once it is on.
                 Part screen;
-                screen.model = base * translate(V::kScreen[0], V::kScreen[1], V::kDepth / 2 + 0.004f) *
-                               scale(V::kScreen[2], V::kScreen[3], 0.002f);
+                screen.model = own ? base * translate(0.0f, 1.68f, 0.585f) * scale(1.185f, 1.766f, 0.002f)
+                                   : base * translate(V::kScreen[0], V::kScreen[1], V::kDepth / 2 + 0.004f) *
+                                         scale(V::kScreen[2], V::kScreen[3], 0.002f);
                 screen.colour = {0.03f, 0.035f, 0.04f};
                 screen.shine = 1.0f;
                 if (light > 0 && item.texture) {
