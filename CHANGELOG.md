@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **3D shelf: NES boxes with wider faces and a narrower side.** The front and back of a whole
+  NES sleeve are a little wider and the side narrower (the front's banners, such as Little
+  Nemo's red sticker, no longer run over onto the side), and the back no longer takes a strip of
+  the spine at its edge.
+
 - **3D shelf: the manual slides out of an opened Nintendo box.** Opening a Game Boy, Game Boy
   Color, Game Boy Advance, NES or Super Nintendo box to see its cartridge now slides the manual out
   past the left edge of the box, more than half of it showing, its cover (its first page once

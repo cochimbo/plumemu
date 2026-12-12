@@ -246,7 +246,10 @@ struct SleeveShape {
 // system's spine and a front as wide as is left.
 SleeveShape sleeveShape(ConsoleSystem s, float aspect) {
     SleeveShape d{1.0f, 0.14f};
-    if (s == ConsoleSystem::Nes) d = {12.7f / 18.2f, 3.8f / 18.2f};
+    // An NES one: its scans (back, spine, front, 1.6 times as wide as tall) have faces of
+    // 0.68 of the height at the most and a spine of 0.23, but the front's banners and frame
+    // run over into the spine; so its faces are a little wider and the side narrower.
+    if (s == ConsoleSystem::Nes) d = {0.716f, 0.171f};
     else if (s == ConsoleSystem::Snes) d = {18.0f / 12.7f, 3.8f / 12.7f};
     else if (familyOf(s) == Family::VirtualBoy) d = {1.12f, 0.14f};
     // A Japanese Game Boy sleeve (1.9 times as wide as tall): fronts 0.857 times as wide as

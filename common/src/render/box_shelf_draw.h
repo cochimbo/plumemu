@@ -154,8 +154,11 @@ inline Sleeve sleeve(int width, int height, ConsoleSystem system) {
     if (f <= 0) return s;
     const float side = 1 - f;  // the front's width, and the back's
     s.front = {f, 0, 1, 1};
-    s.back = {0, 0, side, 1};
-    s.spine = {side, 0, f, 1};
+    // An NES scan's back ends a little before the front is as wide as it (its right edge is
+    // already the spine's purple or black): the spine starts there.
+    const float backEnd = system == ConsoleSystem::Nes ? side - 0.02f : side;
+    s.back = {0, 0, backEnd, 1};
+    s.spine = {backEnd, 0, f, 1};
     return s;
 }
 
