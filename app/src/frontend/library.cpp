@@ -15,6 +15,7 @@
 #include "render/gl.h"
 #include "frontend/library_names.h"
 #include "frontend/screenscraper_data.h"
+#include "frontend/sleeve_seams.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -528,6 +529,18 @@ void Library::work() {
         // A Super Nintendo sleeve scanned with its faces on their side (their tops to the
         // left), turned upright: back, spine and front from the top down.
         if (r.found && BoxShelf::coverTurned(r.width, r.height, job.system)) turnClockwise(r.pixels, &r.width, &r.height);
+        // A whole sleeve of a Nintendo box, its seams found in the picture and set where the
+        // boxes cut it.
+        if (r.found && !BoxShelf::coverTurned(r.width, r.height, job.system)) {
+            const float front = BoxShelf::coverFront(r.width, r.height, job.system);
+            const float aspect = static_cast<float>(r.width) / static_cast<float>(r.height);
+            if (front > 0) {
+                if (job.system == ConsoleSystem::Nes) normaliseSleeve(r.pixels, r.width, r.height, front, 0.19f, 0.27f);
+                else if (job.system == ConsoleSystem::GameBoy || job.system == ConsoleSystem::GameBoyColor ||
+                         job.system == ConsoleSystem::GameBoyAdvance)
+                    normaliseSleeve(r.pixels, r.width, r.height, front, aspect < 2.0f ? 0.16f : 0.12f, aspect < 2.0f ? 0.23f : 0.17f);
+            }
+        }
         if (r.found) {
             frontColours(r.pixels, r.width, r.height, BoxShelf::coverFrontRect(r.width, r.height, job.system), r.tint, r.edge);
             r.tinted = true;
