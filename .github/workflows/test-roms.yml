@@ -1,4 +1,5 @@
-# Runs the test ROMs people sent in plumsg's issues (sega/tools/test-roms/roms.txt) on the
+# Runs the test ROMs of every console (tools/test-roms/roms.txt: the ones people sent in
+# the issues, and public test programs) on the
 # branch and on the base it is compared with, and says which ones draw something
 # different. Started by hand from the Actions tab (Run workflow: choose the branch
 # to try and the base), and on pull requests that change the list or the scripts.
@@ -10,9 +11,12 @@ on:
       base:
         description: Branch, tag or commit to compare with
         default: main
+      only:
+        description: "Only the ROMs whose name matches this (a regex; names start with the console: nes-, snes-, gba-, ws-, sega ones have no prefix). Empty: all"
+        default: ""
   pull_request:
     paths:
-      - sega/tools/test-roms/**
+      - tools/test-roms/**
       - .github/workflows/test-roms.yml
 
 jobs:
@@ -51,14 +55,27 @@ jobs:
               cmake --build "$src/build" --parallel --target plumsg-headless
             fi
           done
+      # Test programs that upstream only publishes as source: assembled here, into the
+      # folder roms.txt reads them from (download column "-").
+      - name: Build the test ROMs that are source
+        run: |
+          sudo apt-get install -y nasm
+          for r in WSCpuTest:33e0d3b50b244659c423d64858ea7cf15a089d93 WSHWTest:34e33d5bfaaabb8b09fa5a557e409efe9fbfd979; do
+            n=${r%%:*}
+            git clone -q https://github.com/FluBBaOfWard/$n ../src-$n && git -C ../src-$n checkout -q ${r#*:}
+            mkdir -p roms/ws-$n
+            (cd ../src-$n && nasm -f bin -o "$OLDPWD/roms/ws-$n/$n.wsc" $n.asm)
+          done
       - name: Run the test ROMs
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           # The change's list and scripts drive both runs, so both run the same ROMs.
           base_headless=$(ls ../base/build/app/plumemu-headless ../base/build/sega/plumsg-headless ../base/build/plumsg-headless 2>/dev/null | head -1)
-          sega/tools/test-roms/run.sh "$base_headless" roms results/base
-          sega/tools/test-roms/run.sh build/app/plumemu-headless roms results/change
+          tools/test-roms/run.sh "$base_headless" roms results/base "$ONLY"
+          tools/test-roms/run.sh build/app/plumemu-headless roms results/change "$ONLY"
       - name: Compare
-        run: python3 sega/tools/test-roms/compare.py results/base results/change results/report.html "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/test-roms/compare.py results/base results/change results/report.html "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: test-rom-report
