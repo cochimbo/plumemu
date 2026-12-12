@@ -15,8 +15,8 @@ namespace plum {
 
 const AppInfo& appInfo() {
     static const AppInfo info{"plumnin", PLUM_VERSION, "plumnin", "plumnin", "plumnin.ini", "https://github.com/cochimbo/plumemu",
-                              "(*.gb, *.gbc, *.nes, *.sfc, *.smc, *.gba, *.zip, *.7z)",
-                              "*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.gba;*.zip;*.7z",
+                              "(*.gb, *.gbc, *.nes, *.sfc, *.smc, *.fig, *.swc, *.gba, *.zip, *.7z)",
+                              "*.gb;*.gbc;*.cgb;*.nes;*.sfc;*.smc;*.fig;*.swc;*.gba;*.zip;*.7z",
                               plumnin::isGameFile, "Game Genie o Pro Action Replay"};
     return info;
 }

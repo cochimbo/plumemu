@@ -202,7 +202,7 @@ ConsoleSystem detectSystem(const std::string& path) {
                     for (char& c : e) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
                     if (e == ".gba") return ConsoleSystem::GameBoyAdvance;
                     if (e == ".nes") return ConsoleSystem::Nes;
-                    if (e == ".sfc" || e == ".smc") return ConsoleSystem::Snes;
+                    if (e == ".sfc" || e == ".smc" || e == ".fig" || e == ".swc") return ConsoleSystem::Snes;
                     if (e == ".gbc" || e == ".cgb") return ConsoleSystem::GameBoyColor;
                     break;
                 }

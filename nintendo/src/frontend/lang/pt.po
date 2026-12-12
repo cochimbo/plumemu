@@ -508,8 +508,8 @@ msgstr "Voltar ao do jogo"
 msgid "Voz %d"
 msgstr "Voz %d"
 
-msgid "el 7z no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc o .gba): %s"
-msgstr "o 7z não contém nenhuma ROM (.gb, .gbc, .nes, .sfc, .smc ou .gba): %s"
+msgid "el 7z no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc, .fig, .swc o .gba): %s"
+msgstr "o 7z não contém nenhuma ROM (.gb, .gbc, .nes, .sfc, .smc, .fig, .swc ou .gba): %s"
 
 msgid "el archivo es demasiado pequeño para ser un juego de Super Nintendo"
 msgstr "o arquivo é pequeno demais para ser um jogo de Super Nintendo"
@@ -556,8 +556,8 @@ msgstr "o estado está danificado"
 msgid "el zip está dañado: %s"
 msgstr "o zip está danificado: %s"
 
-msgid "el zip no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc o .gba): %s"
-msgstr "o zip não contém nenhuma ROM (.gb, .gbc, .nes, .sfc, .smc ou .gba): %s"
+msgid "el zip no contiene ninguna ROM (.gb, .gbc, .nes, .sfc, .smc, .fig, .swc o .gba): %s"
+msgstr "o zip não contém nenhuma ROM (.gb, .gbc, .nes, .sfc, .smc, .fig, .swc ou .gba): %s"
 
 msgid "la ROM de NES está cortada"
 msgstr "a ROM de NES está cortada"

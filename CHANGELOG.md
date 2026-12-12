@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- **Super Nintendo: `.fig` and `.swc` ROMs open.** Besides `.sfc` and `.smc`, also inside a zip
+  or 7z; the copier's 512-byte header is dropped as with `.smc`.
 - **3D shelf: the seams of a whole sleeve are found in the picture.** Where the back ends, the
   spine is and the front starts differs by a few pixels from one scan to the next (a banner or a
   frame runs over into the spine), so a Game Boy, Game Boy Color, Game Boy Advance or NES sleeve is

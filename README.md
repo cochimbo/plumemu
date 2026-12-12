@@ -19,7 +19,7 @@ Un solo programa, un solo instalador y una sola carpeta de ajustes para las vein
 | Nintendo | Game Boy | `.gb` |
 | Nintendo | Game Boy Color | `.gbc` |
 | Nintendo | NES / Famicom | `.nes` |
-| Nintendo | Super Nintendo / Super Famicom | `.sfc` `.smc` |
+| Nintendo | Super Nintendo / Super Famicom | `.sfc` `.smc` `.fig` `.swc` |
 | Nintendo | Game Boy Advance | `.gba` |
 | Nintendo | Virtual Boy (en anaglifo rojo y cian, o un solo ojo) | `.vb` |
 | NEC | PC Engine / TurboGrafx-16 | `.pce` |
