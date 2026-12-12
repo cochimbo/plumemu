@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- **Super Nintendo: `.fig` and `.swc` ROMs open.** Besides `.sfc` and `.smc`, also inside a zip
+  or 7z; the copier's 512-byte header is dropped as with `.smc`.
 - **3D shelf: the manual slides out of an opened Nintendo box.** Opening a Game Boy, Game Boy
   Color, Game Boy Advance, NES or Super Nintendo box to see its cartridge now slides the manual out
   past the left edge of the box, more than half of it showing, its cover (its first page once

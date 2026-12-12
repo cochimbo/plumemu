@@ -22,7 +22,7 @@ const char* systemKey(ConsoleSystem s);
 
 // The extensions of each console's cartridges.
 bool hasRomExtension(const std::string& path);
-// True for the files plumnin can open: cartridges (.gb .gbc .nes .sfc .smc .gba) and a
+// True for the files plumnin can open: cartridges (.gb .gbc .nes .sfc .smc .fig .swc .gba) and a
 // .zip or .7z with one inside.
 bool isGameFile(const std::string& path);
 

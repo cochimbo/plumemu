@@ -60,7 +60,7 @@ SongRender songRender() {
 
 const char* kUsage = R"(usage: plumnin-headless <game|--test-rom> [options]
 
-  game                  cartridge (.gb .gbc .nes .sfc .smc, or inside a .zip)
+  game                  cartridge (.gb .gbc .nes .sfc .smc .fig .swc, or inside a .zip)
   --test-rom            no game: the built-in test pattern (two planes, a sprite the
                         pad moves, a tone while A is held), for checking everything
                         around the consoles

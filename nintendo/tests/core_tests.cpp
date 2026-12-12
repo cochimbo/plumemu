@@ -426,7 +426,7 @@ void testSystems() {
     check(detectSystemFromData(gameBoyRom(false)) == ConsoleSystem::GameBoy, "systems: the Game Boy's logo");
     check(detectSystemFromData(gameBoyRom(true)) == ConsoleSystem::GameBoyColor, "systems: a Color-only cartridge");
     check(detectSystemFromData(std::vector<uint8_t>(0x8000, 0xEA)) == ConsoleSystem::Snes, "systems: anything else is the SNES's");
-    check(isGameFile("a.gb") && isGameFile("a.GBC") && isGameFile("a.nes") && isGameFile("a.sfc") && isGameFile("a.smc") &&
+    check(isGameFile("a.gb") && isGameFile("a.GBC") && isGameFile("a.nes") && isGameFile("a.sfc") && isGameFile("a.smc") && isGameFile("a.fig") && isGameFile("a.SWC") &&
               isGameFile("a.zip") && !isGameFile("notes.txt") && !isGameFile("a.md"),
           "systems: game file extensions");
     check(std::string(systemName(ConsoleSystem::Snes)) == "Super Nintendo" && std::string(systemKey(ConsoleSystem::Nes)) == "NES",
