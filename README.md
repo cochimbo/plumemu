@@ -121,6 +121,15 @@ plumemu-headless juego.gb --input jugada.txt --hash-log hashes.txt
 plumemu-headless --help
 ```
 
+`plumemu-mcp` es plumemu como servidor [MCP](https://modelcontextprotocol.io): un cliente de IA
+(Claude Code, Claude Desktop...) carga un juego, avanza fotogramas, pulsa botones de los dos
+jugadores, ve la pantalla y lee la RAM. Sirve para depurar y probar, para que un modelo juegue
+de jugador 2 en juegos lentos y para estudiar la RAM al hacer bots. Véase [docs/mcp.md](docs/mcp.md).
+
+```sh
+claude mcp add plumemu -- build/app/plumemu-mcp
+```
+
 ## Compilar
 
 Hacen falta CMake 3.16, un compilador de C++17, SDL2 (si no está instalado se descarga y se

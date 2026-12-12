@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **`plumemu-mcp`: plumemu as an MCP server.** An AI client (Claude Code, Claude Desktop...) can
+  load a game of any console, run frames, push the buttons of players 1 and 2, take screenshots,
+  read and write RAM, search it for a value (lives, health...) and save and load states, over
+  stdio. Made for debugging and testing, for a model that plays as player 2 in slow games, and
+  as the way to study a game's RAM before writing a fast bot. See [docs/mcp.md](docs/mcp.md).
 - **3D shelf: a real Vectrex.** The Vectrex in the library's 3D view is now the model by Sanic
   Team Model Archive (CC BY 4.0, credits in `models/CREDITS-vectrex.txt`) instead of the plain
   black box: 241 mm wide, its screen dark while it is empty and showing the game's cover once a
