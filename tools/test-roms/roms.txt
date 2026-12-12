@@ -1,0 +1,65 @@
+# The test ROMs for the "Test ROMs" workflow: the ones people sent in the issues, and
+# public test programs for every console. Each run is compared with the one of the base branch.
+#
+# To add one: a line here, named after its console (sega-, nes-, gb-, gba-, snes-, pce-,
+# ws-, ngp-, neogeo-, a2600-, a7800-, lynx-, coleco-, msx-, vb-, vectrex-). A ROM an
+# issue sends goes in with its issue number; a test program someone publishes, with a
+# link pinned to a commit. Never a commercial ROM, never a file kept in this repository.
+# Run only one console by hand: Actions > Test ROMs > Run workflow > "only" = nes-.
+#
+# One per line: name | issue | download | frames | script
+#   name      what the run is called (and its folder in the results)
+#   issue     where it came from
+#   download  a .zip (every ROM inside is run, each as name/file) or a ROM; or - for
+#             a ROM the workflow builds itself into roms/name/ (see test-roms.yml)
+#   frames    how many frames to run; a screenshot every 300 and one at the end
+#   script    plumsg-headless --do lines, separated by ";" (can be empty); testpico
+#             asks for the reset button after its last test (32x rstprep)
+#
+# Homebrew games are not here: only programs made to test an emulator.
+# The names of the Sega ones have no prefix because they came first.
+
+testpico         | #69  | https://github.com/user-attachments/files/33813869/testpico-30a5783-dirty.zip | 2400 | 1500 reset
+VDPFIFOTesting   | #90  | https://github.com/user-attachments/files/33850742/VDPFIFOTesting.zip         | 1800 |
+SMSVDPTest       | #72  | https://github.com/user-attachments/files/33814234/SMSVDPTest-SMS-1.31.zip    | 1800 |
+VDPTEST_GG       | #76  | https://github.com/user-attachments/files/33848789/VDPTEST_GG.zip             | 1800 |
+dmabmp1          | #95  | https://github.com/user-attachments/files/33851484/dmabmp1.zip                | 600  |
+dmabmp4          | #95  | https://github.com/user-attachments/files/33851483/dmabmp4.zip                | 600  |
+SpriteMasking    | #101 | https://github.com/user-attachments/files/33852101/SpriteMaskingTestRom.zip   | 900  |
+itest            | #111 | https://github.com/user-attachments/files/33902937/itest.zip                  | 1800 |
+m68k_opcode_sizes| #111 | https://github.com/user-attachments/files/33902935/m68k_opcode_sizes.zip      | 1800 |
+softcheck        | #117 | https://github.com/user-attachments/files/33903222/softcheck.zip              | 1800 |
+misc_test        | #137 | https://github.com/user-attachments/files/33920760/misc_test.zip              | 1800 |
+misc_test.2      | #137 | https://github.com/user-attachments/files/33920761/misc_test.2.zip            | 1800 |
+
+# ---- Nintendo -------------------------------------------------------------------------
+# NES (christopherpow/nes-test-roms at the commit full-checks.yml uses): picture tests.
+nes-full_palette     | nes-test-roms | https://raw.githubusercontent.com/christopherpow/nes-test-roms/95d8f621ae55cee0d09b91519a8989ae0e64753b/full_palette/full_palette.nes                           | 300  |
+nes-scanline         | nes-test-roms | https://raw.githubusercontent.com/christopherpow/nes-test-roms/95d8f621ae55cee0d09b91519a8989ae0e64753b/scanline/scanline.nes                                    | 600  |
+nes-palette_ram      | nes-test-roms | https://raw.githubusercontent.com/christopherpow/nes-test-roms/95d8f621ae55cee0d09b91519a8989ae0e64753b/blargg_ppu_tests_2005.09.15b/palette_ram.nes             | 300  |
+# Game Boy: the picture tests of Matt Currie tests (a correct emulator draws the smiling face).
+gb-dmg-acid2         | dmg-acid2     | https://github.com/mattcurrie/dmg-acid2/releases/download/v1.0/dmg-acid2.gb  | 120 |
+gbc-cgb-acid2        | cgb-acid2     | https://github.com/mattcurrie/cgb-acid2/releases/download/v1.1/cgb-acid2.gbc | 120 |
+# GBA (jsmolka/gba-tests): the PPU ones show a picture, the CPU ones say pass or fail.
+gba-ppu-hello        | gba-tests     | https://raw.githubusercontent.com/jsmolka/gba-tests/master/ppu/hello.gba                                     | 120  |
+gba-ppu-stripes      | gba-tests     | https://raw.githubusercontent.com/jsmolka/gba-tests/master/ppu/stripes.gba                                   | 120  |
+gba-ppu-shades       | gba-tests     | https://raw.githubusercontent.com/jsmolka/gba-tests/master/ppu/shades.gba                                    | 120  |
+# SNES (PeterLemon/SNES at the commit full-checks.yml uses): PPU effects.
+snes-HelloWorld      | PeterLemon    | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/HelloWorld/HelloWorld.sfc                                | 120  |
+snes-Mode7-RotZoom   | PeterLemon    | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/PPU/Mode7/RotZoom/RotZoom.sfc                            | 300  |
+snes-Mode7-Perspective | PeterLemon  | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/PPU/Mode7/Perspective/Perspective.sfc                    | 300  |
+snes-Mode7HDMA       | PeterLemon    | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/PPU/HDMA/Mode7HDMA/Mode7HDMA.sfc                         | 300  |
+snes-WaveHDMA        | PeterLemon    | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/PPU/HDMA/WaveHDMA/WaveHDMA.sfc                           | 300  |
+snes-WindowHDMA      | PeterLemon    | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/PPU/Window/WindowHDMA/WindowHDMA.sfc                     | 300  |
+snes-MosaicMode3     | PeterLemon    | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/PPU/Mosaic/Mode3/MosaicMode3.sfc                         | 300  |
+snes-HiColor3840     | PeterLemon    | https://raw.githubusercontent.com/PeterLemon/SNES/350b394e86ec5d62f600b5cbf64cdce3721bb6ef/PPU/Blend/HiColor/HiColor3840/HiColor3840.sfc            | 300  |
+
+# ---- The other consoles ---------------------------------------------------------------
+# WonderSwan: the tests of FluBBa are source code, so the workflow assembles them with nasm
+# into roms/ws-WSCpuTest/ and roms/ws-WSHWTest/ (step "Build the test ROMs that are source").
+ws-WSCpuTest         | FluBBa        | -   | 3000 | 60+5 a
+ws-WSHWTest          | FluBBa        | -   | 1500 | 60+5 down; 80+5 a
+#
+# No public test ROM is known yet for PC Engine, Neo Geo, NGP, Atari 2600/5200/7800/Lynx,
+# ColecoVision, MSX, Virtual Boy and Vectrex. Their lines will come with the first issue
+# that sends one (or a pinned link to a published test), named pce-, neogeo-, ... as above.
