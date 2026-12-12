@@ -79,7 +79,7 @@ struct VideoPlayer::Impl {
     ComPtr<IMFSourceReader> reader;
     bool comStarted = false, mfStarted = false;
     int width = 0, height = 0;
-    LONG stride = 0;  // bytes; negative: the picture is upside down in memory
+    LONG stride = 0;  // bytes per row; the source reader hands RGB32 over top-down whatever the sign says
     bool hasAudio = false;
     DWORD videoIndex = 0xFFFFFFFF, audioIndex = 0xFFFFFFFF;  // real stream numbers: ReadSample reports these, not the FIRST_* aliases
     double durationSeconds = 0;
@@ -167,7 +167,7 @@ struct VideoPlayer::Impl {
         height = static_cast<int>(h);
         UINT32 st = 0;
         if (SUCCEEDED(cur->GetUINT32(MF_MT_DEFAULT_STRIDE, &st))) stride = static_cast<LONG>(static_cast<INT32>(st));
-        else stride = -static_cast<LONG>(w) * 4;  // RGB32 is bottom-up unless it says otherwise
+        else stride = static_cast<LONG>(w) * 4;
         reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM), TRUE);
 
         ComPtr<IMFMediaType> at;
@@ -239,8 +239,8 @@ struct VideoPlayer::Impl {
         const LONG absStride = stride < 0 ? -stride : stride;
         if (static_cast<size_t>(absStride) * static_cast<size_t>(height) <= length) {
             for (int y = 0; y < height; ++y) {
-                // Bottom-up: the first row in memory is the last on screen.
-                const BYTE* row = data + static_cast<ptrdiff_t>(stride < 0 ? height - 1 - y : y) * absStride;
+                // Top-down: the sign of the stride must not flip the picture (it came out upside down).
+                const BYTE* row = data + static_cast<ptrdiff_t>(y) * absStride;
                 uint32_t* out = f.pixels.data() + static_cast<size_t>(y) * static_cast<size_t>(width);
                 for (int x = 0; x < width; ++x) {
                     const BYTE* p = row + x * 4;  // B, G, R, X
