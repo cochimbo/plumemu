@@ -690,6 +690,20 @@ BoxShelf::Mat4 BoxShelf::addBox(const std::vector<Item>& items, int index, const
                 }
             }
         }
+        // Closed, the manual would be hidden in the box: the game's own stands out beside it, to
+        // its left, its cover to the front, so that one can tell that there is one to read.
+        if (withManual && item.manual && index == selected_ && open <= 0.001f) {
+            const float mw = bw * 0.86f, mh = bh * 0.88f;
+            add(translate(-bw / 2 - mw / 2 - 0.05f, -(bh - mh) / 2, 0) * scale(mw, mh, 0.012f), {0.86f, 0.84f, 0.78f}, 0.1f,
+                1 << 4);
+            parts_.back().texRect = cover.front;
+            parts_.back().manual = true;
+            if (!pages_.empty() && pages_[0].texture) {
+                parts_.back().texture = pages_[0].texture;
+                parts_.back().texRect = {0, 0, 1, 1};
+                parts_.back().colour = {1, 1, 1};
+            }
+        }
         return place * manual;
     }
     using namespace sega_parts;
