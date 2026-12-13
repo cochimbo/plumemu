@@ -56,8 +56,9 @@ const char* const ui_helpers::kRowNames[ui_helpers::kRows] = {
     "Z / R", "Mode / Select",
     N_("Efecto 3D"), N_("Guardar estado"), N_("Cargar estado"), N_("Ranura anterior"), N_("Ranura siguiente"),
     N_("Menú de estados"), N_("Rebobinar (mantener)"), N_("Avance rápido (mantener)"), N_("Cámara lenta"),
-    N_("Biblioteca"), N_("Parar emulación"), N_("Contador de FPS"), N_("Mapa de niveles sobre el juego")};
-static_assert(InputConfig::kButtons == 12 && InputConfig::kHotkeys == 13, "update kRowNames");
+    N_("Biblioteca"), N_("Parar emulación"), N_("Contador de FPS"), N_("Mapa de niveles sobre el juego"),
+    N_("Música: original / sintetizador")};
+static_assert(InputConfig::kButtons == 12 && InputConfig::kHotkeys == 14, "update kRowNames");
 
 namespace {
 
@@ -96,6 +97,8 @@ UiActions Ui::frame(const UiState& state) {
     pendingSave_ = false;
     out.gameOptionsChanged = pendingGameOptions_;
     pendingGameOptions_ = false;
+    if (pendingMusicMode_) out.settingsChanged = out.soundChanged = true;
+    pendingMusicMode_ = false;
 
     if (openRequested_) {
         openRequested_ = false;
@@ -2593,6 +2596,12 @@ void Ui::drawLibraryBackgroundMenu(UiActions& out) {
     if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
     ImGui::EndDisabled();
     ImGui::EndPopup();
+}
+
+void Ui::toggleMusicMode() {
+    settings_.synth = !settings_.synth;
+    pendingMusicMode_ = true;
+    notify(settings_.synth ? tr("Música: sintetizador") : tr("Música: original"));
 }
 
 void Ui::toggleLevelMap() {

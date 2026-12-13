@@ -979,6 +979,7 @@ int main(int argc, char** argv) {
                     if (app->romLoaded && !netPlaying() && !hardcore()) toggleSlowMotion();
                     break;
                 case Hotkey::LevelMap: ui->toggleLevelMap(); break;
+                case Hotkey::MusicMode: ui->toggleMusicMode(); break;
                 case Hotkey::FpsCounter:
                     settings.fpsCounter = !settings.fpsCounter;
                     ui->notify(settings.fpsCounter ? tr("Contador de FPS activado") : tr("Contador de FPS desactivado"));

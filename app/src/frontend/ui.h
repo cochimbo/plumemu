@@ -291,6 +291,8 @@ public:
     MapViewerWindow& mapViewer() { return mapViewer_; }
     // The map over the game (the hotkey, the menus): shown or hidden.
     void toggleLevelMap();
+    // The music, original or through the synthesizer (the hotkey): switched at the next frame.
+    void toggleMusicMode();
     // RetroAchievements' menu, windows and notices (not owned).
     void setAchievements(Achievements* achievements);
     void openAchievements() {
@@ -344,6 +346,7 @@ private:
     void chooseBot(UiActions& out);
     void chooseTrack(bool forNintendo);  // for that instrument editor
     bool trackForNintendo_ = false;
+    bool pendingMusicMode_ = false;
     const std::map<std::string, int>& gamesWithMusic();
     std::string soundFolder_;  // sound/, for Sacar la música de todos los juegos
     std::map<std::string, int> withMusic_;
