@@ -60,6 +60,9 @@ target_include_directories(plumemu_mcp_lib PUBLIC src)
 target_link_libraries(plumemu_mcp_lib PUBLIC plumemu_app plum_net)
 add_executable(plumemu-mcp src/mcp/main.cpp)
 target_link_libraries(plumemu-mcp PRIVATE plumemu_mcp_lib)
+# plumemu-lag: a game's input lag, measured without a window (common/src/core/input_lag.h).
+add_executable(plumemu-lag src/headless/input_lag_main.cpp)
+target_link_libraries(plumemu-lag PRIVATE plumemu_mcp_lib)
 
 set(SEGA ${PLUM_ROOT}/sega)
 set(NINTENDO ${PLUM_ROOT}/nintendo)

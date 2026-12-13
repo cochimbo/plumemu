@@ -7,6 +7,14 @@ releases.
 
 ## Unreleased
 
+- **Input lag: measured for each game, and cut.** While a game is played, plumemu measures by
+  itself how many frames it takes to show a press (RetroArch's frame-advance method, a little each
+  frame so the game never stops) and keeps it per game. Speed > *Run-ahead medido* can then be
+  turned on where there is lag to remove: each measured game runs ahead by exactly its lag (up
+  to 4). New latency settings: *Retardo de fotograma* (frame delay) and *Sincronizar la tarjeta
+  gráfica* (glFinish) for high refresh with vsync, and Sound > *Latencia del sonido* (25 to 80 ms;
+  it was always 50). `plumemu-lag` measures without a window, from a savestate, and times
+  run-ahead's cost. See [docs/input-lag.md](docs/input-lag.md).
 - **Synthesizer: holding Kirby's inhale no longer brings in a cymbal.** The game's drum noise also
   plays the inhale; each long hold counted towards how long that noise rings, until the hi-hat
   came out as an open hat and a cymbal. A noise held more than a second and a half is a sound

@@ -624,6 +624,9 @@ msgstr "The open game has its own buttons (in This game's options); here you cha
 msgid "El juego abierto tiene sus propios puertos: se cambian en Opciones de este juego."
 msgstr "The open game has its own ports: they are changed in Options for this game."
 
+msgid "El juego no responde al mando ahora mismo: mídelo jugando, no en una pausa o una escena."
+msgstr "The game is not answering the pad right now: measure it while playing, not paused or in a cutscene."
+
 msgid "El juego vuelve a empezar: así se juega en hardcore."
 msgstr "The game starts over: that is how hardcore is played."
 
@@ -879,6 +882,12 @@ msgstr "Logging in..."
 msgid "Iniciar sesión"
 msgstr "Log in"
 
+msgid "Input lag del juego: %d fotogramas. Puedes quitarlo en Velocidad > Run-ahead medido."
+msgstr "The game's input lag: %d frames. You can remove it in Speed > Measured run-ahead."
+
+msgid "Input lag del juego: %d fotogramas. Run-ahead: %d."
+msgstr "The game's input lag: %d frames. Run-ahead: %d."
+
 msgid "Intensidad del filtro"
 msgstr "Filter strength"
 
@@ -1019,6 +1028,9 @@ msgstr "Synth brass 1"
 
 msgid "Metales sintetizados 2"
 msgstr "Synth brass 2"
+
+msgid "Midiendo el input lag mientras juegas..."
+msgstr "Measuring the input lag while you play..."
 
 msgid "Modo hardcore"
 msgstr "Hardcore mode"

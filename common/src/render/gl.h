@@ -111,6 +111,7 @@ constexpr GLenum DRAW_FRAMEBUFFER = 0x8CA9;
     X(void, DrawArraysInstanced, (GLenum, GLint, GLsizei, GLsizei))                                    \
     X(void, Enable, (GLenum))                                                                          \
     X(void, EnableVertexAttribArray, (GLuint))                                                         \
+    X(void, Finish, ())                                                                                \
     X(void, FramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint))                             \
     X(void, GenBuffers, (GLsizei, GLuint*))                                                            \
     X(void, GenFramebuffers, (GLsizei, GLuint*))                                                       \

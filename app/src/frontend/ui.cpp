@@ -471,6 +471,43 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             ImGui::SetTooltip("%s", tr("Quita fotogramas de retardo entre pulsar un botón y verlo en pantalla: en cada\n"
                               "fotograma el juego corre ese número de fotogramas por delante, enseña su imagen\n"
                               "y vuelve atrás. Con 1 suele bastar; más piden más al ordenador y pueden notarse saltos."));
+        // The measured run-ahead: on offer once this game's lag is known and there is some.
+        if (ImGui::MenuItem(tr("Run-ahead medido"), nullptr, settings_.autoRunAhead,
+                            settings_.autoRunAhead || state.measuredLag > 0)) {
+            settings_.autoRunAhead = !settings_.autoRunAhead;
+            out.settingsChanged = true;
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", tr("plumemu mide solo, mientras juegas, cuántos fotogramas tarda cada juego en\n"
+                              "responder al mando. Con esto activado, cada juego medido usa ese run-ahead\n"
+                              "(hasta 4) en vez del de arriba: responde lo antes posible, sin saltos."));
+        if (state.romLoaded) {
+            const std::string lag = state.measuringLag      ? std::string(tr("Este juego: midiendo..."))
+                                    : state.measuredLag < 0  ? std::string(tr("Este juego: aún sin medir (se mide al jugar)"))
+                                    : state.measuredLag == 0 ? std::string(tr("Este juego: no tiene lag que quitar"))
+                                    : trf("Este juego: %d fotogramas de lag", state.measuredLag);
+            ImGui::TextDisabled("%s", lag.c_str());
+        }
+        if (ImGui::MenuItem(tr("Medir de nuevo"), nullptr, false, state.romLoaded && !state.netPlaying && !state.measuringLag))
+            out.measureLag = true;
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"
+                              "(no en una pausa ni en una escena: el juego tiene que responder al mando)."));
+        ImGui::SetNextItemWidth(160);
+        ImGui::SliderInt(tr("Retardo de fotograma"), &settings_.frameDelay, 0, Settings::kMaxFrameDelay,
+                         settings_.frameDelay ? "%d ms" : tr("desactivado"), ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Con refresco alto (vsync): espera estos milisegundos tras cada refresco del monitor\n"
+                              "antes de leer el mando y correr el fotograma, para leerlo más cerca de cuando se ve.\n"
+                              "Si el fotograma no cabría, espera menos."));
+        if (ImGui::MenuItem(tr("Sincronizar la tarjeta gráfica"), nullptr, settings_.gpuSync)) {
+            settings_.gpuSync = !settings_.gpuSync;
+            out.settingsChanged = true;
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Con refresco alto (vsync): espera a que la tarjeta termine cada imagen, para que\n"
+                              "el controlador no guarde fotogramas en cola (hasta dos menos de retardo)."));
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("Estado"))) {
@@ -682,6 +719,19 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
     ImGui::SetNextItemWidth(160);
     ImGui::SliderInt(tr("Volumen"), &settings_.volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
     if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
+    if (ImGui::BeginMenu(tr("Latencia del sonido"))) {
+        for (const int ms : Settings::kAudioLatencies) {
+            const std::string label = ms == 50 ? trf("%d ms (normal)", ms) : trf("%d ms", ms);
+            if (ImGui::MenuItem(label.c_str(), nullptr, settings_.audioLatency == ms)) {
+                settings_.audioLatency = ms;
+                out.settingsChanged = true;
+            }
+        }
+        ImGui::EndMenu();
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
+                                   "lo que pasa en el juego, pero en un ordenador lento o ocupado puede chasquear."));
 
     ImGui::SeparatorText(tr("Música"));
     if (ImGui::MenuItem(tr("Original"), nullptr, !settings_.synth)) {

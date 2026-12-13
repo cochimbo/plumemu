@@ -64,6 +64,7 @@ struct UiActions {
     bool fullscreenChanged = false;
     bool settingsChanged = false;  // something in Settings or the controls changed: save the .ini
     bool toggleSlowMotion = false;
+    bool measureLag = false;       // measure the game's input lag again, from now
     std::string loadBot;           // a bot file to load for the game (Juego > Cargar bot)
     bool toggleBot = false;        // player 2 is played by the bot, or by the pad again
     bool rewindChanged = false;    // the rewind length changed
@@ -115,6 +116,8 @@ struct UiState {
     bool romLoaded = false;
     int monitorHz = 0;         // the monitor's refresh rate, for Vídeo > Refresco alto
     bool vsyncFailed = false;  // and whether the driver would not wait for it
+    int measuredLag = -1;      // the game's input lag as measured while playing it, -1 not yet
+    bool measuringLag = false; // being measured now
     bool disc = false;  // a Mega CD disc or an MSU-MD cartridge: its music is CD audio, never Roland
     Family family = Family::Sega;  // whose game is loaded (Sega's with none)
     ConsoleSystem system = ConsoleSystem::MegaDrive;  // and its console

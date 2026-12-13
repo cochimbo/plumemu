@@ -82,6 +82,7 @@ add_library(plum_common STATIC
   src/core/i18n.cpp
   src/core/recording.cpp
   src/core/rewind.cpp
+  src/core/input_lag.cpp
   src/core/cheat_list.cpp
   src/core/netplay.cpp
   src/core/level_map.cpp
