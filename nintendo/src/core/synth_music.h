@@ -257,7 +257,7 @@ private:
         double amplitude = 1.0;  // at note on, for the expression after it
         double lastNote = 0, lastAmplitude = 0, lowestRatio = 1;
         double peakEnvelope = 0;  // the envelope's highest on this note, and when
-        uint64_t start = 0, peakAt = 0;
+        uint64_t start = 0, peakAt = 0, trigAt = 0;  // (trigAt: the last time it was struck, or struck again to the same note)
         // The envelope a moment after its peak, and the last while it sounded: how fast it
         // was dying away.
         double refEnvelope = -1, lastEnvelope = 0;

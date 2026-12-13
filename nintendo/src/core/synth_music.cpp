@@ -519,7 +519,7 @@ void SynthMusic::noteOn(int voice, const VoiceState& s, uint64_t clock) {
     v.on = true;
     v.amplitude = std::max(s.amplitude, 1e-3);
     v.lowestRatio = 1;
-    v.start = v.peakAt = clock;
+    v.start = v.peakAt = v.trigAt = clock;
     v.peakEnvelope = s.envelope;
     v.refEnvelope = -1;
     v.refAt = v.lastAt = clock;
@@ -747,8 +747,20 @@ double SynthMusic::analyzeSample(const int16_t* pcm, size_t count, size_t loopSt
 void SynthMusic::update(int voice, const VoiceState& s, uint64_t clock) {
     if (voice < 0 || voice >= kVoices) return;
     Voice& v = voices_[static_cast<size_t>(voice)];
-    const bool triggered = s.triggers != v.triggers;
+    bool triggered = s.triggers != v.triggers;
     v.triggers = s.triggers;
+    // A driver that fades a note by hand strikes the channel again at each step (Kirby's
+    // interlude: its pulse tune is one note struck again every frame or two, each softer,
+    // and its attack and swell the same, louder, a step every few frames), the same pitch, the same sound. It is one note
+    // going on, not a string of new ones, each cut short by the next.
+    if (triggered && v.on && s.fingerprint == v.fingerprint && kindOf(s.fingerprint) != Kind::Noise && v.lastAmplitude > 0 &&
+        std::fabs(s.note - v.lastNote) < 0.5) {
+        const double since = clock > v.trigAt ? static_cast<double>(clock - v.trigAt) / clockHz_ : 0;
+        if (s.amplitude < v.lastAmplitude * 0.95 || (s.amplitude > v.lastAmplitude && (since < 0.075 || s.amplitude < v.lastAmplitude * 1.5))) {
+            triggered = false;
+            v.trigAt = clock;
+        }
+    }
     // The chip's envelope, where it has one: how long the note took to swell, and whether
     // it then died away (also when it dies out and the note ends with it, but not as it is
     // let go: the release takes it down in a moment, a held note as much as a struck one).

@@ -2728,6 +2728,36 @@ void testSynthScore() {
     check(synth.score().size() == 1 && synth.score()[0].note == 62, "synth score: going back starts it again");
 }
 
+// A driver that fades a note by striking the channel again at each step: one note going on.
+void testSynthRetrigger() {
+    SynthMusic synth;
+    synth.setClock(1000);
+    synth.setFollowOnly(true);
+    const uint32_t lead = SynthMusic::fingerprint(SynthMusic::Kind::Pulse, 1);
+    uint32_t triggers = 0;
+    auto strike = [&](uint64_t clock, double note, double amplitude) {
+        synth.beginFrame(clock);
+        SynthMusic::VoiceState s;
+        s.sounding = true;
+        s.amplitude = amplitude;
+        s.note = note;
+        s.fingerprint = lead;
+        s.triggers = ++triggers;
+        s.keyed = true;
+        synth.update(0, s, clock);
+        std::vector<int16_t> out;
+        synth.endFrame(clock + 10, out, 0, 8000);
+    };
+    strike(0, 60, 0.8);
+    strike(50, 60, 0.6);    // a step down, the same note
+    strike(100, 60, 0.4);   // and another
+    strike(250, 60, 0.4);   // as loud as it was, a while later: struck again
+    strike(300, 62, 0.4);   // another note
+    check(synth.score().size() == 3 && synth.score()[0].note == 60 && synth.score()[0].end == 250 &&
+              synth.score()[1].note == 60 && synth.score()[2].note == 62,
+          "synth score: a note faded by striking it again at each step is one note");
+}
+
 void testSynth() {
     using Kind = SynthMusic::Kind;
     {
@@ -3213,6 +3243,7 @@ int main(int argc, char** argv) {
     testSpc7110();
     testSnesInterlace();
     testSynth();
+    testSynthRetrigger();
     testSnesSynth();
     testVgm();
     testSongRipper();

@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Synthesizer: a note a driver fades or swells by striking the channel again at each step is one
+  note.** Kirby's Dream Land's interlude (from second 20 of Green Greens) plays its tune on the
+  pulses by striking the same note every frame or two, each step softer or louder; each strike was
+  a new note, so the tune came out as a string of cut-short blips. Same pitch, same sound, a step
+  down (or a small one up, or any one soon after) is now the same note going on. The score has
+  one note where it had five.
 - **Hotkey K switches the music between Original and Synthesizer** while playing (M is the mute),
   with a notice on screen. It can be rebound in the controls window like the other hotkeys
   (`music_mode` in the controls file).
