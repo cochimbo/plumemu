@@ -170,6 +170,11 @@ void Settings::parse(std::istream& in, Settings& s) {
         } else if (section == "audio") {
             if (key == "volume") s.volume = std::clamp(std::atoi(value.c_str()), 0, 100);
             else if (key == "mute") s.mute = yes(value);
+            else if (key == "latency_ms") {
+                const int ms = std::atoi(value.c_str());
+                if (std::find(std::begin(kAudioLatencies), std::end(kAudioLatencies), ms) != std::end(kAudioLatencies))
+                    s.audioLatency = ms;
+            }
             else if (key == "mp3_bitrate") {
                 const int kbps = std::atoi(value.c_str());
                 if (std::find(std::begin(kMp3Choices), std::end(kMp3Choices), kbps) != std::end(kMp3Choices)) s.mp3Kbps = kbps;
@@ -179,6 +184,8 @@ void Settings::parse(std::istream& in, Settings& s) {
             else if (key == "fast_forward") s.fastForward = std::clamp(std::atoi(value.c_str()), 2, 10);
             else if (key == "slow_motion") s.slowMotion = std::clamp(std::atoi(value.c_str()), 10, 90);
             else if (key == "run_ahead") s.runAhead = std::clamp(std::atoi(value.c_str()), 0, kMaxRunAhead);
+            else if (key == "frame_delay") s.frameDelay = std::clamp(std::atoi(value.c_str()), 0, kMaxFrameDelay);
+            else if (key == "gpu_sync") s.gpuSync = yes(value);
             else if (key == "fps_counter") s.fpsCounter = yes(value);
             else if (key == "fps_counter_corner") s.fpsCorner = std::clamp(std::atoi(value.c_str()), 0, kFpsCorners - 1);
         } else if (section == "states") {
@@ -313,6 +320,8 @@ void Settings::write(std::ostream& out) const {
         << "# volume: 0 to 100.\n"
         << "volume = " << volume << "\n"
         << "mute = " << flag(mute) << "\n"
+        << "# latency_ms: sound queued ahead of the speakers: 25, 35, 50 or 80 (less is heard sooner, may crackle).\n"
+        << "latency_ms = " << audioLatency << "\n"
         << "# mp3_bitrate: of the MP3s the instrument editor exports, in kbit/s: 64, 96, 128, 160, 192, 224, 256 or 320.\n"
         << "mp3_bitrate = " << mp3Kbps << "\n";
     writeAudio(out);
@@ -322,10 +331,14 @@ void Settings::write(std::ostream& out) const {
         << "# rewind_seconds: how many seconds can be rewound (0 turns it off, up to 60).\n"
         << "# fast_forward: times faster, 2 to 10. slow_motion: percent of the speed, 10 to 90.\n"
         << "# run_ahead: frames of input lag removed, 0 (off) to 4.\n"
+        << "# frame_delay: with vsync (high_refresh), ms to wait after the refresh before reading the pads, 0 to 12.\n"
+        << "# gpu_sync: with vsync, wait for the graphics card after each picture (no frames queued in the driver).\n"
         << "rewind_seconds = " << rewindSeconds << "\n"
         << "fast_forward = " << fastForward << "\n"
         << "slow_motion = " << slowMotion << "\n"
         << "run_ahead = " << runAhead << "\n"
+        << "frame_delay = " << frameDelay << "\n"
+        << "gpu_sync = " << flag(gpuSync) << "\n"
         << "# fps_counter: the frames per second counter with its graph (F key).\n"
         << "# fps_counter_corner: 0 top left, 1 top right, 2 bottom left, 3 bottom right.\n"
         << "fps_counter = " << flag(fpsCounter) << "\n"

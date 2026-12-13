@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "core/input_lag.h"
 #include "core/netplay.h"
 #include "core/recording.h"
 #include "core/rewind.h"
@@ -546,6 +547,39 @@ int main(int argc, char** argv) {
     };
     RewindBuffer rewind;
     bool runAheadFailed = false;  // the console could not go back once: no more for this game
+    double workPeakMs = 0;        // the most a turn's work took lately, for the frame delay
+    // Measures the game's own input lag from where it is (core/input_lag.h) and gives this
+    // game that run-ahead (its own value, in its options file).
+    auto measureLag = [&] {
+        if (!app->romLoaded || netPlaying() || hardcore()) return;
+        InputLagOptions options;
+        options.phases = 4;
+        options.maxFrames = 10;
+        for (const InputLagOptions::Button& b : defaultLagButtons())
+            for (bool PadState::*field : padButtons())
+                if (b.pad.*field) {
+                    options.buttons.push_back(b);
+                    break;
+                }
+        const InputLagResult r = measureInputLag(*app->console, options);
+        app->console->audio().clearSamples();
+        if (!r.ok) {
+            ui->notify(tr("No se pudo medir: esta consola no deja volver atrás."));
+            return;
+        }
+        if (r.minLag < 0) {
+            ui->notify(tr("El juego no responde al mando ahora mismo: mídelo jugando, no en una pausa o una escena."));
+            return;
+        }
+        const int ahead = std::min(r.recommendedRunAhead(), Settings::kMaxRunAhead);
+        settings.runAhead = ahead;
+        game.own.insert("run_ahead");
+        runAheadFailed = false;
+        save();
+        const std::string lag = r.minLag == r.maxLag ? trf("%d fotogramas", r.minLag) : trf("%d a %d fotogramas", r.minLag, r.maxLag);
+        ui->notify(trf("Input lag del juego: %s. Run-ahead de este juego: %d.", lag.c_str(), ahead) +
+                   (r.nondeterministic ? std::string(tr(" (medida poco fiable)")) : std::string()));
+    };
     FramePacer pacer;
     // High refresh: vsync on, one loop a refresh of the monitor. The recording and rewinding
     // keep the console's pace with these.
@@ -936,6 +970,7 @@ int main(int argc, char** argv) {
         // game the speed is the host's, which came in the state both started from, and
         // hardcore mode keeps the real one.
         extras.everyTurn(!netPlaying(), hardcore() ? 100 : settings.overclock);
+        audio->setLatency(settings.audioLatency);
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             input->handleEvent(e);  // first, so it sees every trigger pull and release
@@ -1150,6 +1185,10 @@ int main(int argc, char** argv) {
             setRewindLimits();
         }
         if (act.toggleSlowMotion && !hardcore()) toggleSlowMotion();
+        if (act.measureLag) {
+            measureLag();
+            pacer.reset();  // the time it took is not the game's to catch up on
+        }
         if (act.achievementsChanged) applyAchievements();
         // Hardcore switched on or off: the cheats, rewinding and slow motion follow.
         if (hardcore() != app->noCheats) {
@@ -1422,7 +1461,11 @@ int main(int argc, char** argv) {
             std::printf("%s %s\n", ok ? "captura guardada en" : "no se pudo guardar", cmd.capture.c_str());
             running = false;
         }
+        const Uint64 workEnd = SDL_GetPerformanceCounter();
         SDL_GL_SwapWindow(window);
+        // With vsync the driver may keep a frame or two queued and hand them to the monitor
+        // later; waiting here for the card to finish leaves none waiting.
+        if (highOn && settings.gpuSync) gl::Finish();
         {
             const Uint64 end = SDL_GetPerformanceCounter();
             fpsCounter.tick(static_cast<double>(end - lastTurnEnd) / freq, turnFrames, static_cast<double>(turnEmu) / freq,
@@ -1445,6 +1488,15 @@ int main(int argc, char** argv) {
                 }
                 refreshSince = next;
                 refreshCount = 0;
+            }
+            // Frame delay: the swap came back at the refresh; the pads are read and the frame
+            // run a few ms later, closer to the next one, if the work of a turn (the most it took
+            // lately) still fits before it.
+            workPeakMs = std::max(static_cast<double>(workEnd - turnStart) * 1000.0 / freq, workPeakMs * 0.98);
+            if (settings.frameDelay > 0 && monitorHz > 0) {
+                const double room = 1000.0 / monitorHz - workPeakMs * 1.5 - 1.5;
+                const int ms = std::min(settings.frameDelay, static_cast<int>(room));
+                if (ms > 0) SDL_Delay(static_cast<Uint32>(ms));
             }
             continue;
         }

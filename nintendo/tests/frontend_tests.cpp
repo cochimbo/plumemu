@@ -82,6 +82,22 @@ void testRunAheadOption() {
     std::istringstream text(out.str());
     Settings::parse(text, again);
     check(again.runAhead == 2, "run-ahead: plumnin.ini lo guarda");
+
+    // The frame delay, the graphics card's sync and the sound's latency, kept and bounded.
+    Settings lag;
+    check(lag.frameDelay == 0 && lag.gpuSync && lag.audioLatency == 50, "latencia: por defecto sin retardo, con sync y 50 ms");
+    std::istringstream bad("[speed]\nframe_delay = 99\ngpu_sync = no\n[audio]\nlatency_ms = 7\n");
+    Settings::parse(bad, lag);
+    check(lag.frameDelay == Settings::kMaxFrameDelay && !lag.gpuSync && lag.audioLatency == 50,
+          "latencia: retardo acotado, sync apagado, una latencia que no es de la lista no se toma");
+    lag.frameDelay = 4;
+    lag.audioLatency = 25;
+    std::ostringstream written;
+    lag.write(written);
+    Settings read;
+    std::istringstream back2(written.str());
+    Settings::parse(back2, read);
+    check(read.frameDelay == 4 && !read.gpuSync && read.audioLatency == 25, "latencia: el .ini lo guarda");
 }
 
 void testHighRefresh() {

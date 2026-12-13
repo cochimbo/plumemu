@@ -23,6 +23,12 @@ msgstr "%d games."
 msgid "%d juegos. Buscando carátulas, quedan %d..."
 msgstr "%d games. Looking for covers, %d left..."
 
+msgid "%d ms"
+msgstr "%d ms"
+
+msgid "%d ms (normal)"
+msgstr "%d ms (normal)"
+
 msgid "%d s"
 msgstr "%d s"
 
@@ -509,6 +515,22 @@ msgstr ""
 "With less opacity, the window and the map let the game show through:\n"
 "put it over the game to play with the map in view."
 
+msgid ""
+"Con refresco alto (vsync): espera a que la tarjeta termine cada imagen, para que\n"
+"el controlador no guarde fotogramas en cola (hasta dos menos de retardo)."
+msgstr ""
+"With high refresh (vsync): waits for the card to finish each picture, so the\n"
+"driver keeps no frames queued (up to two frames less of lag)."
+
+msgid ""
+"Con refresco alto (vsync): espera estos milisegundos tras cada refresco del monitor\n"
+"antes de leer el mando y correr el fotograma, para leerlo más cerca de cuando se ve.\n"
+"Si el fotograma no cabría, espera menos."
+msgstr ""
+"With high refresh (vsync): waits this many milliseconds after each refresh of the monitor\n"
+"before reading the pad and running the frame, so it is read closer to when it is seen.\n"
+"If the frame would not fit, it waits less."
+
 msgid "Conectado (sin cuenta tuya: menos peticiones al día)."
 msgstr "Connected (without an account of yours: fewer requests a day)."
 
@@ -712,6 +734,13 @@ msgstr "The place you are in, whole"
 
 msgid "El sonido del chip de la consola, tal cual."
 msgstr "The console's sound chip, as it is."
+
+msgid ""
+"El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
+"lo que pasa en el juego, pero en un ordenador lento o ocupado puede chasquear."
+msgstr ""
+"The sound waiting in line before it reaches the speakers: with less, what happens in the game\n"
+"is heard sooner, but on a slow or busy computer it may crackle."
 
 msgid "El tamaño de las carátulas: más pequeñas caben más en cada fila."
 msgstr "The size of the covers: smaller ones fit more to a row."
@@ -1188,6 +1217,9 @@ msgstr "The keys are the MSX keyboard's, those games use most (with pad 1)."
 msgid "Latencia"
 msgstr "Latency"
 
+msgid "Latencia del sonido"
+msgstr "Sound latency"
+
 msgid ""
 "Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
 "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
@@ -1398,6 +1430,9 @@ msgstr "Low mids"
 msgid "Medios..."
 msgstr "Media..."
 
+msgid "Medir input lag y ajustar run-ahead"
+msgstr "Measure input lag and set run-ahead"
+
 msgid "Menú de estados"
 msgstr "States menu"
 
@@ -1406,6 +1441,15 @@ msgstr "States menu..."
 
 msgid "Menús (todas las opciones)"
 msgstr "Menus (every option)"
+
+msgid ""
+"Mide cuántos fotogramas tarda el juego en responder al mando desde este momento\n"
+"(úsalo jugando, no en una pausa ni en una escena) y le pone a este juego ese\n"
+"run-ahead, hasta 4: así responde como el que menos, sin saltos."
+msgstr ""
+"Measures how many frames the game takes to answer the pad from this moment\n"
+"(use it while playing, not paused or in a cutscene) and gives this game that\n"
+"run-ahead, up to 4: as responsive as it gets, without jumps."
 
 msgid ""
 "Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
@@ -1849,6 +1893,9 @@ msgstr "Plays the video downloaded from ScreenScraper"
 msgid "Reset (en la consola)"
 msgstr "Reset (on the console)"
 
+msgid "Retardo de fotograma"
+msgstr "Frame delay"
+
 msgid "Retroceso o gatillo izquierdo (mantener)  rebobinar"
 msgstr "Backspace or left trigger (hold)  rewind"
 
@@ -1982,6 +2029,9 @@ msgid ""
 msgstr ""
 "Unticked, the camera looks straight on and the picture looks like 2D;\n"
 "the depth shows through the lighting and the live camera."
+
+msgid "Sincronizar la tarjeta gráfica"
+msgstr "Sync the graphics card"
 
 msgid "Sintetizador (SoundFont)"
 msgstr "Synthesizer (SoundFont)"

@@ -23,6 +23,12 @@ msgstr "%d jeux."
 msgid "%d juegos. Buscando carátulas, quedan %d..."
 msgstr "%d jeux. Recherche des jaquettes, encore %d..."
 
+msgid "%d ms"
+msgstr "%d ms"
+
+msgid "%d ms (normal)"
+msgstr "%d ms (normal)"
+
 msgid "%d s"
 msgstr "%d s"
 
@@ -509,6 +515,22 @@ msgstr ""
 "Avec moins d'opacité, la fenêtre et la carte laissent voir le jeu derrière :\n"
 "placez-la sur la partie pour jouer avec la carte sous les yeux."
 
+msgid ""
+"Con refresco alto (vsync): espera a que la tarjeta termine cada imagen, para que\n"
+"el controlador no guarde fotogramas en cola (hasta dos menos de retardo)."
+msgstr ""
+"Avec le rafraîchissement élevé (vsync) : attend que la carte finisse chaque image, pour que\n"
+"le pilote ne garde pas d'images en file (jusqu'à deux images de latence en moins)."
+
+msgid ""
+"Con refresco alto (vsync): espera estos milisegundos tras cada refresco del monitor\n"
+"antes de leer el mando y correr el fotograma, para leerlo más cerca de cuando se ve.\n"
+"Si el fotograma no cabría, espera menos."
+msgstr ""
+"Avec le rafraîchissement élevé (vsync) : attend ces millisecondes après chaque rafraîchissement\n"
+"de l'écran avant de lire la manette et de calculer l'image, pour la lire plus près du moment où elle se voit.\n"
+"Si l'image ne tiendrait pas, il attend moins."
+
 msgid "Conectado (sin cuenta tuya: menos peticiones al día)."
 msgstr "Connecté (sans compte personnel : moins de requêtes par jour)."
 
@@ -712,6 +734,13 @@ msgstr "L'endroit où vous êtes, en entier"
 
 msgid "El sonido del chip de la consola, tal cual."
 msgstr "Le son de la puce de la console, tel quel."
+
+msgid ""
+"El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
+"lo que pasa en el juego, pero en un ordenador lento o ocupado puede chasquear."
+msgstr ""
+"Le son en attente avant de sortir des haut-parleurs : avec moins, on entend plus tôt\n"
+"ce qui se passe dans le jeu, mais sur un ordinateur lent ou occupé il peut grésiller."
 
 msgid "El tamaño de las carátulas: más pequeñas caben más en cada fila."
 msgstr "La taille des jaquettes : plus petites, il en tient plus par ligne."
@@ -1188,6 +1217,9 @@ msgstr "Les touches sont celles du clavier MSX que les jeux utilisent le plus (a
 msgid "Latencia"
 msgstr "Latence"
 
+msgid "Latencia del sonido"
+msgstr "Latence du son"
+
 msgid ""
 "Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
 "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
@@ -1398,6 +1430,9 @@ msgstr "Bas médiums"
 msgid "Medios..."
 msgstr "Médias..."
 
+msgid "Medir input lag y ajustar run-ahead"
+msgstr "Mesurer la latence et régler le run-ahead"
+
 msgid "Menú de estados"
 msgstr "Menu des états"
 
@@ -1406,6 +1441,15 @@ msgstr "Menu des états..."
 
 msgid "Menús (todas las opciones)"
 msgstr "Menus (toutes les options)"
+
+msgid ""
+"Mide cuántos fotogramas tarda el juego en responder al mando desde este momento\n"
+"(úsalo jugando, no en una pausa ni en una escena) y le pone a este juego ese\n"
+"run-ahead, hasta 4: así responde como el que menos, sin saltos."
+msgstr ""
+"Mesure combien d'images le jeu met à répondre à la manette à partir de maintenant\n"
+"(à utiliser en jouant, pas en pause ni pendant une cinématique) et donne à ce jeu\n"
+"ce run-ahead, jusqu'à 4 : la réponse la plus rapide, sans sauts."
 
 msgid ""
 "Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
@@ -1849,6 +1893,9 @@ msgstr "Lit la vidéo téléchargée de ScreenScraper"
 msgid "Reset (en la consola)"
 msgstr "Reset (sur la console)"
 
+msgid "Retardo de fotograma"
+msgstr "Délai d'image"
+
 msgid "Retroceso o gatillo izquierdo (mantener)  rebobinar"
 msgstr "Retour arrière ou gâchette gauche (maintenir)  rembobiner"
 
@@ -1982,6 +2029,9 @@ msgid ""
 msgstr ""
 "Décoché, la caméra regarde de face et l'image ressemble à la 2D ;\n"
 "la profondeur se voit grâce à l'éclairage et à la caméra vivante."
+
+msgid "Sincronizar la tarjeta gráfica"
+msgstr "Synchroniser la carte graphique"
 
 msgid "Sintetizador (SoundFont)"
 msgstr "Synthétiseur (SoundFont)"

@@ -24,6 +24,8 @@ public:
     double rate() const;
     // The device's own sample rate, what rate() hovers around.
     int freq() const { return freq_; }
+    // How much sound to keep queued ahead of the speakers, in milliseconds (50 at first).
+    void setLatency(int ms);
     // Queues interleaved stereo samples. volume is 0-100.
     void push(const std::vector<int16_t>& samples, int volume, bool mute);
 

@@ -64,6 +64,7 @@ struct UiActions {
     bool fullscreenChanged = false;
     bool settingsChanged = false;  // something in Settings or the controls changed: save the .ini
     bool toggleSlowMotion = false;
+    bool measureLag = false;       // measure the game's input lag and give it that run-ahead
     std::string loadBot;           // a bot file to load for the game (Juego > Cargar bot)
     bool toggleBot = false;        // player 2 is played by the bot, or by the pad again
     bool rewindChanged = false;    // the rewind length changed

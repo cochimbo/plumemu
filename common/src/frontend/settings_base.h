@@ -74,6 +74,18 @@ struct SettingsBase {
     // ahead (0 off, up to kMaxRunAhead).
     static constexpr int kMaxRunAhead = 4;
     int runAhead = 0;
+    // Frame delay: with vsync (high refresh), milliseconds to wait after the monitor's refresh
+    // before reading the pads and running the frame, so they are read closer to the moment
+    // the picture is shown (0 off, up to kMaxFrameDelay; less if the frame would not fit).
+    static constexpr int kMaxFrameDelay = 12;
+    int frameDelay = 0;
+    // With vsync, wait for the graphics card to finish each picture (glFinish) so the driver
+    // cannot keep frames queued: up to two frames less of lag, for a little more work.
+    bool gpuSync = true;
+    // The sound queued ahead of the speakers, in milliseconds (one of kAudioLatencies): less is
+    // heard sooner, but crackles on a slow or busy computer.
+    static constexpr int kAudioLatencies[] = {25, 35, 50, 80};
+    int audioLatency = 50;
     // The frames-per-second counter over the game, with its graph, and the corner it is
     // in: 0 top left, 1 top right, 2 bottom left, 3 bottom right.
     static constexpr int kFpsCorners = 4;

@@ -7,6 +7,13 @@ releases.
 
 ## Unreleased
 
+- **Input lag: measure it and cut it.** Speed > *Medir input lag y ajustar run-ahead* measures,
+  from where the game is, how many frames it takes to show a press (RetroArch's frame-advance
+  method, done by the program) and gives that game the run-ahead that removes it. New latency
+  settings: *Retardo de fotograma* (frame delay) and *Sincronizar la tarjeta gráfica* (glFinish)
+  for high refresh with vsync, and Sound > *Latencia del sonido* (25 to 80 ms; it was always 50).
+  `plumemu-lag` measures without a window, from a savestate, and times run-ahead's cost. See
+  [docs/input-lag.md](docs/input-lag.md).
 - **Hotkey K switches the music between Original and Synthesizer** while playing (M is the mute),
   with a notice on screen. It can be rebound in the controls window like the other hotkeys
   (`music_mode` in the controls file).

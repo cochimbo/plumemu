@@ -15,6 +15,12 @@ msgstr ""
 msgid " (hardcore)"
 msgstr " (hardcore)"
 
+msgid " (medida poco fiable)"
+msgstr " (unreliable measurement)"
+
+msgid "%d a %d fotogramas"
+msgstr "%d to %d frames"
+
 msgid "%d fotogramas"
 msgstr "%d frames"
 
@@ -624,6 +630,9 @@ msgstr "The open game has its own buttons (in This game's options); here you cha
 msgid "El juego abierto tiene sus propios puertos: se cambian en Opciones de este juego."
 msgstr "The open game has its own ports: they are changed in Options for this game."
 
+msgid "El juego no responde al mando ahora mismo: mídelo jugando, no en una pausa o una escena."
+msgstr "The game is not answering the pad right now: measure it while playing, not paused or in a cutscene."
+
 msgid "El juego vuelve a empezar: así se juega en hardcore."
 msgstr "The game starts over: that is how hardcore is played."
 
@@ -879,6 +888,9 @@ msgstr "Logging in..."
 msgid "Iniciar sesión"
 msgstr "Log in"
 
+msgid "Input lag del juego: %s. Run-ahead de este juego: %d."
+msgstr "The game's input lag: %s. This game's run-ahead: %d."
+
 msgid "Intensidad del filtro"
 msgstr "Filter strength"
 
@@ -1085,6 +1097,9 @@ msgstr "Could not read %s"
 
 msgid "No se pudo leer la lista de trucos de libretro (error %d)."
 msgstr "libretro's cheat list could not be read (error %d)."
+
+msgid "No se pudo medir: esta consola no deja volver atrás."
+msgstr "Could not measure: this console cannot go back."
 
 msgid "No se pudo preparar el socket UDP."
 msgstr "The UDP socket could not be set up."

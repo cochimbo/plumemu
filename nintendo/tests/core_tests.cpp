@@ -33,6 +33,7 @@
 #include "core/rewind.h"
 #include "system.h"
 #include "test_console.h"
+#include "core/input_lag.h"
 #include "vgm.h"
 #include "songs.h"
 #include "song_export.h"
@@ -680,6 +681,29 @@ void testRunAhead() {
     check(early && compared > 90 && pictures.size() > 1, "run-ahead: the picture is the next frame's");
     check(a == b && plain->frames() == ahead->frames(), "run-ahead: the console is where it would have been");
     check(aheadSound == plainSound, "run-ahead: the sound is the same");
+}
+
+void testInputLag() {
+    // The test pattern's sprite moves with the cross: measured from a frame, a press shows
+    // after the same frames every time, and the console is left where it was.
+    auto c = testConsole();
+    for (int i = 0; i < 30; ++i) c->runFrame();
+    std::vector<uint8_t> before, after;
+    c->saveState(before, true);
+    plum::InputLagOptions options;
+    options.phases = 3;
+    const plum::InputLagResult r = plum::measureInputLag(*c, options);
+    c->saveState(after, true);
+    check(r.ok && !r.nondeterministic, "input lag: the console runs the same twice");
+    check(r.minLag >= 0 && r.minLag <= 2 && r.maxLag == r.minLag && r.lag.size() == 3, "input lag: the cross shows within two frames");
+    check(r.recommendedRunAhead() == r.minLag, "input lag: run-ahead takes all of it away");
+    check(before == after, "input lag: the console is back where it was");
+    // Nothing reacts to a button the test pattern does not read.
+    plum::InputLagOptions none;
+    none.phases = 1;
+    none.buttons.push_back({"l", PadState{}});
+    none.buttons.back().pad.l = true;
+    check(plum::measureInputLag(*c, none).minLag < 0, "input lag: a button the game ignores never shows");
 }
 
 void testPlanes() {
@@ -3188,6 +3212,7 @@ int main(int argc, char** argv) {
     testStates();
     testRewindPlayback();
     testRunAhead();
+    testInputLag();
     testPlanes();
     testOneBackgroundPlanes();
     testProfiles();
