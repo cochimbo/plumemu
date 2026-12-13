@@ -2738,9 +2738,18 @@ void testSynth() {
         check(SynthMusic::suggest(t, heard).drum == 42, "synth: a high, short noise is a closed hi-hat");
         t.noise = 2;
         check(SynthMusic::suggest(t, heard).drum == 36, "synth: a low noise, a bass drum");
+        t.noise = 14;
+        SynthMusic::Heard rung;  // a sound effect held on the hat's noise, three times: still a hat
+        rung.notes = rung.held = 3;
+        rung.heldSeconds = 1.2;
+        check(SynthMusic::suggest(t, rung).drum == 42, "synth: a few long notes on a high noise are not yet a cymbal");
+        rung.notes = rung.held = 6;
+        rung.heldSeconds = 2.4;
+        check(SynthMusic::suggest(t, rung).drum == 46, "synth: many long ones are an open hat");
+        t.noise = 2;
         t.kind = Kind::Pulse;
         for (int i = 0; i < 10; ++i) heard.add(40);
-        check(SynthMusic::suggest(t, heard).program == 38, "synth: a pulse in the bass register is a synth bass");
+        check(SynthMusic::suggest(t, heard).program == 33, "synth: a pulse in the bass register is a (finger) bass");
         t.kind = Kind::Triangle;
         check(SynthMusic::suggest(t, heard).program == 33, "synth: the triangle down there, a bass");
         SynthMusic::Heard high;
@@ -2765,7 +2774,7 @@ void testSynth() {
         SynthMusic::Heard bass;
         for (int i = 0; i < 19; ++i) bass.add(36);
         bass.add(76);
-        check(SynthMusic::suggest(t, bass).program == 48 || SynthMusic::suggest(t, bass).program == 38,
+        check(SynthMusic::suggest(t, bass).program == 33,
               "synth: a wave that is nearly all bass stays a bass");
     }
     {

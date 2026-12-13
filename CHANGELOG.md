@@ -7,6 +7,14 @@ releases.
 
 ## Unreleased
 
+- **Hotkey K switches the music between Original and Synthesizer** while playing (M is the mute),
+  with a notice on screen. It can be rebound in the controls window like the other hotkeys
+  (`music_mode` in the controls file).
+- **Synthesizer: Game Boy bass is softer, and a sound effect no longer turns a hi-hat into a
+  cymbal.** A bass in the low register is now a finger bass (the synth bass buzzed over the tune
+  with the wave channel's bright waves), and a noise held a moment or two three times by an effect
+  (Kirby's swallowing, let go) stays a closed hi-hat: the rules need four held notes before they
+  take it for an open hat or a cymbal.
 - **`plumemu-mcp`: plumemu as an MCP server.** An AI client (Claude Code, Claude Desktop...) can
   load a game of any console, run frames, push the buttons of players 1 and 2, take screenshots,
   read and write RAM, search it for a value (lives, health...) and save and load states, over

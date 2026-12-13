@@ -18,7 +18,7 @@ namespace {
 constexpr int kUp = 0, kDown = 1, kLeft = 2, kRight = 3;
 constexpr const char* kHotkeyNames[InputConfig::kHotkeys] = {
     "pseudo_3d", "save_state", "load_state", "previous_slot", "next_slot",
-    "states_menu", "rewind", "fast_forward", "slow_motion", "library", "stop", "fps_counter", "level_map"};
+    "states_menu", "rewind", "fast_forward", "slow_motion", "library", "stop", "fps_counter", "level_map", "music_mode"};
 
 constexpr int kTriggerThreshold = 16000;  // of 32767: a trigger counts as pressed past halfway
 
@@ -110,6 +110,7 @@ InputConfig InputConfig::defaults() {
     c.hotkeyKeys[static_cast<int>(Hotkey::Stop)] = {SDL_SCANCODE_F12};
     c.hotkeyKeys[static_cast<int>(Hotkey::FpsCounter)] = {SDL_SCANCODE_F};
     c.hotkeyKeys[static_cast<int>(Hotkey::LevelMap)] = {SDL_SCANCODE_N};
+    c.hotkeyKeys[static_cast<int>(Hotkey::MusicMode)] = {SDL_SCANCODE_K};  // (M is the mute)
     return c;
 }
 

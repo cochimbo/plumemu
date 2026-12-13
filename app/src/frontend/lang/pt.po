@@ -270,6 +270,9 @@ msgstr "Limpar lista"
 msgid "Borrar todo"
 msgstr "Apagar tudo"
 
+msgid "Bot cargado: %s"
+msgstr "Bot carregado: %s"
+
 msgid "Botones de disparo de abajo"
 msgstr "Botões de disparo de baixo"
 
@@ -417,6 +420,9 @@ msgstr "Camadas"
 
 msgid "Capturado jugando, %dx%d"
 msgstr "Capturado a jogar, %dx%d"
+
+msgid "Cargar bot..."
+msgstr "Carregar bot..."
 
 msgid "Cargar estado"
 msgstr "Carregar estado"
@@ -654,6 +660,12 @@ msgstr "O fundo da biblioteca: uma cor ou uma imagem sua."
 msgid "El histórico va del último juego al que has jugado al primero."
 msgstr "O histórico vai do último jogo que jogaste ao primeiro."
 
+msgid "El jugador 2 lo juega el bot %s"
+msgstr "O jogador 2 é jogado pelo bot %s"
+
+msgid "El jugador 2 vuelve a ser un mando"
+msgstr "O jogador 2 volta a ser um controle"
+
 msgid ""
 "El mando de rueda de la Master System japonesa (Paddle Control HPD-200): Woody Pop,\n"
 "Alex Kidd BMX Trial, Galactic Protector, Megumi Rescue. La rueda se gira moviendo el\n"
@@ -779,6 +791,9 @@ msgstr "Cena"
 
 msgid "Estado"
 msgstr "Estado"
+
+msgid "Este juego no tiene bot cargado"
+msgstr "Este jogo não tem bot carregado"
 
 msgid "Este juego no tiene trucos todavía."
 msgstr "Este jogo ainda não tem truques."
@@ -1033,8 +1048,14 @@ msgstr "Jogo grátis"
 msgid "Juegos con mapas de niveles"
 msgstr "Jogos com mapas de níveis"
 
+msgid "Jugador 2 con bot"
+msgstr "Jogador 2 com bot"
+
 msgid "Jugar"
 msgstr "Jogar"
+
+msgid "Jugar con bot"
+msgstr "Jogar com o bot"
 
 msgid "Jugar con el mapa"
 msgstr "Jogar com o mapa"
@@ -1435,6 +1456,15 @@ msgstr "Música extraída: %d canção, no Editor de instrumentos."
 msgid "Música sacada: %d de %d juegos tienen canciones."
 msgstr "Música extraída: %d de %d jogos têm canções."
 
+msgid "Música: original"
+msgstr "Música: original"
+
+msgid "Música: original / sintetizador"
+msgstr "Música: original / sintetizador"
+
+msgid "Música: sintetizador"
+msgstr "Música: sintetizador"
+
 msgid "Neo Geo"
 msgstr "Neo Geo"
 
@@ -1518,6 +1548,13 @@ msgstr ""
 
 msgid "No se pudo abrir el SoundFont %s: la música suena original."
 msgstr "Não foi possível abrir a SoundFont %s: a música soa original."
+
+msgid ""
+"No se pudo cargar el bot %s:\n"
+"%s"
+msgstr ""
+"Não foi possível carregar o bot %s:\n"
+"%s"
 
 msgid "No se pudo conectar con ScreenScraper. ¿Hay conexión a internet?"
 msgstr "Não foi possível ligar ao ScreenScraper. Há ligação à internet?"
@@ -2047,6 +2084,13 @@ msgstr "Truques da internet"
 msgid "Trucos..."
 msgstr "Truques..."
 
+msgid ""
+"Un bot es un archivo .bot.json con reglas sobre la RAM del juego. plumemu lo carga\n"
+"solo si está junto al juego (juego.bot.json). Con él, el jugador 2 lo maneja plumemu."
+msgstr ""
+"Um bot é um arquivo .bot.json com regras sobre a RAM do jogo. O plumemu o carrega\n"
+"sozinho se estiver junto do jogo (jogo.bot.json). Com ele, o plumemu joga o jogador 2."
+
 msgid "Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."
 msgstr "Um painel à direita com a capa, os dados e a descrição do jogo escolhido."
 
@@ -2366,38 +2410,3 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
-
-msgid "Jugador 2 con bot"
-msgstr "Jogador 2 com bot"
-
-msgid "Cargar bot..."
-msgstr "Carregar bot..."
-
-msgid ""
-"Un bot es un archivo .bot.json con reglas sobre la RAM del juego. plumemu lo carga\n"
-"solo si está junto al juego (juego.bot.json). Con él, el jugador 2 lo maneja plumemu."
-msgstr ""
-"Um bot é um arquivo .bot.json com regras sobre a RAM do jogo. O plumemu o carrega\n"
-"sozinho se estiver junto do jogo (jogo.bot.json). Com ele, o plumemu joga o jogador 2."
-
-msgid "Jugar con bot"
-msgstr "Jogar com o bot"
-
-msgid "Bot cargado: %s"
-msgstr "Bot carregado: %s"
-
-msgid "Este juego no tiene bot cargado"
-msgstr "Este jogo não tem bot carregado"
-
-msgid ""
-"No se pudo cargar el bot %s:\n"
-"%s"
-msgstr ""
-"Não foi possível carregar o bot %s:\n"
-"%s"
-
-msgid "El jugador 2 lo juega el bot %s"
-msgstr "O jogador 2 é jogado pelo bot %s"
-
-msgid "El jugador 2 vuelve a ser un mando"
-msgstr "O jogador 2 volta a ser um controle"
