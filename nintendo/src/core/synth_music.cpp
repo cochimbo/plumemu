@@ -143,7 +143,9 @@ int SynthMusic::Heard::median() const {
 // wave with nearly only its fundamental a flute, and the NES triangle a flute too.
 SynthMusic::Assignment SynthMusic::suggest(const Traits& t, const Heard& heard) {
     Assignment a;
-    const double held = heard.held ? heard.heldSeconds / heard.held : 0.1;
+    // (A few notes tell little: a sound effect on a drum's noise, held a moment or two, would make
+    // it a cymbal. Kirby's swallowing, let go, rang as an open hi-hat. Until four, a closed one.)
+    const double held = heard.held >= 4 ? heard.heldSeconds / heard.held : 0.1;
     if (t.kind == Kind::Noise) {
         if (t.noise >= 11) a.drum = held > 0.5 ? 49 : held > 0.2 ? 46 : 42;
         else if (t.noise >= 6) a.drum = 38;
@@ -162,7 +164,7 @@ SynthMusic::Assignment SynthMusic::suggest(const Traits& t, const Heard& heard) 
         case Kind::Wave: {
             const WaveShape w = waveShape(t.wave);
             if (bassAndTune) a.program = 70;  // a bassoon: low and high, and it holds its notes
-            else if (median < 50) a.program = w.fundamental > 0.8 ? 33 : 38;
+            else if (median < 50) a.program = 33;  // (not the synth bass: a wave's bright bass buzzed over the tune)
             else if (plucked) a.program = 46;
             else if (w.fundamental > 0.85) a.program = 73;
             else if (w.odd > 0.9) a.program = 71;
@@ -239,7 +241,7 @@ SynthMusic::Assignment SynthMusic::suggest(const Traits& t, const Heard& heard) 
         }
         default: {
             static constexpr int kByDuty[4] = {68, 56, 71, 56};
-            if (median < 45 && !bassAndTune) a.program = 38;
+            if (median < 45 && !bassAndTune) a.program = 33;  // a finger bass: the synth one is harsh
             else if (plucked) a.program = median < 62 ? 24 : 46;
             else a.program = kByDuty[t.duty & 3];
             break;
