@@ -270,6 +270,9 @@ msgstr "Clear list"
 msgid "Borrar todo"
 msgstr "Clear all"
 
+msgid "Bot cargado: %s"
+msgstr "Bot loaded: %s"
+
 msgid "Botones de disparo de abajo"
 msgstr "Lower fire buttons"
 
@@ -417,6 +420,9 @@ msgstr "Layers"
 
 msgid "Capturado jugando, %dx%d"
 msgstr "Captured while playing, %dx%d"
+
+msgid "Cargar bot..."
+msgstr "Load bot..."
 
 msgid "Cargar estado"
 msgstr "Load state"
@@ -654,6 +660,12 @@ msgstr "The library's background: a colour or a picture of your own."
 msgid "El histórico va del último juego al que has jugado al primero."
 msgstr "The history goes from the last game you played to the first."
 
+msgid "El jugador 2 lo juega el bot %s"
+msgstr "Player 2 is played by the bot %s"
+
+msgid "El jugador 2 vuelve a ser un mando"
+msgstr "Player 2 is a pad again"
+
 msgid ""
 "El mando de rueda de la Master System japonesa (Paddle Control HPD-200): Woody Pop,\n"
 "Alex Kidd BMX Trial, Galactic Protector, Megumi Rescue. La rueda se gira moviendo el\n"
@@ -779,6 +791,9 @@ msgstr "Scene"
 
 msgid "Estado"
 msgstr "State"
+
+msgid "Este juego no tiene bot cargado"
+msgstr "This game has no bot loaded"
 
 msgid "Este juego no tiene trucos todavía."
 msgstr "This game has no cheats yet."
@@ -1033,8 +1048,14 @@ msgstr "Free play"
 msgid "Juegos con mapas de niveles"
 msgstr "Games with level maps"
 
+msgid "Jugador 2 con bot"
+msgstr "Player 2 with a bot"
+
 msgid "Jugar"
 msgstr "Play"
+
+msgid "Jugar con bot"
+msgstr "Play with the bot"
 
 msgid "Jugar con el mapa"
 msgstr "Play with the map"
@@ -1435,6 +1456,15 @@ msgstr "Music taken out: %d song, in the Instrument editor."
 msgid "Música sacada: %d de %d juegos tienen canciones."
 msgstr "Music taken out: %d of %d games have songs."
 
+msgid "Música: original"
+msgstr "Music: original"
+
+msgid "Música: original / sintetizador"
+msgstr "Music: original / synthesizer"
+
+msgid "Música: sintetizador"
+msgstr "Music: synthesizer"
+
 msgid "Neo Geo"
 msgstr "Neo Geo"
 
@@ -1518,6 +1548,13 @@ msgstr ""
 
 msgid "No se pudo abrir el SoundFont %s: la música suena original."
 msgstr "Could not open the SoundFont %s: the music sounds original."
+
+msgid ""
+"No se pudo cargar el bot %s:\n"
+"%s"
+msgstr ""
+"Could not load the bot %s:\n"
+"%s"
 
 msgid "No se pudo conectar con ScreenScraper. ¿Hay conexión a internet?"
 msgstr "Could not connect to ScreenScraper. Is there an internet connection?"
@@ -2047,6 +2084,13 @@ msgstr "Cheats from the internet"
 msgid "Trucos..."
 msgstr "Cheats..."
 
+msgid ""
+"Un bot es un archivo .bot.json con reglas sobre la RAM del juego. plumemu lo carga\n"
+"solo si está junto al juego (juego.bot.json). Con él, el jugador 2 lo maneja plumemu."
+msgstr ""
+"A bot is a .bot.json file with rules over the game's RAM. plumemu loads it by\n"
+"itself if it is next to the game (game.bot.json). With it, plumemu plays player 2."
+
 msgid "Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."
 msgstr "A panel on the right with the chosen game's cover, data and description."
 
@@ -2366,38 +2410,3 @@ msgstr "· %d without a cover"
 
 msgid "· %d sin carátulas"
 msgstr "· %d without a cover"
-
-msgid "Jugador 2 con bot"
-msgstr "Player 2 with a bot"
-
-msgid "Cargar bot..."
-msgstr "Load bot..."
-
-msgid ""
-"Un bot es un archivo .bot.json con reglas sobre la RAM del juego. plumemu lo carga\n"
-"solo si está junto al juego (juego.bot.json). Con él, el jugador 2 lo maneja plumemu."
-msgstr ""
-"A bot is a .bot.json file with rules over the game's RAM. plumemu loads it by\n"
-"itself if it is next to the game (game.bot.json). With it, plumemu plays player 2."
-
-msgid "Jugar con bot"
-msgstr "Play with the bot"
-
-msgid "Bot cargado: %s"
-msgstr "Bot loaded: %s"
-
-msgid "Este juego no tiene bot cargado"
-msgstr "This game has no bot loaded"
-
-msgid ""
-"No se pudo cargar el bot %s:\n"
-"%s"
-msgstr ""
-"Could not load the bot %s:\n"
-"%s"
-
-msgid "El jugador 2 lo juega el bot %s"
-msgstr "Player 2 is played by the bot %s"
-
-msgid "El jugador 2 vuelve a ser un mando"
-msgstr "Player 2 is a pad again"
