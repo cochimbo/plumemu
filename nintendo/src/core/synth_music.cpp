@@ -750,13 +750,14 @@ void SynthMusic::update(int voice, const VoiceState& s, uint64_t clock) {
     bool triggered = s.triggers != v.triggers;
     v.triggers = s.triggers;
     // A driver that fades a note by hand strikes the channel again at each step (Kirby's
-    // interlude: its pulse tune is one note struck again every frame or two, each softer,
-    // and its attack and swell the same, louder, a step every few frames), the same pitch, the same sound. It is one note
-    // going on, not a string of new ones, each cut short by the next.
+    // interlude: its pulse tune is one note struck again every frame or two, each step softer,
+    // or louder, as the note swells), the same pitch, the same sound. It is one note going on, not
+    // a string of new ones, each cut short by the next. (One louder than the note was struck is
+    // a new note: its loudness could not be reached from the first.)
     if (triggered && v.on && s.fingerprint == v.fingerprint && kindOf(s.fingerprint) != Kind::Noise && v.lastAmplitude > 0 &&
         std::fabs(s.note - v.lastNote) < 0.5) {
         const double since = clock > v.trigAt ? static_cast<double>(clock - v.trigAt) / clockHz_ : 0;
-        if (s.amplitude < v.lastAmplitude * 0.95 || (s.amplitude > v.lastAmplitude && (since < 0.075 || s.amplitude < v.lastAmplitude * 1.5))) {
+        if (s.amplitude < v.lastAmplitude * 0.95 || (s.amplitude > v.lastAmplitude && s.amplitude <= v.amplitude * 1.25 && (since < 0.075 || s.amplitude < v.lastAmplitude * 1.5))) {
             triggered = false;
             v.trigAt = clock;
         }
