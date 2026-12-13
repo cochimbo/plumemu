@@ -42,105 +42,115 @@ std::vector<InputLagOptions::Button> defaultLagButtons() {
     return out;
 }
 
-namespace {
+InputLagProbe::InputLagProbe(const InputLagOptions& options) : options_(options) {
+    options_.maxFrames = std::max(1, options_.maxFrames);
+    options_.phases = std::max(1, options_.phases);
+    buttons_ = options_.buttons.empty() ? defaultLagButtons() : options_.buttons;
+    for (const auto& b : buttons_) result_.buttonNames.push_back(b.name);
+    result_.buttonLag.assign(buttons_.size(), -1);
+}
 
-// The hashes of `count` frames run from the state with that pad held.
-bool runFrom(ConsoleBase& console, const std::vector<uint8_t>& state, const PadState& pad, int count,
-             std::vector<uint64_t>& hashes) {
-    std::string error;
-    if (!console.loadState(state, &error)) return false;
-    console.setPads(pad, PadState{});
-    hashes.clear();
-    for (int i = 0; i < count; ++i) {
-        console.runFrame();
-        console.clearAudio();
-        hashes.push_back(pictureHash(console.frame()));
+bool InputLagProbe::start(ConsoleBase& console) {
+    if (!console.saveState(phaseState_, true)) {
+        done_ = true;
+        return false;
     }
+    started_ = true;
+    result_.ok = true;
+    hashes_.assign(2 + buttons_.size(), {});
     return true;
 }
 
-}  // namespace
-
-InputLagResult measureInputLag(ConsoleBase& console, const InputLagOptions& options) {
-    InputLagResult result;
-    const std::vector<InputLagOptions::Button> buttons = options.buttons.empty() ? defaultLagButtons() : options.buttons;
-    const int maxFrames = std::max(1, options.maxFrames);
-    const int phases = std::max(1, options.phases);
-    for (const auto& b : buttons) result.buttonNames.push_back(b.name);
-    result.buttonLag.assign(buttons.size(), -1);
-
+bool InputLagProbe::step(ConsoleBase& console, int frames) {
+    if (!started_ || done_) return false;
+    if (!console.saveState(gameState_, true)) {
+        result_.ok = false;
+        done_ = true;
+        return false;
+    }
     const bool drawing = console.drawing();
     console.setDrawing(true);
-    std::vector<uint8_t> start;
-    if (!console.saveState(start, true)) {
-        console.setDrawing(drawing);
-        return result;
-    }
-    result.ok = true;
-
-    std::vector<uint8_t> phaseState = start;
-    std::vector<uint64_t> rest, again, held;
-    int sum = 0, reacted = 0;
-    for (int p = 0; p < phases && result.ok; ++p) {
-        if (p > 0) {
-            // One frame later than the last phase, the pad at rest.
-            std::string error;
-            if (!console.loadState(phaseState, &error)) {
-                result.ok = false;
-                break;
-            }
-            console.setPads(PadState{}, PadState{});
+    console.setQuiet(true);
+    std::string error;
+    bool ok = true;
+    while (frames > 0 && ok && !done_) {
+        // Where this run is: its start (the phase's state) or as far as it got.
+        ok = console.loadState(frame_ == 0 ? phaseState_ : runState_, &error);
+        if (!ok) break;
+        const PadState pad = run_ < 2 ? PadState{} : buttons_[static_cast<size_t>(run_ - 2)].pad;
+        console.setPads(pad, PadState{});
+        std::vector<uint64_t>& hashes = hashes_[static_cast<size_t>(run_)];
+        if (frame_ == 0) hashes.clear();
+        while (frames > 0 && frame_ < options_.maxFrames) {
             console.runFrame();
             console.clearAudio();
-            if (!console.saveState(phaseState, true)) {
-                result.ok = false;
-                break;
-            }
+            hashes.push_back(pictureHash(console.frame()));
+            ++frame_;
+            --frames;
+            // A frame at rest from this phase is where the next one starts.
+            if (run_ == 0 && frame_ == 1) ok = console.saveState(nextPhaseState_, true);
         }
-        if (!runFrom(console, phaseState, PadState{}, maxFrames, rest) ||
-            !runFrom(console, phaseState, PadState{}, maxFrames, again)) {
-            result.ok = false;
+        if (!ok) break;
+        if (frame_ < options_.maxFrames) {
+            ok = console.saveState(runState_, true);
             break;
         }
-        if (rest != again) result.nondeterministic = true;
-        int best = -1;
-        std::string bestName;
-        for (size_t b = 0; b < buttons.size(); ++b) {
-            if (!runFrom(console, phaseState, buttons[b].pad, maxFrames, held)) {
-                result.ok = false;
-                break;
-            }
-            int lag = -1;
-            for (int i = 0; i < maxFrames; ++i)
-                if (held[i] != rest[i]) {
-                    lag = i;
-                    break;
-                }
-            if (lag < 0) continue;
-            if (result.buttonLag[b] < 0 || lag < result.buttonLag[b]) result.buttonLag[b] = lag;
-            if (best < 0 || lag < best) {
-                best = lag;
-                bestName = buttons[b].name;
-            }
-        }
-        result.lag.push_back(best);
-        result.fastestButton.push_back(bestName);
-        if (best >= 0) {
-            result.minLag = result.minLag < 0 ? best : std::min(result.minLag, best);
-            result.maxLag = std::max(result.maxLag, best);
-            sum += best;
-            ++reacted;
-        }
+        frame_ = 0;
+        if (++run_ < static_cast<int>(hashes_.size())) continue;
+        finishPhase();
+        run_ = 0;
+        if (++phase_ >= options_.phases) done_ = true;
+        else phaseState_.swap(nextPhaseState_);
     }
-    if (reacted > 0) result.averageLag = static_cast<double>(sum) / reacted;
-
-    // Back where it was.
-    std::string error;
-    console.loadState(start, &error);
-    console.setPads(PadState{}, PadState{});
+    if (!ok) {
+        result_.ok = false;
+        done_ = true;
+    }
+    console.setQuiet(false);
+    console.loadState(gameState_, &error);
     console.clearAudio();
     console.setDrawing(drawing);
-    return result;
+    return !done_;
+}
+
+void InputLagProbe::finishPhase() {
+    const std::vector<uint64_t>& rest = hashes_[0];
+    if (rest != hashes_[1]) result_.nondeterministic = true;
+    int best = -1;
+    std::string bestName;
+    for (size_t b = 0; b < buttons_.size(); ++b) {
+        const std::vector<uint64_t>& held = hashes_[2 + b];
+        int lag = -1;
+        for (size_t i = 0; i < held.size() && i < rest.size(); ++i)
+            if (held[i] != rest[i]) {
+                lag = static_cast<int>(i);
+                break;
+            }
+        if (lag < 0) continue;
+        if (result_.buttonLag[b] < 0 || lag < result_.buttonLag[b]) result_.buttonLag[b] = lag;
+        if (best < 0 || lag < best) {
+            best = lag;
+            bestName = buttons_[b].name;
+        }
+    }
+    result_.lag.push_back(best);
+    result_.fastestButton.push_back(bestName);
+    if (best >= 0) {
+        result_.minLag = result_.minLag < 0 ? best : std::min(result_.minLag, best);
+        result_.maxLag = std::max(result_.maxLag, best);
+        sum_ += best;
+        ++reacted_;
+        result_.averageLag = static_cast<double>(sum_) / reacted_;
+    }
+}
+
+InputLagResult measureInputLag(ConsoleBase& console, const InputLagOptions& options) {
+    InputLagProbe probe(options);
+    if (!probe.start(console)) return probe.result();
+    while (probe.step(console, 1 << 20)) {
+    }
+    console.setPads(PadState{}, PadState{});
+    return probe.result();
 }
 
 }  // namespace plum

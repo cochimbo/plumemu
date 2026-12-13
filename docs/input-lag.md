@@ -36,10 +36,18 @@ plumemu-lag "Super Mario World (USA).sfc" --state "Super Mario World (USA).s0" -
 - `--cost` dice lo que cuesta cada fotograma con run-ahead 0 a 4 en ese ordenador.
 - `--csv` da una línea por juego, para medir muchos.
 
-La misma medida está en la ventana: **Velocidad > Medir input lag y ajustar run-ahead** mide
-desde el momento en que está el juego y le pone a ese juego (en sus opciones propias) el
-run-ahead que quita todo su lag sin pasarse (hasta 4). Pasarse no adelanta nada y hace que la
-imagen salte cuando cambia el mando.
+La misma medida la hace la ventana sola mientras juegas: tras unos 10 segundos de partida con
+el mando en uso, mide un poco en cada fotograma (dos fotogramas de la medida por vuelta, unos
+3 segundos en total, sin parar el juego) y guarda el lag de ese juego en `plumemu.ini`
+(`[input_lag]`). Si el juego no respondía (una pausa, una escena), lo vuelve a intentar más tarde.
+Con lo medido:
+
+- **Velocidad > Run-ahead medido** (`speed.auto_run_ahead`, apagado al principio) solo se puede
+  activar en un juego medido que tenga lag que quitar. Activado, cada juego medido corre por
+  delante tantos fotogramas como su lag (hasta 4), en vez del run-ahead general. Pasarse no
+  adelanta nada y hace que la imagen salte cuando cambia el mando.
+- Debajo pone lo de este juego (midiendo, sin medir, sin lag que quitar o N fotogramas) y
+  **Medir de nuevo** lo mide otra vez desde ese momento.
 
 ### Lo medido
 

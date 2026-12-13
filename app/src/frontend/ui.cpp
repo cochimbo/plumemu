@@ -471,13 +471,28 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             ImGui::SetTooltip("%s", tr("Quita fotogramas de retardo entre pulsar un botón y verlo en pantalla: en cada\n"
                               "fotograma el juego corre ese número de fotogramas por delante, enseña su imagen\n"
                               "y vuelve atrás. Con 1 suele bastar; más piden más al ordenador y pueden notarse saltos."));
-        if (ImGui::MenuItem(tr("Medir input lag y ajustar run-ahead"), nullptr, false,
-                            state.romLoaded && !state.netPlaying && !state.hardcore))
+        // The measured run-ahead: on offer once this game's lag is known and there is some.
+        if (ImGui::MenuItem(tr("Run-ahead medido"), nullptr, settings_.autoRunAhead,
+                            settings_.autoRunAhead || state.measuredLag > 0)) {
+            settings_.autoRunAhead = !settings_.autoRunAhead;
+            out.settingsChanged = true;
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", tr("plumemu mide solo, mientras juegas, cuántos fotogramas tarda cada juego en\n"
+                              "responder al mando. Con esto activado, cada juego medido usa ese run-ahead\n"
+                              "(hasta 4) en vez del de arriba: responde lo antes posible, sin saltos."));
+        if (state.romLoaded) {
+            const std::string lag = state.measuringLag      ? std::string(tr("Este juego: midiendo..."))
+                                    : state.measuredLag < 0  ? std::string(tr("Este juego: aún sin medir (se mide al jugar)"))
+                                    : state.measuredLag == 0 ? std::string(tr("Este juego: no tiene lag que quitar"))
+                                    : trf("Este juego: %d fotogramas de lag", state.measuredLag);
+            ImGui::TextDisabled("%s", lag.c_str());
+        }
+        if (ImGui::MenuItem(tr("Medir de nuevo"), nullptr, false, state.romLoaded && !state.netPlaying && !state.measuringLag))
             out.measureLag = true;
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Mide cuántos fotogramas tarda el juego en responder al mando desde este momento\n"
-                              "(úsalo jugando, no en una pausa ni en una escena) y le pone a este juego ese\n"
-                              "run-ahead, hasta 4: así responde como el que menos, sin saltos."));
+            ImGui::SetTooltip("%s", tr("Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"
+                              "(no en una pausa ni en una escena: el juego tiene que responder al mando)."));
         ImGui::SetNextItemWidth(160);
         ImGui::SliderInt(tr("Retardo de fotograma"), &settings_.frameDelay, 0, Settings::kMaxFrameDelay,
                          settings_.frameDelay ? "%d ms" : tr("desactivado"), ImGuiSliderFlags_AlwaysClamp);

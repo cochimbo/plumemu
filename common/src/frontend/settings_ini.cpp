@@ -120,6 +120,7 @@ Settings Settings::load(const std::string& path) {
 void Settings::parse(std::istream& in, Settings& s) {
     std::string line, section;
     std::string genresRom;  // [genres]: the game the next "tags" line is for
+    std::string lagRom;     // [input_lag]: the game the next "frames" line is for
     while (std::getline(in, line)) {
         line = trim(line);
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;
@@ -186,6 +187,7 @@ void Settings::parse(std::istream& in, Settings& s) {
             else if (key == "run_ahead") s.runAhead = std::clamp(std::atoi(value.c_str()), 0, kMaxRunAhead);
             else if (key == "frame_delay") s.frameDelay = std::clamp(std::atoi(value.c_str()), 0, kMaxFrameDelay);
             else if (key == "gpu_sync") s.gpuSync = yes(value);
+            else if (key == "auto_run_ahead") s.autoRunAhead = yes(value);
             else if (key == "fps_counter") s.fpsCounter = yes(value);
             else if (key == "fps_counter_corner") s.fpsCorner = std::clamp(std::atoi(value.c_str()), 0, kFpsCorners - 1);
         } else if (section == "states") {
@@ -257,6 +259,12 @@ void Settings::parse(std::istream& in, Settings& s) {
             }
         } else if (section == "favorites") {
             if (key == "rom" && !value.empty()) s.setFavorite(value, true);
+        } else if (section == "input_lag") {
+            if (key == "rom") lagRom = value;
+            else if (key == "frames" && !lagRom.empty()) {
+                s.inputLag[pathKey(lagRom)] = {lagRom, std::clamp(std::atoi(value.c_str()), 0, 60)};
+                lagRom.clear();
+            }
         } else if (section == "genres") {
             if (key == "rom") genresRom = value;
             else if (key == "tags" && !genresRom.empty()) {
@@ -337,6 +345,8 @@ void Settings::write(std::ostream& out) const {
         << "fast_forward = " << fastForward << "\n"
         << "slow_motion = " << slowMotion << "\n"
         << "run_ahead = " << runAhead << "\n"
+        << "# auto_run_ahead: each game measured (see [input_lag]) runs as many frames ahead as its lag.\n"
+        << "auto_run_ahead = " << flag(autoRunAhead) << "\n"
         << "frame_delay = " << frameDelay << "\n"
         << "gpu_sync = " << flag(gpuSync) << "\n"
         << "# fps_counter: the frames per second counter with its graph (F key).\n"
@@ -415,6 +425,10 @@ void Settings::write(std::ostream& out) const {
         << "# The genres given to games by hand (right click on a game, Géneros...): each rom,\n"
         << "# then its tags separated by ';' (empty: none).\n";
     for (const auto& [key, g] : gameGenres) out << "rom = " << g.path << "\ntags = " << joinGenres(g.tags) << "\n";
+    out << "\n[input_lag]\n"
+        << "# Each game's input lag as measured while playing it: each rom, then the frames it takes\n"
+        << "# to show a press (speed.auto_run_ahead runs that many frames ahead).\n";
+    for (const auto& [key, l] : inputLag) out << "rom = " << l.path << "\nframes = " << l.frames << "\n";
 }
 
 }  // namespace PLUM_APP_NAMESPACE

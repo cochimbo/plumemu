@@ -98,6 +98,21 @@ void testRunAheadOption() {
     std::istringstream back2(written.str());
     Settings::parse(back2, read);
     check(read.frameDelay == 4 && !read.gpuSync && read.audioLatency == 25, "latencia: el .ini lo guarda");
+
+    // Each game's measured lag, and the run-ahead that follows it.
+    Settings measured;
+    check(!measured.autoRunAhead && measured.measuredLag("/juegos/smw.sfc") < 0, "lag medido: nada al principio, apagado");
+    measured.autoRunAhead = true;
+    measured.inputLag[Settings::pathKey("/juegos/smw.sfc")] = {"/juegos/smw.sfc", 2};
+    measured.inputLag[Settings::pathKey("/juegos/sml.gb")] = {"/juegos/sml.gb", 0};
+    std::ostringstream lagOut;
+    measured.write(lagOut);
+    Settings lagIn;
+    std::istringstream lagText(lagOut.str());
+    Settings::parse(lagText, lagIn);
+    check(lagIn.autoRunAhead && lagIn.measuredLag("/juegos/smw.sfc") == 2 && lagIn.measuredLag("/juegos/sml.gb") == 0 &&
+              lagIn.measuredLag("/juegos/otro.nes") < 0,
+          "lag medido: el .ini guarda el de cada juego");
 }
 
 void testHighRefresh() {

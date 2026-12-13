@@ -57,6 +57,38 @@ struct InputLagResult {
     int recommendedRunAhead() const { return minLag > 0 ? minLag : 0; }
 };
 
+// The same measurement a few frames at a time, for the window to make while a game is played
+// without a pause anyone would notice: each step() runs some of its frames from where the
+// measurement was (its own states) and puts the console back where the game was. The first
+// state is the console's when start() is called.
+class InputLagProbe {
+public:
+    explicit InputLagProbe(const InputLagOptions& options = {});
+    // Begins from where the console is now. False if it cannot save its state.
+    bool start(ConsoleBase& console);
+    // Runs up to `frames` frames of the measurement (silently, without the recordings or the
+    // synthesizer) and leaves the console as it found it, its pending sound dropped. Call it
+    // between frames, before the pads are set for the next one. False once it is done.
+    bool step(ConsoleBase& console, int frames);
+    bool started() const { return started_; }
+    bool done() const { return done_; }
+    const InputLagResult& result() const { return result_; }
+
+private:
+    void finishPhase();
+
+    InputLagOptions options_;
+    std::vector<InputLagOptions::Button> buttons_;
+    InputLagResult result_;
+    bool started_ = false, done_ = false;
+    int phase_ = 0;
+    int run_ = 0;    // 0 at rest, 1 at rest again, 2 + b button b
+    int frame_ = 0;  // frames of this run already run
+    std::vector<uint8_t> phaseState_, nextPhaseState_, runState_, gameState_;
+    std::vector<std::vector<uint64_t>> hashes_;  // per run of this phase
+    int sum_ = 0, reacted_ = 0;
+};
+
 // The default buttons tried: up, down, left, right, A, B, C, X, Y, L, R, Start.
 std::vector<InputLagOptions::Button> defaultLagButtons();
 

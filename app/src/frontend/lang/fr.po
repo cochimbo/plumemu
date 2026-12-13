@@ -836,6 +836,18 @@ msgstr "Ce jeu utilise le pistolet Justifier : il est déjà dans le port 2 (vis
 msgid "Este juego usa la pistola Menacer: ya está en el puerto 2 (apunta con el ratón)"
 msgstr "Ce jeu utilise le pistolet Menacer : il est déjà dans le port 2 (visez avec la souris)"
 
+msgid "Este juego: %d fotogramas de lag"
+msgstr "Ce jeu : %d images de latence"
+
+msgid "Este juego: aún sin medir (se mide al jugar)"
+msgstr "Ce jeu : pas encore mesuré (il se mesure en jouant)"
+
+msgid "Este juego: midiendo..."
+msgstr "Ce jeu : mesure en cours..."
+
+msgid "Este juego: no tiene lag que quitar"
+msgstr "Ce jeu : aucune latence à supprimer"
+
 msgid "Estilo"
 msgstr "Style"
 
@@ -1430,8 +1442,8 @@ msgstr "Bas médiums"
 msgid "Medios..."
 msgstr "Médias..."
 
-msgid "Medir input lag y ajustar run-ahead"
-msgstr "Mesurer la latence et régler le run-ahead"
+msgid "Medir de nuevo"
+msgstr "Mesurer à nouveau"
 
 msgid "Menú de estados"
 msgstr "Menu des états"
@@ -1441,15 +1453,6 @@ msgstr "Menu des états..."
 
 msgid "Menús (todas las opciones)"
 msgstr "Menus (toutes les options)"
-
-msgid ""
-"Mide cuántos fotogramas tarda el juego en responder al mando desde este momento\n"
-"(úsalo jugando, no en una pausa ni en una escena) y le pone a este juego ese\n"
-"run-ahead, hasta 4: así responde como el que menos, sin saltos."
-msgstr ""
-"Mesure combien d'images le jeu met à répondre à la manette à partir de maintenant\n"
-"(à utiliser en jouant, pas en pause ni pendant une cinématique) et donne à ce jeu\n"
-"ce run-ahead, jusqu'à 4 : la réponse la plus rapide, sans sauts."
 
 msgid ""
 "Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
@@ -1902,6 +1905,9 @@ msgstr "Retour arrière ou gâchette gauche (maintenir)  rembobiner"
 msgid "Run-ahead"
 msgstr "Run-ahead"
 
+msgid "Run-ahead medido"
+msgstr "Run-ahead mesuré"
+
 msgid ""
 "Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
 "las pantallas por las que pasas en una imagen que puedes recorrer y guardar."
@@ -2220,6 +2226,13 @@ msgstr "Réessayer"
 msgid "Volver a la ventana del juego"
 msgstr "Revenir à la fenêtre du jeu"
 
+msgid ""
+"Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"
+"(no en una pausa ni en una escena: el juego tiene que responder al mando)."
+msgstr ""
+"Mesure à nouveau la latence de ce jeu à partir de maintenant, pendant que vous jouez\n"
+"(pas en pause ni pendant une cinématique : le jeu doit répondre à la manette)."
+
 msgid "Vídeo..."
 msgstr "Vidéo..."
 
@@ -2390,6 +2403,15 @@ msgid ""
 msgstr ""
 "plumemu lit ses niveaux entiers depuis le jeu : il l'ouvre avec la carte par-dessus,\n"
 "centrée sur vous. Affichez-la ou masquez-la avec N ou dans le menu Jeu."
+
+msgid ""
+"plumemu mide solo, mientras juegas, cuántos fotogramas tarda cada juego en\n"
+"responder al mando. Con esto activado, cada juego medido usa ese run-ahead\n"
+"(hasta 4) en vez del de arriba: responde lo antes posible, sin saltos."
+msgstr ""
+"plumemu mesure tout seul, pendant que vous jouez, combien d'images chaque jeu met à\n"
+"répondre à la manette. Avec ceci activé, chaque jeu mesuré utilise ce run-ahead\n"
+"(jusqu'à 4) au lieu de celui du dessus : la réponse la plus rapide, sans sauts."
 
 msgid ""
 "plumemu no sabe leer los niveles de este juego: usa Extraer y recórrelo.\n"

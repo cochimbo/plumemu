@@ -77,6 +77,20 @@ struct SettingsBase {
     // Frame delay: with vsync (high refresh), milliseconds to wait after the monitor's refresh
     // before reading the pads and running the frame, so they are read closer to the moment
     // the picture is shown (0 off, up to kMaxFrameDelay; less if the frame would not fit).
+    // Each game's own input lag, measured while it is played (core/input_lag.h), by pathKey():
+    // the frames it takes to show a press (0: none to take away). With autoRunAhead, a game
+    // measured runs that many frames ahead (up to kMaxRunAhead) instead of runAhead.
+    struct MeasuredLag {
+        std::string path;
+        int frames = 0;
+    };
+    std::map<std::string, MeasuredLag> inputLag;
+    bool autoRunAhead = false;
+    // The game's measured lag, -1 if it has not been measured.
+    int measuredLag(const std::string& path) const {
+        const auto it = inputLag.find(pathKey(path));
+        return it == inputLag.end() ? -1 : it->second.frames;
+    }
     static constexpr int kMaxFrameDelay = 12;
     int frameDelay = 0;
     // With vsync, wait for the graphics card to finish each picture (glFinish) so the driver

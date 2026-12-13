@@ -15,12 +15,6 @@ msgstr ""
 msgid " (hardcore)"
 msgstr " (hardcore)"
 
-msgid " (medida poco fiable)"
-msgstr " (medição pouco fiável)"
-
-msgid "%d a %d fotogramas"
-msgstr "%d a %d fotogramas"
-
 msgid "%d fotogramas"
 msgstr "%d quadros"
 
@@ -888,8 +882,11 @@ msgstr "Entrando..."
 msgid "Iniciar sesión"
 msgstr "Entrar"
 
-msgid "Input lag del juego: %s. Run-ahead de este juego: %d."
-msgstr "Input lag do jogo: %s. Run-ahead deste jogo: %d."
+msgid "Input lag del juego: %d fotogramas. Puedes quitarlo en Velocidad > Run-ahead medido."
+msgstr "Input lag do jogo: %d fotogramas. Podes tirá-lo em Velocidade > Run-ahead medido."
+
+msgid "Input lag del juego: %d fotogramas. Run-ahead: %d."
+msgstr "Input lag do jogo: %d fotogramas. Run-ahead: %d."
 
 msgid "Intensidad del filtro"
 msgstr "Intensidade do filtro"
@@ -1032,6 +1029,9 @@ msgstr "Metais sintetizados 1"
 msgid "Metales sintetizados 2"
 msgstr "Metais sintetizados 2"
 
+msgid "Midiendo el input lag mientras juegas..."
+msgstr "A medir o input lag enquanto jogas..."
+
 msgid "Modo hardcore"
 msgstr "Modo hardcore"
 
@@ -1097,9 +1097,6 @@ msgstr "Não foi possível ler %s"
 
 msgid "No se pudo leer la lista de trucos de libretro (error %d)."
 msgstr "Não foi possível ler a lista de truques do libretro (erro %d)."
-
-msgid "No se pudo medir: esta consola no deja volver atrás."
-msgstr "Não foi possível medir: esta consola não deixa voltar atrás."
 
 msgid "No se pudo preparar el socket UDP."
 msgstr "Não foi possível preparar o socket UDP."

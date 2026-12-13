@@ -15,12 +15,6 @@ msgstr ""
 msgid " (hardcore)"
 msgstr " (hardcore)"
 
-msgid " (medida poco fiable)"
-msgstr " (unreliable measurement)"
-
-msgid "%d a %d fotogramas"
-msgstr "%d to %d frames"
-
 msgid "%d fotogramas"
 msgstr "%d frames"
 
@@ -888,8 +882,11 @@ msgstr "Logging in..."
 msgid "Iniciar sesión"
 msgstr "Log in"
 
-msgid "Input lag del juego: %s. Run-ahead de este juego: %d."
-msgstr "The game's input lag: %s. This game's run-ahead: %d."
+msgid "Input lag del juego: %d fotogramas. Puedes quitarlo en Velocidad > Run-ahead medido."
+msgstr "The game's input lag: %d frames. You can remove it in Speed > Measured run-ahead."
+
+msgid "Input lag del juego: %d fotogramas. Run-ahead: %d."
+msgstr "The game's input lag: %d frames. Run-ahead: %d."
 
 msgid "Intensidad del filtro"
 msgstr "Filter strength"
@@ -1032,6 +1029,9 @@ msgstr "Synth brass 1"
 msgid "Metales sintetizados 2"
 msgstr "Synth brass 2"
 
+msgid "Midiendo el input lag mientras juegas..."
+msgstr "Measuring the input lag while you play..."
+
 msgid "Modo hardcore"
 msgstr "Hardcore mode"
 
@@ -1097,9 +1097,6 @@ msgstr "Could not read %s"
 
 msgid "No se pudo leer la lista de trucos de libretro (error %d)."
 msgstr "libretro's cheat list could not be read (error %d)."
-
-msgid "No se pudo medir: esta consola no deja volver atrás."
-msgstr "Could not measure: this console cannot go back."
 
 msgid "No se pudo preparar el socket UDP."
 msgstr "The UDP socket could not be set up."

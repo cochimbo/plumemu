@@ -836,6 +836,18 @@ msgstr "This game uses the Justifier gun: it is already in port 2 (aim with the 
 msgid "Este juego usa la pistola Menacer: ya está en el puerto 2 (apunta con el ratón)"
 msgstr "This game uses the Menacer gun: it is already in port 2 (aim with the mouse)"
 
+msgid "Este juego: %d fotogramas de lag"
+msgstr "This game: %d frames of lag"
+
+msgid "Este juego: aún sin medir (se mide al jugar)"
+msgstr "This game: not measured yet (it is measured while playing)"
+
+msgid "Este juego: midiendo..."
+msgstr "This game: measuring..."
+
+msgid "Este juego: no tiene lag que quitar"
+msgstr "This game: no lag to remove"
+
 msgid "Estilo"
 msgstr "Style"
 
@@ -1430,8 +1442,8 @@ msgstr "Low mids"
 msgid "Medios..."
 msgstr "Media..."
 
-msgid "Medir input lag y ajustar run-ahead"
-msgstr "Measure input lag and set run-ahead"
+msgid "Medir de nuevo"
+msgstr "Measure again"
 
 msgid "Menú de estados"
 msgstr "States menu"
@@ -1441,15 +1453,6 @@ msgstr "States menu..."
 
 msgid "Menús (todas las opciones)"
 msgstr "Menus (every option)"
-
-msgid ""
-"Mide cuántos fotogramas tarda el juego en responder al mando desde este momento\n"
-"(úsalo jugando, no en una pausa ni en una escena) y le pone a este juego ese\n"
-"run-ahead, hasta 4: así responde como el que menos, sin saltos."
-msgstr ""
-"Measures how many frames the game takes to answer the pad from this moment\n"
-"(use it while playing, not paused or in a cutscene) and gives this game that\n"
-"run-ahead, up to 4: as responsive as it gets, without jumps."
 
 msgid ""
 "Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
@@ -1902,6 +1905,9 @@ msgstr "Backspace or left trigger (hold)  rewind"
 msgid "Run-ahead"
 msgstr "Run-ahead"
 
+msgid "Run-ahead medido"
+msgstr "Measured run-ahead"
+
 msgid ""
 "Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
 "las pantallas por las que pasas en una imagen que puedes recorrer y guardar."
@@ -2220,6 +2226,13 @@ msgstr "Try again"
 msgid "Volver a la ventana del juego"
 msgstr "Back to the game window"
 
+msgid ""
+"Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"
+"(no en una pausa ni en una escena: el juego tiene que responder al mando)."
+msgstr ""
+"Measures this game's input lag again from now, while you play\n"
+"(not paused or in a cutscene: the game has to answer the pad)."
+
 msgid "Vídeo..."
 msgstr "Video..."
 
@@ -2390,6 +2403,15 @@ msgid ""
 msgstr ""
 "plumemu reads its whole levels from the game: it opens it with the map over it,\n"
 "centred on you. Show or hide it with N or in the Game menu."
+
+msgid ""
+"plumemu mide solo, mientras juegas, cuántos fotogramas tarda cada juego en\n"
+"responder al mando. Con esto activado, cada juego medido usa ese run-ahead\n"
+"(hasta 4) en vez del de arriba: responde lo antes posible, sin saltos."
+msgstr ""
+"plumemu measures by itself, while you play, how many frames each game takes to\n"
+"answer the pad. With this on, each measured game uses that run-ahead\n"
+"(up to 4) instead of the one above: as responsive as it gets, without jumps."
 
 msgid ""
 "plumemu no sabe leer los niveles de este juego: usa Extraer y recórrelo.\n"

@@ -704,6 +704,35 @@ void testInputLag() {
     none.buttons.push_back({"l", PadState{}});
     none.buttons.back().pad.l = true;
     check(plum::measureInputLag(*c, none).minLag < 0, "input lag: a button the game ignores never shows");
+
+    // The same a few frames at a time while the game goes on (as the window does): the same
+    // answer, and the game runs as if nothing had been measured.
+    auto played = testConsole(), plain = testConsole();
+    for (int i = 0; i < 30; ++i) {
+        played->runFrame();
+        plain->runFrame();
+    }
+    plum::InputLagProbe probe(options);
+    check(probe.start(*played), "input lag: the probe starts");
+    bool same = true;
+    for (int i = 0; i < 400; ++i) {
+        if (!probe.done()) probe.step(*played, 2);
+        PadState p;
+        p.right = (i / 9) % 2 == 0;
+        played->setPads(p, PadState{});
+        plain->setPads(p, PadState{});
+        played->runFrame();
+        plain->runFrame();
+        same &= frameHash(played->frame()) == frameHash(plain->frame());
+        played->audio().clearSamples();
+        plain->audio().clearSamples();
+    }
+    std::vector<uint8_t> a, b;
+    played->saveState(a, true);
+    plain->saveState(b, true);
+    check(probe.done() && probe.result().minLag == r.minLag && probe.result().lag.size() == 3,
+          "input lag: measured a little each frame, the same lag");
+    check(same && a == b, "input lag: the game played on as if it had not been measured");
 }
 
 void testPlanes() {
