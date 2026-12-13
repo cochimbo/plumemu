@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Synthesizer: holding Kirby's inhale no longer brings in a cymbal.** The game's drum noise also
+  plays the inhale; each long hold counted towards how long that noise rings, until the hi-hat
+  came out as an open hat and a cymbal. A noise held more than a second and a half is a sound
+  effect now and does not count.
 - **Hotkey K switches the music between Original and Synthesizer** while playing (M is the mute),
   with a notice on screen. It can be rebound in the controls window like the other hotkeys
   (`music_mode` in the controls file).
