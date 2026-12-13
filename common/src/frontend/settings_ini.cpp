@@ -120,6 +120,7 @@ Settings Settings::load(const std::string& path) {
 void Settings::parse(std::istream& in, Settings& s) {
     std::string line, section;
     std::string genresRom;  // [genres]: the game the next "tags" line is for
+    std::string lagRom;     // [input_lag]: the game the next "frames" line is for
     while (std::getline(in, line)) {
         line = trim(line);
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;
@@ -170,6 +171,11 @@ void Settings::parse(std::istream& in, Settings& s) {
         } else if (section == "audio") {
             if (key == "volume") s.volume = std::clamp(std::atoi(value.c_str()), 0, 100);
             else if (key == "mute") s.mute = yes(value);
+            else if (key == "latency_ms") {
+                const int ms = std::atoi(value.c_str());
+                if (std::find(std::begin(kAudioLatencies), std::end(kAudioLatencies), ms) != std::end(kAudioLatencies))
+                    s.audioLatency = ms;
+            }
             else if (key == "mp3_bitrate") {
                 const int kbps = std::atoi(value.c_str());
                 if (std::find(std::begin(kMp3Choices), std::end(kMp3Choices), kbps) != std::end(kMp3Choices)) s.mp3Kbps = kbps;
@@ -179,6 +185,9 @@ void Settings::parse(std::istream& in, Settings& s) {
             else if (key == "fast_forward") s.fastForward = std::clamp(std::atoi(value.c_str()), 2, 10);
             else if (key == "slow_motion") s.slowMotion = std::clamp(std::atoi(value.c_str()), 10, 90);
             else if (key == "run_ahead") s.runAhead = std::clamp(std::atoi(value.c_str()), 0, kMaxRunAhead);
+            else if (key == "frame_delay") s.frameDelay = std::clamp(std::atoi(value.c_str()), 0, kMaxFrameDelay);
+            else if (key == "gpu_sync") s.gpuSync = yes(value);
+            else if (key == "auto_run_ahead") s.autoRunAhead = yes(value);
             else if (key == "fps_counter") s.fpsCounter = yes(value);
             else if (key == "fps_counter_corner") s.fpsCorner = std::clamp(std::atoi(value.c_str()), 0, kFpsCorners - 1);
         } else if (section == "states") {
@@ -250,6 +259,12 @@ void Settings::parse(std::istream& in, Settings& s) {
             }
         } else if (section == "favorites") {
             if (key == "rom" && !value.empty()) s.setFavorite(value, true);
+        } else if (section == "input_lag") {
+            if (key == "rom") lagRom = value;
+            else if (key == "frames" && !lagRom.empty()) {
+                s.inputLag[pathKey(lagRom)] = {lagRom, std::clamp(std::atoi(value.c_str()), 0, 60)};
+                lagRom.clear();
+            }
         } else if (section == "genres") {
             if (key == "rom") genresRom = value;
             else if (key == "tags" && !genresRom.empty()) {
@@ -313,6 +328,8 @@ void Settings::write(std::ostream& out) const {
         << "# volume: 0 to 100.\n"
         << "volume = " << volume << "\n"
         << "mute = " << flag(mute) << "\n"
+        << "# latency_ms: sound queued ahead of the speakers: 25, 35, 50 or 80 (less is heard sooner, may crackle).\n"
+        << "latency_ms = " << audioLatency << "\n"
         << "# mp3_bitrate: of the MP3s the instrument editor exports, in kbit/s: 64, 96, 128, 160, 192, 224, 256 or 320.\n"
         << "mp3_bitrate = " << mp3Kbps << "\n";
     writeAudio(out);
@@ -322,10 +339,16 @@ void Settings::write(std::ostream& out) const {
         << "# rewind_seconds: how many seconds can be rewound (0 turns it off, up to 60).\n"
         << "# fast_forward: times faster, 2 to 10. slow_motion: percent of the speed, 10 to 90.\n"
         << "# run_ahead: frames of input lag removed, 0 (off) to 4.\n"
+        << "# frame_delay: with vsync (high_refresh), ms to wait after the refresh before reading the pads, 0 to 12.\n"
+        << "# gpu_sync: with vsync, wait for the graphics card after each picture (no frames queued in the driver).\n"
         << "rewind_seconds = " << rewindSeconds << "\n"
         << "fast_forward = " << fastForward << "\n"
         << "slow_motion = " << slowMotion << "\n"
         << "run_ahead = " << runAhead << "\n"
+        << "# auto_run_ahead: each game measured (see [input_lag]) runs as many frames ahead as its lag.\n"
+        << "auto_run_ahead = " << flag(autoRunAhead) << "\n"
+        << "frame_delay = " << frameDelay << "\n"
+        << "gpu_sync = " << flag(gpuSync) << "\n"
         << "# fps_counter: the frames per second counter with its graph (F key).\n"
         << "# fps_counter_corner: 0 top left, 1 top right, 2 bottom left, 3 bottom right.\n"
         << "fps_counter = " << flag(fpsCounter) << "\n"
@@ -402,6 +425,10 @@ void Settings::write(std::ostream& out) const {
         << "# The genres given to games by hand (right click on a game, Géneros...): each rom,\n"
         << "# then its tags separated by ';' (empty: none).\n";
     for (const auto& [key, g] : gameGenres) out << "rom = " << g.path << "\ntags = " << joinGenres(g.tags) << "\n";
+    out << "\n[input_lag]\n"
+        << "# Each game's input lag as measured while playing it: each rom, then the frames it takes\n"
+        << "# to show a press (speed.auto_run_ahead runs that many frames ahead).\n";
+    for (const auto& [key, l] : inputLag) out << "rom = " << l.path << "\nframes = " << l.frames << "\n";
 }
 
 }  // namespace PLUM_APP_NAMESPACE

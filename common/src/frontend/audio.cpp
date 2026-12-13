@@ -7,8 +7,7 @@ namespace plum {
 
 namespace {
 
-constexpr double kFramesPerSecond = 59.922743;
-constexpr double kTargetVideoFrames = 3.0;  // ~50 ms of latency
+constexpr int kDefaultLatencyMs = 50;
 constexpr double kMaxRateAdjust = 0.005;    // +-0.5%, too small to hear as pitch
 
 }  // namespace
@@ -29,8 +28,14 @@ Audio::Audio() {
         return;
     }
     freq_ = have.freq;
-    target_ = static_cast<uint32_t>(freq_ / kFramesPerSecond * kTargetVideoFrames);
+    setLatency(kDefaultLatencyMs);
     SDL_PauseAudioDevice(device_, 0);
+}
+
+void Audio::setLatency(int ms) {
+    // At least a frame and a half (a 50 Hz one): the queue swings by a frame's samples
+    // between one push and the next.
+    target_ = static_cast<uint32_t>(freq_ * std::max(ms, 25) / 1000);
 }
 
 Audio::~Audio() {

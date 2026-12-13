@@ -624,6 +624,9 @@ msgstr "Le jeu ouvert a ses propres boutons (dans Options de ce jeu) ; ici vous 
 msgid "El juego abierto tiene sus propios puertos: se cambian en Opciones de este juego."
 msgstr "Le jeu ouvert a ses propres ports : ils se changent dans Options de ce jeu."
 
+msgid "El juego no responde al mando ahora mismo: mídelo jugando, no en una pausa o una escena."
+msgstr "Le jeu ne répond pas à la manette en ce moment : mesurez-le en jouant, pas en pause ni pendant une cinématique."
+
 msgid "El juego vuelve a empezar: así se juega en hardcore."
 msgstr "Le jeu recommence : c'est ainsi qu'on joue en hardcore."
 
@@ -879,6 +882,12 @@ msgstr "Connexion..."
 msgid "Iniciar sesión"
 msgstr "Se connecter"
 
+msgid "Input lag del juego: %d fotogramas. Puedes quitarlo en Velocidad > Run-ahead medido."
+msgstr "Latence du jeu : %d images. Vous pouvez la supprimer dans Vitesse > Run-ahead mesuré."
+
+msgid "Input lag del juego: %d fotogramas. Run-ahead: %d."
+msgstr "Latence du jeu : %d images. Run-ahead : %d."
+
 msgid "Intensidad del filtro"
 msgstr "Intensité du filtre"
 
@@ -1019,6 +1028,9 @@ msgstr "Cuivres synthé 1"
 
 msgid "Metales sintetizados 2"
 msgstr "Cuivres synthé 2"
+
+msgid "Midiendo el input lag mientras juegas..."
+msgstr "Mesure de la latence pendant que vous jouez..."
 
 msgid "Modo hardcore"
 msgstr "Mode hardcore"

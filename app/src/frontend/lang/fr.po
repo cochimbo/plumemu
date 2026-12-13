@@ -23,6 +23,12 @@ msgstr "%d jeux."
 msgid "%d juegos. Buscando carátulas, quedan %d..."
 msgstr "%d jeux. Recherche des jaquettes, encore %d..."
 
+msgid "%d ms"
+msgstr "%d ms"
+
+msgid "%d ms (normal)"
+msgstr "%d ms (normal)"
+
 msgid "%d s"
 msgstr "%d s"
 
@@ -509,6 +515,22 @@ msgstr ""
 "Avec moins d'opacité, la fenêtre et la carte laissent voir le jeu derrière :\n"
 "placez-la sur la partie pour jouer avec la carte sous les yeux."
 
+msgid ""
+"Con refresco alto (vsync): espera a que la tarjeta termine cada imagen, para que\n"
+"el controlador no guarde fotogramas en cola (hasta dos menos de retardo)."
+msgstr ""
+"Avec le rafraîchissement élevé (vsync) : attend que la carte finisse chaque image, pour que\n"
+"le pilote ne garde pas d'images en file (jusqu'à deux images de latence en moins)."
+
+msgid ""
+"Con refresco alto (vsync): espera estos milisegundos tras cada refresco del monitor\n"
+"antes de leer el mando y correr el fotograma, para leerlo más cerca de cuando se ve.\n"
+"Si el fotograma no cabría, espera menos."
+msgstr ""
+"Avec le rafraîchissement élevé (vsync) : attend ces millisecondes après chaque rafraîchissement\n"
+"de l'écran avant de lire la manette et de calculer l'image, pour la lire plus près du moment où elle se voit.\n"
+"Si l'image ne tiendrait pas, il attend moins."
+
 msgid "Conectado (sin cuenta tuya: menos peticiones al día)."
 msgstr "Connecté (sans compte personnel : moins de requêtes par jour)."
 
@@ -713,6 +735,13 @@ msgstr "L'endroit où vous êtes, en entier"
 msgid "El sonido del chip de la consola, tal cual."
 msgstr "Le son de la puce de la console, tel quel."
 
+msgid ""
+"El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
+"lo que pasa en el juego, pero en un ordenador lento o ocupado puede chasquear."
+msgstr ""
+"Le son en attente avant de sortir des haut-parleurs : avec moins, on entend plus tôt\n"
+"ce qui se passe dans le jeu, mais sur un ordinateur lent ou occupé il peut grésiller."
+
 msgid "El tamaño de las carátulas: más pequeñas caben más en cada fila."
 msgstr "La taille des jaquettes : plus petites, il en tient plus par ligne."
 
@@ -806,6 +835,18 @@ msgstr "Ce jeu utilise le pistolet Justifier : il est déjà dans le port 2 (vis
 
 msgid "Este juego usa la pistola Menacer: ya está en el puerto 2 (apunta con el ratón)"
 msgstr "Ce jeu utilise le pistolet Menacer : il est déjà dans le port 2 (visez avec la souris)"
+
+msgid "Este juego: %d fotogramas de lag"
+msgstr "Ce jeu : %d images de latence"
+
+msgid "Este juego: aún sin medir (se mide al jugar)"
+msgstr "Ce jeu : pas encore mesuré (il se mesure en jouant)"
+
+msgid "Este juego: midiendo..."
+msgstr "Ce jeu : mesure en cours..."
+
+msgid "Este juego: no tiene lag que quitar"
+msgstr "Ce jeu : aucune latence à supprimer"
 
 msgid "Estilo"
 msgstr "Style"
@@ -1188,6 +1229,9 @@ msgstr "Les touches sont celles du clavier MSX que les jeux utilisent le plus (a
 msgid "Latencia"
 msgstr "Latence"
 
+msgid "Latencia del sonido"
+msgstr "Latence du son"
+
 msgid ""
 "Lee las partituras del programa de sonido del juego (el m4a de Nintendo): cada canción\n"
 "queda en un MIDI y un MP3, y sus instrumentos en un SoundFont (Instrumentos.sf2) con el\n"
@@ -1397,6 +1441,9 @@ msgstr "Bas médiums"
 
 msgid "Medios..."
 msgstr "Médias..."
+
+msgid "Medir de nuevo"
+msgstr "Mesurer à nouveau"
 
 msgid "Menú de estados"
 msgstr "Menu des états"
@@ -1849,11 +1896,17 @@ msgstr "Lit la vidéo téléchargée de ScreenScraper"
 msgid "Reset (en la consola)"
 msgstr "Reset (sur la console)"
 
+msgid "Retardo de fotograma"
+msgstr "Délai d'image"
+
 msgid "Retroceso o gatillo izquierdo (mantener)  rebobinar"
 msgstr "Retour arrière ou gâchette gauche (maintenir)  rembobiner"
 
 msgid "Run-ahead"
 msgstr "Run-ahead"
+
+msgid "Run-ahead medido"
+msgstr "Run-ahead mesuré"
 
 msgid ""
 "Saca el mapa de cada nivel mientras lo juegas: junta el fondo de todas\n"
@@ -1982,6 +2035,9 @@ msgid ""
 msgstr ""
 "Décoché, la caméra regarde de face et l'image ressemble à la 2D ;\n"
 "la profondeur se voit grâce à l'éclairage et à la caméra vivante."
+
+msgid "Sincronizar la tarjeta gráfica"
+msgstr "Synchroniser la carte graphique"
 
 msgid "Sintetizador (SoundFont)"
 msgstr "Synthétiseur (SoundFont)"
@@ -2170,6 +2226,13 @@ msgstr "Réessayer"
 msgid "Volver a la ventana del juego"
 msgstr "Revenir à la fenêtre du jeu"
 
+msgid ""
+"Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"
+"(no en una pausa ni en una escena: el juego tiene que responder al mando)."
+msgstr ""
+"Mesure à nouveau la latence de ce jeu à partir de maintenant, pendant que vous jouez\n"
+"(pas en pause ni pendant une cinématique : le jeu doit répondre à la manette)."
+
 msgid "Vídeo..."
 msgstr "Vidéo..."
 
@@ -2340,6 +2403,15 @@ msgid ""
 msgstr ""
 "plumemu lit ses niveaux entiers depuis le jeu : il l'ouvre avec la carte par-dessus,\n"
 "centrée sur vous. Affichez-la ou masquez-la avec N ou dans le menu Jeu."
+
+msgid ""
+"plumemu mide solo, mientras juegas, cuántos fotogramas tarda cada juego en\n"
+"responder al mando. Con esto activado, cada juego medido usa ese run-ahead\n"
+"(hasta 4) en vez del de arriba: responde lo antes posible, sin saltos."
+msgstr ""
+"plumemu mesure tout seul, pendant que vous jouez, combien d'images chaque jeu met à\n"
+"répondre à la manette. Avec ceci activé, chaque jeu mesuré utilise ce run-ahead\n"
+"(jusqu'à 4) au lieu de celui du dessus : la réponse la plus rapide, sans sauts."
 
 msgid ""
 "plumemu no sabe leer los niveles de este juego: usa Extraer y recórrelo.\n"

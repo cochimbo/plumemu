@@ -67,6 +67,12 @@ public:
     // last one's picture (drawn even under setDrawing(false)) and goes back to where it
     // was: run-ahead. False if it could not go back.
     bool runAhead(int frames);
+    // Frames that are not the game's own (a measurement, run-ahead): not heard, not recorded,
+    // not played on the synthesizer, between setQuiet(true) and setQuiet(false).
+    void setQuiet(bool on) {
+        if (on) beginRunAhead();
+        else endRunAhead();
+    }
 
     // How a program's savestate files are made.
     struct StateFormat {

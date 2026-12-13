@@ -48,7 +48,7 @@ Todos también dentro de un `.zip`, y los de Atari también dentro de un `.7z`. 
   ScreenScraper, manuales en PDF y una **estantería 3D** con las veinticinco consolas, sus cajas y
   sus cartuchos.
 - **Estados guardados** (10 por juego, con fecha y miniatura), **rebobinado**, avance rápido,
-  cámara lenta, *run-ahead* y overclock.
+  cámara lenta, *run-ahead* (con medidor de input lag por juego) y overclock.
 - **Trucos** (Game Genie, Action Replay, GameShark, Pro Action Replay) con las listas de cada
   juego para elegir desde un menú.
 - **Juego en red** a dos jugadores con *rollback* al estilo GGPO, por internet o en casa.

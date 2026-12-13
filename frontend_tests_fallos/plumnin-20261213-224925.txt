@@ -1,0 +1,19 @@
+plumnin 03a0b8f-dirty closed because of a crash.
+
+What happened: the program aborted (SIGABRT)
+Where: -
+Game: roms/juego.nes
+
+Stack:
+./build-fe/nintendo/frontend_tests(+0x47e7a)[0x555c34b3be7a]
+./build-fe/nintendo/frontend_tests(+0x480cb)[0x555c34b3c0cb]
+/lib/x86_64-linux-gnu/libc.so.6(+0x45330)[0x7f6a33a45330]
+/lib/x86_64-linux-gnu/libc.so.6(pthread_kill+0x11c)[0x7f6a33a9ebec]
+/lib/x86_64-linux-gnu/libc.so.6(gsignal+0x1e)[0x7f6a33a4527e]
+/lib/x86_64-linux-gnu/libc.so.6(abort+0xdf)[0x7f6a33a288ff]
+./build-fe/nintendo/frontend_tests(+0x1d22c)[0x555c34b1122c]
+./build-fe/nintendo/frontend_tests(+0x240ed)[0x555c34b180ed]
+./build-fe/nintendo/frontend_tests(+0x205f5)[0x555c34b145f5]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca)[0x7f6a33a2a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b)[0x7f6a33a2a28b]
+./build-fe/nintendo/frontend_tests(+0x20745)[0x555c34b14745]

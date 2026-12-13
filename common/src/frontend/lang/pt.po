@@ -624,6 +624,9 @@ msgstr "O jogo aberto tem seus próprios botões (em Opções deste jogo); aqui 
 msgid "El juego abierto tiene sus propios puertos: se cambian en Opciones de este juego."
 msgstr "O jogo aberto tem as suas próprias portas: mudam-se em Opções deste jogo."
 
+msgid "El juego no responde al mando ahora mismo: mídelo jugando, no en una pausa o una escena."
+msgstr "O jogo não responde ao comando agora: mede-o a jogar, não numa pausa ou numa cena."
+
 msgid "El juego vuelve a empezar: así se juega en hardcore."
 msgstr "O jogo recomeça: é assim que se joga no hardcore."
 
@@ -879,6 +882,12 @@ msgstr "Entrando..."
 msgid "Iniciar sesión"
 msgstr "Entrar"
 
+msgid "Input lag del juego: %d fotogramas. Puedes quitarlo en Velocidad > Run-ahead medido."
+msgstr "Input lag do jogo: %d fotogramas. Podes tirá-lo em Velocidade > Run-ahead medido."
+
+msgid "Input lag del juego: %d fotogramas. Run-ahead: %d."
+msgstr "Input lag do jogo: %d fotogramas. Run-ahead: %d."
+
 msgid "Intensidad del filtro"
 msgstr "Intensidade do filtro"
 
@@ -1019,6 +1028,9 @@ msgstr "Metais sintetizados 1"
 
 msgid "Metales sintetizados 2"
 msgstr "Metais sintetizados 2"
+
+msgid "Midiendo el input lag mientras juegas..."
+msgstr "A medir o input lag enquanto jogas..."
 
 msgid "Modo hardcore"
 msgstr "Modo hardcore"

@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "core/input_lag.h"
 #include "core/netplay.h"
 #include "core/recording.h"
 #include "core/rewind.h"
@@ -546,6 +547,67 @@ int main(int argc, char** argv) {
     };
     RewindBuffer rewind;
     bool runAheadFailed = false;  // the console could not go back once: no more for this game
+    double workPeakMs = 0;        // the most a turn's work took lately, for the frame delay
+    // The game's input lag, measured by itself while it is played (core/input_lag.h): a few
+    // frames of the measurement each turn, so the game does not stop. It starts once the game
+    // has run a while with the pad in use, and tries again later if the game did not answer
+    // (a menu, a scene); what it finds is kept for the game (settings.inputLag).
+    std::unique_ptr<InputLagProbe> lagProbe;
+    int lagFrames = 0;          // frames played since the game was loaded
+    int lagNextTry = 0;         // when to start measuring (in lagFrames)
+    int lagTries = 0;
+    int lagPadFrames = 0;       // the last lagFrames with a button down
+    bool lagAsked = false;      // measuring because the menu asked: say what came out either way
+    constexpr int kLagFirstTry = 600, kLagRetry = 900, kLagMaxTries = 8, kLagStepFrames = 2;
+    auto forgetLagProbe = [&] {
+        lagProbe.reset();
+        lagFrames = 0;
+        lagNextTry = kLagFirstTry;
+        lagTries = 0;
+        lagPadFrames = -1000;
+        lagAsked = false;
+    };
+    auto startLagProbe = [&] {
+        InputLagOptions options;
+        options.phases = 4;
+        options.maxFrames = 10;
+        for (const InputLagOptions::Button& b : defaultLagButtons())
+            for (bool PadState::*field : padButtons())
+                if (b.pad.*field) {
+                    options.buttons.push_back(b);
+                    break;
+                }
+        lagProbe = std::make_unique<InputLagProbe>(options);
+        if (!lagProbe->start(*app->console)) lagProbe.reset();
+        ++lagTries;
+    };
+    // The menu's Medir de nuevo: forgets what was measured and measures from now.
+    auto measureLag = [&] {
+        if (!app->romLoaded || netPlaying()) return;
+        settings.inputLag.erase(Settings::pathKey(app->romPath));
+        forgetLagProbe();
+        lagAsked = true;
+        startLagProbe();
+        ui->notify(tr("Midiendo el input lag mientras juegas..."));
+    };
+    // A measurement that ended: kept if the game answered, else another try later.
+    auto lagMeasured = [&] {
+        const InputLagResult r = lagProbe->result();
+        lagProbe.reset();
+        if (!r.ok || r.nondeterministic || r.minLag < 0) {
+            lagNextTry = lagFrames + kLagRetry;
+            if (lagAsked && lagTries >= kLagMaxTries)
+                ui->notify(tr("El juego no responde al mando ahora mismo: mídelo jugando, no en una pausa o una escena."));
+            return;
+        }
+        settings.inputLag[Settings::pathKey(app->romPath)] = {app->romPath, r.minLag};
+        save();
+        lagAsked = false;
+        if (r.minLag == 0) return;
+        const int ahead = std::min(r.minLag, Settings::kMaxRunAhead);
+        if (settings.autoRunAhead) ui->notify(trf("Input lag del juego: %d fotogramas. Run-ahead: %d.", r.minLag, ahead));
+        else ui->notify(trf("Input lag del juego: %d fotogramas. Puedes quitarlo en Velocidad > Run-ahead medido.", r.minLag));
+    };
     FramePacer pacer;
     // High refresh: vsync on, one loop a refresh of the monitor. The recording and rewinding
     // keep the console's pace with these.
@@ -688,6 +750,7 @@ int main(int argc, char** argv) {
             rewind.clear();
             setRewindLimits();
             runAheadFailed = false;
+            forgetLagProbe();
             autoLoad();
         } else {
             useGameOptions(app->romLoaded ? app->romPath : std::string());
@@ -936,6 +999,7 @@ int main(int argc, char** argv) {
         // game the speed is the host's, which came in the state both started from, and
         // hardcore mode keeps the real one.
         extras.everyTurn(!netPlaying(), hardcore() ? 100 : settings.overclock);
+        audio->setLatency(settings.audioLatency);
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             input->handleEvent(e);  // first, so it sees every trigger pull and release
@@ -1061,6 +1125,8 @@ int main(int argc, char** argv) {
         uiState.romPath = app->romPath;
         uiState.paused = paused;
         uiState.vsyncFailed = vsyncFailed;
+        uiState.measuredLag = app->romLoaded ? settings.measuredLag(app->romPath) : -1;
+        uiState.measuringLag = lagProbe != nullptr;
         uiState.monitorHz = lastMonitorHz;
         uiState.slowMotion = slowMotion;
         uiState.fps = &fpsCounter;
@@ -1150,6 +1216,10 @@ int main(int argc, char** argv) {
             setRewindLimits();
         }
         if (act.toggleSlowMotion && !hardcore()) toggleSlowMotion();
+        if (act.measureLag) {
+            measureLag();
+            pacer.reset();  // the time it took is not the game's to catch up on
+        }
         if (act.achievementsChanged) applyAchievements();
         // Hardcore switched on or off: the cheats, rewinding and slow motion follow.
         if (hardcore() != app->noCheats) {
@@ -1325,7 +1395,14 @@ int main(int argc, char** argv) {
                 // Run-ahead: the last frame of the tick is followed by a few more with the
                 // same pads, whose picture is shown, and the console goes back. Not in fast
                 // forward, where a frame or two less of lag is not felt.
-                const int ahead = fast || runAheadFailed ? 0 : settings.runAhead;
+                // With the measured run-ahead on, a game measured runs ahead by its own lag.
+                const int measured = settings.autoRunAhead ? settings.measuredLag(app->romPath) : -1;
+                const int ahead = fast || runAheadFailed ? 0
+                                  : measured >= 0       ? std::min(measured, Settings::kMaxRunAhead)
+                                                        : settings.runAhead;
+                // The game's input lag, measured a little each turn while it is played (not
+                // in fast forward, nor in slow motion, whose pads are not the player's pace).
+                const bool measuring = !fast && !slowMotion && musicSpeed == 1.0;
                 turnTarget = app->console->refreshRate() * speed * lock.speed;
                 gameTicking = true;
                 for (int n = pacer.framesForTick(speed * tick); n > 0; --n) {
@@ -1333,7 +1410,15 @@ int main(int argc, char** argv) {
                         std::vector<uint8_t> snapshot;
                         if (app->console->saveState(snapshot, true)) rewind.push(std::move(snapshot));
                     }
-                    app->console->setPads(input->poll(0, keyboard), extras.playerTwo(input->poll(1, keyboard), !hardcore()));
+                    if (measuring && !lagProbe && settings.measuredLag(app->romPath) < 0 && lagTries < kLagMaxTries &&
+                        lagFrames >= lagNextTry && lagFrames - lagPadFrames < 60)
+                        startLagProbe();
+                    if (measuring && lagProbe && !lagProbe->step(*app->console, kLagStepFrames)) lagMeasured();
+                    const PadState one = input->poll(0, keyboard);
+                    ++lagFrames;
+                    for (bool PadState::*field : padButtons())
+                        if (one.*field) lagPadFrames = lagFrames;
+                    app->console->setPads(one, extras.playerTwo(input->poll(1, keyboard), !hardcore()));
                     extras.aim(keyboard);
                     app->console->setSampleRate(audio->rate() / (speed * lock.speed));
                     // The picture shown is run-ahead's, so these need not be drawn.
@@ -1422,7 +1507,11 @@ int main(int argc, char** argv) {
             std::printf("%s %s\n", ok ? "captura guardada en" : "no se pudo guardar", cmd.capture.c_str());
             running = false;
         }
+        const Uint64 workEnd = SDL_GetPerformanceCounter();
         SDL_GL_SwapWindow(window);
+        // With vsync the driver may keep a frame or two queued and hand them to the monitor
+        // later; waiting here for the card to finish leaves none waiting.
+        if (highOn && settings.gpuSync) gl::Finish();
         {
             const Uint64 end = SDL_GetPerformanceCounter();
             fpsCounter.tick(static_cast<double>(end - lastTurnEnd) / freq, turnFrames, static_cast<double>(turnEmu) / freq,
@@ -1445,6 +1534,15 @@ int main(int argc, char** argv) {
                 }
                 refreshSince = next;
                 refreshCount = 0;
+            }
+            // Frame delay: the swap came back at the refresh; the pads are read and the frame
+            // run a few ms later, closer to the next one, if the work of a turn (the most it took
+            // lately) still fits before it.
+            workPeakMs = std::max(static_cast<double>(workEnd - turnStart) * 1000.0 / freq, workPeakMs * 0.98);
+            if (settings.frameDelay > 0 && monitorHz > 0) {
+                const double room = 1000.0 / monitorHz - workPeakMs * 1.5 - 1.5;
+                const int ms = std::min(settings.frameDelay, static_cast<int>(room));
+                if (ms > 0) SDL_Delay(static_cast<Uint32>(ms));
             }
             continue;
         }
