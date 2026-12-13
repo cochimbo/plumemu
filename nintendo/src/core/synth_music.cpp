@@ -566,8 +566,16 @@ void SynthMusic::noteOff(int voice, uint64_t clock) {
     if (v.on) {
         if (auto r = rules_.find(v.fingerprint); r != rules_.end()) {
             Heard& h = r->second.heard;
+            const double seconds = clock > v.start ? static_cast<double>(clock - v.start) / clockHz_ : 0;
+            // A noise held for seconds is a sound effect, not a cymbal (no drum rings so long): Kirby's
+            // inhale, button held, made the drum noise average its way up to an open hat and a cymbal.
+            if (r->second.traits.kind == Kind::Noise && seconds > 1.5) {
+                score_.end(voice, clock);
+                v.on = v.midi = false;
+                return;
+            }
             ++h.held;
-            if (clock > v.start) h.heldSeconds += static_cast<double>(clock - v.start) / clockHz_;
+            h.heldSeconds += seconds;
             // Died away: below a third. With the chip's envelope, also a short note let go
             // while dying away, from a moment after its attack (and the fall to its sustain,
             // which a held note has too) halving in two thirds of a second or less: a
