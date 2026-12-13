@@ -424,11 +424,19 @@ public:
 
     void instruction(uint16_t, uint16_t sp) override {
         sp_ = sp;
+        ++sinceCall_;
         while (!stack_.empty() && sp > stack_.back().sp) pop();
         for (const Frame& f : stack_) ++f.routine->instructions;
     }
+    // A routine that is only a jump to the one it was given (a bank call, as in Kirby's
+    // Dream Land 2, where the song's routine is never called but jumped to) hands the call
+    // on: it is that routine that was called.
+    void jump(uint16_t to, uint16_t sp) override {
+        if (sinceCall_ == 1 && !stack_.empty()) call(to, sp, false);
+    }
     void call(uint16_t to, uint16_t sp, bool interrupt) override {
         sp_ = sp;
+        sinceCall_ = 0;
         while (!stack_.empty() && sp >= stack_.back().sp) pop();  // a routine jumped out of
         uint32_t id = m_.routineId(to);
         // (A copy of the driver in another bank is the driver.)
@@ -542,6 +550,7 @@ private:
         return false;
     }
     uint16_t sp_ = 0xFFFE;
+    int sinceCall_ = 0;  // instructions since the last call (the one it ran is 1)
 };
 
 // Listens to what is written to the chip: the notes started, on which channels.
@@ -1622,6 +1631,7 @@ void SongWatcher::detach() {
 }
 
 void SongWatcher::call(uint16_t to, uint16_t, bool interrupt) {
+    sinceCall_ = 0;
     if (interrupt || !anyRoutine_) return;
     uint32_t id = 0;
     std::array<uint8_t, 3> args{};

@@ -385,7 +385,10 @@ void GameBoy::execute(uint8_t op) {
         case 0xF2: a_ = read(static_cast<uint16_t>(0xFF00 | c_)); return;
         case 0xE8: sp_ = spPlus(), tick(), tick(); return;
         case 0xF8: setHl(spPlus()), tick(); return;
-        case 0xE9: pc_ = hl(); return;
+        case 0xE9:
+            pc_ = hl();
+            if (tracer_) tracer_->jump(pc_, sp_);
+            return;
         case 0xF9: sp_ = hl(), tick(); return;
         case 0xEA: write(fetch16(), a_); return;
         case 0xFA: a_ = read(fetch16()); return;
