@@ -7,9 +7,6 @@ releases.
 
 ## Unreleased
 
-- **Synthesizer: the bass of a wave channel that also plays the tune is heard.** Kirby's Dream Land's
-  Green Greens plays both on one wave; as a bassoon its low notes were four times fainter than the
-  console's. It is now a tuba, and a note under E2 sounds an octave up.
 - **Synthesizer: a note a driver fades or swells by striking the channel again at each step is one
   note.** Kirby's Dream Land's interlude (from second 20 of Green Greens) plays its tune on the
   pulses by striking the same note every frame or two, each step softer or louder; each strike was

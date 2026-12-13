@@ -2800,7 +2800,7 @@ void testSynth() {
         SynthMusic::Heard both;
         for (int i = 0; i < 12; ++i) both.add(36);
         for (int i = 0; i < 8; ++i) both.add(76);
-        check(SynthMusic::suggest(t, both).program == 58, "synth: a wave playing bass and tune holds its notes");
+        check(SynthMusic::suggest(t, both).program == 70, "synth: a wave playing bass and tune holds its notes");
         SynthMusic::Heard bass;
         for (int i = 0; i < 19; ++i) bass.add(36);
         bass.add(76);
