@@ -163,7 +163,7 @@ SynthMusic::Assignment SynthMusic::suggest(const Traits& t, const Heard& heard) 
         case Kind::Triangle: a.program = median < 55 ? 33 : 73; break;
         case Kind::Wave: {
             const WaveShape w = waveShape(t.wave);
-            if (bassAndTune) a.program = 70;  // a bassoon: low and high, and it holds its notes
+            if (bassAndTune) a.program = 58;  // a tuba: low and high, it holds its notes and is heard in the bass
             else if (median < 50) a.program = 33;  // (not the synth bass: a wave's bright bass buzzed over the tune)
             else if (plucked) a.program = 46;
             else if (w.fundamental > 0.85) a.program = 73;
@@ -556,6 +556,9 @@ void SynthMusic::noteOn(int voice, const VoiceState& s, uint64_t clock) {
         emit(clock, Ev::Expression, voice, 127);
     }
     v.octave = 12 * a.octave;
+    // A tuba this low is thin on small speakers (the wave channel's bass under its own tune): an
+    // octave up it keeps the bass of the console, whose wave is rich in overtones.
+    if (a.program == 58 && pitch + v.octave < 40) v.octave += 12;
     v.note = std::clamp(pitch + v.octave, 0, 127);
     pitchTo(voice, s.note, clock);
     emit(clock, Ev::NoteOn, voice, v.note, velocity(v, v.amplitude));
