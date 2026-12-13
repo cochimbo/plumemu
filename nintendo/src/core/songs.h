@@ -75,8 +75,12 @@ public:
     void release() { console_ = nullptr; gb_ = nullptr; nes_ = nullptr; detach(); }
     bool attached() const { return console_ != nullptr; }
 
-    void instruction(uint16_t, uint16_t) override {}
+    void instruction(uint16_t, uint16_t) override { ++sinceCall_; }
     void call(uint16_t to, uint16_t sp, bool interrupt) override;
+    // (A routine that is only a jump to another, as a bank call is, hands the call on.)
+    void jump(uint16_t to, uint16_t sp) override {
+        if (sinceCall_ == 1) call(to, sp, false);
+    }
     void access(uint16_t address, uint8_t value, bool write) override;
 
 private:
@@ -93,6 +97,7 @@ private:
     SynthMusic* synth_ = nullptr;
     std::vector<Way> ways_;
     bool anyRoutine_ = false;
+    int sinceCall_ = 0;
     std::set<int> bytes_;  // the RAM indices watched
 };
 

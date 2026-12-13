@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Sacar canciones: Kirby's Dream Land 2 (Game Boy) now gives its whole soundtrack, 34 songs
+  instead of one.** The game asks for a song through a routine that is only a `JP HL` (a bank call),
+  so the routine itself was never seen being called and its song numbers never tried. A routine
+  whose first instruction is a jump now hands the call on to where it jumps, both in the
+  extraction and in the synthesizer's watch of the live game. Other Game Boy games give the same
+  songs as before.
 - **Input lag: measured for each game, and cut.** While a game is played, plumemu measures by
   itself how many frames it takes to show a press (RetroArch's frame-advance method, a little each
   frame so the game never stops) and keeps it per game. Speed > *Run-ahead medido* can then be

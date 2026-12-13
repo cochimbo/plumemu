@@ -14,6 +14,10 @@ public:
     // A call taken, or an interrupt served: `to` is where it went, `sp` the stack with the
     // return address on it (on the NES, 0100 plus the stack pointer).
     virtual void call(uint16_t to, uint16_t sp, bool interrupt) = 0;
+    // A jump to an address in a register (the Game Boy's JP HL), with the stack as it was:
+    // some games call every routine of another bank through one that is only that jump, so
+    // that a call never lands on the routine itself. Nothing by default.
+    virtual void jump(uint16_t to, uint16_t sp) { (void)to, (void)sp; }
     // A read or write by the processor.
     virtual void access(uint16_t address, uint8_t value, bool write) = 0;
 };
