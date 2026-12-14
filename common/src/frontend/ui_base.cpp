@@ -64,17 +64,17 @@ void Ui::buildFonts() {
 #endif
     const float size = std::round(18.0f * scale_);
     // The theme's two fonts, each with the other scripts merged into it.
-    auto merge = [&] {
+    auto merge = [&](float px) {
         if (fontExtra_.empty()) return;
         ImFontConfig cfg;
         cfg.MergeMode = true;
         for (const char* path : fallbacks)
-            if (fileExists(path)) io.Fonts->AddFontFromFileTTF(path, size, &cfg, fontRanges_.Data);
+            if (fileExists(path)) io.Fonts->AddFontFromFileTTF(path, px, &cfg, fontRanges_.Data);
     };
     theme::addBodyFont(size, fontRanges_.Data);
-    merge();
+    merge(theme::bodySize(size));
     theme::addTitleFont(size, fontRanges_.Data);
-    merge();
+    merge(theme::titleSize(size));
 }
 
 // Asks for the characters of `text` (UTF-8) that the font does not have yet; the atlas

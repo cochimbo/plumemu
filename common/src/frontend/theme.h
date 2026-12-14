@@ -1,21 +1,24 @@
-// The programs' look: a console as an object (the Mega Drive first). Black ribbed
-// plastic, the red of the "16-BIT" on its top, chrome italic lettering and round pad
-// buttons, on top of Dear ImGui's widgets.
+// The programs' look: a 16-bit game's menu, in pixel art. Navy backdrops, hard black
+// frames with a lit inner edge, square buttons with a bevel, a gold cursor, plumemu's red
+// as the accent, VT323 for text and Press Start 2P for titles, on top of Dear ImGui's widgets.
 #pragma once
 
 #include "imgui.h"
 
 namespace theme {
 
-// The typefaces, Chakra Petch (OFL, built into the executable). Null until addFonts.
+// The typefaces, VT323 and Press Start 2P (OFL, built into the executable). Null until addFonts.
 struct Fonts {
-    ImFont* body = nullptr;   // everything
-    ImFont* title = nullptr;  // bold italic: window titles, a game's name, the main button
+    ImFont* body = nullptr;   // everything (VT323)
+    ImFont* title = nullptr;  // Press Start 2P: window titles, a game's name, the main button
 };
 const Fonts& fonts();
 
 // Add each font to the atlas at `size` pixels, the characters in `ranges`; the
 // system's fonts for other scripts can be merged into it right after.
+// The pixel fonts' sizes for a base size of `base` pixels (VT323 is small, Press Start 2P wide).
+float bodySize(float base);
+float titleSize(float base);
 void addBodyFont(float size, const ImWchar* ranges);
 void addTitleFont(float size, const ImWchar* ranges);
 
