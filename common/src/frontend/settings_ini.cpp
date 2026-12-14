@@ -186,7 +186,9 @@ void Settings::parse(std::istream& in, Settings& s) {
             else if (key == "slow_motion") s.slowMotion = std::clamp(std::atoi(value.c_str()), 10, 90);
             else if (key == "run_ahead") s.runAhead = std::clamp(std::atoi(value.c_str()), 0, kMaxRunAhead);
             else if (key == "frame_delay") s.frameDelay = std::clamp(std::atoi(value.c_str()), 0, kMaxFrameDelay);
-            else if (key == "gpu_sync") s.gpuSync = yes(value);
+            // (gpu_sync, its first name, was on by default and written to every .ini: it is not
+            // read, so that the option starts off for everyone.)
+            else if (key == "gpu_finish") s.gpuSync = yes(value);
             else if (key == "auto_run_ahead") s.autoRunAhead = yes(value);
             else if (key == "fps_counter") s.fpsCounter = yes(value);
             else if (key == "fps_counter_corner") s.fpsCorner = std::clamp(std::atoi(value.c_str()), 0, kFpsCorners - 1);
@@ -340,7 +342,7 @@ void Settings::write(std::ostream& out) const {
         << "# fast_forward: times faster, 2 to 10. slow_motion: percent of the speed, 10 to 90.\n"
         << "# run_ahead: frames of input lag removed, 0 (off) to 4.\n"
         << "# frame_delay: with vsync (high_refresh), ms to wait after the refresh before reading the pads, 0 to 12.\n"
-        << "# gpu_sync: with vsync, wait for the graphics card after each picture (no frames queued in the driver).\n"
+        << "# gpu_finish: with vsync, wait for the graphics card to finish each picture (no frames queued in the driver).\n"
         << "rewind_seconds = " << rewindSeconds << "\n"
         << "fast_forward = " << fastForward << "\n"
         << "slow_motion = " << slowMotion << "\n"
@@ -348,7 +350,7 @@ void Settings::write(std::ostream& out) const {
         << "# auto_run_ahead: each game measured (see [input_lag]) runs as many frames ahead as its lag.\n"
         << "auto_run_ahead = " << flag(autoRunAhead) << "\n"
         << "frame_delay = " << frameDelay << "\n"
-        << "gpu_sync = " << flag(gpuSync) << "\n"
+        << "gpu_finish = " << flag(gpuSync) << "\n"
         << "# fps_counter: the frames per second counter with its graph (F key).\n"
         << "# fps_counter_corner: 0 top left, 1 top right, 2 bottom left, 3 bottom right.\n"
         << "fps_counter = " << flag(fpsCounter) << "\n"

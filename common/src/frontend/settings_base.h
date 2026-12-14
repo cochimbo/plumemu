@@ -94,8 +94,9 @@ struct SettingsBase {
     static constexpr int kMaxFrameDelay = 12;
     int frameDelay = 0;
     // With vsync, wait for the graphics card to finish each picture (glFinish) so the driver
-    // cannot keep frames queued: up to two frames less of lag, for a little more work.
-    bool gpuSync = true;
+    // cannot keep frames queued: up to two frames less of lag, but on some drivers the loop
+    // then misses refreshes (it is switched off by itself when that happens). Off at first.
+    bool gpuSync = false;
     // The sound queued ahead of the speakers, in milliseconds (one of kAudioLatencies): less is
     // heard sooner, but crackles on a slow or busy computer.
     static constexpr int kAudioLatencies[] = {25, 35, 50, 80};

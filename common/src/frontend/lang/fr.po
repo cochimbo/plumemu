@@ -1326,6 +1326,9 @@ msgstr "Respiration"
 msgid "Restaurar predeterminados"
 msgstr "Rétablir les valeurs par défaut"
 
+msgid "Retardo de fotograma desactivado: con él el juego no llegaba a tiempo."
+msgstr "Délai d'image désactivé : avec lui le jeu ne suivait pas."
+
 msgid "Retardo de los mandos"
 msgstr "Retard des manettes"
 
@@ -1433,6 +1436,9 @@ msgstr "Pas de retour arrière, de ralenti, de codes ni de chargement d'états (
 
 msgid "Sin sesión iniciada"
 msgstr "Non connecté"
+
+msgid "Sincronizar la tarjeta gráfica desactivado: con ella el juego no llegaba a tiempo."
+msgstr "Synchronisation de la carte graphique désactivée : avec elle le jeu ne suivait pas."
 
 msgid "Sistema"
 msgstr "Système"

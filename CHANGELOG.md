@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Sincronizar la tarjeta gráfica no longer slows high refresh down.** With vsync, its glFinish
+  after presenting made some drivers wait for one more refresh, so the loop lost every other one
+  and the game and its music went slow. It now waits before presenting, starts off for everyone
+  (`gpu_finish`; the old `gpu_sync` is not read), and if the loop still misses refreshes it
+  switches it off by itself, then the frame delay, with a notice.
 - **Run-ahead and the input lag measurement no longer slow games down.** Both saved and loaded
   the game's state every frame compressed (and every load compressed a backup too): on the Super
   Nintendo run-ahead 1 took 11 of the 16.7 ms a frame has, and the measurement more, so games

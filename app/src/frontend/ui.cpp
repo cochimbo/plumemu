@@ -507,7 +507,8 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         }
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("%s", tr("Con refresco alto (vsync): espera a que la tarjeta termine cada imagen, para que\n"
-                              "el controlador no guarde fotogramas en cola (hasta dos menos de retardo)."));
+                              "el controlador no guarde fotogramas en cola (hasta dos menos de retardo). Con\n"
+                              "algunas tarjetas hace perder refrescos: si pasa, se desactiva sola."));
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("Estado"))) {

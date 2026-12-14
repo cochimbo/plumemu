@@ -116,9 +116,10 @@ siguiente y lee el mando justo antes de correr el fotograma, que es lo más tard
   en seguida, un refresco antes de verse. **Velocidad > Retardo de fotograma** (`frame_delay`,
   0-12 ms) espera tras el refresco antes de leerlo; nunca más de lo que deja la vuelta más
   lenta de las últimas (con margen), para no perder el refresco.
-- **Velocidad > Sincronizar la tarjeta gráfica** (`gpu_sync`, activo por defecto): con vsync,
-  `glFinish` tras presentar para que el controlador no guarde imágenes en cola (algunos guardan
-  hasta tres).
+- **Velocidad > Sincronizar la tarjeta gráfica** (`gpu_finish`, apagado al principio): con vsync,
+  `glFinish` antes de presentar para que el controlador no guarde imágenes en cola. Con algunas
+  tarjetas hace perder refrescos (el juego y la música van lentos): si el bucle da menos del 80 %
+  de los refrescos del monitor, se apaga sola, y después el retardo de fotograma.
 - **Sonido > Latencia del sonido** (`latency_ms`: 25, 35, 50 o 80 ms): lo que espera en cola. Antes
   eran siempre unos 50 ms (más el búfer del dispositivo); con 25 ms el sonido de un salto o un
   disparo llega antes, pero en un ordenador cargado puede chasquear.

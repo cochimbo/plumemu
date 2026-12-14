@@ -1530,11 +1530,13 @@ int main(int argc, char** argv) {
             std::printf("%s %s\n", ok ? "captura guardada en" : "no se pudo guardar", cmd.capture.c_str());
             running = false;
         }
+        // With vsync the driver may keep a frame or two queued and hand them to the monitor
+        // later; waiting for the card to finish this one before presenting it leaves none
+        // waiting. Before the swap, not after it: after it some drivers wait for the next
+        // refresh as well, and the loop loses every other one.
+        if (highOn && settings.gpuSync) gl::Finish();
         const Uint64 workEnd = SDL_GetPerformanceCounter();
         SDL_GL_SwapWindow(window);
-        // With vsync the driver may keep a frame or two queued and hand them to the monitor
-        // later; waiting here for the card to finish leaves none waiting.
-        if (highOn && settings.gpuSync) gl::Finish();
         {
             const Uint64 end = SDL_GetPerformanceCounter();
             fpsCounter.tick(static_cast<double>(end - lastTurnEnd) / freq, turnFrames, static_cast<double>(turnEmu) / freq,
@@ -1555,6 +1557,17 @@ int main(int argc, char** argv) {
                     SDL_GL_SetSwapInterval(0);
                     swapInterval = 0;
                     ui->notify(tr("Refresco alto desactivado: la tarjeta gráfica no deja esperar al monitor (vsync)."));
+                } else if (refreshCount < monitorHz * 4 / 5 && (settings.gpuSync || settings.frameDelay > 0)) {
+                    // The loop misses refreshes (the game and its sound go slow): what makes it
+                    // wait longer goes, the graphics card's sync first, then the frame delay.
+                    if (settings.gpuSync) {
+                        settings.gpuSync = false;
+                        ui->notify(tr("Sincronizar la tarjeta gráfica desactivado: con ella el juego no llegaba a tiempo."));
+                    } else {
+                        settings.frameDelay = 0;
+                        ui->notify(tr("Retardo de fotograma desactivado: con él el juego no llegaba a tiempo."));
+                    }
+                    save();
                 }
                 refreshSince = next;
                 refreshCount = 0;
