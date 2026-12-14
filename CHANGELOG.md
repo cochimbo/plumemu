@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Run-ahead and the input lag measurement no longer slow games down.** Both saved and loaded
+  the game's state every frame compressed (and every load compressed a backup too): on the Super
+  Nintendo run-ahead 1 took 11 of the 16.7 ms a frame has, and the measurement more, so games
+  and their music went slow. They now keep uncompressed snapshots in memory (run-ahead 1 on
+  Super Mario World: 11 ms to 4 ms a frame). The measurement only runs on turns with time to
+  spare, and a computer that falls behind with run-ahead gets one frame less, with a notice.
 - **Sacar canciones: Kirby's Dream Land 2 (Game Boy) now gives its whole soundtrack, 34 songs
   instead of one.** The game asks for a song through a routine that is only a `JP HL` (a bank call),
   so the routine itself was never seen being called and its song numbers never tried. A routine

@@ -1344,6 +1344,12 @@ msgstr "RPG"
 msgid "Run-ahead (menos latencia)"
 msgstr "Run-ahead (menos latência)"
 
+msgid "Run-ahead bajado a %d: el ordenador no llega a tiempo con más."
+msgstr "Run-ahead reduzido para %d: o computador não chega a tempo com mais."
+
+msgid "Run-ahead desactivado: el ordenador no llega a tiempo con él."
+msgstr "Run-ahead desativado: o computador não chega a tempo com ele."
+
 msgid "Run-ahead desactivado: no se pudo volver al fotograma actual."
 msgstr "Run-ahead desativado: não foi possível voltar ao quadro atual."
 
