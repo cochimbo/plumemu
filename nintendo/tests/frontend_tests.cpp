@@ -85,8 +85,15 @@ void testRunAheadOption() {
 
     // The frame delay, the graphics card's sync and the sound's latency, kept and bounded.
     Settings lag;
-    check(lag.frameDelay == 0 && lag.gpuSync && lag.audioLatency == 50, "latencia: por defecto sin retardo, con sync y 50 ms");
-    std::istringstream bad("[speed]\nframe_delay = 99\ngpu_sync = no\n[audio]\nlatency_ms = 7\n");
+    check(lag.frameDelay == 0 && !lag.gpuSync && lag.audioLatency == 50, "latencia: por defecto sin retardo, sin sync y 50 ms");
+    {
+        Settings old;
+        std::istringstream first("[speed]\ngpu_sync = yes\n");
+        Settings::parse(first, old);
+        check(!old.gpuSync, "latencia: el gpu_sync de antes (activo en todos) no se lee");
+    }
+    lag.gpuSync = true;
+    std::istringstream bad("[speed]\nframe_delay = 99\ngpu_finish = no\n[audio]\nlatency_ms = 7\n");
     Settings::parse(bad, lag);
     check(lag.frameDelay == Settings::kMaxFrameDelay && !lag.gpuSync && lag.audioLatency == 50,
           "latencia: retardo acotado, sync apagado, una latencia que no es de la lista no se toma");
