@@ -243,12 +243,105 @@ void decorateWindows() {
     }
 }
 
+void drawBackdrop(ImDrawList* d, ImVec2 min, ImVec2 max, double seconds) {
+    const float w = max.x - min.x, h = max.y - min.y;
+    if (w <= 0 || h <= 0) return;
+    const float u = std::max(4.0f, std::floor(h / 90.0f));  // one "pixel"
+    const int cols = static_cast<int>(w / u) + 1, rows = static_cast<int>(h / u) + 1;
+    static const ImU32 sky[] = {IM_COL32(0x0B, 0x10, 0x30, 255), IM_COL32(0x10, 0x1A, 0x4A, 255), IM_COL32(0x16, 0x26, 0x6A, 255),
+                                IM_COL32(0x1F, 0x3A, 0x8A, 255), IM_COL32(0x2D, 0x57, 0xB0, 255), IM_COL32(0x4A, 0x7C, 0xD0, 255)};
+    const int bands = static_cast<int>(sizeof sky / sizeof sky[0]);
+    const int rowsPerBand = std::max(1, rows / bands + 1);
+    for (int b = 0; b < bands; ++b) {
+        const float y0 = min.y + b * rowsPerBand * u;
+        if (y0 >= max.y) break;
+        d->AddRectFilled(ImVec2(min.x, y0), ImVec2(max.x, std::min(max.y, y0 + rowsPerBand * u)), sky[b]);
+    }
+    // Stars: a fixed scatter, each blinking on its own beat.
+    const int tick = static_cast<int>(seconds * 3.0);
+    for (int i = 0; i < cols * rows / 60; ++i) {
+        const unsigned hsh = static_cast<unsigned>(i) * 2654435761u;
+        const int cx = static_cast<int>(hsh % static_cast<unsigned>(cols)), cy = static_cast<int>((hsh >> 12) % static_cast<unsigned>(rows * 6 / 10));
+        if ((tick + i) % 3 == 0) continue;
+        const float x = min.x + cx * u, y = min.y + cy * u;
+        d->AddRectFilled(ImVec2(x, y), ImVec2(x + u, y + u), IM_COL32(255, 255, 255, 255));
+    }
+    // The moon.
+    const float mx = min.x + std::floor(cols * 0.8f) * u, my = min.y + std::floor(rows * 0.12f) * u;
+    d->AddRectFilled(ImVec2(mx, my), ImVec2(mx + 8 * u, my + 8 * u), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+    d->AddRectFilled(ImVec2(mx + u, my + u), ImVec2(mx + 7 * u, my + 7 * u), IM_COL32(0xFF, 0xF3, 0xA0, 255));
+    // Mountains: triangular waves, each layer drifting at its own speed.
+    struct Layer { ImU32 color; float base, slope, speed; int period; };
+    const Layer layers[] = {{IM_COL32(0x2A, 0x2A, 0x6A, 255), 0.62f, 0.35f, 0.4f, 70},
+                            {IM_COL32(0x1C, 0x1C, 0x52, 255), 0.72f, 0.5f, 1.0f, 46},
+                            {IM_COL32(0x10, 0x10, 0x36, 255), 0.82f, 0.4f, 2.4f, 30}};
+    for (const Layer& l : layers) {
+        const int shift = static_cast<int>(seconds * l.speed);
+        for (int c = 0; c < cols; ++c) {
+            const int k = (c + shift) % l.period;
+            const float tri = std::abs(static_cast<float>(k) - l.period * 0.5f);
+            const int top = static_cast<int>(rows * l.base - tri * l.slope);
+            const float y = min.y + top * u;
+            if (y >= max.y) continue;
+            d->AddRectFilled(ImVec2(min.x + c * u, y), ImVec2(min.x + (c + 1) * u, max.y), l.color);
+        }
+    }
+    // A scanline veil, every other row of pixels.
+    for (float y = min.y; y < max.y; y += u * 2)
+        d->AddRectFilled(ImVec2(min.x, y + u), ImVec2(max.x, y + u * 2 > max.y ? max.y : y + u * 2), IM_COL32(0, 0, 0, 26));
+}
+
+void drawPixelCover(ImDrawList* d, ImVec2 min, ImVec2 max, const char* seed) {
+    unsigned h = 2166136261u;
+    for (const char* c = seed; *c; ++c) h = (h ^ static_cast<unsigned char>(*c)) * 16777619u;
+    auto rnd = [&h]() {
+        h = h * 1103515245u + 12345u;
+        return (h >> 16) & 0x7FFF;
+    };
+    const float hue = static_cast<float>(h % 360) / 360.0f;
+    auto col = [](float hh, float sat, float val) {
+        float r, g, b;
+        ImGui::ColorConvertHSVtoRGB(hh - std::floor(hh), sat, val, r, g, b);
+        return IM_COL32(static_cast<int>(r * 255), static_cast<int>(g * 255), static_cast<int>(b * 255), 255);
+    };
+    const float w = max.x - min.x, hgt = max.y - min.y;
+    const int cols = 16, rows = std::max(8, static_cast<int>(std::round(cols * hgt / w)));
+    const float cw = w / cols, ch = hgt / rows;
+    auto cell = [&](int x, int y, int nx, int ny, ImU32 c) {
+        d->AddRectFilled(ImVec2(std::floor(min.x + x * cw), std::floor(min.y + y * ch)),
+                         ImVec2(std::floor(min.x + (x + nx) * cw), std::floor(min.y + (y + ny) * ch)), c);
+    };
+    for (int b = 0; b < 6; ++b)  // the sky, dark at the top
+        cell(0, b * rows / 6, cols, (b + 1) * rows / 6 - b * rows / 6, col(hue, 0.75f - b * 0.07f, 0.22f + b * 0.11f));
+    const int sun = static_cast<int>(rnd() % 8) + 3;
+    cell(sun, rows / 10, 3, 3, col(hue + 0.12f, 0.5f, 1.0f));
+    const int phase = static_cast<int>(rnd() % 9);
+    for (int x = 0; x < cols; ++x) {  // mountains
+        const int top = rows * 62 / 100 - std::abs(((x + phase) % 8) - 4) * rows / 40 - static_cast<int>(rnd() % 2);
+        cell(x, top, 1, rows - top, col(hue, 0.7f, 0.18f));
+    }
+    // A character in the middle: 4x7 cells, mirrored, with its black outline.
+    bool bits[7][4];
+    for (auto& row : bits) for (bool& v : row) v = rnd() % 100 < 58;
+    const int ox = (cols - 8) / 2, oy = rows * 28 / 100;
+    for (int pass = 0; pass < 2; ++pass)
+        for (int y = 0; y < 7; ++y)
+            for (int x = 0; x < 8; ++x) {
+                if (!bits[y][x < 4 ? x : 7 - x]) continue;
+                if (pass == 0) cell(ox + x - 0, oy + y - 0, 1, 1, IM_COL32(0, 0, 0, 255));
+                else cell(ox + x, oy + y, 1, 1, y < 2 ? col(hue + 0.5f, 0.35f, 1.0f) : y < 5 ? col(hue + 0.45f, 0.8f, 0.95f) : col(hue + 0.1f, 0.9f, 0.9f));
+            }
+    cell(ox + 2, oy + 2, 1, 1, IM_COL32(255, 255, 255, 255));
+    cell(ox + 5, oy + 2, 1, 1, IM_COL32(255, 255, 255, 255));
+    d->AddRect(min, max, IM_COL32(0, 0, 0, 255), 0.0f, 0, 2.0f);
+}
+
 bool primaryButton(const char* label, float width) {
     ImFont* font = gFonts.title ? gFonts.title : ImGui::GetFont();
     const float size = font->FontSize;
     const char* end = ImGui::FindRenderedTextEnd(label);
     const ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
-    const float h = std::floor(size + ImGui::GetStyle().FramePadding.y * 3.0f);
+    const float h = std::floor(size * 2.5f + ImGui::GetStyle().FramePadding.y);
     const float w = width < 0 ? ImGui::GetContentRegionAvail().x : width;
     const ImVec2 a = ImGui::GetCursorScreenPos();
     const bool pressed = ImGui::InvisibleButton(label, ImVec2(w, h));
@@ -257,9 +350,11 @@ bool primaryButton(const char* label, float width) {
     const float u = std::max(2.0f, std::floor(h / 9.0f));
     block(d, a, ImVec2(a.x + w, a.y + h), held ? kRedDark : kRed, hovered ? IM_COL32(255, 255, 255, 140) : kRedLit,
           IM_COL32(0, 0, 0, 120), u);
-    if (hovered) {
-        const ImU32 gold = kGold;
-        d->AddRect(ImVec2(a.x - u, a.y - u), ImVec2(a.x + w + u, a.y + h + u), gold, 0.0f, 0, u);
+    if (hovered) {  // the gold cursor frame, inside so no window's clip cuts it
+        d->AddRect(ImVec2(a.x + u, a.y + u), ImVec2(a.x + w - u, a.y + h - u), kGold, 0.0f, 0, u);
+        const float s2 = h * 0.28f;  // and a pointer in the left margin
+        const ImVec2 c(a.x + u * 3 + s2 * 0.5f, a.y + h * 0.5f);
+        d->AddTriangleFilled(ImVec2(c.x - s2 * 0.4f, c.y - s2 * 0.5f), ImVec2(c.x - s2 * 0.4f, c.y + s2 * 0.5f), ImVec2(c.x + s2 * 0.5f, c.y), kGold);
     }
     shadowText(d, ImVec2(std::floor(a.x + (w - t.x) * 0.5f), std::floor(a.y + (h - t.y) * 0.5f + (held ? u : 0))), size, label, end,
                IM_COL32_WHITE);

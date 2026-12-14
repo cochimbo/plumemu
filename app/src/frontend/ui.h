@@ -499,6 +499,7 @@ private:
     void drawStateOptions(int tab, const UiState& state, UiActions& out);
     bool handleStateMenu(const SDL_Event& e);
     void drawOverlays(const UiState& state);
+    void drawHome(const UiState& state, UiActions& out);  // the start screen: backdrop, logo and the main buttons
     void drawCrosshairs(const UiState& state);
     // The FPS counter and its graph, in settings_.fpsCorner; `badge` says the speed badge
     // takes the top right corner.
@@ -616,6 +617,7 @@ private:
     OnScreenKeyboard osk_;       // console mode's, while a text box is being typed in with the pad
     bool typedOnKeys_ = false;   // the last thing pressed was a real keyboard's: no on-screen one    // the menu bar was hidden and is shown while the pad is on it
     int menuHeight_ = 0;
+    bool homeFocused_ = false;  // the start screen's first button was given the pad's focus
     Capture capture_;
     struct StateMenu {
         static constexpr int kTabs = 6;  // Estados, Imagen, 3D, Sonido, Velocidad, Sistema

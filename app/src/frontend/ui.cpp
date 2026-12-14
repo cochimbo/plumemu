@@ -299,6 +299,7 @@ UiActions Ui::frame(const UiState& state) {
     }
     osk_.draw();
     drawOverlays(state);
+    drawHome(state, out);
     drawCrosshairs(state);
     hideIdleCursor(state);
     return out;
@@ -1586,27 +1587,6 @@ void Ui::drawOverlays(const UiState& state) {
                                    ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs;
     const float top = vp->Pos.y + static_cast<float>(menuHeight_);
 
-    if (!state.romLoaded) {
-        // Behind every window, so it never shows through the option windows.
-        // The marquee above the hint, as wide as it is or 60% of the window if narrower.
-        const char* hint = SDL_NumJoysticks() > 0
-                               ? tr("Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10 o A en el mando)")
-                               : tr("Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10)");
-        const ImVec2 size = ImGui::CalcTextSize(hint);
-        const float logoW = logoTexture_ ? std::min(static_cast<float>(logoWidth_), vp->Size.x * 0.6f) : 0.0f;
-        const float logoH = logoTexture_ ? logoW * logoHeight_ / logoWidth_ : 0.0f;
-        const float gap = logoTexture_ ? size.y * 1.5f : 0.0f;
-        // The logo (the emu and the marquee) and the hint, centred in what the menu bar leaves.
-        const float room = vp->Size.y - menuHeight_ - logoH - gap - size.y;
-        const float logoY = top + room * 0.5f;
-        ImDrawList* draw = ImGui::GetBackgroundDrawList();
-        if (logoTexture_) {
-            const ImVec2 a(vp->Pos.x + (vp->Size.x - logoW) * 0.5f, logoY);
-            draw->AddImage(static_cast<ImTextureID>(logoTexture_), a, ImVec2(a.x + logoW, a.y + logoH));
-        }
-        const ImVec2 pos(vp->Pos.x + (vp->Size.x - size.x) * 0.5f, logoY + logoH + gap);
-        draw->AddText(pos, ImGui::GetColorU32(ImGuiCol_Text), hint);
-    }
     const char* badge = nullptr;
     if (state.romLoaded) {
         if (state.paused) badge = tr("PAUSA");
@@ -1660,6 +1640,68 @@ void Ui::drawOverlays(const UiState& state) {
         ImGui::TextUnformatted(toast_.c_str());
         ImGui::End();
     }
+}
+
+// The start screen, until a game is running: a pixel-art night sky behind everything, the
+// emu with its marquee and the main doors (Continuar, Biblioteca, Abrir ROM, Salir) as big
+// buttons the pad, the keyboard and the mouse all move through.
+void Ui::drawHome(const UiState& state, UiActions& out) {
+    if (state.romLoaded) {
+        homeFocused_ = false;
+        return;
+    }
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const float top = vp->Pos.y + static_cast<float>(menuHeight_);
+    theme::drawBackdrop(ImGui::GetBackgroundDrawList(), ImVec2(vp->Pos.x, top), ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
+                        ImGui::GetTime());
+    if (showLibrary_) return;  // the library covers the rest
+    ImDrawList* draw = ImGui::GetBackgroundDrawList();
+    const float buttonW = std::min(vp->Size.x * 0.6f, theme::px(420.0f));
+    const float buttonH = std::floor(theme::fonts().title->FontSize * 2.5f + ImGui::GetStyle().FramePadding.y);
+    const bool recent = !settings_.recent.empty();
+    const int buttons = recent ? 4 : 3;
+    const float stack = buttons * buttonH + (buttons - 1) * theme::px(12.0f);
+    const float logoW = logoTexture_ ? std::min(static_cast<float>(logoWidth_), vp->Size.x * 0.6f) : 0.0f;
+    const float logoH = logoTexture_ ? logoW * logoHeight_ / logoWidth_ : 0.0f;
+    const float gap = theme::px(28.0f);
+    const float room = vp->Size.y - menuHeight_ - logoH - gap - stack;
+    const float logoY = top + std::max(theme::px(8.0f), room * 0.5f);
+    if (logoTexture_) {
+        const ImVec2 a(vp->Pos.x + (vp->Size.x - logoW) * 0.5f, logoY);
+        // The emu bobs up and down in two steps, like a sprite.
+        const float bob = (static_cast<int>(ImGui::GetTime() * 2.0) % 2) ? theme::px(4.0f) : 0.0f;
+        draw->AddImage(static_cast<ImTextureID>(logoTexture_), ImVec2(a.x, a.y - bob), ImVec2(a.x + logoW, a.y + logoH - bob));
+    }
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + (vp->Size.x - buttonW) * 0.5f, logoY + logoH + gap));
+    ImGui::SetNextWindowSize(ImVec2(buttonW, stack + theme::px(8.0f)));
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus;
+    if (!homeFocused_ && !browser_.isOpen()) ImGui::SetNextWindowFocus();
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, theme::px(12.0f)));
+    if (ImGui::Begin("##inicio", nullptr, flags)) {
+        // The first door has the focus (and its gold frame) from the start, for the pad.
+        bool first = !homeFocused_ && !browser_.isOpen();
+        auto door = [&](const std::string& label) {
+            ImGui::PushID(label.c_str());
+            const bool pressed = theme::primaryButton(label.c_str(), buttonW);
+            if (first) {
+                ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
+                GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
+                homeFocused_ = first = false;
+            }
+            ImGui::PopID();
+            return pressed;
+        };
+        if (recent) {
+            if (door(trf("Continuar: %s", fileName(settings_.recent.front()).c_str()))) out.load = settings_.recent.front();
+        }
+        if (door(tr("Biblioteca"))) toggleLibrary();
+        if (door(tr("Abrir ROM..."))) openRequested_ = true;
+        if (door(tr("Salir"))) out.quit = true;
+    }
+    ImGui::End();
+    ImGui::PopStyleVar(2);
 }
 
 void Ui::startMusicBatch() {
@@ -2145,7 +2187,7 @@ void Ui::drawLibrary(UiActions& out) {
     const float top = static_cast<float>(menuHeight_);
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x, vp->Pos.y + top), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(vp->Size.x, vp->Size.y - top), ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(0.96f);
+    ImGui::SetNextWindowBgAlpha(0.9f);
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                                    ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
     if (!ImGui::Begin(tr("Biblioteca"), &showLibrary_, flags)) {
@@ -2732,12 +2774,11 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
             const ImVec2 a(box.x + (coverW - w) * 0.5f, box.y + (coverH - h));
             draw->AddImage(static_cast<ImTextureID>(g.texture), a, ImVec2(a.x + w, a.y + h), ImVec2(r[0], r[1]), ImVec2(r[2], r[3]));
         } else {
-            draw->AddRectFilled(box, ImVec2(box.x + coverW, box.y + coverH), IM_COL32(0x15, 0x15, 0x17, 255));
-            draw->AddRect(box, ImVec2(box.x + coverW, box.y + coverH), IM_COL32(0x44, 0x44, 0x4B, 255));
-            const char* label = g.cover == Library::Cover::Pending ? "..." : systemName(g.system);
-            const ImVec2 size = ImGui::CalcTextSize(label);
-            draw->AddText(ImVec2(box.x + (coverW - size.x) * 0.5f, box.y + (coverH - size.y) * 0.5f),
-                          IM_COL32(140, 146, 160, 255), label);
+            theme::drawPixelCover(draw, box, ImVec2(box.x + coverW, box.y + coverH), g.stem.c_str());
+            if (g.cover == Library::Cover::Pending) {
+                const ImVec2 size = ImGui::CalcTextSize("...");
+                draw->AddText(ImVec2(box.x + (coverW - size.x) * 0.5f, box.y + coverH - size.y - 6), IM_COL32_WHITE, "...");
+            }
         }
         // A note at the top left: its music has been taken out (Sacar canciones).
         if (withMusic.count(g.stem)) {
@@ -2984,11 +3025,7 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
     } else {
         const ImVec2 a = ImGui::GetCursorScreenPos();
         const float h = std::min(width * 1.4f, coverMax);
-        draw->AddRectFilled(a, ImVec2(a.x + width, a.y + h), IM_COL32(0x26, 0x26, 0x2A, 255));
-        draw->AddRect(a, ImVec2(a.x + width, a.y + h), IM_COL32(0x44, 0x44, 0x4B, 255));
-        const char* label = g.cover == Library::Cover::Pending ? "..." : tr("Sin carátula");
-        const ImVec2 size = ImGui::CalcTextSize(label);
-        draw->AddText(ImVec2(a.x + (width - size.x) * 0.5f, a.y + (h - size.y) * 0.5f), IM_COL32(140, 146, 160, 255), label);
+        theme::drawPixelCover(draw, a, ImVec2(a.x + width, a.y + h), g.stem.c_str());
         ImGui::Dummy(ImVec2(width, h));
     }
     ImGui::Spacing();

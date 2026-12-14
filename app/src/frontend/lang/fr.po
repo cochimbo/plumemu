@@ -2484,3 +2484,6 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
+
+msgid "Continuar: %s"
+msgstr "Continuer : %s"

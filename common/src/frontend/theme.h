@@ -33,6 +33,15 @@ inline float px(float pixels) { return pixels * scale(); }
 // title). Between the last End and ImGui::Render.
 void decorateWindows();
 
+// A night sky in big pixels behind everything: bands of blue, twinkling stars, a moon and
+// three ranges of mountains that drift at their own speeds. `seconds` is the animation's
+// clock. Drawn into `d` over the rectangle min..max.
+void drawBackdrop(ImDrawList* d, ImVec2 min, ImVec2 max, double seconds);
+
+// A game's stand-in cover while it has none: a little pixel-art scene (sky, mountains and a
+// character) made from `seed` (the game's name), so each game gets its own. Fills min..max.
+void drawPixelCover(ImDrawList* d, ImVec2 min, ImVec2 max, const char* seed);
+
 // The one action a window is for ("Jugar"): a slanted red button, `width` wide
 // (-1 for all the room left).
 bool primaryButton(const char* label, float width = -1.0f);
