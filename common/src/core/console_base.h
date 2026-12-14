@@ -63,6 +63,12 @@ public:
     // carries no thumbnail and is compressed less.
     bool saveState(std::vector<uint8_t>& out, bool quick = false);
     bool loadState(const std::vector<uint8_t>& in, std::string* error);
+    // A snapshot to come back to within this run of this console (run-ahead, the input lag
+    // measurement): the state's body as it is, neither compressed nor checked, and loaded
+    // without keeping a copy to go back to, so both take a copy of the memory and little
+    // else. Never a file: it is not a savestate (no header, no thumbnail).
+    bool snapshot(std::vector<uint8_t>& out);
+    bool restore(const std::vector<uint8_t>& snapshot);
     // Runs `frames` frames with the same pads, without sound or recordings, shows the
     // last one's picture (drawn even under setDrawing(false)) and goes back to where it
     // was: run-ahead. False if it could not go back.
@@ -143,6 +149,11 @@ protected:
     bool drawing_ = true;
 
 private:
+    // A state's body (the CRC, the header bytes, the frame count and the blocks), with the
+    // thumbnail unless `quick`; and loading one, which takes the blocks in order.
+    void writeBody(StateWriter& body, bool quick);
+    bool readBlocks(StateReader& r, std::vector<uint8_t>& thumbnail);
+
     std::vector<uint8_t> loadedThumbnail_;  // kept until a frame runs after a load
     uint64_t thumbnailFrame_ = 0;
     std::vector<uint8_t> aheadState_;  // runAhead()'s way back, kept to reuse its memory

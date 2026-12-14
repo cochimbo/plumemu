@@ -47,9 +47,7 @@ void ConsoleBase::StateBlocks::raw(const char (&tag)[5], const std::vector<uint8
     body_.raw(data.data(), data.size());
 }
 
-bool ConsoleBase::saveState(std::vector<uint8_t>& out, bool quick) {
-    const StateFormat& format = stateFormat();
-    StateWriter body;
+void ConsoleBase::writeBody(StateWriter& body, bool quick) {
     uint32_t crc = stateCrc();
     body(crc);
     saveStateHeader(body);
@@ -81,6 +79,12 @@ bool ConsoleBase::saveState(std::vector<uint8_t>& out, bool quick) {
             }
         blocks.raw("THMB", w.data());
     }
+}
+
+bool ConsoleBase::saveState(std::vector<uint8_t>& out, bool quick) {
+    const StateFormat& format = stateFormat();
+    StateWriter body;
+    writeBody(body, quick);
 
     mz_ulong packedSize = mz_compressBound(static_cast<mz_ulong>(body.data().size()));
     std::vector<uint8_t> packed(packedSize);
@@ -124,26 +128,8 @@ bool ConsoleBase::loadState(const std::vector<uint8_t>& in, std::string* error) 
     saveState(backup, true);
     beforeLoadBlocks(header.data());
 
-    bool ok = true;
     std::vector<uint8_t> thumbnail;
-    while (ok && !r.atEnd()) {
-        uint32_t id = 0, size = 0;
-        r(id, size);
-        if (!r.ok() || size > r.remaining()) {
-            ok = false;
-            break;
-        }
-        std::vector<uint8_t> data(size);
-        if (!r.raw(data.data(), size)) {
-            ok = false;
-            break;
-        }
-        StateReader b(data.data(), data.size());
-        if (id == fourcc("THMB")) thumbnail = std::move(data);
-        else if (!loadAppBlock(id, b)) ok = loadBlock(id, b);
-        if (ok && !b.ok()) ok = false;
-    }
-    if (!ok) {
+    if (!readBlocks(r, thumbnail)) {
         std::vector<uint8_t> restore;
         if (unpackState(format, backup, restore, &why)) {
             // Back to how it was, through the same code (the backup is a state of this
@@ -161,6 +147,45 @@ bool ConsoleBase::loadState(const std::vector<uint8_t>& in, std::string* error) 
     afterLoad();
     loadedThumbnail_ = std::move(thumbnail);
     thumbnailFrame_ = frames_;
+    return true;
+}
+
+bool ConsoleBase::readBlocks(StateReader& r, std::vector<uint8_t>& thumbnail) {
+    while (!r.atEnd()) {
+        uint32_t id = 0, size = 0;
+        r(id, size);
+        if (!r.ok() || size > r.remaining()) return false;
+        std::vector<uint8_t> data(size);
+        if (!r.raw(data.data(), size)) return false;
+        StateReader b(data.data(), data.size());
+        if (id == fourcc("THMB")) thumbnail = std::move(data);
+        else if (!loadAppBlock(id, b) && !loadBlock(id, b)) return false;
+        if (!b.ok()) return false;
+    }
+    return true;
+}
+
+bool ConsoleBase::snapshot(std::vector<uint8_t>& out) {
+    StateWriter body;
+    writeBody(body, true);
+    out = std::move(body.data());
+    return true;
+}
+
+bool ConsoleBase::restore(const std::vector<uint8_t>& snapshot) {
+    const StateFormat& format = stateFormat();
+    StateReader r(snapshot.data(), snapshot.size());
+    uint32_t crc = 0;
+    std::array<uint8_t, kMaxHeaderBytes> header{};
+    uint64_t frames = 0;
+    if (!readHeader(format, r, crc, header, frames) || crc != stateCrc()) return false;
+    beforeLoadBlocks(header.data());
+    std::vector<uint8_t> thumbnail;
+    if (!readBlocks(r, thumbnail)) return false;
+    frames_ = frames;
+    afterLoad();
+    // The picture on screen is not the snapshot's: the next state draws its own thumbnail.
+    loadedThumbnail_.clear();
     return true;
 }
 
@@ -200,7 +225,7 @@ bool ConsoleBase::stateThumbnail(const StateFormat& format, const std::vector<ui
 
 bool ConsoleBase::runAhead(int frames) {
     if (frames <= 0) return true;
-    if (!saveState(aheadState_, true)) return false;
+    if (!snapshot(aheadState_)) return false;
     beginRunAhead();
     const bool drawing = drawing_;
     for (int i = 1; i <= frames; ++i) {
@@ -209,9 +234,8 @@ bool ConsoleBase::runAhead(int frames) {
     }
     drawing_ = drawing;
     endRunAhead();
-    // The picture is not part of the state, so loading it keeps the one just drawn.
-    std::string error;
-    return loadState(aheadState_, &error);
+    // The picture is not part of the state, so going back keeps the one just drawn.
+    return restore(aheadState_);
 }
 
 }  // namespace plum

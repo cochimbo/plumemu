@@ -51,7 +51,7 @@ InputLagProbe::InputLagProbe(const InputLagOptions& options) : options_(options)
 }
 
 bool InputLagProbe::start(ConsoleBase& console) {
-    if (!console.saveState(phaseState_, true)) {
+    if (!console.snapshot(phaseState_)) {
         done_ = true;
         return false;
     }
@@ -63,7 +63,7 @@ bool InputLagProbe::start(ConsoleBase& console) {
 
 bool InputLagProbe::step(ConsoleBase& console, int frames) {
     if (!started_ || done_) return false;
-    if (!console.saveState(gameState_, true)) {
+    if (!console.snapshot(gameState_)) {
         result_.ok = false;
         done_ = true;
         return false;
@@ -71,11 +71,10 @@ bool InputLagProbe::step(ConsoleBase& console, int frames) {
     const bool drawing = console.drawing();
     console.setDrawing(true);
     console.setQuiet(true);
-    std::string error;
     bool ok = true;
     while (frames > 0 && ok && !done_) {
         // Where this run is: its start (the phase's state) or as far as it got.
-        ok = console.loadState(frame_ == 0 ? phaseState_ : runState_, &error);
+        ok = console.restore(frame_ == 0 ? phaseState_ : runState_);
         if (!ok) break;
         const PadState pad = run_ < 2 ? PadState{} : buttons_[static_cast<size_t>(run_ - 2)].pad;
         console.setPads(pad, PadState{});
@@ -88,11 +87,11 @@ bool InputLagProbe::step(ConsoleBase& console, int frames) {
             ++frame_;
             --frames;
             // A frame at rest from this phase is where the next one starts.
-            if (run_ == 0 && frame_ == 1) ok = console.saveState(nextPhaseState_, true);
+            if (run_ == 0 && frame_ == 1) ok = console.snapshot(nextPhaseState_);
         }
         if (!ok) break;
         if (frame_ < options_.maxFrames) {
-            ok = console.saveState(runState_, true);
+            ok = console.snapshot(runState_);
             break;
         }
         frame_ = 0;
@@ -107,7 +106,7 @@ bool InputLagProbe::step(ConsoleBase& console, int frames) {
         done_ = true;
     }
     console.setQuiet(false);
-    console.loadState(gameState_, &error);
+    console.restore(gameState_);
     console.clearAudio();
     console.setDrawing(drawing);
     return !done_;

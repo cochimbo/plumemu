@@ -547,6 +547,11 @@ int main(int argc, char** argv) {
     };
     RewindBuffer rewind;
     bool runAheadFailed = false;  // the console could not go back once: no more for this game
+    // How long the last turn that ran the game worked (emulating and drawing, not waiting), in ms; and the
+    // run-ahead this computer keeps up with in this game (lowered when it falls behind).
+    double lastWorkMs = 0;
+    int aheadCap = Settings::kMaxRunAhead;
+    int slowTurns = 0;
     double workPeakMs = 0;        // the most a turn's work took lately, for the frame delay
     // The game's input lag, measured by itself while it is played (core/input_lag.h): a few
     // frames of the measurement each turn, so the game does not stop. It starts once the game
@@ -751,6 +756,8 @@ int main(int argc, char** argv) {
             setRewindLimits();
             runAheadFailed = false;
             forgetLagProbe();
+            aheadCap = Settings::kMaxRunAhead;
+            slowTurns = 0;
             autoLoad();
         } else {
             useGameOptions(app->romLoaded ? app->romPath : std::string());
@@ -1397,9 +1404,20 @@ int main(int argc, char** argv) {
                 // forward, where a frame or two less of lag is not felt.
                 // With the measured run-ahead on, a game measured runs ahead by its own lag.
                 const int measured = settings.autoRunAhead ? settings.measuredLag(app->romPath) : -1;
-                const int ahead = fast || runAheadFailed ? 0
-                                  : measured >= 0       ? std::min(measured, Settings::kMaxRunAhead)
-                                                        : settings.runAhead;
+                const int wanted = fast || runAheadFailed ? 0
+                                   : measured >= 0       ? std::min(measured, Settings::kMaxRunAhead)
+                                                         : settings.runAhead;
+                // A computer that cannot run the game that many frames ahead in time (the
+                // game would go slow, its music too) gets one frame less, said once.
+                const double frameMs = frameSeconds * 1000.0;  // a refresh, with high refresh
+                slowTurns = std::min(wanted, aheadCap) > 0 && lastWorkMs >= frameMs * 0.95 ? slowTurns + 1 : 0;
+                if (wanted > 0 && slowTurns >= 90 && !lagProbe) {
+                    aheadCap = std::min(wanted, aheadCap) - 1;
+                    slowTurns = 0;
+                    ui->notify(aheadCap > 0 ? trf("Run-ahead bajado a %d: el ordenador no llega a tiempo con más.", aheadCap)
+                                            : std::string(tr("Run-ahead desactivado: el ordenador no llega a tiempo con él.")));
+                }
+                const int ahead = std::min(wanted, aheadCap);
                 // The game's input lag, measured a little each turn while it is played (not
                 // in fast forward, nor in slow motion, whose pads are not the player's pace).
                 const bool measuring = !fast && !slowMotion && musicSpeed == 1.0;
@@ -1413,7 +1431,12 @@ int main(int argc, char** argv) {
                     if (measuring && !lagProbe && settings.measuredLag(app->romPath) < 0 && lagTries < kLagMaxTries &&
                         lagFrames >= lagNextTry && lagFrames - lagPadFrames < 60)
                         startLagProbe();
-                    if (measuring && lagProbe && !lagProbe->step(*app->console, kLagStepFrames)) lagMeasured();
+                    // Only with time to spare: a turn that already takes half a frame waits.
+                    if (measuring && lagProbe && lastWorkMs < frameMs * 0.5) {
+                        bool more = true;
+                        timed([&] { more = lagProbe->step(*app->console, kLagStepFrames); });
+                        if (!more) lagMeasured();
+                    }
                     const PadState one = input->poll(0, keyboard);
                     ++lagFrames;
                     for (bool PadState::*field : padButtons())
@@ -1518,6 +1541,7 @@ int main(int argc, char** argv) {
                             static_cast<double>(end - turnStart) / freq,
                             turnTarget > 0 ? turnTarget : app->refreshRate());
             lastTurnEnd = end;
+            if (ranFrame) lastWorkMs = static_cast<double>(workEnd - turnStart) * 1000.0 / freq;
         }
         if (capturing) continue;  // as fast as possible
         if (highOn) {  // the swap waited for the refresh
