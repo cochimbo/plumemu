@@ -1,6 +1,8 @@
 // Reads and writes the program's .ini (plumsg.ini or plumnin.ini): the sections both
 // programs have. Built by each program with its own Settings (frontend/settings.h), whose
 // parseKey, writeAudio, writeConsole and writeAfterLibrary add what only its consoles have.
+#include "frontend/secret_store.h"
+#include <filesystem>
 #include "frontend/settings.h"
 
 #include "core/app_info.h"
@@ -241,13 +243,13 @@ void Settings::parse(std::istream& in, Settings& s) {
         } else if (section == "achievements") {
             if (key == "enabled") s.achievements = yes(value);
             else if (key == "user") s.raUser = value;
-            else if (key == "token") s.raToken = value;
+            else if (key == "token") s.raToken = unprotectSecret(value);
             else if (key == "hardcore") s.raHardcore = yes(value);
         } else if (section == "screenscraper") {
             if (key == "user") s.ssUser = value;
-            else if (key == "password") s.ssPassword = value;
+            else if (key == "password") s.ssPassword = unprotectSecret(value);
             else if (key == "dev_id") s.ssDevId = value;
-            else if (key == "dev_password") s.ssDevPassword = value;
+            else if (key == "dev_password") s.ssDevPassword = unprotectSecret(value);
             else if (key == "media") s.ssMedia = value;
             else if (key == "overwrite") s.ssOverwrite = yes(value);
         } else if (section == "recent") {
@@ -282,6 +284,12 @@ void Settings::parse(std::istream& in, Settings& s) {
 bool Settings::save(const std::string& path, const InputConfig& input) const {
     std::ofstream out(path);
     if (!out) return false;
+#ifndef _WIN32
+    // It may hold a password: the owner alone reads it.
+    std::error_code permissionError;
+    std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
+                                 std::filesystem::perm_options::replace, permissionError);
+#endif
     input.write(out);
     write(out);
     return static_cast<bool>(out);
@@ -401,7 +409,7 @@ void Settings::write(std::ostream& out) const {
         << "# the password, which is not saved). hardcore: no rewind, slow motion, cheats or loading states.\n"
         << "enabled = " << flag(achievements) << "\n"
         << "user = " << raUser << "\n"
-        << "token = " << raToken << "\n"
+        << "token = " << protectSecret(raToken) << "\n"
         << "hardcore = " << flag(raHardcore) << "\n"
         << "\n[screenscraper]\n"
         << "# The screenscraper.fr account for the library's media (ScreenScraper asks for the password\n"
@@ -409,9 +417,9 @@ void Settings::write(std::ostream& out) const {
         << "# if this build of " << appInfo().name << " has none of its own. media: the kinds to download, with commas.\n"
         << "# overwrite: downloading again replaces every file (no: only what is missing is added).\n"
         << "user = " << ssUser << "\n"
-        << "password = " << ssPassword << "\n"
+        << "password = " << protectSecret(ssPassword) << "\n"
         << "dev_id = " << ssDevId << "\n"
-        << "dev_password = " << ssDevPassword << "\n"
+        << "dev_password = " << protectSecret(ssDevPassword) << "\n"
         << "media = " << ssMedia << "\n"
         << "overwrite = " << flag(ssOverwrite) << "\n"
         << "\n[recent]\n";

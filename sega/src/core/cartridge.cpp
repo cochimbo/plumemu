@@ -9,6 +9,7 @@
 #include <iterator>
 
 #include "miniz.h"
+#include "core/zip_limits.h"
 
 namespace plumsg {
 
@@ -51,7 +52,7 @@ bool extractRomFromZip(std::vector<uint8_t>& data, const std::string& path, std:
         mz_zip_archive_file_stat st;
         if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory || !hasRomExtension(st.m_filename)) continue;
         size_t size = 0;
-        void* rom = mz_zip_reader_extract_to_heap(&zip, i, &size, 0);
+        void* rom = plum::extractZipEntry(&zip, i, &size);
         if (!rom) {
             if (error) *error = trf("no se puede descomprimir %s de %s", st.m_filename, path.c_str());
             mz_zip_reader_end(&zip);

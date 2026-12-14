@@ -247,7 +247,7 @@ if(TARGET SDL2::SDL2main)
   target_link_libraries(plumemu PRIVATE SDL2::SDL2main)
 endif()
 if(WIN32)
-  target_link_libraries(plumemu PRIVATE comdlg32 wininet dbghelp advapi32 mfplat mfreadwrite mfuuid ole32 propsys)
+  target_link_libraries(plumemu PRIVATE comdlg32 wininet crypt32 dbghelp advapi32 mfplat mfreadwrite mfuuid ole32 propsys)
 endif()
 # ScreenScraper's developer account for plumemu: the installer's build passes it from the
 # repository's secrets. Without one the user can type one in the library's media window.
@@ -337,6 +337,16 @@ if(PLUM_BUILD_TESTS)
   add_executable(plumemu_mcp_tests tests/mcp_tests.cpp)
   target_link_libraries(plumemu_mcp_tests PRIVATE plumemu_mcp_lib)
   add_test(NAME plumemu_mcp COMMAND plumemu_mcp_tests)
+endif()
+
+if(PLUM_BUILD_FUZZERS)
+  # libFuzzer targets: ./fuzz_zip corpus/ (see docs/security-fuzzing.md).
+  foreach(f json zip game state)
+    add_executable(fuzz_${f} tests/fuzz/fuzz_${f}.cpp)
+    target_link_libraries(fuzz_${f} PRIVATE plumemu_mcp_lib)
+    target_include_directories(fuzz_${f} PRIVATE ${PLUM_COMMON_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/miniz)
+    target_link_options(fuzz_${f} PRIVATE -fsanitize=fuzzer)
+  endforeach()
 endif()
 
 if(PLUM_BUILD_TESTS)

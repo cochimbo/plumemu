@@ -14,6 +14,18 @@ El emulador **solo corre mientras se llama a `step` o `press`**: entre llamadas 
 congelado. Eso lo hace determinista (mismos botones, mismas imágenes) y cómodo para un
 modelo, que tarda segundos en contestar.
 
+## Seguridad: limitar las carpetas
+
+Por defecto las herramientas con `path` (`load_game`, `screenshot`, `save_state`, `load_state`, `define_bot`) leen y escriben
+cualquier ruta que el usuario pueda tocar. Si el modelo lee contenido no fiable (una web, un README), una inyección de
+instrucciones podría aprovecharlo. Para confinarlo, pasa las carpetas permitidas (se resuelven `..` y enlaces):
+
+```sh
+claude mcp add plumemu -- /ruta/a/plumemu-mcp --root ~/roms --root ~/plumemu-trabajo
+```
+
+También vale la variable `PLUMEMU_MCP_ROOT` (una carpeta). Fuera de ellas, las herramientas devuelven un error.
+
 ## Para qué sirve (y la arquitectura)
 
 Son tres usos sobre una misma base, `Session` (`app/src/mcp/session.h`): la consola, los

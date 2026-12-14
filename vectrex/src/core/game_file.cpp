@@ -11,6 +11,7 @@
 #include "core/i18n.h"
 #include "core/seven_zip.h"
 #include "miniz.h"
+#include "core/zip_limits.h"
 
 namespace plumvec {
 
@@ -141,7 +142,7 @@ bool readGameFile(const std::string& path, std::vector<uint8_t>& rom, std::strin
     bool found = false;
     if (best >= 0) {
         size_t size = 0;
-        void* bytes = mz_zip_reader_extract_to_heap(&zip, static_cast<mz_uint>(best), &size, 0);
+        void* bytes = plum::extractZipEntry(&zip, static_cast<mz_uint>(best), &size);
         if (bytes) {
             rom.assign(static_cast<uint8_t*>(bytes), static_cast<uint8_t*>(bytes) + size);
             mz_free(bytes);

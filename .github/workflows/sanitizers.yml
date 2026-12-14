@@ -1,0 +1,52 @@
+# Security checks that are too slow for every pull request: the tests built with AddressSanitizer
+# and UBSan, and a minute of each fuzzer (app/tests/fuzz). Nightly, or by hand.
+name: Sanitizers and fuzzing
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  asan:
+    name: tests with ASan and UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build (no window: the cores, the headless runners and the tests)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPLUM_BUILD_FRONTEND=OFF -DPLUM_SANITIZE=ON
+          cmake --build build --parallel
+      - name: Tests
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+          UBSAN_OPTIONS: print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
+  fuzz:
+    name: fuzzers (one minute each)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build the fuzzers with Clang
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang libclang-rt-dev
+          CC=clang CXX=clang++ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLUM_BUILD_FRONTEND=OFF -DPLUM_BUILD_TESTS=OFF -DPLUM_BUILD_FUZZERS=ON
+          cmake --build build --parallel --target fuzz_json fuzz_zip fuzz_game fuzz_state
+      - name: Fuzz
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: |
+          for f in json zip game state; do
+            mkdir -p corpus/$f
+            build/app/fuzz_$f -max_total_time=60 -max_len=65536 -rss_limit_mb=2048 -artifact_prefix=crash-$f- corpus/$f
+          done
+      - name: Keep what crashed
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fuzz-crashes
+          path: crash-*

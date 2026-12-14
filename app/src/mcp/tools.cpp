@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 
 #include "../core/system.h"
 #include "bot.h"
@@ -12,6 +13,42 @@
 
 namespace plumemu {
 namespace mcp {
+
+namespace {
+std::vector<std::filesystem::path> gRoots;
+
+std::filesystem::path resolved(const std::string& p) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::path r = fs::weakly_canonical(fs::absolute(fs::u8path(p), ec), ec);
+    return ec ? fs::path() : r;
+}
+
+bool inside(const std::filesystem::path& file, const std::filesystem::path& root) {
+    auto f = file.begin(), r = root.begin();
+    for (; r != root.end(); ++r, ++f)
+        if (f == file.end() || *f != *r) return false;
+    return true;
+}
+}  // namespace
+
+void setAllowedRoots(const std::vector<std::string>& roots) {
+    gRoots.clear();
+    for (const std::string& r : roots)
+        if (!r.empty()) {
+            const std::filesystem::path p = resolved(r);
+            if (!p.empty()) gRoots.push_back(p);
+        }
+}
+
+std::string checkPath(const std::string& path) {
+    if (gRoots.empty()) return {};
+    const std::filesystem::path p = resolved(path);
+    if (!p.empty())
+        for (const auto& root : gRoots)
+            if (inside(p, root)) return {};
+    return "path outside the folders this server may use (--root): " + path;
+}
 
 std::string base64(const std::vector<uint8_t>& b) {
     static const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -170,6 +207,8 @@ ToolResult loadGame(Session& s, const Json& a) {
     o.lynxBoot = a["lynx_boot"].asString();
     o.pceSystemCard = a["system_card"].asString();
     std::string error;
+    for (const char* key : {"path", "neogeo_bios", "coleco_bios", "vectrex_bios", "atari5200_bios", "lynx_boot", "system_card"})
+        if (a.has(key) && !(error = checkPath(a[key].asString())).empty()) return ToolResult::error(error);
     if (!s.load(path, &error)) return ToolResult::error("cannot load the game: " + error);
     // One frame so there is a picture to see.
     s.step(1);
@@ -280,6 +319,7 @@ ToolResult screenshot(Session& s, const Json& a) {
     r.addPng(png);
     if (a.has("path")) {
         const std::string path = a["path"].asString();
+        if (const std::string why = checkPath(path); !why.empty()) return ToolResult::error(why);
         if (!plum::headless::writeFile(path, png.data(), png.size())) return ToolResult::error("cannot write " + path);
         r.addText("saved to " + path);
     }
@@ -375,6 +415,8 @@ ToolResult stateTool(Session& s, const Json& a, bool save) {
     std::string error;
     const std::string slot = a.has("slot") ? a["slot"].asString() : "default";
     bool ok;
+    if (a.has("path"))
+        if (const std::string why = checkPath(a["path"].asString()); !why.empty()) return ToolResult::error(why);
     if (a.has("path")) ok = save ? s.saveStateFile(a["path"].asString(), &error) : s.loadStateFile(a["path"].asString(), &error);
     else ok = save ? s.saveState(slot, &error) : s.loadState(slot, &error);
     if (!ok) return ToolResult::error(error);
@@ -393,6 +435,9 @@ ToolResult defineBot(Session& s, const Json& a) {
     const std::string name = a["name"].asString();
     if (name.empty() || name == "manual") return ToolResult::error("name is required (and is not \"manual\")");
     Json spec = a["spec"];
+    for (const char* key : {"path", "save_to"})
+        if (a.has(key))
+            if (const std::string why = checkPath(a[key].asString()); !why.empty()) return ToolResult::error(why);
     if (a.has("path")) {
         std::ifstream in(a["path"].asString());
         std::stringstream text;

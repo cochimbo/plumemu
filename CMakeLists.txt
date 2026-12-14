@@ -25,6 +25,27 @@ if(MSVC)
   add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
+# Security: PLUM_SANITIZE builds everything with AddressSanitizer and UBSan (GCC or Clang);
+# PLUM_BUILD_FUZZERS (Clang) also instruments for libFuzzer and builds app/tests/fuzz;
+# PLUM_HARDEN (on) adds the compiler's and linker's protections to Release builds on Linux.
+option(PLUM_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(PLUM_BUILD_FUZZERS "Build the libFuzzer targets (needs Clang)" OFF)
+option(PLUM_HARDEN "Stack protector, FORTIFY_SOURCE, PIE and full RELRO in Release builds (GCC/Clang)" ON)
+if(PLUM_SANITIZE OR PLUM_BUILD_FUZZERS)
+  if(MSVC)
+    message(FATAL_ERROR "PLUM_SANITIZE and PLUM_BUILD_FUZZERS need GCC or Clang")
+  endif()
+  set(_san -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+  if(PLUM_BUILD_FUZZERS)
+    list(APPEND _san -fsanitize=fuzzer-no-link)
+  endif()
+  add_compile_options(${_san})
+  add_link_options(-fsanitize=address,undefined)
+elseif(PLUM_HARDEN AND NOT MSVC AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_compile_options($<$<CONFIG:Release>:-fstack-protector-strong> $<$<CONFIG:Release>:-D_FORTIFY_SOURCE=2> -fPIE)
+  add_link_options(-pie -Wl,-z,relro,-z,now)
+endif()
+
 option(PLUM_BUILD_SEGA "Build the Sega core (Mega Drive, 32X, Mega CD, Master System, Game Gear)" ON)
 option(PLUM_BUILD_NINTENDO "Build the Nintendo core (Game Boy, Game Boy Color, NES, Super Nintendo)" ON)
 option(PLUM_BUILD_PCENGINE "Build the PC Engine / TurboGrafx-16 core" ON)

@@ -13,6 +13,7 @@
 #include "core/i18n.h"
 #include "core/seven_zip.h"
 #include "miniz.h"
+#include "core/zip_limits.h"
 
 namespace plumnin {
 
@@ -68,7 +69,7 @@ bool unzipRom(const std::vector<uint8_t>& data, std::vector<uint8_t>& rom, std::
         mz_zip_archive_file_stat st;
         if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory || !hasRomExtension(st.m_filename)) continue;
         size_t size = 0;
-        void* bytes = mz_zip_reader_extract_to_heap(&zip, i, &size, 0);
+        void* bytes = plum::extractZipEntry(&zip, i, &size);
         if (!bytes) continue;
         rom.assign(static_cast<uint8_t*>(bytes), static_cast<uint8_t*>(bytes) + size);
         mz_free(bytes);

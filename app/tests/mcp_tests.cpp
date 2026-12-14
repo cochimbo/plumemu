@@ -9,6 +9,7 @@
 
 #include "mcp/json.h"
 #include "mcp/server.h"
+#include "mcp/tools.h"
 
 using plumemu::mcp::Json;
 using plumemu::mcp::Server;
@@ -201,11 +202,26 @@ static void gameTests(const std::string& rom) {
     CHECK(!isError(tool(server, "reset", "{\"power_cycle\":true}")));
 }
 
+// With --root, paths outside the allowed folders are refused, ".." included.
+static void rootTests(const std::filesystem::path& dir) {
+    using namespace plumemu::mcp;
+    const std::filesystem::path inner = dir / "allowed";
+    std::filesystem::create_directories(inner);
+    setAllowedRoots({inner.string()});
+    CHECK(checkPath((inner / "a.png").string()).empty());
+    CHECK(!checkPath((dir / "b.png").string()).empty());
+    CHECK(!checkPath((inner / ".." / "b.png").string()).empty());
+    CHECK(!checkPath("/etc/passwd").empty());
+    setAllowedRoots({});
+    CHECK(checkPath("/etc/passwd").empty());
+}
+
 int main() {
     jsonTests();
     protocolTests();
     const std::filesystem::path dir = std::filesystem::temp_directory_path() / "plumemu_mcp_test";
     std::filesystem::create_directories(dir);
+    rootTests(dir);
     gameTests(writeNesProgram(dir));
     std::filesystem::remove_all(dir);
     if (failures) {
