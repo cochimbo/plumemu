@@ -26,7 +26,7 @@ jobs:
           - app: plumemu
             only: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Only documentation changed?
@@ -81,7 +81,7 @@ jobs:
           else
             ./build/app/plumemu-headless --test-rom --frames 120 --png test-rom.png
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.changes.outputs.build == 'true' && matrix.app != 'nintendo'
         with:
           name: test-rom-screenshot-${{ matrix.app }}
@@ -92,7 +92,7 @@ jobs:
   headless:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Only documentation changed?
@@ -324,7 +324,7 @@ jobs:
             --out-dir headless-out/nintendo --do "50-250 a" --wav headless-out/nintendo/test-pattern.wav \
             --hash-log headless-out/nintendo/test-pattern-hashes.txt --json headless-out/nintendo/test-pattern.json
           cp reference-now.txt headless-out/ 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.changes.outputs.build == 'true' && always()
         with:
           name: headless-output

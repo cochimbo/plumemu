@@ -339,6 +339,16 @@ if(PLUM_BUILD_TESTS)
   add_test(NAME plumemu_mcp COMMAND plumemu_mcp_tests)
 endif()
 
+if(PLUM_BUILD_FUZZERS)
+  # libFuzzer targets: ./fuzz_zip corpus/ (see docs/security-fuzzing.md).
+  foreach(f json zip game state)
+    add_executable(fuzz_${f} tests/fuzz/fuzz_${f}.cpp)
+    target_link_libraries(fuzz_${f} PRIVATE plumemu_mcp_lib)
+    target_include_directories(fuzz_${f} PRIVATE ${PLUM_COMMON_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/miniz)
+    target_link_options(fuzz_${f} PRIVATE -fsanitize=fuzzer)
+  endforeach()
+endif()
+
 if(PLUM_BUILD_TESTS)
   # The library's scan and its cache (src/frontend/library_scan.cpp); with --bench FOLDER it
   # times the scan of a real library.
