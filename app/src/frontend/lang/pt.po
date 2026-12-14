@@ -195,12 +195,6 @@ msgstr ""
 msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
 msgstr "Arraste uma ROM para a janela ou use Arquivo > Abrir ROM."
 
-msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10 o A en el mando)"
-msgstr "Arraste uma ROM aqui, use Arquivo > Abrir ROM ou abra a biblioteca (F10 ou A no controle)"
-
-msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10)"
-msgstr "Arraste uma ROM aqui, use Arquivo > Abrir ROM ou abra a biblioteca (F10)"
-
 msgid "Arrastrar o stick izquierdo: girarla   Rueda o stick derecho: zoom   Clic en la caja o A: sacar el cartucho   Clic fuera o B: devolverla"
 msgstr "Arrastar ou stick esquerdo: rodá-la   Roda ou stick direito: zoom   Clique na caixa ou A: tirar o cartucho   Clique fora ou B: devolvê-la"
 
@@ -547,6 +541,9 @@ msgstr "Contador de FPS"
 
 msgid "Contador de FPS (F)"
 msgstr "Contador de FPS (F)"
+
+msgid "Continuar: %s"
+msgstr "Continuar: %s"
 
 msgid "Controles..."
 msgstr "Controles..."
@@ -2016,9 +2013,6 @@ msgstr "Se o neogeo.zip não tiver essa BIOS, usa-se outra das que tiver. Mudá-
 msgid "Silenciar"
 msgstr "Silenciar"
 
-msgid "Sin carátula"
-msgstr "Sem capa"
-
 msgid "Sin elegir"
 msgstr "Não escolhida"
 
@@ -2484,6 +2478,3 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
-
-msgid "Continuar: %s"
-msgstr "Continuar: %s"
