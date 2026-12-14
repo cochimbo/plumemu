@@ -12,6 +12,7 @@
 #include "core/i18n.h"
 #include "core/seven_zip.h"
 #include "miniz.h"
+#include "core/zip_limits.h"
 
 namespace plumatari {
 
@@ -68,7 +69,7 @@ bool firstInZip(const std::vector<uint8_t>& data, Want want, std::vector<uint8_t
         if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory || !want(std::string(st.m_filename))) continue;
         if (st.m_uncomp_size > most) break;
         size_t size = 0;
-        void* bytes = mz_zip_reader_extract_to_heap(&zip, i, &size, 0);
+        void* bytes = plum::extractZipEntry(&zip, i, &size);
         if (!bytes) continue;
         out.assign(static_cast<uint8_t*>(bytes), static_cast<uint8_t*>(bytes) + size);
         mz_free(bytes);

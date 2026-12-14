@@ -36,6 +36,13 @@ struct ToolResult {
     Json toJson() const;
 };
 
+// The folders the tools may read from and write to. Empty (the default) means anywhere the
+// user can; with folders, a path outside them (after resolving "..", links and relative
+// paths) is refused. plumemu-mcp sets them from --root and PLUMEMU_MCP_ROOT.
+void setAllowedRoots(const std::vector<std::string>& roots);
+// "" when `path` may be used, else why not.
+std::string checkPath(const std::string& path);
+
 struct Tool {
     std::string name, description;
     Json inputSchema;

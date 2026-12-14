@@ -14,6 +14,7 @@
 #include "imgui.h"
 #include "frontend/file_dialog.h"
 #include "miniz.h"
+#include "core/zip_limits.h"
 #include "../core/console.h"
 #include "core/i18n.h"
 #include "../core/song_export.h"
@@ -72,7 +73,7 @@ std::vector<std::pair<std::string, std::vector<uint8_t>>> zipTracks(const std::v
         mz_zip_archive_file_stat st;
         if (!mz_zip_reader_file_stat(&archive, i, &st) || st.m_is_directory || !isTrack(st.m_filename)) continue;
         size_t size = 0;
-        void* data = mz_zip_reader_extract_to_heap(&archive, i, &size, 0);
+        void* data = plum::extractZipEntry(&archive, i, &size);
         if (!data) continue;
         const uint8_t* b = static_cast<const uint8_t*>(data);
         out.emplace_back(st.m_filename, std::vector<uint8_t>(b, b + size));

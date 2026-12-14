@@ -64,7 +64,12 @@ Pdfium& pdfium() {
                 lib = SDL_LoadObject((std::string(base) + name).c_str());
                 SDL_free(base);
             }
+            // Not from "wherever the system looks": on Windows that includes the working
+            // folder and the PATH, where a planted DLL of that name would run. Without it
+            // next to the program there are no manuals. Other systems keep the library path.
+#ifndef _WIN32
             if (!lib) lib = SDL_LoadObject(name);
+#endif
             if (lib) break;
         }
         if (!lib) return f;
