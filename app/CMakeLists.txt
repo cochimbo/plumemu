@@ -247,7 +247,7 @@ if(TARGET SDL2::SDL2main)
   target_link_libraries(plumemu PRIVATE SDL2::SDL2main)
 endif()
 if(WIN32)
-  target_link_libraries(plumemu PRIVATE comdlg32 wininet dbghelp advapi32 mfplat mfreadwrite mfuuid ole32 propsys)
+  target_link_libraries(plumemu PRIVATE comdlg32 wininet crypt32 dbghelp advapi32 mfplat mfreadwrite mfuuid ole32 propsys)
 endif()
 # ScreenScraper's developer account for plumemu: the installer's build passes it from the
 # repository's secrets. Without one the user can type one in the library's media window.
