@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -138,6 +139,13 @@ bool Ui::handleEvent(const SDL_Event& e) {
     if (mapWindow_.handleEvent(e)) return true;  // the level map's own window's
     if (e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL)
         lastMouseMove_ = SDL_GetTicks();
+    // The pad in use hides the pointer (and its hover) until the mouse moves again. A motion
+    // of 0 pixels is SDL's own (a window that moved or got the focus), not the hand's.
+    if (e.type == SDL_CONTROLLERBUTTONDOWN ||
+        (e.type == SDL_CONTROLLERAXISMOTION && std::abs(static_cast<int>(e.caxis.value)) > kPadAxisDeadZone))
+        padDriving_ = true;
+    else if ((e.type == SDL_MOUSEMOTION && (e.motion.xrel || e.motion.yrel)) || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL)
+        padDriving_ = false;
     if (capture_.active) {
         if (e.type == SDL_KEYDOWN) {
             if (e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) capture_.active = false;

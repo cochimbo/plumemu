@@ -748,6 +748,9 @@ private:
     std::string error_;  // showError(), until acknowledged
     std::string toast_;
     Uint32 toastUntil_ = 0;
+    // The pad was used after the mouse: the pointer is hidden and hovers nothing until the mouse moves.
+    bool padDriving_ = false;
+    static constexpr int kPadAxisDeadZone = 12000;  // of 32767: a stick pushed on purpose
     Uint32 lastMouseMove_ = 0;  // SDL_GetTicks() of the last mouse motion, click or wheel
 };
 

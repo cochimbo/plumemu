@@ -124,6 +124,8 @@ UiActions Ui::frame(const UiState& state) {
     }
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL2_NewFrame();
+    // With the pad in hand, the pointer left where it was must not light what is under it.
+    if (padDriving_) ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);
     ImGui::NewFrame();
 
     drawMenuBar(state, out);
@@ -345,6 +347,10 @@ void Ui::hideIdleCursor(const UiState& state) {
                             (editor_ && editor_->isOpen()) || nintendoEditor_.isOpen() || score_.isOpen() || (achievements_ && achievements_->windowOpen()) ||
                             !error_.empty() || capture_.active ||
                             ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) || ImGui::GetIO().WantCaptureMouse;
+    if (padDriving_) {  // the pad is in use, in the game or in any menu: no pointer until the mouse moves
+        ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+        return;
+    }
     const bool playing = state.romLoaded && !state.paused;
     if (playing && !windowOpen && SDL_GetTicks() - lastMouseMove_ >= kCursorIdleMs)
         ImGui::SetMouseCursor(ImGuiMouseCursor_None);
