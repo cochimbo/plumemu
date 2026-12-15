@@ -168,7 +168,6 @@ private:
     void drawExport();
     void finishExport();
     void stopRecording(Console* console, bool keep);
-    void saveSnapshot(Console* console);  // the SNES's music now, as an .spc
     static int songsIn(const std::string& folder);  // .vgm, .vgz and .zip
     ConsoleSystem trackSystem() const;  // whose channels the lists show
 

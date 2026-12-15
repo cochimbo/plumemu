@@ -123,10 +123,7 @@ there is:
   through the synthesizer, it lists the instruments heard so far. It is heard at once in
   the game and saved per game in `sound/<game>.ini`, in plumsg's format.
   **Record from the game** saves what plays while you play, and **Open .vgm...** takes a
-  file or a vgmrips pack. On the Super Nintendo, whose sound processor plays a song by
-  itself, **Save what's playing** keeps the song as an `.spc` that goes on exactly as in
-  the game (plumnin's own state of the processor rides after the file; other players read
-  the usual SPC), and **Open .spc...** takes those of snesmusic.org. On the Game Boy, the Color and the NES, **Get songs** finds
+  file or a vgmrips pack. On the Super Nintendo, **Open .spc...** takes those of snesmusic.org. On the Game Boy, the Color and the NES, **Get songs** finds
   them all by itself: it runs the game for a while watching the processor, finds the
   sound driver (the routine called a few dozen times a second under which the chip is
   written) and how the game asks it for a song (a routine called with its number, or a

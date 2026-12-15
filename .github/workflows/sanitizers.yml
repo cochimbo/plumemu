@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Build (no window: the cores, the headless runners and the tests)
+      - name: "Build (no window: the cores, the headless runners and the tests)"
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPLUM_BUILD_FRONTEND=OFF -DPLUM_SANITIZE=ON
           cmake --build build --parallel
