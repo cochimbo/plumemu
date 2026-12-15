@@ -141,8 +141,11 @@ bool Ui::handleEvent(const SDL_Event& e) {
         lastMouseMove_ = SDL_GetTicks();
     // The pad in use hides the pointer (and its hover) until the mouse moves again. A motion
     // of 0 pixels is SDL's own (a window that moved or got the focus), not the hand's.
-    if (e.type == SDL_CONTROLLERBUTTONDOWN ||
-        (e.type == SDL_CONTROLLERAXISMOTION && std::abs(static_cast<int>(e.caxis.value)) > kPadAxisDeadZone))
+    // Any pad: the ones SDL knows as game controllers, and the plain joysticks it does not
+    // (generic USB pads, arcade sticks), with their buttons, sticks and d-pads (hats).
+    if (e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_JOYBUTTONDOWN || (e.type == SDL_JOYHATMOTION && e.jhat.value != SDL_HAT_CENTERED) ||
+        (e.type == SDL_CONTROLLERAXISMOTION && std::abs(static_cast<int>(e.caxis.value)) > kPadAxisDeadZone) ||
+        (e.type == SDL_JOYAXISMOTION && std::abs(static_cast<int>(e.jaxis.value)) > kPadAxisDeadZone))
         padDriving_ = true;
     else if ((e.type == SDL_MOUSEMOTION && (e.motion.xrel || e.motion.yrel)) || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL)
         padDriving_ = false;
