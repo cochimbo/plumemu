@@ -2229,10 +2229,41 @@ void Ui::toggleLibrary() {
     if (shelf_) shelf_->reset();
 }
 
+void Ui::repeatHeldDirection() {
+    if (!held_) return;
+    if (!showLibrary_) {
+        held_ = false;
+        return;
+    }
+    const double now = ImGui::GetTime();
+    // Faster the longer it is held: from ten a second to over thirty.
+    const double interval = std::max(0.03, 0.10 - 0.045 * (now - heldSince_ - 0.4));
+    for (int i = 0; i < 3 && held_ && now >= heldNext_; ++i) {
+        SDL_Event fake;
+        std::memset(&fake, 0, sizeof fake);
+        if (heldPad_) {
+            fake.type = SDL_CONTROLLERBUTTONDOWN;
+            fake.cbutton.button = static_cast<Uint8>(heldCode_);
+        } else {
+            fake.type = SDL_KEYDOWN;
+            fake.key.keysym.scancode = static_cast<SDL_Scancode>(heldCode_);
+        }
+        heldSynthetic_ = true;
+        handleLibrary(fake);
+        heldSynthetic_ = false;
+        heldNext_ += interval;
+    }
+    if (held_ && now >= heldNext_) heldNext_ = now + interval;
+}
+
 bool Ui::handleLibrary(const SDL_Event& e) {
     if (e.type != SDL_KEYDOWN && e.type != SDL_CONTROLLERBUTTONDOWN && e.type != SDL_KEYUP &&
         e.type != SDL_CONTROLLERBUTTONUP && e.type != SDL_TEXTINPUT)
         return false;
+    // The key or button that was held is let go: the repetition stops.
+    if (held_ && ((e.type == SDL_KEYUP && !heldPad_ && e.key.keysym.scancode == heldCode_) ||
+                  (e.type == SDL_CONTROLLERBUTTONUP && heldPad_ && e.cbutton.button == heldCode_)))
+        held_ = false;
     if (browser_.isOpen() || showBios_ || showCheats_ || showGameOptions_) return false;
     const bool typing = ImGui::GetIO().WantTextInput;
     if (typing && e.type != SDL_CONTROLLERBUTTONDOWN && e.type != SDL_CONTROLLERBUTTONUP) {
@@ -2286,6 +2317,17 @@ bool Ui::handleLibrary(const SDL_Event& e) {
             case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: action = NextTab; break;
             case SDL_CONTROLLER_BUTTON_BACK: action = View; break;
             default: break;
+        }
+    }
+    // A direction: the system's own repetition is swallowed, ours takes over (see repeatHeldDirection).
+    if (action == Up || action == Down || action == Left || action == Right) {
+        if (e.type == SDL_KEYDOWN && e.key.repeat) return true;
+        if (!heldSynthetic_) {
+            held_ = true;
+            heldPad_ = e.type == SDL_CONTROLLERBUTTONDOWN;
+            heldCode_ = heldPad_ ? static_cast<int>(e.cbutton.button) : static_cast<int>(e.key.keysym.scancode);
+            heldSince_ = ImGui::GetTime();
+            heldNext_ = heldSince_ + 0.4;  // a pause, then it goes on
         }
     }
     // With a game's menu open the arrows move through it, A picks and B closes it.
@@ -2568,6 +2610,7 @@ void Ui::drawLibrary(UiActions& out) {
         out.settingsChanged = true;
         pendingSave_ = false;
     }
+    repeatHeldDirection();
     drawLibraryHeader(out);
     auto& games = library_.games();
 

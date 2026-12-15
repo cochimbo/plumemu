@@ -409,6 +409,12 @@ private:
     void drawLibraryBoxes(const std::vector<size_t>& visible);
     void drawLibraryDetails(const std::vector<size_t>& visible);
     void libraryItem(bool clicked, int n);
+    // A direction held down in the library goes on moving, faster the longer it is held (the pad's
+    // d-pad has no repeat of its own, and the keyboard's is slow and steady).
+    bool held_ = false, heldPad_ = false, heldSynthetic_ = false;
+    int heldCode_ = 0;
+    double heldSince_ = 0, heldNext_ = 0;
+    void repeatHeldDirection();
     // 0 the grid, 1 the list, 2 the 3D boxes.
     void setLibraryView(int view);
     void buildFonts();
