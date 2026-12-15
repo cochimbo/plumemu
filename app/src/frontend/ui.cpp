@@ -658,6 +658,14 @@ void Ui::drawMenuOptions(const UiState& state, UiActions& out) {
                 }
             ImGui::EndMenu();
         }
+        if (ImGui::BeginMenu(tr("Tamaño del texto"))) {
+            for (int i = 0; i < kTextScaleCount; ++i)
+                if (ImGui::MenuItem(textScaleName(i).c_str(), nullptr, textScaleIndex(settings_.textScale) == i)) {
+                    settings_.textScale = kTextScales[i];
+                    out.settingsChanged = true;
+                }
+            ImGui::EndMenu();
+        }
         if (ImGui::BeginMenu(tr("Modo consola"))) {
             for (int i = 0; i < 3; ++i)
                 if (ImGui::MenuItem(consoleModeName(i).c_str(), nullptr, settings_.consoleMode == i)) {
@@ -1290,6 +1298,14 @@ void Ui::drawVideo(const UiState& state, UiActions& out) {
                 }
             ImGui::EndCombo();
         }
+        if (ImGui::BeginCombo(tr("Tamaño del texto"), textScaleName(textScaleIndex(settings_.textScale)).c_str())) {
+            for (int i = 0; i < kTextScaleCount; ++i)
+                if (ImGui::Selectable(textScaleName(i).c_str(), i == textScaleIndex(settings_.textScale))) {
+                    settings_.textScale = kTextScales[i];
+                    changed = true;
+                }
+            ImGui::EndCombo();
+        }
         const std::string mode = consoleModeName(settings_.consoleMode);
         if (ImGui::BeginCombo(tr("Modo consola"), mode.c_str())) {
             for (int i = 0; i < 3; ++i)
@@ -1437,6 +1453,12 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
         options.push_back({tr("Tamaño de la interfaz"), uiScaleName(scale), true,
                            [this, scale](int dir) {
                                settings_.uiScale = kUiScales[(scale + (dir < 0 ? kUiScaleCount - 1 : 1)) % kUiScaleCount];
+                           },
+                           kSave});
+        const int text = textScaleIndex(settings_.textScale);
+        options.push_back({tr("Tamaño del texto"), textScaleName(text), true,
+                           [this, text](int dir) {
+                               settings_.textScale = kTextScales[(text + (dir < 0 ? kTextScaleCount - 1 : 1)) % kTextScaleCount];
                            },
                            kSave});
     } else if (tab == 2) {

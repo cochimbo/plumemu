@@ -62,7 +62,7 @@ void Ui::buildFonts() {
                                      "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
                                      "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"};
 #endif
-    const float size = std::round(18.0f * scale_);
+    const float size = std::round(18.0f * scale_ * static_cast<float>(settings_.textScale) / 100.0f);
     // The theme's two fonts, each with the other scripts merged into it.
     auto merge = [&](float px) {
         if (fontExtra_.empty()) return;
@@ -255,7 +255,8 @@ float Ui::wantedScale() const {
 
 void Ui::prepareFrame() {
     const float scale = wantedScale();
-    if (scale != scale_) {
+    if (scale != scale_ || settings_.textScale != textScaleApplied_) {
+        textScaleApplied_ = settings_.textScale;
         scale_ = scale;
         theme::apply(scale_);
         fontsDirty_ = true;

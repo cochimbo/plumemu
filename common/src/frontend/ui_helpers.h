@@ -244,8 +244,17 @@ constexpr const char* kFpsCornerNames[] = {N_("Arriba a la izquierda"), N_("Arri
 static_assert(std::size(kFpsCornerNames) == Settings::kFpsCorners, "a name per corner");
 
 // The interface's sizes to choose from, in percent (0 automatic).
-constexpr int kUiScales[] = {0, 75, 100, 125, 150, 175, 200, 250};
+constexpr int kUiScales[] = {0, 50, 60, 75, 100, 125, 150, 175, 200, 250};
 constexpr int kUiScaleCount = static_cast<int>(std::size(kUiScales));
+constexpr int kTextScales[] = {75, 100, 125, 150, 175, 200, 250};
+constexpr int kTextScaleCount = static_cast<int>(std::size(kTextScales));
+inline int textScaleIndex(int percent) {
+    int best = 1;
+    for (int i = 0; i < kTextScaleCount; ++i)
+        if (std::abs(kTextScales[i] - percent) < std::abs(kTextScales[best] - percent)) best = i;
+    return best;
+}
+inline std::string textScaleName(int i) { return std::to_string(kTextScales[i]) + " %"; }
 inline std::string uiScaleName(int i) {
     return kUiScales[i] ? std::to_string(kUiScales[i]) + " %" : std::string(tr("Automático"));
 }

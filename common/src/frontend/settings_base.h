@@ -34,8 +34,11 @@ struct SettingsBase {
     int consoleMode = 0;
     // The size of the interface in percent (kMinUiScale-kMaxUiScale); 0 automatic: 100,
     // or after the screen's height in console mode.
-    static constexpr int kMinUiScale = 75, kMaxUiScale = 250;
+    static constexpr int kMinUiScale = 50, kMaxUiScale = 250;
     int uiScale = 0;
+    // The size of the letters alone, in percent (kMinTextScale-kMaxTextScale), over the interface's size.
+    static constexpr int kMinTextScale = 75, kMaxTextScale = 250;
+    int textScale = 100;
     std::string view = "2D";  // Renderer::name() of the active view
     RenderOptions render;
     // Draw every sprite on a line, without the console's limit that makes them flicker.

@@ -2103,6 +2103,9 @@ msgstr "Tamanho"
 msgid "Tamaño de la interfaz"
 msgstr "Tamanho da interface"
 
+msgid "Tamaño del texto"
+msgstr "Tamanho do texto"
+
 msgid "Tamaño:"
 msgstr "Tamanho:"
 
