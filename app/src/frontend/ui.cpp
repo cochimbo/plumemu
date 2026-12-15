@@ -3495,6 +3495,17 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
                 ImGui::TableNextColumn();
                 ImGui::TextColored(blue, "%s", tr(label));
                 ImGui::TableNextColumn();
+                if (label == rows[0].first) {
+                    // The console's icon, when it has been downloaded, before its name.
+                    loadConsoleIcons();
+                    const ConsoleIcon& icon = consoleIcons_[static_cast<int>(g.system)];
+                    if (icon.texture && icon.width > 0 && icon.height > 0) {
+                        const float ih = ImGui::GetTextLineHeight() * 1.5f;
+                        const float iw = std::min(ih * 3.0f, ih * icon.width / icon.height);
+                        ImGui::Image(static_cast<ImTextureID>(icon.texture), ImVec2(iw, ih));
+                        ImGui::SameLine();
+                    }
+                }
                 ImGui::TextWrapped("%s", value.c_str());
             }
             // Its genres, from ScreenScraper's sheet or by hand, and the button to change them.

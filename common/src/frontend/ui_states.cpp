@@ -306,7 +306,7 @@ void Ui::drawStateSlots(const UiState& state) {
     theme::hint(tr("A / Intro: cargar   Y / Espacio: guardar"));
     ImGui::Separator();
     ImGui::BeginChild("ranuras");
-    const float thumbH = 56.0f;
+    const float thumbH = theme::px(112.0f);  // big enough to recognise the moment
     for (int i = 0; i < static_cast<int>(state.slots.size()); ++i) {
         const SlotInfo& info = state.slots[static_cast<size_t>(i)];
         ImGui::PushID(i);
@@ -329,9 +329,17 @@ void Ui::drawStateSlots(const UiState& state) {
         ImGui::SetCursorPos(start);
         const float thumbW = info.height ? thumbH * static_cast<float>(info.width) / static_cast<float>(info.height) : thumbH * 1.43f;
         if (info.texture) ImGui::Image(static_cast<ImTextureID>(info.texture), ImVec2(thumbW, thumbH));
-        else ImGui::Dummy(ImVec2(thumbW, thumbH));
+        else {
+            // An empty slot: a dark frame the size of a picture, so the list keeps its rhythm.
+            const ImVec2 a = ImGui::GetCursorScreenPos();
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            dl->AddRectFilled(a, ImVec2(a.x + thumbW, a.y + thumbH), theme::tint(IM_COL32(0x0B, 0x10, 0x30, 255)));
+            dl->AddRect(a, ImVec2(a.x + thumbW, a.y + thumbH), theme::tint(IM_COL32(0x3B, 0x4A, 0x8F, 255)), 0.0f, 0, 2.0f);
+            ImGui::Dummy(ImVec2(thumbW, thumbH));
+        }
         ImGui::SameLine();
         ImGui::BeginGroup();
+        ImGui::Dummy(ImVec2(0, thumbH * 0.5f - ImGui::GetTextLineHeight() * 1.1f));  // the text, centred beside the picture
         ImGui::Text(i == settings_.stateSlot ? tr("Ranura %d  (actual)") : tr("Ranura %d"), i);
         if (info.used) ImGui::TextUnformatted(info.when.c_str());
         else ImGui::TextDisabled("%s", tr("vacía"));
