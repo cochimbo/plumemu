@@ -149,6 +149,9 @@ msgstr "Abrir a pasta de SoundFonts"
 msgid "Abrir la carpeta de grabaciones"
 msgstr "Abrir a pasta das gravações"
 
+msgid "Abrir la carpeta de temas"
+msgstr "Abrir a pasta de temas"
+
 msgid "Acerca de plumemu"
 msgstr "Sobre o plumemu"
 
@@ -185,6 +188,9 @@ msgstr "Afastar"
 
 msgid "Anaglifo (gafas rojo y cian)"
 msgstr "Anáglifo (óculos vermelho e ciano)"
+
+msgid "Apariencia"
+msgstr "Aparência"
 
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "O mapa aparecerá aqui: arraste-o para se mover e use a roda para aproximar."
@@ -1314,6 +1320,9 @@ msgstr "Os cartuchos da Vectrex precisam da BIOS da consola (8 KB, ou 4 KB sem M
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Os cartuchos da Lynx (.lnx) iniciam com a ROM de inicialização do console (lynxboot.img, 512 bytes), que o plumemu também não inclui."
 
+msgid "Los colores y las tipografías de todo el programa."
+msgstr "As cores e as tipografias de todo o programa."
+
 msgid "Los cuatro botones del mando de Vectrex van en fila: 1, 2, 3 y 4 en Y, X, B y A."
 msgstr "Os quatro botões do comando da Vectrex estão em fila: 1, 2, 3 e 4 em Y, X, B e A."
 
@@ -1719,6 +1728,9 @@ msgstr "Tela cheia"
 
 msgid "Pantalla completa (F11)"
 msgstr "Tela cheia (F11)"
+
+msgid "Para crear un tema, copia en esa carpeta un archivo .ini con: bg_hue, bg_sat, bg_val (los azules), accent_hue (el rojo), gold_hue (el dorado), text (color 0xRRGGBB), stars (yes/no), font y title_font (archivos TTF)."
+msgstr "Para criar um tema, copie para essa pasta um arquivo .ini com: bg_hue, bg_sat, bg_val (os azuis), accent_hue (o vermelho), gold_hue (o dourado), text (cor 0xRRGGBB), stars (yes/no), font e title_font (arquivos TTF)."
 
 msgid "Para juegos que pintan el cielo en el plano B: no lo levanta en 3D."
 msgstr "Para jogos que pintam o céu no plano B: não o levanta em 3D."

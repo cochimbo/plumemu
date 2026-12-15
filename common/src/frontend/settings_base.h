@@ -39,6 +39,8 @@ struct SettingsBase {
     // The size of the letters alone, in percent (kMinTextScale-kMaxTextScale), over the interface's size.
     static constexpr int kMinTextScale = 75, kMaxTextScale = 250;
     int textScale = 100;
+    // The look (colours, typefaces) by name: one built in or a themes/*.ini of the user's.
+    std::string look = "Noche";
     std::string view = "2D";  // Renderer::name() of the active view
     RenderOptions render;
     // Draw every sprite on a line, without the console's limit that makes them flicker.

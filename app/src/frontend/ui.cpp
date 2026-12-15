@@ -761,6 +761,49 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
     ImGui::EndMainMenuBar();
 }
 
+// Apariencia: the colours and typefaces (a look), the size of the letters and the background.
+void Ui::drawMenuLook(const UiState&, UiActions& out) {
+    ImGui::TextDisabled("%s", tr("Los colores y las tipografías de todo el programa."));
+    for (const theme::Look& l : theme::looks()) {
+        const bool chosen = l.name == settings_.look;
+        if (ImGui::Selectable(l.name.c_str(), chosen)) {
+            settings_.look = l.name;
+            theme::setLook(l.name);
+            theme::apply(scale_);
+            fontsDirty_ = true;
+            out.settingsChanged = true;
+        }
+    }
+    ImGui::Separator();
+    if (ImGui::BeginCombo(tr("Tamaño de la interfaz"), uiScaleName([&] {
+                              int i = 0;
+                              for (int k = 0; k < kUiScaleCount; ++k)
+                                  if (settings_.uiScale == kUiScales[k]) i = k;
+                              return i;
+                          }()).c_str())) {
+        for (int i = 0; i < kUiScaleCount; ++i)
+            if (ImGui::Selectable(uiScaleName(i).c_str(), settings_.uiScale == kUiScales[i])) {
+                settings_.uiScale = kUiScales[i];
+                out.settingsChanged = true;
+            }
+        ImGui::EndCombo();
+    }
+    if (ImGui::BeginCombo(tr("Tamaño del texto"), textScaleName(textScaleIndex(settings_.textScale)).c_str())) {
+        for (int i = 0; i < kTextScaleCount; ++i)
+            if (ImGui::Selectable(textScaleName(i).c_str(), i == textScaleIndex(settings_.textScale))) {
+                settings_.textScale = kTextScales[i];
+                out.settingsChanged = true;
+            }
+        ImGui::EndCombo();
+    }
+    drawLibraryBackgroundMenu(out);
+    ImGui::Separator();
+    if (ImGui::Button(tr("Abrir la carpeta de temas"))) openInSystem(theme::looksFolder());
+    ImGui::TextWrapped("%s", tr("Para crear un tema, copia en esa carpeta un archivo .ini con: bg_hue, bg_sat, bg_val (los azules), "
+                                "accent_hue (el rojo), gold_hue (el dorado), text (color 0xRRGGBB), stars (yes/no), font y "
+                                "title_font (archivos TTF)."));
+}
+
 // The global settings, full screen: a page for each of the old menu bar's menus on the left,
 // the chosen one on the right (its items are the menu's own, drawn here instead of dropped down).
 void Ui::drawSettings(const UiState& state, UiActions& out) {
@@ -768,7 +811,7 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
         const char* name;
         void (Ui::*draw)(const UiState&, UiActions&);
     };
-    std::vector<Page> pages = {{N_("Opciones"), &Ui::drawMenuOptions}, {N_("Sonido"), &Ui::drawMenuSound},
+    std::vector<Page> pages = {{N_("Apariencia"), &Ui::drawMenuLook}, {N_("Opciones"), &Ui::drawMenuOptions}, {N_("Sonido"), &Ui::drawMenuSound},
                                {N_("Consola"), &Ui::drawMenuConsole}, {N_("Scraping"), &Ui::drawMenuScraping},
                                {N_("Red"), &Ui::drawMenuNetwork}};
     if (achievements_) pages.push_back({N_("Logros"), &Ui::drawMenuAchievements});
@@ -800,7 +843,7 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
         settingsPage_ = (settingsPage_ + 1) % count;
     ImDrawList* d = ImGui::GetWindowDrawList();
     const ImVec2 origin = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
-    d->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0x0B, 0x10, 0x30, state.romLoaded ? 235 : 190));
+    d->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), theme::tint(IM_COL32(0x0B, 0x10, 0x30, state.romLoaded ? 235 : 190)));
     // A narrow window (a phone held upright): the pages go in rows across the top, the page below.
     const bool narrow = size.x < 640.0f;
     const float pad = narrow ? theme::px(12.0f) : theme::px(28.0f);
@@ -810,9 +853,9 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     {
         const char* word = tr("Ajustes");
         const ImVec2 at(origin.x + pad, origin.y + pad);
-        d->AddText(title, big, ImVec2(at.x + (narrow ? 2 : 6), at.y + (narrow ? 2 : 6)), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
+        d->AddText(title, big, ImVec2(at.x + (narrow ? 2 : 6), at.y + (narrow ? 2 : 6)), theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)), word);
         d->AddText(title, big, ImVec2(at.x + (narrow ? 1 : 3), at.y + (narrow ? 1 : 3)), IM_COL32(0, 0, 0, 255), word);
-        d->AddText(title, big, at, IM_COL32(0xF4, 0xE9, 0xC8, 255), word);
+        d->AddText(title, big, at, theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), word);
     }
     const float rowH = std::floor(ImGui::GetTextLineHeight() * (narrow ? 1.6f : 1.9f));
     float y = origin.y + (narrow ? pad * 1.3f : pad * 1.6f) + big + theme::px(14.0f);
@@ -831,17 +874,17 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
         const bool chosen = settingsPage_ == i, hover = ImGui::IsItemHovered() || ImGui::IsItemFocused();
         d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
         d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3),
-                         chosen ? IM_COL32(0xC2, 0x26, 0x1E, 255) : hover ? IM_COL32(0x2A, 0x3A, 0x8A, 255) : IM_COL32(0x1A, 0x25, 0x52, 255));
+                         chosen ? theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)) : hover ? theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255)) : theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)));
         if (chosen) {
-            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 3.0f);
+            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 3.0f);
             if (!narrow) {
                 const float s = rowH * 0.3f;
                 d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
-                                     ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+                                     ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)));
             }
         }
         d->AddText(ImVec2(a.x + (narrow ? rowH * 0.65f : 12 + rowH * 0.45f), a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f),
-                   IM_COL32(0xF4, 0xE9, 0xC8, 255), name);
+                   theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
         ImGui::PopID();
         if (narrow) rowX += w + theme::px(6.0f);
         else y += rowH + theme::px(8.0f);
@@ -851,7 +894,7 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     const ImVec2 panelPos = narrow ? ImVec2(origin.x + pad, y) : ImVec2(origin.x + pad + menuW + pad, origin.y + pad);
     const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - (panelPos.y - origin.y) - footH - (narrow ? theme::px(8.0f) : pad));
     ImGui::SetCursorScreenPos(panelPos);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(18.0f), theme::px(14.0f)));
     ImGui::BeginChild("pagina", panelSize, ImGuiChildFlags_Borders);
@@ -863,8 +906,8 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     ImGui::Spacing();
     (this->*pages[static_cast<size_t>(settingsPage_)].draw)(state, out);
     ImGui::EndChild();
-    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
-    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y - footH + 4), IM_COL32(0x3B, 0x4A, 0x8F, 255));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y), theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y - footH + 4), theme::tint(IM_COL32(0x3B, 0x4A, 0x8F, 255)));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + size.y - footH + theme::px(14.0f)));
     theme::hint(tr("L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"));
     ImGui::End();
@@ -1824,6 +1867,8 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
     const float top = vp->Pos.y + static_cast<float>(menuHeight_);
     theme::drawBackdrop(ImGui::GetBackgroundDrawList(), ImVec2(vp->Pos.x, top), ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
                         ImGui::GetTime());
+    // The user's picture, when they chose one for the library, over the sky.
+    drawLibraryBackground(ImVec2(vp->Pos.x, top), ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y), true);
     if (showLibrary_ || showSettings_) return;  // the library and the settings cover the rest
     // The library's games, for the consoles' carousel (looked for once, from the start screen).
     if (!settings_.libraryFolders.empty() && !homeScanned_) {
@@ -1900,10 +1945,10 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                 const float stripH = title->FontSize * 2.6f + ImGui::GetTextLineHeight() + theme::px(14.0f);
                 d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 210));
                 d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)),
-                           IM_COL32(0xF4, 0xE9, 0xC8, 255), systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
+                           theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
                 const std::string num = trf("%d juegos", counts.system[sys]);
-                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)), IM_COL32(0x9F, 0xB0, 0xFF, 255), num.c_str());
-                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 4.0f);
+                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
+                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 4.0f);
                 ImGui::PopID();
             }
             ImGui::EndChild();
@@ -2774,8 +2819,8 @@ void Ui::drawLibraryHeader(UiActions& out) {
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x;
     ImDrawList* d = ImGui::GetWindowDrawList();
-    d->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + h), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
-    d->AddRectFilled(ImVec2(origin.x, origin.y + h - 4), ImVec2(origin.x + width, origin.y + h), IM_COL32(0x3B, 0x4A, 0x8F, 0xFF));
+    d->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + h), theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + h - 4), ImVec2(origin.x + width, origin.y + h), theme::tint(IM_COL32(0x3B, 0x4A, 0x8F, 0xFF)));
     d->AddRectFilled(ImVec2(origin.x, origin.y + h), ImVec2(origin.x + width, origin.y + h + 4), IM_COL32(0, 0, 0, 0xFF));
     const float icon = h - theme::px(8.0f);
     if (iconTexture_)
@@ -2784,10 +2829,10 @@ void Ui::drawLibraryHeader(UiActions& out) {
     const float tx = origin.x + pad + icon + theme::px(12.0f);
     const float ty = origin.y + (h - 4 - title->FontSize) * 0.5f;
     d->AddText(title, title->FontSize, ImVec2(tx + 3, ty + 3), IM_COL32(0, 0, 0, 255), "PLUM");
-    d->AddText(title, title->FontSize, ImVec2(tx, ty), IM_COL32(0xF4, 0xE9, 0xC8, 255), "PLUM");
+    d->AddText(title, title->FontSize, ImVec2(tx, ty), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), "PLUM");
     const float plumW = title->CalcTextSizeA(title->FontSize, 1e9f, 0, "PLUM").x;
     d->AddText(title, title->FontSize, ImVec2(tx + plumW + 3, ty + 3), IM_COL32(0, 0, 0, 255), "EMU");
-    d->AddText(title, title->FontSize, ImVec2(tx + plumW, ty), IM_COL32(0xC2, 0x26, 0x1E, 255), "EMU");
+    d->AddText(title, title->FontSize, ImVec2(tx + plumW, ty), theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)), "EMU");
     const float emuW = title->CalcTextSizeA(title->FontSize, 1e9f, 0, "EMU").x;
     const int tab = settings_.librarySystem;
     const char* where = tab == Settings::kTabAll ? tr("Todos") : tab == Settings::kTabHistory ? tr("Histórico")
@@ -2796,7 +2841,7 @@ void Ui::drawLibraryHeader(UiActions& out) {
                                                        : systemName(static_cast<ConsoleSystem>(std::clamp(tab, 0, kSystemCount - 1)));
     const std::string crumb = std::string(tr("Biblioteca")) + " · " + where;
     const ImVec2 cs = ImGui::CalcTextSize(crumb.c_str());
-    d->AddText(ImVec2(tx + plumW + emuW + theme::px(24.0f), origin.y + (h - 4 - cs.y) * 0.5f), IM_COL32(0x9F, 0xB0, 0xFF, 255), crumb.c_str());
+    d->AddText(ImVec2(tx + plumW + emuW + theme::px(24.0f), origin.y + (h - 4 - cs.y) * 0.5f), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), crumb.c_str());
     // The doors, at the right end.
     const float bw1 = ImGui::CalcTextSize(tr("Herramientas")).x + ImGui::GetStyle().FramePadding.x * 2;
     const float bw2 = ImGui::CalcTextSize(romLoaded_ ? tr("Volver al juego") : tr("Inicio")).x + ImGui::GetStyle().FramePadding.x * 2;
@@ -2828,11 +2873,11 @@ void Ui::drawLibraryRail(const LibraryCounts& n) {
         const float rowW = ImGui::GetContentRegionAvail().x;
         if (ImGui::Selectable(("##" + std::string(name)).c_str(), chosen, 0, ImVec2(rowW, ImGui::GetTextLineHeight() + theme::px(10.0f)))) setLibraryTab(tab);
         ImDrawList* d = ImGui::GetWindowDrawList();
-        if (chosen) d->AddRect(at, ImVec2(at.x + rowW, at.y + ImGui::GetItemRectSize().y), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 2.0f);
+        if (chosen) d->AddRect(at, ImVec2(at.x + rowW, at.y + ImGui::GetItemRectSize().y), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 2.0f);
         const float ty = at.y + theme::px(5.0f);
-        d->AddText(ImVec2(at.x + theme::px(8.0f), ty), IM_COL32(0xF4, 0xE9, 0xC8, 255), name);
+        d->AddText(ImVec2(at.x + theme::px(8.0f), ty), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
         const std::string num = std::to_string(count);
-        d->AddText(ImVec2(at.x + rowW - ImGui::CalcTextSize(num.c_str()).x - theme::px(8.0f), ty), IM_COL32(0x9F, 0xB0, 0xFF, 255), num.c_str());
+        d->AddText(ImVec2(at.x + rowW - ImGui::CalcTextSize(num.c_str()).x - theme::px(8.0f), ty), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
         if (system) ImGui::Unindent(theme::px(14.0f));
         ImGui::PopID();
     }
@@ -2848,8 +2893,8 @@ void Ui::drawLibraryFoot() {
     const ImVec2 winMin = ImGui::GetWindowPos();
     const float x0 = winMin.x, x1 = winMin.x + ImGui::GetWindowSize().x;
     (void)width;
-    d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + h + 400), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
-    d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + 4), IM_COL32(0x3B, 0x4A, 0x8F, 0xFF));
+    d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + h + 400), theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
+    d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + 4), theme::tint(IM_COL32(0x3B, 0x4A, 0x8F, 0xFF)));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + theme::px(14.0f), origin.y + theme::px(12.0f)));
     ImGui::Indent(theme::px(14.0f));
     const char* full = romLoaded_
@@ -2915,10 +2960,10 @@ bool Ui::loadLibraryBackground() {
     return true;
 }
 
-void Ui::drawLibraryBackground(ImVec2 min, ImVec2 max) {
-    ImDrawList* d = ImGui::GetWindowDrawList();
+void Ui::drawLibraryBackground(ImVec2 min, ImVec2 max, bool imageOnly) {
+    ImDrawList* d = imageOnly ? ImGui::GetBackgroundDrawList() : ImGui::GetWindowDrawList();
     const unsigned c = settings_.libraryBackgroundColor;
-    d->AddRectFilled(min, max, IM_COL32((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, 0xFF));
+    if (!imageOnly) d->AddRectFilled(min, max, IM_COL32((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, 0xFF));
     if (!settings_.libraryBackgroundIsImage || settings_.libraryBackgroundImage.empty() || !loadLibraryBackground()) return;
     // The picture fills the area keeping its shape: what is left over is cut, centred.
     const float aw = max.x - min.x, ah = max.y - min.y;
@@ -3160,7 +3205,7 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
         const ImVec4 clip(pos.x + 4, pos.y, pos.x + card.x - 4, pos.y + card.y);
         if (!selected && !ImGui::IsItemHovered())
             draw->AddRectFilled(ImVec2(box.x - 2, box.y + coverH + 2), ImVec2(box.x + coverW + 2, pos.y + card.y - 4),
-                                IM_COL32(0x05, 0x05, 0x06, 235));
+                                theme::tint(IM_COL32(0x05, 0x05, 0x06, 235)));
         draw->AddText(nullptr, 0.0f, ImVec2(pos.x + 6, box.y + coverH + 4), ImGui::GetColorU32(ImGuiCol_Text),
                       g.title.c_str(), nullptr, coverW, &clip);
         ImGui::PopID();

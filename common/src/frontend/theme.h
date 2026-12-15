@@ -5,7 +5,38 @@
 
 #include "imgui.h"
 
+#include <string>
+#include <vector>
+
 namespace theme {
+
+// A look: how the pixel theme is recoloured and typeset. Every colour in the program is
+// drawn for the default night palette (navy plates, red accent, gold cursor, cream text);
+// a look moves them: the blues' hue, saturation and brightness, the red's hue, the gold's
+// hue, and optionally the text's colour, so one set of numbers gives a whole palette.
+// `font` and `titleFont` (TTF files) replace VT323 and Press Start 2P.
+struct Look {
+    std::string name = "Noche";
+    float bgHue = 0;      // degrees added to the blues' hue
+    float bgSat = 1;      // times the blues' saturation
+    float bgVal = 1;      // times the blues' brightness
+    float accentHue = 0;  // degrees added to the red's hue
+    float goldHue = 0;    // degrees added to the gold's hue
+    int text = -1;        // the text's colour 0xRRGGBB, or -1 for the cream
+    bool stars = true;    // the animated sky's stars and moon
+    std::string font, titleFont;
+};
+// The looks built in, then the ones found in the folder given to setLooksFolder (one
+// .ini each: name, bg_hue, bg_sat, bg_val, accent_hue, gold_hue, text, stars, font, title_font).
+const std::vector<Look>& looks();
+void setLooksFolder(const std::string& folder);  // and (re)reads it
+const std::string& looksFolder();
+// The look in use (by name; the first one when unknown). Takes effect on the next apply().
+void setLook(const std::string& name);
+const Look& look();
+// A colour drawn for the default palette, as the look in use shows it.
+ImU32 tint(ImU32 color);
+ImVec4 tint(const ImVec4& color);
 
 // The typefaces, VT323 and Press Start 2P (OFL, built into the executable). Null until addFonts.
 struct Fonts {

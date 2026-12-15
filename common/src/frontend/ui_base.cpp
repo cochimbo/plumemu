@@ -102,6 +102,7 @@ Ui::Ui(SDL_Window* window, SDL_GLContext context, Settings& settings, Input& inp
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;  // window layout is not worth a second settings file
     scale_ = wantedScale();
+    theme::setLook(settings_.look);
     theme::apply(scale_);
     buildFonts();
     ImGui_ImplSDL2_InitForOpenGL(window_, context);
@@ -301,6 +302,15 @@ void Ui::setSoundfonts(std::string included, std::string folder) {
     soundfontFolder_ = std::move(folder);
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::u8path(soundfontFolder_), ec);
+    // The user's looks live next to the SoundFonts, in themes/.
+    {
+        const std::filesystem::path themes = std::filesystem::u8path(soundfontFolder_).parent_path() / "themes";
+        std::filesystem::create_directories(themes, ec);
+        theme::setLooksFolder(themes.u8string());
+        theme::setLook(settings_.look);
+        theme::apply(scale_);
+        fontsDirty_ = true;
+    }
 }
 
 void Ui::drawError() {

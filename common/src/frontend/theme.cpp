@@ -3,6 +3,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <sstream>
 
 #include "imgui_internal.h"  // the windows' title bars
 #include "press_start_2p_ttf.h"
@@ -11,23 +15,25 @@
 namespace theme {
 namespace {
 
+Look gLook;  // the look in use
+
 // The palette: night-blue panels, black frames lit on the inside, plumemu's red as the
 // accent, cream text and a gold cursor.
 constexpr ImU32 kInk = IM_COL32(0x00, 0x00, 0x00, 0xFF);
-constexpr ImU32 kPanel = IM_COL32(0x06, 0x08, 0x1A, 0xFF);
-constexpr ImU32 kPlate = IM_COL32(0x1A, 0x25, 0x52, 0xFF);
-constexpr ImU32 kEdge = IM_COL32(0x3B, 0x4A, 0x8F, 0xFF);
-constexpr ImU32 kCream = IM_COL32(0xF4, 0xE9, 0xC8, 0xFF);
-constexpr ImU32 kMuted = IM_COL32(0x9F, 0xB0, 0xFF, 0xFF);
-constexpr ImU32 kRed = IM_COL32(0xC2, 0x26, 0x1E, 0xFF);
-constexpr ImU32 kRedLit = IM_COL32(0xFF, 0x8A, 0x80, 0xFF);
-constexpr ImU32 kRedDark = IM_COL32(0x5A, 0x0C, 0x08, 0xFF);
-constexpr ImU32 kGold = IM_COL32(0xFF, 0xD2, 0x3A, 0xFF);
-constexpr ImU32 kChrome = kCream;
+ImU32 kPanel = IM_COL32(0x06, 0x08, 0x1A, 0xFF);  // as the look in use shows it
+ImU32 kPlate = IM_COL32(0x1A, 0x25, 0x52, 0xFF);  // as the look in use shows it
+ImU32 kEdge = IM_COL32(0x3B, 0x4A, 0x8F, 0xFF);  // as the look in use shows it
+ImU32 kCream = IM_COL32(0xF4, 0xE9, 0xC8, 0xFF);  // as the look in use shows it
+ImU32 kMuted = IM_COL32(0x9F, 0xB0, 0xFF, 0xFF);  // as the look in use shows it
+ImU32 kRed = IM_COL32(0xC2, 0x26, 0x1E, 0xFF);  // as the look in use shows it
+ImU32 kRedLit = IM_COL32(0xFF, 0x8A, 0x80, 0xFF);  // as the look in use shows it
+ImU32 kRedDark = IM_COL32(0x5A, 0x0C, 0x08, 0xFF);  // as the look in use shows it
+ImU32 kGold = IM_COL32(0xFF, 0xD2, 0x3A, 0xFF);  // as the look in use shows it
+ImU32 kChrome = kCream;
 
 Fonts gFonts;
 
-ImVec4 rgb(int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); }
+ImVec4 rgb(int r, int g, int b, float a = 1.0f) { return tint(ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a)); }
 
 ImFont* addFont(const unsigned char* data, size_t size, float px, const ImWchar* ranges) {
     ImFontConfig cfg;
@@ -65,7 +71,7 @@ float padButton(ImDrawList* d, ImVec2 pos, float line, const char* label, size_t
     const float w = len == 1 ? h : std::floor(t.x + h * 0.6f);
     const ImVec2 a(pos.x, pos.y + (line - h) * 0.5f), b(a.x + w, a.y + h);
     const float u = std::max(1.0f, std::floor(h / 10.0f));
-    ImU32 fill = IM_COL32(0x2A, 0x31, 0x70, 0xFF);
+    ImU32 fill = tint(IM_COL32(0x2A, 0x31, 0x70, 0xFF));
     if (len == 1) {
         switch (label[0]) {  // the Super Nintendo's coloured face buttons
             case 'A': fill = IM_COL32(0x2A, 0x8A, 0x3A, 0xFF); break;
@@ -95,15 +101,199 @@ const Fonts& fonts() { return gFonts; }
 float bodySize(float base) { return std::round(base * 1.35f); }
 float titleSize(float base) { return std::max(8.0f, std::floor(base * 0.9f / 8.0f + 0.5f) * 8.0f); }
 
+namespace {
+// A look's own typeface, read once from its file (kept: the atlas does not own it).
+const std::vector<unsigned char>* readFont(const std::string& file) {
+    static std::map<std::string, std::vector<unsigned char>> cache;
+    if (file.empty()) return nullptr;
+    auto it = cache.find(file);
+    if (it == cache.end()) {
+        std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+        it = cache.emplace(file, std::vector<unsigned char>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>())).first;
+    }
+    return it->second.size() > 1000 ? &it->second : nullptr;
+}
+}  // namespace
+
 void addBodyFont(float size, const ImWchar* ranges) {
+    if (const auto* own = readFont(gLook.font)) {
+        gFonts.body = addFont(own->data(), own->size(), size, ranges);  // a normal typeface: the plain size
+        return;
+    }
     size = bodySize(size);
     gFonts.body = addFont(kVT323, sizeof(kVT323), size, ranges);
 }
 
 void addTitleFont(float size, const ImWchar* ranges) {
+    if (const auto* own = readFont(gLook.titleFont)) {
+        gFonts.title = addFont(own->data(), own->size(), std::floor(size * 1.1f), ranges);
+        return;
+    }
     size = titleSize(size);
     gFonts.title = addFont(kPressStart2P, sizeof(kPressStart2P), size, ranges);
 }
+
+namespace {
+
+float wrapHue(float h) { return h - 360.0f * std::floor(h / 360.0f); }
+
+void toHsv(float r, float g, float b, float& h, float& s, float& v) {
+    const float mx = std::max({r, g, b}), mn = std::min({r, g, b}), d = mx - mn;
+    v = mx;
+    s = mx > 0 ? d / mx : 0;
+    h = 0;
+    if (d > 0) {
+        if (mx == r) h = 60.0f * std::fmod((g - b) / d + 6.0f, 6.0f);
+        else if (mx == g) h = 60.0f * ((b - r) / d + 2.0f);
+        else h = 60.0f * ((r - g) / d + 4.0f);
+    }
+}
+
+void fromHsv(float h, float s, float v, float& r, float& g, float& b) {
+    h = wrapHue(h) / 60.0f;
+    const float c = v * s, x = c * (1 - std::fabs(std::fmod(h, 2.0f) - 1)), m = v - c;
+    const int i = static_cast<int>(h);
+    const float rr[] = {c, x, 0, 0, x, c}, gg[] = {x, c, c, x, 0, 0}, bb[] = {0, 0, x, c, c, x};
+    r = rr[i % 6] + m;
+    g = gg[i % 6] + m;
+    b = bb[i % 6] + m;
+}
+
+}  // namespace
+
+ImVec4 tint(const ImVec4& c) {
+    const Look& l = gLook;
+    if (l.bgHue == 0 && l.bgSat == 1 && l.bgVal == 1 && l.accentHue == 0 && l.goldHue == 0 && l.text < 0) return c;
+    float h, s, v;
+    toHsv(c.x, c.y, c.z, h, s, v);
+    float r = c.x, g = c.y, b = c.z;
+    if (s > 0.25f && h >= 200 && h <= 270) {  // the navy plates
+        fromHsv(h + l.bgHue, std::min(1.0f, s * l.bgSat), std::min(1.0f, v * l.bgVal), r, g, b);
+    } else if (s > 0.4f && (h <= 22 || h >= 340)) {  // the red accent
+        fromHsv(h + l.accentHue, s, v, r, g, b);
+    } else if (s > 0.5f && h >= 35 && h <= 60) {  // the gold
+        fromHsv(h + l.goldHue, s, v, r, g, b);
+    } else if (l.text >= 0 && s > 0.1f && s < 0.4f && v > 0.85f && h >= 35 && h <= 55) {  // the cream text
+        r = static_cast<float>((l.text >> 16) & 0xFF) / 255.0f;
+        g = static_cast<float>((l.text >> 8) & 0xFF) / 255.0f;
+        b = static_cast<float>(l.text & 0xFF) / 255.0f;
+    }
+    return ImVec4(r, g, b, c.w);
+}
+
+ImU32 tint(ImU32 color) {
+    const ImVec4 in = ImGui::ColorConvertU32ToFloat4(color);
+    const ImVec4 out = tint(in);
+    if (out.x == in.x && out.y == in.y && out.z == in.z) return color;
+    return ImGui::ColorConvertFloat4ToU32(out);
+}
+
+namespace {
+
+std::vector<Look> gBuiltIn, gAll;
+std::string gLooksFolder;
+
+Look make(const char* name, float bgHue, float bgSat, float bgVal, float accentHue, float goldHue, int text = -1, bool stars = true) {
+    Look l;
+    l.name = name;
+    l.bgHue = bgHue;
+    l.bgSat = bgSat;
+    l.bgVal = bgVal;
+    l.accentHue = accentHue;
+    l.goldHue = goldHue;
+    l.text = text;
+    l.stars = stars;
+    return l;
+}
+
+// The default palette again, as the look in use shows it.
+void refreshPalette() {
+    kPanel = tint(IM_COL32(0x06, 0x08, 0x1A, 0xFF));
+    kPlate = tint(IM_COL32(0x1A, 0x25, 0x52, 0xFF));
+    kEdge = tint(IM_COL32(0x3B, 0x4A, 0x8F, 0xFF));
+    kCream = tint(IM_COL32(0xF4, 0xE9, 0xC8, 0xFF));
+    kMuted = tint(IM_COL32(0x9F, 0xB0, 0xFF, 0xFF));
+    kRed = tint(IM_COL32(0xC2, 0x26, 0x1E, 0xFF));
+    kRedLit = tint(IM_COL32(0xFF, 0x8A, 0x80, 0xFF));
+    kRedDark = tint(IM_COL32(0x5A, 0x0C, 0x08, 0xFF));
+    kGold = tint(IM_COL32(0xFF, 0xD2, 0x3A, 0xFF));
+    kChrome = kCream;
+}
+
+void readUserLooks() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (gLooksFolder.empty() || !fs::is_directory(fs::u8path(gLooksFolder), ec)) return;
+    std::vector<fs::path> files;
+    for (const auto& e : fs::directory_iterator(fs::u8path(gLooksFolder), ec))
+        if (e.is_regular_file(ec) && e.path().extension() == ".ini") files.push_back(e.path());
+    std::sort(files.begin(), files.end());
+    for (const fs::path& f : files) {
+        Look l;
+        l.name = f.stem().u8string();
+        std::ifstream in(f);
+        std::string line;
+        while (std::getline(in, line)) {
+            const size_t eq = line.find('=');
+            if (eq == std::string::npos || line[0] == '#' || line[0] == ';') continue;
+            auto trim = [](std::string t) {
+                const size_t a = t.find_first_not_of(" \t\r"), b = t.find_last_not_of(" \t\r");
+                return a == std::string::npos ? std::string() : t.substr(a, b - a + 1);
+            };
+            const std::string k = trim(line.substr(0, eq)), v = trim(line.substr(eq + 1));
+            if (k == "name" && !v.empty()) l.name = v;
+            else if (k == "bg_hue") l.bgHue = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "bg_sat") l.bgSat = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "bg_val") l.bgVal = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "accent_hue") l.accentHue = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "gold_hue") l.goldHue = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "text") l.text = v.empty() ? -1 : static_cast<int>(std::strtol(v.c_str() + (v[0] == '#'), nullptr, 16));
+            else if (k == "stars") l.stars = v != "no" && v != "0" && v != "false";
+            else if (k == "font" || k == "title_font") {
+                fs::path p = fs::u8path(v);
+                if (p.is_relative()) p = f.parent_path() / p;
+                (k == "font" ? l.font : l.titleFont) = p.u8string();
+            }
+        }
+        gAll.push_back(l);
+    }
+}
+
+}  // namespace
+
+const std::vector<Look>& looks() {
+    if (gAll.empty()) {
+        gAll = {make("Noche", 0, 1, 1, 0, 0),
+                make("Atardecer", 80, 1, 1.05f, 22, -6),
+                make("Bosque", -100, 0.9f, 0.95f, 140, 0),
+                make("Océano", -30, 1, 1.1f, 190, 10),
+                make("Rosa", 100, 0.9f, 1.1f, 0, 0),
+                make("Fósforo", -120, 0.9f, 0.9f, 110, 0, 0xB6FFB0, true),
+                make("Ceniza", 0, 0.12f, 1.0f, 0, 0, -1, false)};
+        readUserLooks();
+    }
+    return gAll;
+}
+
+void setLooksFolder(const std::string& folder) {
+    gLooksFolder = folder;
+    gAll.clear();
+    const std::string current = gLook.name;
+    looks();
+    setLook(current);
+}
+
+const std::string& looksFolder() { return gLooksFolder; }
+
+void setLook(const std::string& name) {
+    const std::vector<Look>& all = looks();
+    gLook = all.front();
+    for (const Look& l : all)
+        if (l.name == name) gLook = l;
+    refreshPalette();
+}
+
+const Look& look() { return gLook; }
 
 namespace {
 float gScale = 1.0f;
@@ -113,6 +303,7 @@ float scale() { return gScale; }
 
 void apply(float scale) {
     gScale = scale;
+    refreshPalette();
     ImGuiStyle& s = ImGui::GetStyle();
     s = ImGuiStyle();
     ImGui::StyleColorsDark(&s);
@@ -212,7 +403,7 @@ void decorateWindows() {
         if (b >= 2.0f && !(w->Flags & ImGuiWindowFlags_NoBackground)) {
             const ImVec2 lo(w->Pos.x + b, w->Pos.y + b), hi(w->Pos.x + w->Size.x - b, w->Pos.y + w->Size.y - b);
             const float t = std::max(1.0f, std::floor(b * 0.5f));
-            const ImU32 edge = focused ? kEdge : IM_COL32(0x2A, 0x36, 0x6E, 0xFF);
+            const ImU32 edge = focused ? kEdge : tint(IM_COL32(0x2A, 0x36, 0x6E, 0xFF));
             d->AddRect(lo, hi, edge, 0.0f, 0, t);
         }
         if (popup || (w->Flags & ImGuiWindowFlags_NoTitleBar)) continue;
@@ -224,7 +415,7 @@ void decorateWindows() {
         const float inner = b + std::max(1.0f, std::floor(b * 0.5f));
         d->PushClipRect(bar.Min, bar.Max, false);
         d->AddRectFilled(ImVec2(bar.Min.x + inner, bar.Min.y + inner), ImVec2(right, bar.Max.y),
-                         focused ? IM_COL32(0x0F, 0x16, 0x40, 0xFF) : kPanel);
+                         focused ? tint(IM_COL32(0x0F, 0x16, 0x40, 0xFF)) : kPanel);
         const char* end = ImGui::FindRenderedTextEnd(w->Name);
         const ImVec2 text = gFonts.title->CalcTextSizeA(size, 1e9f, 0.0f, w->Name, end);
         const float block = std::floor(bar.GetHeight() * 0.5f);
@@ -238,7 +429,7 @@ void decorateWindows() {
         d->PopClipRect();
         if (!w->Collapsed)
             d->AddRectFilled(ImVec2(bar.Min.x + inner, bar.Max.y - 3), ImVec2(bar.Max.x - inner, bar.Max.y),
-                             focused ? kEdge : IM_COL32(0x2A, 0x36, 0x6E, 0xFF));
+                             focused ? kEdge : tint(IM_COL32(0x2A, 0x36, 0x6E, 0xFF)));
         d->PopClipRect();
     }
 }
@@ -248,8 +439,8 @@ void drawBackdrop(ImDrawList* d, ImVec2 min, ImVec2 max, double seconds) {
     if (w <= 0 || h <= 0) return;
     const float u = std::max(4.0f, std::floor(h / 90.0f));  // one "pixel"
     const int cols = static_cast<int>(w / u) + 1, rows = static_cast<int>(h / u) + 1;
-    static const ImU32 sky[] = {IM_COL32(0x0B, 0x10, 0x30, 255), IM_COL32(0x10, 0x1A, 0x4A, 255), IM_COL32(0x16, 0x26, 0x6A, 255),
-                                IM_COL32(0x1F, 0x3A, 0x8A, 255), IM_COL32(0x2D, 0x57, 0xB0, 255), IM_COL32(0x4A, 0x7C, 0xD0, 255)};
+    const ImU32 sky[] = {tint(IM_COL32(0x0B, 0x10, 0x30, 255)), tint(IM_COL32(0x10, 0x1A, 0x4A, 255)), tint(IM_COL32(0x16, 0x26, 0x6A, 255)),
+                         tint(IM_COL32(0x1F, 0x3A, 0x8A, 255)), tint(IM_COL32(0x2D, 0x57, 0xB0, 255)), tint(IM_COL32(0x4A, 0x7C, 0xD0, 255))};
     const int bands = static_cast<int>(sizeof sky / sizeof sky[0]);
     const int rowsPerBand = std::max(1, rows / bands + 1);
     for (int b = 0; b < bands; ++b) {
@@ -259,7 +450,7 @@ void drawBackdrop(ImDrawList* d, ImVec2 min, ImVec2 max, double seconds) {
     }
     // Stars: a fixed scatter, each blinking on its own beat.
     const int tick = static_cast<int>(seconds * 3.0);
-    for (int i = 0; i < cols * rows / 60; ++i) {
+    for (int i = 0; gLook.stars && i < cols * rows / 60; ++i) {
         const unsigned hsh = static_cast<unsigned>(i) * 2654435761u;
         const int cx = static_cast<int>(hsh % static_cast<unsigned>(cols)), cy = static_cast<int>((hsh >> 12) % static_cast<unsigned>(rows * 6 / 10));
         if ((tick + i) % 3 == 0) continue;
@@ -268,13 +459,15 @@ void drawBackdrop(ImDrawList* d, ImVec2 min, ImVec2 max, double seconds) {
     }
     // The moon.
     const float mx = min.x + std::floor(cols * 0.8f) * u, my = min.y + std::floor(rows * 0.12f) * u;
-    d->AddRectFilled(ImVec2(mx, my), ImVec2(mx + 8 * u, my + 8 * u), IM_COL32(0xFF, 0xD2, 0x3A, 255));
-    d->AddRectFilled(ImVec2(mx + u, my + u), ImVec2(mx + 7 * u, my + 7 * u), IM_COL32(0xFF, 0xF3, 0xA0, 255));
+    if (gLook.stars) {
+        d->AddRectFilled(ImVec2(mx, my), ImVec2(mx + 8 * u, my + 8 * u), tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)));
+        d->AddRectFilled(ImVec2(mx + u, my + u), ImVec2(mx + 7 * u, my + 7 * u), tint(IM_COL32(0xFF, 0xF3, 0xA0, 255)));
+    }
     // Mountains: triangular waves, each layer drifting at its own speed.
     struct Layer { ImU32 color; float base, slope, speed; int period; };
-    const Layer layers[] = {{IM_COL32(0x2A, 0x2A, 0x6A, 255), 0.62f, 0.35f, 0.4f, 70},
-                            {IM_COL32(0x1C, 0x1C, 0x52, 255), 0.72f, 0.5f, 1.0f, 46},
-                            {IM_COL32(0x10, 0x10, 0x36, 255), 0.82f, 0.4f, 2.4f, 30}};
+    const Layer layers[] = {{tint(IM_COL32(0x2A, 0x2A, 0x6A, 255)), 0.62f, 0.35f, 0.4f, 70},
+                            {tint(IM_COL32(0x1C, 0x1C, 0x52, 255)), 0.72f, 0.5f, 1.0f, 46},
+                            {tint(IM_COL32(0x10, 0x10, 0x36, 255)), 0.82f, 0.4f, 2.4f, 30}};
     for (const Layer& l : layers) {
         const int shift = static_cast<int>(seconds * l.speed);
         for (int c = 0; c < cols; ++c) {
@@ -371,7 +564,7 @@ bool switchButton(const char* id, bool* on, const char* onLabel, const char* off
     const bool hovered = ImGui::IsItemHovered();
     ImDrawList* d = ImGui::GetWindowDrawList();
     const ImVec2 b(a.x + size.x, a.y + size.y);
-    if (*on) d->AddRectFilled(a, b, hovered ? IM_COL32(0xE0, 0x3A, 0x2E, 0xFF) : kRed);
+    if (*on) d->AddRectFilled(a, b, hovered ? tint(IM_COL32(0xE0, 0x3A, 0x2E, 0xFF)) : kRed);
     else d->AddRectFilled(a, b, ImGui::GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg));
     d->AddRect(a, b, kInk, 0.0f, 0, 2.0f);
     const char* label = *on ? onLabel : offLabel;

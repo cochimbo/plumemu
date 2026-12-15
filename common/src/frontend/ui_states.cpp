@@ -175,9 +175,9 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
         const char* word = tr("Pausa");
         const ImVec2 at(origin.x + pad, origin.y + pad);
         const float o = narrow ? 1.0f : 3.0f;
-        d->AddText(title, big, ImVec2(at.x + 2 * o, at.y + 2 * o), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
+        d->AddText(title, big, ImVec2(at.x + 2 * o, at.y + 2 * o), theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)), word);
         d->AddText(title, big, ImVec2(at.x + o, at.y + o), IM_COL32(0, 0, 0, 255), word);
-        d->AddText(title, big, at, IM_COL32(0xF4, 0xE9, 0xC8, 255), word);
+        d->AddText(title, big, at, theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), word);
     }
     // The pages, one under another (in rows when narrow).
     const float rowH = std::floor(ImGui::GetTextLineHeight() * (narrow ? 1.6f : 1.9f));
@@ -202,17 +202,17 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
         const bool chosen = stateMenu_.tab == t, hover = ImGui::IsItemHovered();
         d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
         d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3),
-                         chosen ? IM_COL32(0xC2, 0x26, 0x1E, 255) : hover ? IM_COL32(0x2A, 0x3A, 0x8A, 255) : IM_COL32(0x1A, 0x25, 0x52, 255));
+                         chosen ? theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)) : hover ? theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255)) : theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)));
         if (chosen) {
-            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 3.0f);
+            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 3.0f);
             if (!narrow) {
                 const float s = rowH * 0.3f;
                 d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
-                                     ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+                                     ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)));
             }
         }
         d->AddText(ImVec2(a.x + (narrow ? rowH * 0.65f : 12 + rowH * 0.45f), a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f),
-                   IM_COL32(0xF4, 0xE9, 0xC8, 255), name);
+                   theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
         ImGui::PopID();
         if (narrow) rowX += w + theme::px(6.0f);
         else y += rowH + theme::px(8.0f);
@@ -224,7 +224,7 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
     const ImVec2 panelPos = narrow ? ImVec2(origin.x + pad, y) : ImVec2(origin.x + pad + menuW + pad, origin.y + pad);
     const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - (panelPos.y - origin.y) - footH - (narrow ? theme::px(8.0f) : pad));
     ImGui::SetCursorScreenPos(panelPos);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(18.0f), theme::px(14.0f)));
     ImGui::BeginChild("pagina", panelSize, ImGuiChildFlags_Borders);
@@ -239,8 +239,8 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
     else drawStateOptions(stateMenu_.tab, state, out);
     ImGui::EndChild();
     // The foot.
-    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
-    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y - footH + 4), IM_COL32(0x3B, 0x4A, 0x8F, 255));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y), theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y - footH + 4), theme::tint(IM_COL32(0x3B, 0x4A, 0x8F, 255)));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + size.y - footH + theme::px(14.0f)));
     theme::hint(tr("L1 / R1 (o Q / E): cambiar de pestaña   B / Esc: cerrar"));
     ImGui::End();

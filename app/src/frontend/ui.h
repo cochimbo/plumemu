@@ -356,6 +356,7 @@ private:
     void drawMenuSound(const UiState& state, UiActions& out);
     void drawMenuOptions(const UiState& state, UiActions& out);
     void drawMenuHelp(const UiState& state, UiActions& out);
+    void drawMenuLook(const UiState& state, UiActions& out);
 
     void drawSoundMenu(const UiState& state, UiActions& out);
     void chooseSoundfont(UiActions& out);
@@ -394,7 +395,7 @@ private:
     void drawLibraryGrid(const std::vector<size_t>& visible);
     // The library's background behind the games (grid and list): the chosen colour, and the
     // chosen picture over it, filling `min`-`max` of the current window.
-    void drawLibraryBackground(ImVec2 min, ImVec2 max);
+    void drawLibraryBackground(ImVec2 min, ImVec2 max, bool imageOnly = false);
     // The Fondo button's popup: colour or picture, which one and how opaque.
     void drawLibraryBackgroundMenu(UiActions& out);
     void chooseLibraryBackgroundImage();
