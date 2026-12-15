@@ -2485,8 +2485,15 @@ void Ui::drawLibrary(UiActions& out) {
     // The genres to filter by, next to it.
     ImGui::SameLine();
     drawGenreFilter();
+    // Next to the last item if it fits in the row, else on a row of its own (a small window).
+    const float rowRight = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    auto next = [&](float width) {
+        if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + width < rowRight) ImGui::SameLine();
+    };
+    const float box = ImGui::GetFrameHeight();
+    auto labelled = [&](const char* label) { return ImGui::CalcTextSize(label).x + box + ImGui::GetStyle().ItemInnerSpacing.x; };
     // Only the games plumemu can draw the maps of.
-    ImGui::SameLine();
+    next(labelled(tr("Con mapa")));
     if (ImGui::Checkbox(tr("Con mapa"), &libraryView_.withMaps)) {
         libraryView_.selected = 0;
         libraryView_.scroll = true;
@@ -2494,18 +2501,18 @@ void Ui::drawLibrary(UiActions& out) {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."));
     // How the games are shown: a grid or a list, in what order, and with the panel or not.
-    ImGui::SameLine();
+    next(labelled(tr("Cuadrícula")));
     const int libraryView = settings_.libraryBoxes ? 2 : settings_.libraryList ? 1 : 0;
     if (ImGui::RadioButton(tr("Cuadrícula"), libraryView == 0)) setLibraryView(0);
-    ImGui::SameLine();
+    next(labelled(tr("Lista")));
     if (ImGui::RadioButton(tr("Lista"), libraryView == 1)) setLibraryView(1);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Cambia de vista con V o con Select en el mando."));
-    ImGui::SameLine();
+    next(labelled(tr("Cajas 3D")));
     if (ImGui::RadioButton(tr("Cajas 3D"), libraryView == 2)) setLibraryView(2);
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Las cajas de los juegos en 3D: ábrelas y lleva el cartucho a la consola para jugar."));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(170);
+    next(theme::px(170.0f));
+    ImGui::SetNextItemWidth(theme::px(170.0f));
     const bool historyTab = settings_.librarySystem == Settings::kTabHistory;
     ImGui::BeginDisabled(settings_.libraryBoxes || historyTab);  // the shelf goes by console, then title; the history by date
     static const char* const sorts[Settings::kLibrarySorts] = {N_("Por título"), N_("Por consola"), N_("Por año"),
@@ -2525,11 +2532,11 @@ void Ui::drawLibrary(UiActions& out) {
         ImGui::SetTooltip("%s", tr("El histórico va del último juego al que has jugado al primero."));
     else if (settings_.libraryBoxes && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("%s", tr("En las cajas 3D los juegos van por consola y, en cada una, por título."));
-    ImGui::SameLine();
+    next(labelled(tr("Detalles")));
     if (ImGui::Checkbox(tr("Detalles"), &settings_.libraryDetails)) out.settingsChanged = true;
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."));
-    ImGui::SameLine();
+    next(theme::px(120.0f));
     drawLibraryBackgroundMenu(out);
     drawGenreChips();
     const std::vector<size_t> visible = visibleGames();
@@ -2607,7 +2614,8 @@ void Ui::drawLibrary(UiActions& out) {
     // The games on the left (a grid of covers or a list), the chosen one's data on the right.
     const ImGuiStyle& style = ImGui::GetStyle();
     const float full = ImGui::GetContentRegionAvail().x;
-    const float panelW = settings_.libraryDetails ? std::clamp(full * 0.3f, 280.0f, 460.0f) : 0.0f;
+    // The panel needs room: with less than ~520 points left of it, the games get the whole width.
+    const float panelW = settings_.libraryDetails && full >= 520.0f ? std::clamp(full * 0.3f, theme::px(200.0f), theme::px(460.0f)) : 0.0f;
     ImGui::BeginChild("juegos", ImVec2(panelW > 0 ? full - panelW - style.ItemSpacing.x : 0.0f, 0.0f));
     // While covers are still being looked for, the ones around the chosen game (what is on
     // screen) go first, the nearest first.
