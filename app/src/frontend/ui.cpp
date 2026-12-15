@@ -3412,10 +3412,11 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
     needGlyphs(g.title);
     ImGui::PushFont(theme::fonts().title);
     ImGui::SetWindowFontScale(1.25f);
+    ImGui::PushStyleColor(ImGuiCol_Text, theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)));
     ImGui::TextWrapped("%s", g.title.c_str());
+    ImGui::PopStyleColor();
     ImGui::SetWindowFontScale(1.0f);
     ImGui::PopFont();
-    ImGui::TextDisabled("%s%s%s", systemName(g.system), g.tags.empty() ? "" : " · ", g.tags.c_str());
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", g.path.c_str());
 
     // An image fitted into the panel's width and at most `maxH` tall, centred.
@@ -3439,6 +3440,50 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         const float h = std::min(width * 1.4f, coverMax);
         theme::drawPixelCover(draw, a, ImVec2(a.x + width, a.y + h), g.stem.c_str());
         ImGui::Dummy(ImVec2(width, h));
+    }
+    // The data, as the mock's sheet: a blue label and its value, a row each.
+    ImGui::Spacing();
+    {
+        const GameDetails* d = gameInfo_.details(g.system, g.stem);
+        const std::string genres = genresText(visible[static_cast<size_t>(n)]);
+        const std::string console = std::string(systemName(g.system)) + (g.tags.empty() ? "" : " · " + g.tags);
+        std::vector<std::pair<const char*, std::string>> rows = {{N_("Consola"), console}};
+        if (d) {
+            rows.push_back({N_("Año"), d->year});
+            rows.push_back({N_("Jugadores"), d->players});
+            rows.push_back({N_("Desarrolladora"), d->developer});
+            rows.push_back({N_("Distribuidora"), d->publisher});
+        }
+        // The labels' column as wide as the widest from the first frame: fitted only after
+        // one, the values would wrap a letter per line until then.
+        float labels = ImGui::CalcTextSize(tr("Género")).x;
+        for (const auto& row : rows)
+            if (!row.second.empty()) labels = std::max(labels, ImGui::CalcTextSize(tr(row.first)).x);
+        const ImVec4 blue = ImGui::ColorConvertU32ToFloat4(theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)));
+        if (ImGui::BeginTable("datos", 2, ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("##campo", ImGuiTableColumnFlags_WidthFixed, labels + ImGui::GetStyle().ItemSpacing.x);
+            ImGui::TableSetupColumn("##valor", ImGuiTableColumnFlags_WidthStretch);
+            for (const auto& [label, value] : rows) {
+                if (value.empty()) continue;
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextColored(blue, "%s", tr(label));
+                ImGui::TableNextColumn();
+                ImGui::TextWrapped("%s", value.c_str());
+            }
+            // Its genres, from ScreenScraper's sheet or by hand, and the button to change them.
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextColored(blue, "%s", tr("Género"));
+            ImGui::TableNextColumn();
+            if (!genres.empty()) {
+                needGlyphs(genres);
+                ImGui::TextWrapped("%s", genres.c_str());
+            }
+            if (ImGui::SmallButton(genres.empty() ? tr("Ponerle géneros...") : tr("Cambiar..."))) openGenreEditor(visible[static_cast<size_t>(n)]);
+            ImGui::EndTable();
+        }
+        if (!d && gameInfo_.detailsBusy()) ImGui::TextDisabled("%s", tr("Descargando los datos de los juegos..."));
     }
     ImGui::Spacing();
     // The button to play it and, next to it, the star that marks it as a favourite or
@@ -3514,49 +3559,6 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         ImGui::SameLine();
         ImGui::TextUnformatted(trf(c->second == 1 ? N_("%d truco activo") : N_("%d trucos activos"), c->second).c_str());
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Se aplican al abrir el juego. Se cambian en Trucos..., en el menú del juego."));
-    }
-
-    // libretro-database's data, the lines it has.
-    ImGui::Spacing();
-    if (const GameDetails* d = gameInfo_.details(g.system, g.stem)) {
-        const std::pair<const char*, std::string> rows[] = {
-            {N_("Desarrolladora"), d->developer},
-            {N_("Distribuidora"), d->publisher},
-            {N_("Año"), d->year},
-            {N_("Jugadores"), d->players},
-        };
-        // The labels' column as wide as the widest from the first frame: fitted only after
-        // one, the values would wrap a letter per line until then.
-        float labels = 0;
-        for (const auto& row : rows)
-            if (!row.second.empty()) labels = std::max(labels, ImGui::CalcTextSize(tr(row.first)).x);
-        if (ImGui::BeginTable("datos", 2, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("##campo", ImGuiTableColumnFlags_WidthFixed, labels);
-            ImGui::TableSetupColumn("##valor", ImGuiTableColumnFlags_WidthStretch);
-            for (const auto& [label, value] : rows) {
-                if (value.empty()) continue;
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextDisabled("%s", tr(label));
-                ImGui::TableNextColumn();
-                ImGui::TextWrapped("%s", value.c_str());
-            }
-            ImGui::EndTable();
-        }
-    } else if (gameInfo_.detailsBusy()) {
-        ImGui::TextDisabled("%s", tr("Descargando los datos de los juegos..."));
-    }
-    // Its genres, from ScreenScraper's sheet or by hand, and the button to change them.
-    {
-        const std::string genres = genresText(visible[static_cast<size_t>(n)]);
-        ImGui::TextDisabled("%s", tr("Géneros"));
-        ImGui::SameLine();
-        if (!genres.empty()) {
-            needGlyphs(genres);
-            ImGui::TextWrapped("%s", genres.c_str());
-            ImGui::SameLine();
-        }
-        if (ImGui::SmallButton(genres.empty() ? tr("Ponerle géneros...") : tr("Cambiar..."))) openGenreEditor(visible[static_cast<size_t>(n)]);
     }
 
     if (sheet.snap && sheet.width > 0 && sheet.height > 0) {
