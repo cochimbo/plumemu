@@ -645,6 +645,10 @@ bool beginScreen(const char* name, bool* open, int extraFlags) {
 }
 
 
+void focusFrame(ImDrawList* d, ImVec2 a, ImVec2 b) { d->AddRect(a, b, kGold, 0.0f, 0, 3.0f); }
+
+void hoverFrame(ImDrawList* d, ImVec2 a, ImVec2 b) { d->AddRect(a, b, IM_COL32(255, 255, 255, 170), 0.0f, 0, 2.0f); }
+
 RowResult optionRow(const char* id, const char* label, const char* value, RowKind kind, float fraction, bool on, bool selected,
                     bool enabled) {
     ImDrawList* d = ImGui::GetWindowDrawList();
@@ -670,7 +674,8 @@ RowResult optionRow(const char* id, const char* label, const char* value, RowKin
     }
     d->AddRectFilled(a, b, kInk);
     d->AddRectFilled(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), selected ? kPlate : hovered ? tint(IM_COL32(0x10, 0x18, 0x44, 0xFF)) : kPanel);
-    if (selected) d->AddRect(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), kGold, 0.0f, 0, 3.0f);
+    if (selected) focusFrame(d, ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2));
+    else if (hovered) hoverFrame(d, ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2));
     const ImU32 text = enabled ? kCream : (kCream & 0x00FFFFFF) | (0x70u << 24);
     const ImU32 muted = enabled ? kMuted : (kMuted & 0x00FFFFFF) | (0x70u << 24);
     const float ty = a.y + (h - line) * 0.5f;

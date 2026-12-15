@@ -398,6 +398,9 @@ private:
     void drawLibraryBackground(ImVec2 min, ImVec2 max, bool imageOnly = false);
     // The Fondo button's popup: colour or picture, which one and how opaque.
     void drawLibraryBackgroundMenu(UiActions& out);
+    void drawLibraryBackgroundControls(UiActions& out);
+    // Vista...: the details panel, the covers' size and the background, in one menu.
+    void drawLibraryViewMenu(int libraryView, UiActions& out);
     void chooseLibraryBackgroundImage();
     // Decodes the chosen picture into libraryBgTexture_ when it changes; false if it cannot.
     bool loadLibraryBackground();
@@ -669,6 +672,8 @@ private:
         bool open = false;
         int selected = 0;
         int slots = 0;
+        std::vector<bool> used;  // which slots hold a state, as last drawn
+        int overwrite = -1;      // a full slot that Y was pressed on once: a second Y saves over it
         bool scroll = false;  // bring the selected row into view on the next frame
         int load = -1, save = -1;  // chosen this frame, handed over by frame()
         int tab = 0;               // 0 the slots, then the tabs of options (L1 / R1)

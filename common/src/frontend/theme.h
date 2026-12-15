@@ -102,6 +102,14 @@ struct RowResult {
 RowResult optionRow(const char* id, const char* label, const char* value, RowKind kind, float fraction, bool on, bool selected,
                     bool enabled);
 
+// The marks every list and menu uses, so the pad's cursor reads the same everywhere:
+// - focusFrame: the gold frame, 3 pixels inside a..b, on the one thing A / Enter acts on now.
+//   Only one thing on screen has it.
+// - What is chosen but is not under the cursor (the page or tab shown) is filled red, with no frame.
+// - hoverFrame: a thin light frame on what the mouse is over.
+void focusFrame(ImDrawList* d, ImVec2 a, ImVec2 b);
+void hoverFrame(ImDrawList* d, ImVec2 a, ImVec2 b);
+
 // A line of controls help ("A / Intro: jugar   B / Esc: cerrar"), dim, with the pad's
 // buttons drawn as buttons. Several lines with '\n'.
 void hint(const char* text);

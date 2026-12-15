@@ -36,6 +36,7 @@ void Ui::toggleStateMenu(int tab) {
     stateMenu_.open = !stateMenu_.open;
     if (tab >= 0 && tab < StateMenu::kTabs) stateMenu_.tab = tab;
     stateMenu_.selected = settings_.stateSlot;
+    stateMenu_.overwrite = -1;
     stateMenu_.scroll = true;
     stateMenu_.changes.clear();
     stateMenu_.held = 0;
@@ -120,6 +121,16 @@ bool Ui::handleStateMenu(const SDL_Event& e) {
         return true;
     }
     const int count = std::max(1, stateMenu_.slots);
+    const int slot = stateMenu_.selected;
+    const bool full = slot >= 0 && slot < static_cast<int>(stateMenu_.used.size()) && stateMenu_.used[static_cast<size_t>(slot)];
+    // A on an empty slot saves (there is nothing to load); Y on a full one asks once more
+    // before it saves over the state that is there.
+    if (action == Load && !full) action = Save;
+    if (action == Save && full && stateMenu_.overwrite != slot) {
+        stateMenu_.overwrite = slot;
+        return true;
+    }
+    stateMenu_.overwrite = -1;
     switch (action) {
         case Up: stateMenu_.selected = (stateMenu_.selected + count - 1) % count; stateMenu_.scroll = true; break;
         case Down: stateMenu_.selected = (stateMenu_.selected + 1) % count; stateMenu_.scroll = true; break;
@@ -199,12 +210,13 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
             stateMenu_.changes.clear();
             stateMenu_.scroll = true;
         }
+        // The tab shown is red; the gold frame is on the page, where A acts (L1 / R1 change the tab).
         const bool chosen = stateMenu_.tab == t, hover = ImGui::IsItemHovered();
         d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
         d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3),
                          chosen ? theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)) : hover ? theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255)) : theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)));
+        if (hover) theme::hoverFrame(d, ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3));
         if (chosen) {
-            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 3.0f);
             if (!narrow) {
                 const float s = rowH * 0.3f;
                 d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
@@ -236,7 +248,9 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
                 case 1: std::snprintf(summary, sizeof summary, "%s", settings_.view.c_str()); break;
                 case 2: std::snprintf(summary, sizeof summary, "%s", settings_.render.pseudo3d ? tr("activado") : tr("desactivado")); break;
                 case 3: std::snprintf(summary, sizeof summary, "%s %d %%", tr("Volumen"), settings_.volume); break;
-                case 4: std::snprintf(summary, sizeof summary, "x%d / %d %%", settings_.fastForward, settings_.slowMotion); break;
+                case 4:
+                    std::snprintf(summary, sizeof summary, "%s x%d · %s %d %%", tr("rápido"), settings_.fastForward, tr("lento"), settings_.slowMotion);
+                    break;
                 default: break;
             }
             const float tx = narrow ? a.x + rowH * 0.65f : ix + u * 8 + 12.0f;
@@ -297,13 +311,18 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
     d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y), theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
     d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y - footH + 4), theme::tint(IM_COL32(0x3B, 0x4A, 0x8F, 255)));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + size.y - footH + theme::px(14.0f)));
-    theme::hint(tr("L1 / R1 (o Q / E): cambiar de pestaña   B / Esc: cerrar"));
+    theme::hint(tr("L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"));
     ImGui::End();
 }
 
 void Ui::drawStateSlots(const UiState& state) {
     if (!state.romLoaded) ImGui::TextDisabled("%s", tr("Abre una ROM para guardar estados."));
-    theme::hint(tr("A / Intro: cargar   Y / Espacio: guardar"));
+    // What A and Y do on the slot chosen: an empty one has only saving.
+    const int sel = stateMenu_.selected;
+    const bool full = sel >= 0 && sel < static_cast<int>(state.slots.size()) && state.slots[static_cast<size_t>(sel)].used;
+    if (stateMenu_.overwrite >= 0 && stateMenu_.overwrite == sel)
+        theme::hint(tr("Y / Espacio otra vez: guardar encima   B / Esc: cancelar"));
+    else theme::hint(full ? tr("A / Intro: cargar   Y / Espacio: guardar encima") : tr("A / Intro: guardar aquí"));
     ImGui::Separator();
     ImGui::BeginChild("ranuras");
     const float thumbH = theme::px(112.0f);  // big enough to recognise the moment
@@ -312,8 +331,10 @@ void Ui::drawStateSlots(const UiState& state) {
         ImGui::PushID(i);
         const bool selected = i == stateMenu_.selected;
         const ImVec2 start = ImGui::GetCursorPos();
+        const ImVec2 rowMin = ImGui::GetCursorScreenPos();
         // The whole row is clickable with the mouse too: a click selects, a double click loads.
         if (ImGui::Selectable("##fila", selected, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0, thumbH))) {
+            if (stateMenu_.selected != i) stateMenu_.overwrite = -1;
             stateMenu_.selected = i;
             if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && info.used && state.romLoaded) {
                 stateMenu_.load = i;
@@ -322,6 +343,7 @@ void Ui::drawStateSlots(const UiState& state) {
                 pendingSave_ = true;
             }
         }
+        const ImVec2 rowMax = ImGui::GetItemRectMax();
         if (selected && stateMenu_.scroll) {
             ImGui::SetScrollHereY(0.5f);
             stateMenu_.scroll = false;
@@ -343,7 +365,11 @@ void Ui::drawStateSlots(const UiState& state) {
         ImGui::Text(i == settings_.stateSlot ? tr("Ranura %d  (actual)") : tr("Ranura %d"), i);
         if (info.used) ImGui::TextUnformatted(info.when.c_str());
         else ImGui::TextDisabled("%s", tr("vacía"));
+        if (selected && stateMenu_.overwrite == i)
+            ImGui::TextColored(ImVec4(1.0f, 0.82f, 0.23f, 1.0f), "%s", tr("¿Guardar encima? Pulsa Y otra vez"));
         ImGui::EndGroup();
+        // The slot chosen has the gold frame, as the cursor does everywhere (over the picture too).
+        if (selected) theme::focusFrame(ImGui::GetWindowDrawList(), ImVec2(rowMin.x + 3, rowMin.y + 2), ImVec2(rowMax.x - 3, rowMax.y - 2));
         ImGui::PopID();
     }
     ImGui::EndChild();

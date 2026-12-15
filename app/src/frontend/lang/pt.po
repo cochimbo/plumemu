@@ -746,6 +746,9 @@ msgstr "O mundo inteiro, cada casa e caverna, e cada labirinto"
 msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
 msgstr "O mundo inteiro, e a vila, castelo ou masmorra em que estás"
 
+msgid "El panel de detalles, el tamaño de las carátulas y el fondo de la biblioteca."
+msgstr "O painel de detalhes, o tamanho das capas e o fundo da biblioteca."
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
@@ -765,9 +768,6 @@ msgid ""
 msgstr ""
 "O som que espera em fila antes de sair pelas colunas: com menos ouve-se mais cedo\n"
 "o que acontece no jogo, mas num computador lento ou ocupado pode estalar."
-
-msgid "El tamaño de las carátulas: más pequeñas caben más en cada fila."
-msgstr "O tamanho das capas: mais pequenas cabem mais em cada linha."
 
 msgid "Elegir carpeta..."
 msgstr "Escolher pasta..."
@@ -948,6 +948,9 @@ msgid ""
 msgstr ""
 "Setas ou direcional: escolher   A ou Enter: jogar   X, botão direito ou tecla de menu: truques, opções e instrumentos\n"
 "Esc: fechar   L / R ou Page Up / Page Down: console   Select ou V: grade, lista ou caixas 3D"
+
+msgid "Fondo"
+msgstr "Fundo"
 
 msgid "Fondo transparente"
 msgstr "Fundo transparente"
@@ -1151,9 +1154,6 @@ msgstr "Kanto e as Ilhas Sete por fora e cada interior"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "Koholint inteira e cada masmorra"
-
-msgid "L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"
-msgstr "L1 / R1 (ou PgUp / PgDn): mudar de página   B / Esc: fechar"
 
 msgid ""
 "LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
@@ -2137,11 +2137,11 @@ msgstr "System Card"
 msgid "Tab o gatillo derecho (mantener)  avance rápido;  F9  cámara lenta"
 msgstr "Tab ou gatilho direito (segurar)  avanço rápido;  F9  câmera lenta"
 
-msgid "Tamaño"
-msgstr "Tamanho"
-
 msgid "Tamaño de la interfaz"
 msgstr "Tamanho da interface"
+
+msgid "Tamaño de las carátulas"
+msgstr "Tamanho das capas"
 
 msgid "Tamaño del texto"
 msgstr "Tamanho do texto"
@@ -2261,6 +2261,9 @@ msgstr "Visualizador de mapas"
 
 msgid "Visor de mapas..."
 msgstr "Visualizador de mapas..."
+
+msgid "Vista..."
+msgstr "Vista..."
 
 msgid "Volver a buscar"
 msgstr "Procurar de novo"

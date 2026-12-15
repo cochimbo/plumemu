@@ -253,6 +253,8 @@ UiActions Ui::frame(const UiState& state) {
         if (asked.chooseTrack) chooseTrack(true);
     }
     stateMenu_.slots = static_cast<int>(state.slots.size());
+    stateMenu_.used.assign(state.slots.size(), false);
+    for (size_t i = 0; i < state.slots.size(); ++i) stateMenu_.used[i] = state.slots[i].used;
     if (stateMenu_.load >= 0) out.loadState = stateMenu_.load;
     if (stateMenu_.save >= 0) out.saveState = stateMenu_.save;
     stateMenu_.load = stateMenu_.save = -1;
@@ -915,10 +917,17 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     // B / Esc close it (unless a drop-down is open: that one closes first), L1 / R1 change the page.
     const bool popup = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
     if (!popup && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))) showSettings_ = false;
-    if (!popup && (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_PageUp, false)))
+    // On opening, and when L1 / R1 change the page, the cursor goes to the page chosen, so the
+    // gold frame is somewhere from the start and always next to the red one.
+    bool focusPage = ImGui::IsWindowAppearing();
+    if (!popup && (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_PageUp, false))) {
         settingsPage_ = (settingsPage_ + count - 1) % count;
-    if (!popup && (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ImGui::IsKeyPressed(ImGuiKey_PageDown, false)))
+        focusPage = true;
+    }
+    if (!popup && (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ImGui::IsKeyPressed(ImGuiKey_PageDown, false))) {
         settingsPage_ = (settingsPage_ + 1) % count;
+        focusPage = true;
+    }
     ImDrawList* d = ImGui::GetWindowDrawList();
     const ImVec2 origin = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
     d->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), theme::tint(IM_COL32(0x0B, 0x10, 0x30, state.romLoaded ? 235 : 190)));
@@ -949,12 +958,18 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
         ImGui::SetCursorScreenPos(a);
         ImGui::PushID(i);
         if (ImGui::InvisibleButton("##pagina", ImVec2(w, rowH))) settingsPage_ = i;
-        const bool chosen = settingsPage_ == i, hover = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+        if (focusPage && settingsPage_ == i) {
+            ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
+            GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
+        }
+        // The page shown is red; the gold frame only where the pad's or keyboard's cursor is.
+        const bool chosen = settingsPage_ == i, hover = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
         d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
         d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3),
                          chosen ? theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)) : hover ? theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255)) : theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)));
+        if (focused) theme::focusFrame(d, ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3));
+        else if (hover) theme::hoverFrame(d, ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3));
         if (chosen) {
-            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 3.0f);
             if (!narrow) {
                 const float s = rowH * 0.3f;
                 d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
@@ -2855,8 +2870,10 @@ void Ui::drawLibrary(UiActions& out) {
         ImGui::SetKeyboardFocusHere();
         libraryView_.focusSearch = false;
     }
-    ImGui::SetNextItemWidth(theme::px(190.0f));
-    if (ImGui::InputTextWithHint("##buscar", tr("Buscar (Ctrl+F o Y)"), libraryView_.search, sizeof libraryView_.search))
+    // As wide as its hint, so it is never cut.
+    const char* searchHint = tr("Buscar (Ctrl+F o Y)");
+    ImGui::SetNextItemWidth(std::max(theme::px(190.0f), ImGui::CalcTextSize(searchHint).x + ImGui::GetStyle().FramePadding.x * 2 + theme::px(24.0f)));
+    if (ImGui::InputTextWithHint("##buscar", searchHint, libraryView_.search, sizeof libraryView_.search))
         libraryView_.selected = 0;
     // The genres to filter by, next to it.
     ImGui::SameLine();
@@ -2914,12 +2931,9 @@ void Ui::drawLibrary(UiActions& out) {
         ImGui::SetTooltip("%s", tr("El histórico va del último juego al que has jugado al primero."));
     else if (settings_.libraryBoxes && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("%s", tr("En las cajas 3D los juegos van por consola y, en cada una, por título."));
-    next(labelled(tr("Detalles")));
-    if (ImGui::Checkbox(tr("Detalles"), &settings_.libraryDetails)) out.settingsChanged = true;
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."));
-    next(theme::px(120.0f));
-    drawLibraryBackgroundMenu(out);
+    // What is changed once and left (the panel, the covers' size, the background): in one menu.
+    next(ImGui::CalcTextSize(tr("Vista...")).x + ImGui::GetStyle().FramePadding.x * 2);
+    drawLibraryViewMenu(libraryView, out);
     drawGenreChips();
     const std::vector<size_t> visible = visibleGames();
     // A new order (or the data to sort by arriving) keeps the same game chosen.
@@ -2967,21 +2981,6 @@ void Ui::drawLibrary(UiActions& out) {
         }
     }
 
-    // The covers' size, at the right end of that line: smaller ones fit more to a row.
-    if (libraryView == 0 || libraryView == 3) {
-        const char* label = tr("Tamaño");
-        const float sliderW = theme::px(160.0f);
-        const float w = sliderW + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label).x;
-        // On the same line only if the room is there; else on a line of its own, at the right end.
-        const float right = ImGui::GetWindowContentRegionMax().x - w;
-        if (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetStyle().ItemSpacing.x < right) ImGui::SameLine(right);
-        else ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), right));
-        ImGui::SetNextItemWidth(sliderW);
-        ImGui::SliderInt(label, &settings_.libraryCoverWidth, Settings::kMinCoverWidth, Settings::kMaxCoverWidth, "",
-                         ImGuiSliderFlags_AlwaysClamp);
-        if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("El tamaño de las carátulas: más pequeñas caben más en cada fila."));
-    }
     ImGui::Separator();
 
     if (games.empty()) {
@@ -3244,13 +3243,16 @@ void Ui::drawLibraryRail(const LibraryCounts& n) {
             ImGui::SetScrollHereX(0.5f);
         }
         // A plate like the mock-up's: black frame, navy fill; the chosen one in red with the gold frame.
-        const bool lit = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+        // The console shown is red; the gold frame is the games' (where A acts), unless the
+        // keyboard's Tab has brought the cursor here.
+        const bool lit = ImGui::IsItemHovered(), focused = ImGui::IsItemFocused();
         const ImVec2 q(at.x + w, at.y + rowH);
         d->AddRectFilled(at, q, IM_COL32(0, 0, 0, 255));
         d->AddRectFilled(ImVec2(at.x + 2, at.y + 2), ImVec2(q.x - 2, q.y - 2),
                          chosen ? theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)) : lit ? theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255))
                                                                                     : theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)));
-        if (chosen) d->AddRect(ImVec2(at.x + 2, at.y + 2), ImVec2(q.x - 2, q.y - 2), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 3.0f);
+        if (focused) theme::focusFrame(d, ImVec2(at.x + 2, at.y + 2), ImVec2(q.x - 2, q.y - 2));
+        else if (lit) theme::hoverFrame(d, ImVec2(at.x + 2, at.y + 2), ImVec2(q.x - 2, q.y - 2));
         float x = at.x + pad;
         const float ty = at.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f;
         if (iw > 0) {
@@ -3381,10 +3383,37 @@ void Ui::chooseLibraryBackgroundImage() {
     }
 }
 
+void Ui::drawLibraryViewMenu(int libraryView, UiActions& out) {
+    if (ImGui::Button(tr("Vista..."))) ImGui::OpenPopup("vista");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("El panel de detalles, el tamaño de las carátulas y el fondo de la biblioteca."));
+    if (!ImGui::BeginPopup("vista")) return;
+    Settings& s = settings_;
+    if (ImGui::Checkbox(tr("Detalles"), &s.libraryDetails)) out.settingsChanged = true;
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", tr("Un panel a la derecha con la carátula, los datos y la descripción del juego elegido."));
+    // The covers' size (in the grid and the carousel): smaller ones fit more to a row.
+    if (libraryView == 0 || libraryView == 3) {
+        ImGui::SetNextItemWidth(theme::px(200.0f));
+        ImGui::SliderInt(tr("Tamaño de las carátulas"), &s.libraryCoverWidth, Settings::kMinCoverWidth, Settings::kMaxCoverWidth, "%d px",
+                         ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
+    }
+    ImGui::SeparatorText(tr("Fondo"));
+    drawLibraryBackgroundControls(out);
+    ImGui::EndPopup();
+}
+
+// The background on its own, for Ajustes > Apariencia.
 void Ui::drawLibraryBackgroundMenu(UiActions& out) {
     if (ImGui::Button(tr("Fondo..."))) ImGui::OpenPopup("fondo");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("El fondo de la biblioteca: un color o una imagen tuya."));
     if (!ImGui::BeginPopup("fondo")) return;
+    drawLibraryBackgroundControls(out);
+    ImGui::EndPopup();
+}
+
+// The library's background: a colour or an image of one's own, and how opaque it is.
+void Ui::drawLibraryBackgroundControls(UiActions& out) {
     Settings& s = settings_;
     if (ImGui::RadioButton(tr("Color"), !s.libraryBackgroundIsImage)) {
         s.libraryBackgroundIsImage = false;
@@ -3428,7 +3457,6 @@ void Ui::drawLibraryBackgroundMenu(UiActions& out) {
     ImGui::SliderInt(tr("Opacidad"), &s.libraryBackgroundOpacity, 0, 100, "%d %%", ImGuiSliderFlags_AlwaysClamp);
     if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
     ImGui::EndDisabled();
-    ImGui::EndPopup();
 }
 
 void Ui::toggleMusicMode() {
@@ -3496,9 +3524,15 @@ void Ui::drawLibraryCarousel(const std::vector<size_t>& visible) {
         const bool selected = i == libraryView_.selected;
         ImGui::PushID(i);
         ImGui::SetCursorScreenPos(a);
+        // ImGui's own red highlight would show around the card: the frames below mark it.
+        ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(0, 0, 0, 0));
         libraryItem(ImGui::Selectable("##juego", false, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(cw, ch)), i);
+        ImGui::PopStyleColor(3);
+        // The file's path, only after the pointer rests on it (it covers the next card).
         const bool lit = ImGui::IsItemHovered();
-        if (lit) ImGui::SetTooltip("%s\n%s", systemName(g.system), g.path.c_str());
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s\n%s", systemName(g.system), g.path.c_str());
         // The card: a shadow, a black frame and the cover over it; the far ones a little dimmer.
         draw->AddRectFilled(ImVec2(a.x + 6, a.y + 6), ImVec2(b.x + 6, b.y + 6), IM_COL32(0, 0, 0, 140));
         draw->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
@@ -3610,8 +3644,14 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
         ImGui::PushID(n);
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         const bool selected = n == libraryView_.selected;
+        // ImGui's own red highlight would show around the card: the frames below mark it.
+        ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(0, 0, 0, 0));
         libraryItem(ImGui::Selectable("##juego", selected, ImGuiSelectableFlags_AllowDoubleClick, card), n);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%s", systemName(g.system), g.path.c_str());
+        ImGui::PopStyleColor(3);
+        // The file's path, only after the pointer rests on it (it covers the next card).
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s\n%s", systemName(g.system), g.path.c_str());
         if (selected && libraryView_.scroll) {
             ImGui::SetScrollHereY(0.5f);
             libraryView_.scroll = false;

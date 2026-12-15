@@ -67,11 +67,14 @@ msgstr "<< Rembobinage"
 msgid "A / Intro: abrir   B / Retroceso: subir   Esc: cerrar"
 msgstr "A / Entrée : ouvrir   B / Retour arrière : remonter   Échap : fermer"
 
-msgid "A / Intro: cargar   Y / Espacio: guardar"
-msgstr "A / Entrée : charger   Y / Espace : sauvegarder"
+msgid "A / Intro: cargar   Y / Espacio: guardar encima"
+msgstr "A / Entrée : charger   Y / Espace : écraser"
 
 msgid "A / Intro: entrar   B / Retroceso: subir   Esc: cerrar"
 msgstr "A / Entrée : entrer   B / Retour arrière : remonter   Échap : fermer"
+
+msgid "A / Intro: guardar aquí"
+msgstr "A / Entrée : sauvegarder ici"
 
 msgid "A punto (reto en marcha)"
 msgstr "Presque (défi en cours)"
@@ -931,8 +934,8 @@ msgstr "Kalimba"
 msgid "Koto"
 msgstr "Koto"
 
-msgid "L1 / R1 (o Q / E): cambiar de pestaña   B / Esc: cerrar"
-msgstr "L1 / R1 (ou Q / E) : changer d'onglet   B / Échap : fermer"
+msgid "L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"
+msgstr "L1 / R1 (ou Page préc. / suiv.) : changer d'onglet   B / Échap : fermer"
 
 msgid "La base de trucos de libretro no tiene listas para este juego."
 msgstr "La base de codes de libretro n'a pas de listes pour ce jeu."
@@ -1717,6 +1720,9 @@ msgstr "Vidéo enregistrée dans %s"
 msgid "Xilófono"
 msgstr "Xylophone"
 
+msgid "Y / Espacio otra vez: guardar encima   B / Esc: cancelar"
+msgstr "Y / Espace à nouveau : écraser   B / Échap : annuler"
+
 msgid "Zona muerta del stick"
 msgstr "Zone morte du stick"
 
@@ -1777,6 +1783,9 @@ msgstr "la feuille .cue utilise un type de piste que plumemu ne lit pas (%s)"
 msgid "la pista %d está vacía"
 msgstr "la piste %d est vide"
 
+msgid "lento"
+msgstr "lent"
+
 msgid "los tiempos de la hoja .cue van hacia atrás"
 msgstr "les temps de la feuille .cue reculent"
 
@@ -1798,6 +1807,9 @@ msgstr "impossible d'ouvrir %s"
 msgid "pantalla"
 msgstr "écran"
 
+msgid "rápido"
+msgstr "rapide"
+
 msgid "vacía"
 msgstr "vide"
 
@@ -1815,6 +1827,9 @@ msgstr "Jeu maîtrisé ! Vous avez tous ses succès en hardcore."
 
 msgid "¡Logro desbloqueado! (%u puntos)"
 msgstr "Succès débloqué ! (%u points)"
+
+msgid "¿Guardar encima? Pulsa Y otra vez"
+msgstr "Écraser ? Appuie encore sur Y"
 
 msgid "¿No tienes cuenta? Es gratis:"
 msgstr "Pas de compte ? C’est gratuit :"
