@@ -143,6 +143,11 @@ void Settings::parse(std::istream& in, Settings& s) {
             } else if (key == "size") {
                 const int v = std::atoi(value.c_str());
                 s.uiScale = v <= 0 ? 0 : std::clamp(v, kMinUiScale, kMaxUiScale);
+            } else if (key == "look") {
+                if (!value.empty()) s.look = value;
+            } else if (key == "text_size") {
+                const int v = std::atoi(value.c_str());
+                s.textScale = v <= 0 ? 100 : std::clamp(v, kMinTextScale, kMaxTextScale);
             }
         } else if (section == "video") {
             if (key == "view") s.view = value;
@@ -307,6 +312,10 @@ void Settings::write(std::ostream& out) const {
     if (uiScale > 0) out << uiScale;
     else out << "auto";
     out << "\n"
+        << "# text_size: the size of the letters alone, in percent (75 to 250), over the interface's size.\n"
+        << "text_size = " << textScale << "\n"
+        << "# look: the colours and typefaces, a built-in one (Noche, Atardecer, Bosque...) or a themes/*.ini's name.\n"
+        << "look = " << look << "\n"
         << "\n[video]\n"
         << "# view: 2D or a debug view. scale: integer, fit or stretch.\n"
         << "view = " << view << "\n"

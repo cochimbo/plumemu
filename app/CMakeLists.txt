@@ -165,7 +165,7 @@ target_include_directories(plumemu PRIVATE src/frontend ${PLUM_ROOT}/third_party
                            ${rcheevos_SOURCE_DIR}/src/rhash)
 
 # The PLUMEMU logo, the plum icon and the interface's fonts, built into the executable as
-# byte arrays (logo_png.h, chakra_petch_regular_ttf.h...).
+# byte arrays (logo_png.h, vt323_ttf.h...).
 function(plumemu_embed file var)
   set(path ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/assets/${file})
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${path})
@@ -183,8 +183,8 @@ function(plumemu_embed file var)
 endfunction()
 plumemu_embed(logo.png kLogoPng)
 plumemu_embed(icon.png kIconPng)
-plumemu_embed(fonts/chakra_petch_regular.ttf kChakraPetchRegular)
-plumemu_embed(fonts/chakra_petch_bold_italic.ttf kChakraPetchBoldItalic)
+plumemu_embed(fonts/vt323.ttf kVT323)
+plumemu_embed(fonts/press_start_2p.ttf kPressStart2P)
 
 # Photos of what can be plugged into a console's ports (src/frontend/assets/pads/<its word in
 # plumemu.ini>.png), as the table kPadPhotos in pad_photos.h: none is fine, the drawing is used.

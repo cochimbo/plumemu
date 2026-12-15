@@ -202,9 +202,7 @@ void Ui::openScraping(int tab) {
 
 // Scraping > ...: ScreenScraper's account and what to download, for every game.
 void Ui::drawScraping(UiActions& out) {
-    ImGui::SetNextWindowSize(ImVec2(theme::px(640.0f), theme::px(560.0f)), ImGuiCond_Appearing);
-    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    if (!ImGui::Begin((std::string(tr("Scraping")) + "###scraping").c_str(), &showScraping_, ImGuiWindowFlags_NoCollapse)) {
+    if (!theme::beginScreen((std::string(tr("Scraping")) + "###scraping").c_str(), &showScraping_)) {
         ImGui::End();
         return;
     }

@@ -7,6 +7,23 @@ releases.
 
 ## Unreleased
 
+- Interfaz: pantalla de Ajustes a pantalla completa (Opciones, Sonido, Consola, Scraping, Red, Logros, Ayuda) con L1/R1 y B; sustituye a los menús desplegables. La barra de menús queda oculta por defecto (se puede activar en Ajustes > Opciones) y Esc abre la Pausa en juego. Nuevo `--settings-page N` para capturas.
+
+- **The interface now looks like a 16-bit game's menu, in pixel art (phase 1 and 2 of the new GUI).**
+  New theme: VT323 for text and Press Start 2P for titles (both OFL, built in; Chakra Petch is
+  gone), a night-blue palette with plumemu's red and a gold cursor, hard black frames lit on the
+  inside, bevelled square buttons and pad icons, no anti-aliasing. The start screen is now a
+  pixel-art night sky with moving mountains, the emu bobbing over its marquee and four big
+  buttons (Continuar, Biblioteca, Abrir ROM, Salir) the pad, keyboard and mouse all move through.
+  Under the emu, a carousel with a card per console that has games (open the library on that
+  console). The library is now a full screen: a header with the emu, the consoles and their
+  counts in a list on the left, the games in the middle, the chosen game's data on the right and
+  the buttons' help at the foot (folders, ScreenScraper and BIOS moved behind «Herramientas»).
+  Games without a cover get their own little pixel-art scene instead of a black box. The menu
+  bar and the other windows still work as before; the next phases turn them into full-screen pages.
+- **The game's menu (L3 or Esc) is now a full screen over the dimmed game**: PAUSA in big letters,
+  its pages (Estados, Imagen, 3D, Sonido, Velocidad, Sistema) in a vertical list on the left that
+  L1 / R1 and the mouse move through, and the chosen page in a framed panel on the right.
 - **Sincronizar la tarjeta gráfica no longer slows high refresh down.** With vsync, its glFinish
   after presenting made some drivers wait for one more refresh, so the loop lost every other one
   and the game and its music went slow. It now waits before presenting, starts off for everyone

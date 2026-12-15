@@ -62,19 +62,19 @@ void Ui::buildFonts() {
                                      "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
                                      "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"};
 #endif
-    const float size = std::round(18.0f * scale_);
+    const float size = std::round(18.0f * scale_ * static_cast<float>(settings_.textScale) / 100.0f);
     // The theme's two fonts, each with the other scripts merged into it.
-    auto merge = [&] {
+    auto merge = [&](float px) {
         if (fontExtra_.empty()) return;
         ImFontConfig cfg;
         cfg.MergeMode = true;
         for (const char* path : fallbacks)
-            if (fileExists(path)) io.Fonts->AddFontFromFileTTF(path, size, &cfg, fontRanges_.Data);
+            if (fileExists(path)) io.Fonts->AddFontFromFileTTF(path, px, &cfg, fontRanges_.Data);
     };
     theme::addBodyFont(size, fontRanges_.Data);
-    merge();
+    merge(theme::bodySize(size));
     theme::addTitleFont(size, fontRanges_.Data);
-    merge();
+    merge(theme::titleSize(size));
 }
 
 // Asks for the characters of `text` (UTF-8) that the font does not have yet; the atlas
@@ -102,6 +102,7 @@ Ui::Ui(SDL_Window* window, SDL_GLContext context, Settings& settings, Input& inp
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;  // window layout is not worth a second settings file
     scale_ = wantedScale();
+    theme::setLook(settings_.look);
     theme::apply(scale_);
     buildFonts();
     ImGui_ImplSDL2_InitForOpenGL(window_, context);
@@ -182,7 +183,7 @@ bool Ui::handleEvent(const SDL_Event& e) {
 }
 
 bool Ui::keyboardBusy() const {
-    return capture_.active || stateMenu_.open || showLibrary_ || browser_.isOpen() || !error_.empty() ||
+    return capture_.active || stateMenu_.open || showLibrary_ || showSettings_ || browser_.isOpen() || !error_.empty() ||
            ImGui::GetIO().WantCaptureKeyboard;
 }
 
@@ -237,6 +238,14 @@ bool Ui::consoleMode() const {
 
 float Ui::wantedScale() const {
     if (settings_.uiScale > 0) return static_cast<float>(settings_.uiScale) / 100.0f;
+    // A small window (a phone, a handheld, a tiled window): the screens are laid out for about
+    // 1000x560, so the letters and the frames shrink to fit, in eighths, down to half.
+    {
+        int w = 0, h = 0;
+        SDL_GetWindowSize(window_, &w, &h);
+        const float fit = std::min(static_cast<float>(w) / 1000.0f, static_cast<float>(h) / 560.0f);
+        if (w > 0 && h > 0 && fit < 1.0f) return std::clamp(std::floor(fit * 8.0f) / 8.0f, 0.5f, 1.0f);
+    }
     if (!consoleMode()) return 1.0f;
     // From the sofa or in the hand the letters have to be bigger: after the screen's
     // height, in quarters (1280x800 125 %, 1080p 175 %).
@@ -247,7 +256,8 @@ float Ui::wantedScale() const {
 
 void Ui::prepareFrame() {
     const float scale = wantedScale();
-    if (scale != scale_) {
+    if (scale != scale_ || settings_.textScale != textScaleApplied_) {
+        textScaleApplied_ = settings_.textScale;
         scale_ = scale;
         theme::apply(scale_);
         fontsDirty_ = true;
@@ -292,6 +302,18 @@ void Ui::setSoundfonts(std::string included, std::string folder) {
     soundfontFolder_ = std::move(folder);
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::u8path(soundfontFolder_), ec);
+    // The user's looks live next to the SoundFonts, in themes/.
+    {
+        std::filesystem::path sf = std::filesystem::u8path(soundfontFolder_).lexically_normal();
+        if (sf.filename().empty()) sf = sf.parent_path();  // a trailing separator
+        // .../plumemu/sound/soundfonts -> .../plumemu/themes
+        const std::filesystem::path themes = sf.parent_path().parent_path() / "themes";
+        std::filesystem::create_directories(themes, ec);
+        theme::setLooksFolder(themes.u8string());
+        theme::setLook(settings_.look);
+        theme::apply(scale_);
+        fontsDirty_ = true;
+    }
 }
 
 void Ui::drawError() {
@@ -401,7 +423,7 @@ void Ui::drawFpsCounter(const FpsCounter& fps, bool badge) {
 }
 
 void Ui::drawNetplay(const UiState& state, UiActions& out) {
-    if (!ImGui::Begin(tr("Jugar en red"), &showNetplay_, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (!theme::beginScreen(tr("Jugar en red"), &showNetplay_)) {
         ImGui::End();
         return;
     }

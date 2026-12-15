@@ -3,58 +3,87 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <sstream>
 
-#include "imgui_internal.h"  // the windows' title bars, ShadeVertsLinearColorGradientKeepAlpha
-#include "chakra_petch_bold_italic_ttf.h"
-#include "chakra_petch_regular_ttf.h"
+#include "imgui_internal.h"  // the windows' title bars
+#include "press_start_2p_ttf.h"
+#include "vt323_ttf.h"
 
 namespace theme {
 namespace {
 
-// The palette: the console's case, its red "16-BIT" and the chrome of its lettering.
-constexpr ImU32 kCase = IM_COL32(0x1D, 0x1D, 0x20, 0xFF);
-constexpr ImU32 kRib = IM_COL32(0x12, 0x12, 0x14, 0xFF);
-constexpr ImU32 kRed = IM_COL32(0xD7, 0x26, 0x1E, 0xFF);
-constexpr ImU32 kRedLit = IM_COL32(0xF0, 0x45, 0x3C, 0xFF);
-constexpr ImU32 kRedDim = IM_COL32(0x8A, 0x1E, 0x19, 0xFF);
-constexpr ImU32 kChromeTop = IM_COL32(0xF6, 0xF7, 0xF9, 0xFF);
-constexpr ImU32 kChromeBottom = IM_COL32(0xA4, 0xAB, 0xB3, 0xFF);
-constexpr ImU32 kChrome = IM_COL32(0xC8, 0xCD, 0xD3, 0xFF);
+Look gLook;  // the look in use
+
+// The palette: night-blue panels, black frames lit on the inside, plumemu's red as the
+// accent, cream text and a gold cursor.
+constexpr ImU32 kInk = IM_COL32(0x00, 0x00, 0x00, 0xFF);
+ImU32 kPanel = IM_COL32(0x06, 0x08, 0x1A, 0xFF);  // as the look in use shows it
+ImU32 kPlate = IM_COL32(0x1A, 0x25, 0x52, 0xFF);  // as the look in use shows it
+ImU32 kEdge = IM_COL32(0x3B, 0x4A, 0x8F, 0xFF);  // as the look in use shows it
+ImU32 kCream = IM_COL32(0xF4, 0xE9, 0xC8, 0xFF);  // as the look in use shows it
+ImU32 kMuted = IM_COL32(0x9F, 0xB0, 0xFF, 0xFF);  // as the look in use shows it
+ImU32 kRed = IM_COL32(0xC2, 0x26, 0x1E, 0xFF);  // as the look in use shows it
+ImU32 kRedLit = IM_COL32(0xFF, 0x8A, 0x80, 0xFF);  // as the look in use shows it
+ImU32 kRedDark = IM_COL32(0x5A, 0x0C, 0x08, 0xFF);  // as the look in use shows it
+ImU32 kGold = IM_COL32(0xFF, 0xD2, 0x3A, 0xFF);  // as the look in use shows it
+ImU32 kChrome = kCream;
 
 Fonts gFonts;
 
-ImVec4 rgb(int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); }
+ImVec4 rgb(int r, int g, int b, float a = 1.0f) { return tint(ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a)); }
 
 ImFont* addFont(const unsigned char* data, size_t size, float px, const ImWchar* ranges) {
     ImFontConfig cfg;
     cfg.FontDataOwnedByAtlas = false;  // a static array
-    cfg.OversampleH = 2;
+    cfg.OversampleH = cfg.OversampleV = 1;  // pixel fonts: crisp, never smoothed
+    cfg.PixelSnapH = true;
     return ImGui::GetIO().Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(data), static_cast<int>(size), px, &cfg,
                                                       ranges);
 }
 
-// Text in the title font with the chrome's light-to-grey shading, top to bottom.
-void chromeText(ImDrawList* d, ImVec2 pos, float size, const char* begin, const char* end, float alpha = 1.0f) {
-    const int first = d->VtxBuffer.Size;
-    d->AddText(gFonts.title, size, pos, IM_COL32(255, 255, 255, static_cast<int>(alpha * 255)), begin, end);
-    ImGui::ShadeVertsLinearColorGradientKeepAlpha(d, first, d->VtxBuffer.Size, pos, ImVec2(pos.x, pos.y + size), kChromeTop,
-                                                  kChromeBottom);
+// Text in the title font with a hard black drop shadow, the way a game's menu draws it.
+void shadowText(ImDrawList* d, ImVec2 pos, float size, const char* begin, const char* end, ImU32 color = kCream,
+                float alpha = 1.0f) {
+    const float o = std::max(1.0f, std::floor(size / 8.0f));
+    auto a = [alpha](ImU32 c) { return (c & 0x00FFFFFF) | (static_cast<ImU32>(((c >> 24) & 0xFF) * alpha) << 24); };
+    d->AddText(gFonts.title, size, ImVec2(pos.x + o, pos.y + o), a(kInk), begin, end);
+    d->AddText(gFonts.title, size, pos, a(color), begin, end);
 }
 
-// One of the pad's buttons: round for a letter, a pill for L1, Start...
+// A bevelled block: a black frame, `fill`, a light top-left edge and a dark bottom-right one.
+void block(ImDrawList* d, ImVec2 a, ImVec2 b, ImU32 fill, ImU32 light, ImU32 dark, float t) {
+    d->AddRectFilled(a, b, kInk);
+    d->AddRectFilled(ImVec2(a.x + t, a.y + t), ImVec2(b.x - t, b.y - t), fill);
+    d->AddRectFilled(ImVec2(a.x + t, a.y + t), ImVec2(b.x - t, a.y + 2 * t), light);
+    d->AddRectFilled(ImVec2(a.x + t, a.y + t), ImVec2(a.x + 2 * t, b.y - t), light);
+    d->AddRectFilled(ImVec2(a.x + t, b.y - 2 * t), ImVec2(b.x - t, b.y - t), dark);
+    d->AddRectFilled(ImVec2(b.x - 2 * t, a.y + t), ImVec2(b.x - t, b.y - t), dark);
+}
+
+// One of the pad's buttons: a square block for a letter, a wider one for L1, Start...
 float padButton(ImDrawList* d, ImVec2 pos, float line, const char* label, size_t len) {
-    const float h = std::floor(line * 1.15f);
-    const float r = h * 0.5f;
+    const float h = std::floor(line * 1.1f);
     const float textSize = std::floor(line * 0.8f);
-    const ImVec2 t = gFonts.title->CalcTextSizeA(textSize, 1e9f, 0.0f, label, label + len);
-    const float w = len == 1 ? h : std::floor(t.x + r * 1.6f);
+    const ImVec2 t = ImGui::GetFont()->CalcTextSizeA(textSize, 1e9f, 0.0f, label, label + len);
+    const float w = len == 1 ? h : std::floor(t.x + h * 0.6f);
     const ImVec2 a(pos.x, pos.y + (line - h) * 0.5f), b(a.x + w, a.y + h);
-    d->AddRectFilled(ImVec2(a.x, a.y + 2), ImVec2(b.x, b.y + 2), IM_COL32(0, 0, 0, 200), r);
-    d->AddRectFilled(a, b, IM_COL32(0x18, 0x18, 0x1B, 0xFF), r);
-    // The light on the top of the plastic.
-    d->AddRectFilledMultiColor(ImVec2(a.x + r * 0.5f, a.y + 1), ImVec2(b.x - r * 0.5f, a.y + h * 0.5f), IM_COL32(0x55, 0x55, 0x5E, 0xFF),
-                               IM_COL32(0x55, 0x55, 0x5E, 0xFF), IM_COL32(0x18, 0x18, 0x1B, 0), IM_COL32(0x18, 0x18, 0x1B, 0));
-    d->AddText(gFonts.title, textSize, ImVec2(a.x + (w - t.x) * 0.5f, a.y + (h - t.y) * 0.5f), kChrome, label, label + len);
+    const float u = std::max(1.0f, std::floor(h / 10.0f));
+    ImU32 fill = tint(IM_COL32(0x2A, 0x31, 0x70, 0xFF));
+    if (len == 1) {
+        switch (label[0]) {  // the Super Nintendo's coloured face buttons
+            case 'A': fill = IM_COL32(0x2A, 0x8A, 0x3A, 0xFF); break;
+            case 'B': fill = IM_COL32(0xB0, 0x28, 0x20, 0xFF); break;
+            case 'X': fill = IM_COL32(0x2A, 0x50, 0xC0, 0xFF); break;
+            case 'Y': fill = IM_COL32(0xC0, 0x9A, 0x14, 0xFF); break;
+            default: break;
+        }
+    }
+    block(d, a, b, fill, IM_COL32(255, 255, 255, 70), IM_COL32(0, 0, 0, 110), u);
+    d->AddText(ImGui::GetFont(), textSize, ImVec2(std::floor(a.x + (w - t.x) * 0.5f), std::floor(a.y + (h - t.y) * 0.5f)),
+               IM_COL32_WHITE, label, label + len);
     return w;
 }
 
@@ -69,13 +98,202 @@ bool isPadButton(const char* s, size_t len) {
 
 const Fonts& fonts() { return gFonts; }
 
+float bodySize(float base) { return std::round(base * 1.35f); }
+float titleSize(float base) { return std::max(8.0f, std::floor(base * 0.9f / 8.0f + 0.5f) * 8.0f); }
+
+namespace {
+// A look's own typeface, read once from its file (kept: the atlas does not own it).
+const std::vector<unsigned char>* readFont(const std::string& file) {
+    static std::map<std::string, std::vector<unsigned char>> cache;
+    if (file.empty()) return nullptr;
+    auto it = cache.find(file);
+    if (it == cache.end()) {
+        std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
+        it = cache.emplace(file, std::vector<unsigned char>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>())).first;
+    }
+    return it->second.size() > 1000 ? &it->second : nullptr;
+}
+}  // namespace
+
 void addBodyFont(float size, const ImWchar* ranges) {
-    gFonts.body = addFont(kChakraPetchRegular, sizeof(kChakraPetchRegular), size, ranges);
+    if (const auto* own = readFont(gLook.font)) {
+        gFonts.body = addFont(own->data(), own->size(), size, ranges);  // a normal typeface: the plain size
+        return;
+    }
+    size = bodySize(size);
+    gFonts.body = addFont(kVT323, sizeof(kVT323), size, ranges);
 }
 
 void addTitleFont(float size, const ImWchar* ranges) {
-    gFonts.title = addFont(kChakraPetchBoldItalic, sizeof(kChakraPetchBoldItalic), size, ranges);
+    if (const auto* own = readFont(gLook.titleFont)) {
+        gFonts.title = addFont(own->data(), own->size(), std::floor(size * 1.1f), ranges);
+        return;
+    }
+    size = titleSize(size);
+    gFonts.title = addFont(kPressStart2P, sizeof(kPressStart2P), size, ranges);
 }
+
+namespace {
+
+float wrapHue(float h) { return h - 360.0f * std::floor(h / 360.0f); }
+
+void toHsv(float r, float g, float b, float& h, float& s, float& v) {
+    const float mx = std::max({r, g, b}), mn = std::min({r, g, b}), d = mx - mn;
+    v = mx;
+    s = mx > 0 ? d / mx : 0;
+    h = 0;
+    if (d > 0) {
+        if (mx == r) h = 60.0f * std::fmod((g - b) / d + 6.0f, 6.0f);
+        else if (mx == g) h = 60.0f * ((b - r) / d + 2.0f);
+        else h = 60.0f * ((r - g) / d + 4.0f);
+    }
+}
+
+void fromHsv(float h, float s, float v, float& r, float& g, float& b) {
+    h = wrapHue(h) / 60.0f;
+    const float c = v * s, x = c * (1 - std::fabs(std::fmod(h, 2.0f) - 1)), m = v - c;
+    const int i = static_cast<int>(h);
+    const float rr[] = {c, x, 0, 0, x, c}, gg[] = {x, c, c, x, 0, 0}, bb[] = {0, 0, x, c, c, x};
+    r = rr[i % 6] + m;
+    g = gg[i % 6] + m;
+    b = bb[i % 6] + m;
+}
+
+}  // namespace
+
+ImVec4 tint(const ImVec4& c) {
+    const Look& l = gLook;
+    if (l.bgHue == 0 && l.bgSat == 1 && l.bgVal == 1 && l.accentHue == 0 && l.goldHue == 0 && l.text < 0) return c;
+    float h, s, v;
+    toHsv(c.x, c.y, c.z, h, s, v);
+    float r = c.x, g = c.y, b = c.z;
+    if (s > 0.25f && h >= 200 && h <= 270) {  // the navy plates
+        fromHsv(h + l.bgHue, std::min(1.0f, s * l.bgSat), std::min(1.0f, v * l.bgVal), r, g, b);
+    } else if (s > 0.4f && (h <= 22 || h >= 340)) {  // the red accent
+        fromHsv(h + l.accentHue, s, v, r, g, b);
+    } else if (s > 0.5f && h >= 35 && h <= 60) {  // the gold
+        fromHsv(h + l.goldHue, s, v, r, g, b);
+    } else if (l.text >= 0 && s > 0.1f && s < 0.4f && v > 0.85f && h >= 35 && h <= 55) {  // the cream text
+        r = static_cast<float>((l.text >> 16) & 0xFF) / 255.0f;
+        g = static_cast<float>((l.text >> 8) & 0xFF) / 255.0f;
+        b = static_cast<float>(l.text & 0xFF) / 255.0f;
+    }
+    return ImVec4(r, g, b, c.w);
+}
+
+ImU32 tint(ImU32 color) {
+    const ImVec4 in = ImGui::ColorConvertU32ToFloat4(color);
+    const ImVec4 out = tint(in);
+    if (out.x == in.x && out.y == in.y && out.z == in.z) return color;
+    return ImGui::ColorConvertFloat4ToU32(out);
+}
+
+namespace {
+
+std::vector<Look> gBuiltIn, gAll;
+std::string gLooksFolder;
+
+Look make(const char* name, float bgHue, float bgSat, float bgVal, float accentHue, float goldHue, int text = -1, bool stars = true) {
+    Look l;
+    l.name = name;
+    l.bgHue = bgHue;
+    l.bgSat = bgSat;
+    l.bgVal = bgVal;
+    l.accentHue = accentHue;
+    l.goldHue = goldHue;
+    l.text = text;
+    l.stars = stars;
+    return l;
+}
+
+// The default palette again, as the look in use shows it.
+void refreshPalette() {
+    kPanel = tint(IM_COL32(0x06, 0x08, 0x1A, 0xFF));
+    kPlate = tint(IM_COL32(0x1A, 0x25, 0x52, 0xFF));
+    kEdge = tint(IM_COL32(0x3B, 0x4A, 0x8F, 0xFF));
+    kCream = tint(IM_COL32(0xF4, 0xE9, 0xC8, 0xFF));
+    kMuted = tint(IM_COL32(0x9F, 0xB0, 0xFF, 0xFF));
+    kRed = tint(IM_COL32(0xC2, 0x26, 0x1E, 0xFF));
+    kRedLit = tint(IM_COL32(0xFF, 0x8A, 0x80, 0xFF));
+    kRedDark = tint(IM_COL32(0x5A, 0x0C, 0x08, 0xFF));
+    kGold = tint(IM_COL32(0xFF, 0xD2, 0x3A, 0xFF));
+    kChrome = kCream;
+}
+
+void readUserLooks() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (gLooksFolder.empty() || !fs::is_directory(fs::u8path(gLooksFolder), ec)) return;
+    std::vector<fs::path> files;
+    for (const auto& e : fs::directory_iterator(fs::u8path(gLooksFolder), ec))
+        if (e.is_regular_file(ec) && e.path().extension() == ".ini") files.push_back(e.path());
+    std::sort(files.begin(), files.end());
+    for (const fs::path& f : files) {
+        Look l;
+        l.name = f.stem().u8string();
+        std::ifstream in(f);
+        std::string line;
+        while (std::getline(in, line)) {
+            const size_t eq = line.find('=');
+            if (eq == std::string::npos || line[0] == '#' || line[0] == ';') continue;
+            auto trim = [](std::string t) {
+                const size_t a = t.find_first_not_of(" \t\r"), b = t.find_last_not_of(" \t\r");
+                return a == std::string::npos ? std::string() : t.substr(a, b - a + 1);
+            };
+            const std::string k = trim(line.substr(0, eq)), v = trim(line.substr(eq + 1));
+            if (k == "name" && !v.empty()) l.name = v;
+            else if (k == "bg_hue") l.bgHue = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "bg_sat") l.bgSat = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "bg_val") l.bgVal = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "accent_hue") l.accentHue = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "gold_hue") l.goldHue = static_cast<float>(std::atof(v.c_str()));
+            else if (k == "text") l.text = v.empty() ? -1 : static_cast<int>(std::strtol(v.c_str() + (v[0] == '#'), nullptr, 16));
+            else if (k == "stars") l.stars = v != "no" && v != "0" && v != "false";
+            else if (k == "font" || k == "title_font") {
+                fs::path p = fs::u8path(v);
+                if (p.is_relative()) p = f.parent_path() / p;
+                (k == "font" ? l.font : l.titleFont) = p.u8string();
+            }
+        }
+        gAll.push_back(l);
+    }
+}
+
+}  // namespace
+
+const std::vector<Look>& looks() {
+    if (gAll.empty()) {
+        gAll = {make("Noche", 0, 1, 1, 0, 0),
+                make("Atardecer", 80, 1, 1.05f, 22, -6),
+                make("Bosque", -100, 0.9f, 0.95f, 140, 0),
+                make("Océano", -30, 1, 1.1f, 190, 10),
+                make("Rosa", 100, 0.9f, 1.1f, 0, 0),
+                make("Fósforo", -120, 0.9f, 0.9f, 110, 0, 0xB6FFB0, true),
+                make("Ceniza", 0, 0.12f, 1.0f, 0, 0, -1, false)};
+        readUserLooks();
+    }
+    return gAll;
+}
+
+void setLooksFolder(const std::string& folder) {
+    gLooksFolder = folder;
+    gAll.clear();
+    const std::string current = gLook.name;
+    looks();
+    setLook(current);
+}
+
+const std::string& looksFolder() { return gLooksFolder; }
+
+void setLook(const std::string& name) {
+    const std::vector<Look>& all = looks();
+    gLook = all.front();
+    for (const Look& l : all)
+        if (l.name == name) gLook = l;
+    refreshPalette();
+}
+
+const Look& look() { return gLook; }
 
 namespace {
 float gScale = 1.0f;
@@ -85,138 +303,254 @@ float scale() { return gScale; }
 
 void apply(float scale) {
     gScale = scale;
+    refreshPalette();
     ImGuiStyle& s = ImGui::GetStyle();
     s = ImGuiStyle();
     ImGui::StyleColorsDark(&s);
     s.WindowRounding = s.ChildRounding = s.FrameRounding = s.PopupRounding = 0.0f;
     s.ScrollbarRounding = s.GrabRounding = s.TabRounding = 0.0f;
-    s.WindowBorderSize = s.PopupBorderSize = s.FrameBorderSize = 1.0f;
-    s.ChildBorderSize = 1.0f;
-    s.WindowPadding = ImVec2(12, 10);
-    s.FramePadding = ImVec2(8, 5);
+    s.WindowBorderSize = s.PopupBorderSize = 4.0f;  // the black frame; decorateWindows lights its inside
+    s.FrameBorderSize = 2.0f;
+    s.ChildBorderSize = 2.0f;
+    s.WindowPadding = ImVec2(14, 12);
+    s.FramePadding = ImVec2(10, 4);
     s.ItemSpacing = ImVec2(8, 6);
     s.ItemInnerSpacing = ImVec2(6, 5);
-    s.ScrollbarSize = 12.0f;
-    s.GrabMinSize = 12.0f;
-    s.TabBarBorderSize = 1.0f;
-    s.TabBarOverlineSize = 3.0f;
-    s.WindowMenuButtonPosition = ImGuiDir_None;  // no collapse arrow: the ribs go there
-    s.SeparatorTextBorderSize = 1.0f;
+    s.ScrollbarSize = 14.0f;
+    s.GrabMinSize = 14.0f;
+    s.TabBarBorderSize = 2.0f;
+    s.TabBarOverlineSize = 4.0f;
+    s.WindowMenuButtonPosition = ImGuiDir_None;
+    s.SeparatorTextBorderSize = 2.0f;
+    s.AntiAliasedLines = false;  // hard pixels
+    s.AntiAliasedFill = false;
 
     ImVec4* c = s.Colors;
-    const ImVec4 red = rgb(0xD7, 0x26, 0x1E), redLit = rgb(0xF0, 0x45, 0x3C);
-    c[ImGuiCol_Text] = rgb(0xE6, 0xE6, 0xE8);
-    c[ImGuiCol_TextDisabled] = rgb(0x8B, 0x8B, 0x93);
-    c[ImGuiCol_WindowBg] = rgb(0x26, 0x26, 0x2A);
+    const ImVec4 red = rgb(0xC2, 0x26, 0x1E), redLit = rgb(0xFF, 0x5A, 0x4A), gold = rgb(0xFF, 0xD2, 0x3A);
+    c[ImGuiCol_Text] = rgb(0xF4, 0xE9, 0xC8);
+    c[ImGuiCol_TextDisabled] = rgb(0x7F, 0x8F, 0xD8);
+    c[ImGuiCol_WindowBg] = rgb(0x0B, 0x10, 0x30, 0.97f);
     c[ImGuiCol_ChildBg] = rgb(0, 0, 0, 0);
-    c[ImGuiCol_PopupBg] = rgb(0x1D, 0x1D, 0x20, 0.98f);
-    c[ImGuiCol_Border] = rgb(0x3A, 0x3A, 0x40);
+    c[ImGuiCol_PopupBg] = rgb(0x06, 0x08, 0x1A, 0.98f);
+    c[ImGuiCol_Border] = rgb(0x00, 0x00, 0x00);
     c[ImGuiCol_BorderShadow] = rgb(0, 0, 0, 0);
-    c[ImGuiCol_FrameBg] = rgb(0x15, 0x15, 0x17);
-    c[ImGuiCol_FrameBgHovered] = rgb(0x22, 0x22, 0x26);
-    c[ImGuiCol_FrameBgActive] = rgb(0x2E, 0x2E, 0x33);
-    c[ImGuiCol_TitleBg] = rgb(0x1A, 0x1A, 0x1D);
-    c[ImGuiCol_TitleBgActive] = rgb(0x24, 0x24, 0x28);
-    c[ImGuiCol_TitleBgCollapsed] = rgb(0x1A, 0x1A, 0x1D, 0.9f);
-    c[ImGuiCol_MenuBarBg] = rgb(0x17, 0x17, 0x1A);
-    c[ImGuiCol_ScrollbarBg] = rgb(0x15, 0x15, 0x17, 0.6f);
-    c[ImGuiCol_ScrollbarGrab] = rgb(0x3A, 0x3A, 0x40);
-    c[ImGuiCol_ScrollbarGrabHovered] = rgb(0x4E, 0x4E, 0x56);
-    c[ImGuiCol_ScrollbarGrabActive] = rgb(0x8B, 0x8B, 0x93);
-    c[ImGuiCol_CheckMark] = redLit;
+    c[ImGuiCol_FrameBg] = rgb(0x06, 0x08, 0x1A);
+    c[ImGuiCol_FrameBgHovered] = rgb(0x1A, 0x25, 0x52);
+    c[ImGuiCol_FrameBgActive] = rgb(0x2A, 0x3A, 0x8A);
+    c[ImGuiCol_TitleBg] = rgb(0x06, 0x08, 0x1A);
+    c[ImGuiCol_TitleBgActive] = rgb(0x0F, 0x16, 0x40);
+    c[ImGuiCol_TitleBgCollapsed] = rgb(0x06, 0x08, 0x1A, 0.9f);
+    c[ImGuiCol_MenuBarBg] = rgb(0x06, 0x08, 0x1A);
+    c[ImGuiCol_ScrollbarBg] = rgb(0x06, 0x08, 0x1A, 0.8f);
+    c[ImGuiCol_ScrollbarGrab] = rgb(0x3B, 0x4A, 0x8F);
+    c[ImGuiCol_ScrollbarGrabHovered] = rgb(0x5A, 0x6C, 0xC0);
+    c[ImGuiCol_ScrollbarGrabActive] = gold;
+    c[ImGuiCol_CheckMark] = gold;
     c[ImGuiCol_SliderGrab] = red;
     c[ImGuiCol_SliderGrabActive] = redLit;
-    c[ImGuiCol_Button] = rgb(0x33, 0x33, 0x39);
-    c[ImGuiCol_ButtonHovered] = rgb(0x44, 0x44, 0x4C);
+    c[ImGuiCol_Button] = rgb(0x2A, 0x31, 0x70);
+    c[ImGuiCol_ButtonHovered] = rgb(0x3B, 0x4A, 0xA8);
     c[ImGuiCol_ButtonActive] = red;
-    c[ImGuiCol_Header] = rgb(0x5A, 0x1E, 0x1B);
-    c[ImGuiCol_HeaderHovered] = rgb(0x42, 0x24, 0x23);
-    c[ImGuiCol_HeaderActive] = rgb(0x7A, 0x22, 0x1D);
-    c[ImGuiCol_Separator] = rgb(0x3A, 0x3A, 0x40);
-    c[ImGuiCol_SeparatorHovered] = rgb(0x8A, 0x1E, 0x19);
-    c[ImGuiCol_SeparatorActive] = red;
-    c[ImGuiCol_ResizeGrip] = rgb(0x3A, 0x3A, 0x40, 0.5f);
-    c[ImGuiCol_ResizeGripHovered] = rgb(0x8A, 0x1E, 0x19);
-    c[ImGuiCol_ResizeGripActive] = red;
-    c[ImGuiCol_Tab] = rgb(0x1D, 0x1D, 0x20);
-    c[ImGuiCol_TabHovered] = rgb(0x42, 0x24, 0x23);
-    c[ImGuiCol_TabSelected] = rgb(0x30, 0x1C, 0x1B);
-    c[ImGuiCol_TabSelectedOverline] = red;
-    c[ImGuiCol_TabDimmed] = rgb(0x1D, 0x1D, 0x20);
-    c[ImGuiCol_TabDimmedSelected] = rgb(0x2A, 0x22, 0x22);
+    c[ImGuiCol_Header] = rgb(0x8A, 0x1E, 0x19);
+    c[ImGuiCol_HeaderHovered] = rgb(0xC2, 0x26, 0x1E);
+    c[ImGuiCol_HeaderActive] = rgb(0xE0, 0x3A, 0x2E);
+    c[ImGuiCol_Separator] = rgb(0x3B, 0x4A, 0x8F);
+    c[ImGuiCol_SeparatorHovered] = gold;
+    c[ImGuiCol_SeparatorActive] = gold;
+    c[ImGuiCol_ResizeGrip] = rgb(0x3B, 0x4A, 0x8F, 0.7f);
+    c[ImGuiCol_ResizeGripHovered] = gold;
+    c[ImGuiCol_ResizeGripActive] = redLit;
+    c[ImGuiCol_Tab] = rgb(0x1A, 0x25, 0x52);
+    c[ImGuiCol_TabHovered] = rgb(0xC2, 0x26, 0x1E);
+    c[ImGuiCol_TabSelected] = rgb(0x8A, 0x1E, 0x19);
+    c[ImGuiCol_TabSelectedOverline] = gold;
+    c[ImGuiCol_TabDimmed] = rgb(0x10, 0x16, 0x3A);
+    c[ImGuiCol_TabDimmedSelected] = rgb(0x5A, 0x1E, 0x1B);
     c[ImGuiCol_TabDimmedSelectedOverline] = rgb(0x8A, 0x1E, 0x19);
-    c[ImGuiCol_PlotLines] = rgb(0xC8, 0xCD, 0xD3);
-    c[ImGuiCol_PlotLinesHovered] = redLit;
+    c[ImGuiCol_PlotLines] = rgb(0xF4, 0xE9, 0xC8);
+    c[ImGuiCol_PlotLinesHovered] = gold;
     c[ImGuiCol_PlotHistogram] = red;
     c[ImGuiCol_PlotHistogramHovered] = redLit;
-    c[ImGuiCol_TableHeaderBg] = rgb(0x1D, 0x1D, 0x20);
-    c[ImGuiCol_TableBorderStrong] = rgb(0x3A, 0x3A, 0x40);
-    c[ImGuiCol_TableBorderLight] = rgb(0x2E, 0x2E, 0x33);
+    c[ImGuiCol_TableHeaderBg] = rgb(0x1A, 0x25, 0x52);
+    c[ImGuiCol_TableBorderStrong] = rgb(0x3B, 0x4A, 0x8F);
+    c[ImGuiCol_TableBorderLight] = rgb(0x1F, 0x2B, 0x66);
     c[ImGuiCol_TableRowBg] = rgb(0, 0, 0, 0);
-    c[ImGuiCol_TableRowBgAlt] = rgb(0xFF, 0xFF, 0xFF, 0.025f);
-    c[ImGuiCol_TextLink] = rgb(0xF0, 0x6A, 0x62);
-    c[ImGuiCol_TextSelectedBg] = rgb(0xD7, 0x26, 0x1E, 0.35f);
-    c[ImGuiCol_DragDropTarget] = rgb(0xE8, 0xC2, 0x4A);
-    c[ImGuiCol_NavCursor] = red;
+    c[ImGuiCol_TableRowBgAlt] = rgb(0xFF, 0xFF, 0xFF, 0.04f);
+    c[ImGuiCol_TextLink] = rgb(0xFF, 0xD2, 0x3A);
+    c[ImGuiCol_TextSelectedBg] = rgb(0xC2, 0x26, 0x1E, 0.5f);
+    c[ImGuiCol_DragDropTarget] = gold;
+    c[ImGuiCol_NavCursor] = gold;
     c[ImGuiCol_NavWindowingHighlight] = rgb(0xFF, 0xFF, 0xFF, 0.7f);
     c[ImGuiCol_NavWindowingDimBg] = rgb(0, 0, 0, 0.5f);
-    c[ImGuiCol_ModalWindowDimBg] = rgb(0, 0, 0, 0.6f);
+    c[ImGuiCol_ModalWindowDimBg] = rgb(0, 0, 0, 0.7f);
     if (scale != 1.0f) s.ScaleAllSizes(scale);
 }
 
 // ImGui draws the title bar in Begin; this paints over it, up to the close button: the
-// title in chrome italics, the case's ribs after it, and the red line under it all.
+// title in Press Start 2P with its shadow, a red block at its left, and the window's frame
+// lit on its inside edge.
 void decorateWindows() {
     ImGuiContext& g = *GImGui;
     if (!gFonts.title) return;
     const ImGuiStyle& style = g.Style;
     for (ImGuiWindow* w : g.Windows) {
-        if (!w->Active || w->Hidden || (w->Flags & (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_ChildWindow))) continue;
-        const ImRect bar = w->TitleBarRect();
-        const float font = w->FontWindowScale * g.FontBaseSize, size = std::floor(font * 1.1f);
-        float right = bar.Max.x - w->WindowBorderSize;
-        if (w->HasCloseButton) right -= style.FramePadding.x + font + style.ItemInnerSpacing.x;
+        if (!w->Active || w->Hidden || (w->Flags & ImGuiWindowFlags_ChildWindow)) continue;
+        const bool popup = (w->Flags & ImGuiWindowFlags_Popup) != 0;
         const bool focused = g.NavWindow && w->RootWindow == g.NavWindow->RootWindow;
         ImDrawList* d = w->DrawList;
+        const float b = w->WindowBorderSize;
+        // The lit inner edge of the frame, all around.
+        if (b >= 2.0f && !(w->Flags & ImGuiWindowFlags_NoBackground)) {
+            const ImVec2 lo(w->Pos.x + b, w->Pos.y + b), hi(w->Pos.x + w->Size.x - b, w->Pos.y + w->Size.y - b);
+            const float t = std::max(1.0f, std::floor(b * 0.5f));
+            const ImU32 edge = focused ? kEdge : tint(IM_COL32(0x2A, 0x36, 0x6E, 0xFF));
+            d->AddRect(lo, hi, edge, 0.0f, 0, t);
+        }
+        if (popup || (w->Flags & ImGuiWindowFlags_NoTitleBar)) continue;
+        const ImRect bar = w->TitleBarRect();
+        const float font = w->FontWindowScale * g.FontBaseSize;
+        const float size = gFonts.title->FontSize;
+        float right = bar.Max.x - b;
+        if (w->HasCloseButton) right -= style.FramePadding.x + font + style.ItemInnerSpacing.x;
+        const float inner = b + std::max(1.0f, std::floor(b * 0.5f));
         d->PushClipRect(bar.Min, bar.Max, false);
-        d->AddRectFilled(ImVec2(bar.Min.x + w->WindowBorderSize, bar.Min.y + w->WindowBorderSize), ImVec2(right, bar.Max.y),
-                         ImGui::GetColorU32(focused ? ImGuiCol_TitleBgActive : ImGuiCol_TitleBg));
-
+        d->AddRectFilled(ImVec2(bar.Min.x + inner, bar.Min.y + inner), ImVec2(right, bar.Max.y),
+                         focused ? tint(IM_COL32(0x0F, 0x16, 0x40, 0xFF)) : kPanel);
         const char* end = ImGui::FindRenderedTextEnd(w->Name);
         const ImVec2 text = gFonts.title->CalcTextSizeA(size, 1e9f, 0.0f, w->Name, end);
-        const ImVec2 at(bar.Min.x + style.FramePadding.x + 2, bar.Min.y + (bar.GetHeight() - text.y) * 0.5f);
+        const float block = std::floor(bar.GetHeight() * 0.5f);
+        const ImVec2 at(std::floor(bar.Min.x + inner + block * 1.6f), std::floor(bar.Min.y + (bar.GetHeight() - text.y) * 0.5f));
         d->PushClipRect(bar.Min, ImVec2(right, bar.Max.y), true);
-        chromeText(d, at, size, w->Name, end, focused ? 1.0f : 0.6f);
-        // The ribs, from after the title to the close button.
-        const float ribL = at.x + text.x + size * 0.8f, ribR = right - size * 0.4f;
-        if (ribR - ribL > size) {
-            for (float y = bar.Min.y + 5; y + 1 < bar.Max.y - 5; y += 3)
-                d->AddRectFilled(ImVec2(ribL, y), ImVec2(ribR, y + 1), kRib);
-            d->AddRectFilled(ImVec2(ribL, bar.Min.y + 4), ImVec2(ribL + 3, bar.Max.y - 4), focused ? kRed : kRedDim);
-        }
+        // The red block before the title, like a menu's marker.
+        const ImVec2 m(bar.Min.x + inner + block * 0.5f, bar.Min.y + (bar.GetHeight() - block) * 0.5f);
+        d->AddRectFilled(m, ImVec2(m.x + block, m.y + block), focused ? kRed : kRedDark);
+        d->AddRectFilled(m, ImVec2(m.x + block, m.y + std::max(1.0f, std::floor(block / 5))), focused ? kRedLit : kRed);
+        shadowText(d, at, size, w->Name, end, focused ? kCream : kMuted);
         d->PopClipRect();
         if (!w->Collapsed)
-            d->AddRectFilled(ImVec2(bar.Min.x, bar.Max.y - 2), ImVec2(bar.Max.x, bar.Max.y), focused ? kRed : kRedDim);
+            d->AddRectFilled(ImVec2(bar.Min.x + inner, bar.Max.y - 3), ImVec2(bar.Max.x - inner, bar.Max.y),
+                             focused ? kEdge : tint(IM_COL32(0x2A, 0x36, 0x6E, 0xFF)));
         d->PopClipRect();
     }
 }
 
+void drawBackdrop(ImDrawList* d, ImVec2 min, ImVec2 max, double seconds) {
+    const float w = max.x - min.x, h = max.y - min.y;
+    if (w <= 0 || h <= 0) return;
+    const float u = std::max(4.0f, std::floor(h / 90.0f));  // one "pixel"
+    const int cols = static_cast<int>(w / u) + 1, rows = static_cast<int>(h / u) + 1;
+    const ImU32 sky[] = {tint(IM_COL32(0x0B, 0x10, 0x30, 255)), tint(IM_COL32(0x10, 0x1A, 0x4A, 255)), tint(IM_COL32(0x16, 0x26, 0x6A, 255)),
+                         tint(IM_COL32(0x1F, 0x3A, 0x8A, 255)), tint(IM_COL32(0x2D, 0x57, 0xB0, 255)), tint(IM_COL32(0x4A, 0x7C, 0xD0, 255))};
+    const int bands = static_cast<int>(sizeof sky / sizeof sky[0]);
+    const int rowsPerBand = std::max(1, rows / bands + 1);
+    for (int b = 0; b < bands; ++b) {
+        const float y0 = min.y + b * rowsPerBand * u;
+        if (y0 >= max.y) break;
+        d->AddRectFilled(ImVec2(min.x, y0), ImVec2(max.x, std::min(max.y, y0 + rowsPerBand * u)), sky[b]);
+    }
+    // Stars: a fixed scatter, each blinking on its own beat.
+    const int tick = static_cast<int>(seconds * 3.0);
+    for (int i = 0; gLook.stars && i < cols * rows / 60; ++i) {
+        const unsigned hsh = static_cast<unsigned>(i) * 2654435761u;
+        const int cx = static_cast<int>(hsh % static_cast<unsigned>(cols)), cy = static_cast<int>((hsh >> 12) % static_cast<unsigned>(rows * 6 / 10));
+        if ((tick + i) % 3 == 0) continue;
+        const float x = min.x + cx * u, y = min.y + cy * u;
+        d->AddRectFilled(ImVec2(x, y), ImVec2(x + u, y + u), IM_COL32(255, 255, 255, 255));
+    }
+    // The moon.
+    const float mx = min.x + std::floor(cols * 0.8f) * u, my = min.y + std::floor(rows * 0.12f) * u;
+    if (gLook.stars) {
+        d->AddRectFilled(ImVec2(mx, my), ImVec2(mx + 8 * u, my + 8 * u), tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)));
+        d->AddRectFilled(ImVec2(mx + u, my + u), ImVec2(mx + 7 * u, my + 7 * u), tint(IM_COL32(0xFF, 0xF3, 0xA0, 255)));
+    }
+    // Mountains: triangular waves, each layer drifting at its own speed.
+    struct Layer { ImU32 color; float base, slope, speed; int period; };
+    const Layer layers[] = {{tint(IM_COL32(0x2A, 0x2A, 0x6A, 255)), 0.62f, 0.35f, 0.4f, 70},
+                            {tint(IM_COL32(0x1C, 0x1C, 0x52, 255)), 0.72f, 0.5f, 1.0f, 46},
+                            {tint(IM_COL32(0x10, 0x10, 0x36, 255)), 0.82f, 0.4f, 2.4f, 30}};
+    for (const Layer& l : layers) {
+        const int shift = static_cast<int>(seconds * l.speed);
+        for (int c = 0; c < cols; ++c) {
+            const int k = (c + shift) % l.period;
+            const float tri = std::abs(static_cast<float>(k) - l.period * 0.5f);
+            const int top = static_cast<int>(rows * l.base - tri * l.slope);
+            const float y = min.y + top * u;
+            if (y >= max.y) continue;
+            d->AddRectFilled(ImVec2(min.x + c * u, y), ImVec2(min.x + (c + 1) * u, max.y), l.color);
+        }
+    }
+    // A scanline veil, every other row of pixels.
+    for (float y = min.y; y < max.y; y += u * 2)
+        d->AddRectFilled(ImVec2(min.x, y + u), ImVec2(max.x, y + u * 2 > max.y ? max.y : y + u * 2), IM_COL32(0, 0, 0, 26));
+}
+
+void drawPixelCover(ImDrawList* d, ImVec2 min, ImVec2 max, const char* seed) {
+    unsigned h = 2166136261u;
+    for (const char* c = seed; *c; ++c) h = (h ^ static_cast<unsigned char>(*c)) * 16777619u;
+    auto rnd = [&h]() {
+        h = h * 1103515245u + 12345u;
+        return (h >> 16) & 0x7FFF;
+    };
+    const float hue = static_cast<float>(h % 360) / 360.0f;
+    auto col = [](float hh, float sat, float val) {
+        float r, g, b;
+        ImGui::ColorConvertHSVtoRGB(hh - std::floor(hh), sat, val, r, g, b);
+        return IM_COL32(static_cast<int>(r * 255), static_cast<int>(g * 255), static_cast<int>(b * 255), 255);
+    };
+    const float w = max.x - min.x, hgt = max.y - min.y;
+    const int cols = 16, rows = std::max(8, static_cast<int>(std::round(cols * hgt / w)));
+    const float cw = w / cols, ch = hgt / rows;
+    auto cell = [&](int x, int y, int nx, int ny, ImU32 c) {
+        d->AddRectFilled(ImVec2(std::floor(min.x + x * cw), std::floor(min.y + y * ch)),
+                         ImVec2(std::floor(min.x + (x + nx) * cw), std::floor(min.y + (y + ny) * ch)), c);
+    };
+    for (int b = 0; b < 6; ++b)  // the sky, dark at the top
+        cell(0, b * rows / 6, cols, (b + 1) * rows / 6 - b * rows / 6, col(hue, 0.75f - b * 0.07f, 0.22f + b * 0.11f));
+    const int sun = static_cast<int>(rnd() % 8) + 3;
+    cell(sun, rows / 10, 3, 3, col(hue + 0.12f, 0.5f, 1.0f));
+    const int phase = static_cast<int>(rnd() % 9);
+    for (int x = 0; x < cols; ++x) {  // mountains
+        const int top = rows * 62 / 100 - std::abs(((x + phase) % 8) - 4) * rows / 40 - static_cast<int>(rnd() % 2);
+        cell(x, top, 1, rows - top, col(hue, 0.7f, 0.18f));
+    }
+    // A character in the middle: 4x7 cells, mirrored, with its black outline.
+    bool bits[7][4];
+    for (auto& row : bits) for (bool& v : row) v = rnd() % 100 < 58;
+    const int ox = (cols - 8) / 2, oy = rows * 28 / 100;
+    for (int pass = 0; pass < 2; ++pass)
+        for (int y = 0; y < 7; ++y)
+            for (int x = 0; x < 8; ++x) {
+                if (!bits[y][x < 4 ? x : 7 - x]) continue;
+                if (pass == 0) cell(ox + x - 0, oy + y - 0, 1, 1, IM_COL32(0, 0, 0, 255));
+                else cell(ox + x, oy + y, 1, 1, y < 2 ? col(hue + 0.5f, 0.35f, 1.0f) : y < 5 ? col(hue + 0.45f, 0.8f, 0.95f) : col(hue + 0.1f, 0.9f, 0.9f));
+            }
+    cell(ox + 2, oy + 2, 1, 1, IM_COL32(255, 255, 255, 255));
+    cell(ox + 5, oy + 2, 1, 1, IM_COL32(255, 255, 255, 255));
+    d->AddRect(min, max, IM_COL32(0, 0, 0, 255), 0.0f, 0, 2.0f);
+}
+
 bool primaryButton(const char* label, float width) {
-    const float size = ImGui::GetFontSize() * 1.1f;
+    ImFont* font = gFonts.title ? gFonts.title : ImGui::GetFont();
+    const float size = font->FontSize;
     const char* end = ImGui::FindRenderedTextEnd(label);
-    const ImVec2 t = (gFonts.title ? gFonts.title : ImGui::GetFont())->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
-    const float h = std::floor(size + ImGui::GetStyle().FramePadding.y * 2.5f);
+    const ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
+    const float h = std::floor(size * 2.5f + ImGui::GetStyle().FramePadding.y);
     const float w = width < 0 ? ImGui::GetContentRegionAvail().x : width;
     const ImVec2 a = ImGui::GetCursorScreenPos();
     const bool pressed = ImGui::InvisibleButton(label, ImVec2(w, h));
-    const bool hovered = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
-    const float slant = h * 0.35f;
-    const ImVec2 pts[4] = {ImVec2(a.x + slant, a.y), ImVec2(a.x + w, a.y), ImVec2(a.x + w - slant, a.y + h), ImVec2(a.x, a.y + h)};
+    const bool hovered = ImGui::IsItemHovered() || ImGui::IsItemFocused(), held = ImGui::IsItemActive();
     ImDrawList* d = ImGui::GetWindowDrawList();
-    d->AddConvexPolyFilled(pts, 4, held ? kRedDim : hovered ? kRedLit : kRed);
-    d->AddLine(pts[0], pts[1], IM_COL32(255, 255, 255, 60));
-    d->AddText(gFonts.title ? gFonts.title : ImGui::GetFont(), size, ImVec2(a.x + (w - t.x) * 0.5f, a.y + (h - t.y) * 0.5f),
-               IM_COL32_WHITE, label, end);
+    const float u = std::max(2.0f, std::floor(h / 9.0f));
+    block(d, a, ImVec2(a.x + w, a.y + h), held ? kRedDark : kRed, hovered ? IM_COL32(255, 255, 255, 140) : kRedLit,
+          IM_COL32(0, 0, 0, 120), u);
+    if (hovered) {  // the gold cursor frame, inside so no window's clip cuts it
+        d->AddRect(ImVec2(a.x + u, a.y + u), ImVec2(a.x + w - u, a.y + h - u), kGold, 0.0f, 0, u);
+        const float s2 = h * 0.28f;  // and a pointer in the left margin
+        const ImVec2 c(a.x + u * 3 + s2 * 0.5f, a.y + h * 0.5f);
+        d->AddTriangleFilled(ImVec2(c.x - s2 * 0.4f, c.y - s2 * 0.5f), ImVec2(c.x - s2 * 0.4f, c.y + s2 * 0.5f), ImVec2(c.x + s2 * 0.5f, c.y), kGold);
+    }
+    shadowText(d, ImVec2(std::floor(a.x + (w - t.x) * 0.5f), std::floor(a.y + (h - t.y) * 0.5f + (held ? u : 0))), size, label, end,
+               IM_COL32_WHITE);
     return pressed;
 }
 
@@ -230,9 +564,9 @@ bool switchButton(const char* id, bool* on, const char* onLabel, const char* off
     const bool hovered = ImGui::IsItemHovered();
     ImDrawList* d = ImGui::GetWindowDrawList();
     const ImVec2 b(a.x + size.x, a.y + size.y);
-    if (*on) d->AddRectFilled(a, b, hovered ? kRedLit : kRed);
+    if (*on) d->AddRectFilled(a, b, hovered ? tint(IM_COL32(0xE0, 0x3A, 0x2E, 0xFF)) : kRed);
     else d->AddRectFilled(a, b, ImGui::GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg));
-    d->AddRect(a, b, *on ? kRedDim : ImGui::GetColorU32(ImGuiCol_Border));
+    d->AddRect(a, b, kInk, 0.0f, 0, 2.0f);
     const char* label = *on ? onLabel : offLabel;
     const ImVec2 t = ImGui::CalcTextSize(label);
     d->AddText(ImVec2(a.x + (size.x - t.x) * 0.5f, a.y + (size.y - t.y) * 0.5f),
@@ -252,6 +586,9 @@ void hint(const char* text) {
         ImVec2 start = ImGui::GetCursorScreenPos();
         start.y += ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset;  // after SameLine by a button
         float x = start.x;
+        float y = start.y;
+        // The right edge: the window's, less a margin; a word that would cross it starts a new row.
+        const float maxX = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x - 8.0f;
         // Word by word: a pad button's name (A, L1, Start...) on its own, before any ':'
         // or ',', is drawn as the button.
         for (const char* s = p; s < eol;) {
@@ -262,21 +599,41 @@ void hint(const char* text) {
             }
             const char* e = s;
             while (e < eol && *e != ' ') ++e;
+            if (x > start.x && x + ImGui::CalcTextSize(s, e).x + line > maxX) {
+                x = start.x;
+                y += line + 2;
+            }
             const char* name = e;
             while (name > s && (name[-1] == ':' || name[-1] == ',' || name[-1] == ';')) --name;
             if (isPadButton(s, static_cast<size_t>(name - s))) {
-                x += padButton(d, ImVec2(x, start.y), line, s, static_cast<size_t>(name - s)) + 1;
+                x += padButton(d, ImVec2(x, y), line, s, static_cast<size_t>(name - s)) + 1;
                 s = name;
             }
             if (s < e) {
-                d->AddText(ImVec2(x, start.y), dim, s, e);
+                d->AddText(ImVec2(x, y), dim, s, e);
                 x += ImGui::CalcTextSize(s, e).x;
             }
             s = e;
         }
-        ImGui::Dummy(ImVec2(x - start.x, line + 2));
+        ImGui::Dummy(ImVec2(maxX - start.x, y - start.y + line + 2));
         p = *eol ? eol + 1 : eol;
     }
+}
+
+}  // namespace theme
+
+namespace theme {
+
+bool beginScreen(const char* name, bool* open, int extraFlags) {
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->Pos, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(vp->Size, ImGuiCond_Always);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
+                                   ImGuiWindowFlags_NoSavedSettings | static_cast<ImGuiWindowFlags>(extraFlags);
+    if (open && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) &&
+        (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
+        *open = false;
+    return ImGui::Begin(name, open, flags);
 }
 
 }  // namespace theme

@@ -252,7 +252,6 @@ void LevelMapsWindow::draw() {
     if (!open_) return;
     update();
     if (detached_) return;  // in its own window
-    // As large as fits the program's window, up to 900x560, in its middle the first time.
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowSize(ImVec2(std::min(900.0f, display.x * 0.92f), std::min(560.0f, display.y * 0.85f)),
                              ImGuiCond_FirstUseEver);
@@ -261,8 +260,18 @@ void LevelMapsWindow::draw() {
     // Only the map: no title, no list, no buttons (they are in the menu of its corner).
     const bool mapOnly = mapOnly_ && !romPath_.empty();
     if (mapOnly) ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2, 2));
-    const ImGuiWindowFlags flags =
+    ImGuiWindowFlags flags =
         mapOnly ? ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : 0;
+    if (!mapOnly) {
+        // The manager is a screen of its own: it fills the program's window, closes with B / Esc.
+        const ImGuiViewport* vp = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(vp->Pos, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(vp->Size, ImGuiCond_Always);
+        flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
+        if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) &&
+            (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
+            open_ = false;
+    }
     const bool shown = ImGui::Begin(tr("Mapas de niveles"), &open_, flags);
     if (mapOnly) ImGui::PopStyleVar();
     if (!shown) {

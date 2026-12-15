@@ -17,6 +17,9 @@ msgstr "%d folders"
 msgid "%d escenas guardadas en %s"
 msgstr "%d scenes saved to %s"
 
+msgid "%d juegos"
+msgstr "%d games"
+
 msgid "%d juegos."
 msgstr "%d games."
 
@@ -76,11 +79,15 @@ msgstr ""
 "green, window cyan, sprites red, backdrop grey; yellowish if it has\n"
 "high priority); these are not the game's colours."
 
+msgid ""
+"A o Intro: jugar   X: opciones   B o Esc: volver\n"
+"L / R: consola   Select: vista"
+msgstr ""
+"A or Enter: play   X: options   B or Esc: back\n"
+"L / R: console   Select: view"
+
 msgid "A: abrir"
 msgstr "A: open"
-
-msgid "A: abrir la barra de menús"
-msgstr "A: open the menu bar"
 
 msgid "A: aplicar"
 msgstr "A: apply"
@@ -142,6 +149,9 @@ msgstr "Open the SoundFonts folder"
 msgid "Abrir la carpeta de grabaciones"
 msgstr "Open the recordings folder"
 
+msgid "Abrir la carpeta de temas"
+msgstr "Open the themes folder"
+
 msgid "Acerca de plumemu"
 msgstr "About plumemu"
 
@@ -156,6 +166,9 @@ msgstr "Treble"
 
 msgid "Ajustar"
 msgstr "Fit"
+
+msgid "Ajustes (todas las opciones)"
+msgstr "Settings (every option)"
 
 msgid ""
 "Ajustes que acepta --set seccion.clave=valor (los mismos que el fichero plumemu.ini, aquí con su valor\n"
@@ -176,6 +189,9 @@ msgstr "Zoom out"
 msgid "Anaglifo (gafas rojo y cian)"
 msgstr "Anaglyph (red-cyan glasses)"
 
+msgid "Apariencia"
+msgstr "Appearance"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "The map will show here: drag it to move around and use the wheel to zoom in."
 
@@ -194,12 +210,6 @@ msgstr ""
 
 msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
 msgstr "Drag a ROM onto the window or use File > Open ROM."
-
-msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10 o A en el mando)"
-msgstr "Drag a ROM here, use File > Open ROM or open the library (F10 or A on the pad)"
-
-msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10)"
-msgstr "Drag a ROM here, use File > Open ROM or open the library (F10)"
 
 msgid "Arrastrar o stick izquierdo: girarla   Rueda o stick derecho: zoom   Clic en la caja o A: sacar el cartucho   Clic fuera o B: devolverla"
 msgstr "Drag or left stick: turn it   Wheel or right stick: zoom   Click the box or A: take the cartridge out   Click elsewhere or B: put it back"
@@ -547,6 +557,9 @@ msgstr "FPS counter"
 
 msgid "Contador de FPS (F)"
 msgstr "FPS counter (F)"
+
+msgid "Continuar: %s"
+msgstr "Continue: %s"
 
 msgid "Controles..."
 msgstr "Controls..."
@@ -1034,6 +1047,9 @@ msgstr ""
 "fast or fail: if so, turn it off for that game. In a netplay game the host's\n"
 "counts, and in hardcore mode it stays off."
 
+msgid "Herramientas"
+msgstr "Tools"
+
 msgid "Histórico"
 msgstr "History"
 
@@ -1060,6 +1076,9 @@ msgstr "Tilt"
 
 msgid "Inclinar la cámara"
 msgstr "Tilt the camera"
+
+msgid "Inicio"
+msgstr "Home"
 
 msgid "Instrumentos"
 msgstr "Instruments"
@@ -1114,6 +1133,9 @@ msgstr "Kanto and the Sevii Islands outdoors, and every interior"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "All of Koholint and each dungeon"
+
+msgid "L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"
+msgstr "L1 / R1 (or PgUp / PgDn): change page   B / Esc: close"
 
 msgid ""
 "LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
@@ -1298,6 +1320,9 @@ msgstr "Vectrex cartridges need the console's BIOS (8 KB, or 4 KB without Mine S
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Lynx cartridges (.lnx) start with the console's boot ROM (lynxboot.img, 512 bytes), which plumemu does not include either."
 
+msgid "Los colores y las tipografías de todo el programa."
+msgstr "The colours and typefaces of the whole program."
+
 msgid "Los cuatro botones del mando de Vectrex van en fila: 1, 2, 3 y 4 en Y, X, B y A."
 msgstr "The Vectrex controller's four buttons sit in a row: 1, 2, 3 and 4 on Y, X, B and A."
 
@@ -1453,9 +1478,6 @@ msgstr "States menu"
 msgid "Menú de estados..."
 msgstr "States menu..."
 
-msgid "Menús (todas las opciones)"
-msgstr "Menus (every option)"
-
 msgid ""
 "Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
 "escena. Recorre el nivel: lo que no se ve en pantalla no sale."
@@ -1481,8 +1503,8 @@ msgstr "Setting mode (BIOS menu)"
 msgid "Modo hardcore: sin trucos, cámara lenta ni rebobinado"
 msgstr "Hardcore mode: no cheats, slow motion or rewinding"
 
-msgid "Mostrar la barra de menús (Esc)"
-msgstr "Show the menu bar (Esc)"
+msgid "Mostrar la barra de menús"
+msgstr "Show the menu bar"
 
 msgid "Multitap (hasta 5 mandos)"
 msgstr "Multitap (up to 5 pads)"
@@ -1706,6 +1728,9 @@ msgstr "Full screen"
 
 msgid "Pantalla completa (F11)"
 msgstr "Full screen (F11)"
+
+msgid "Para crear un tema, copia en esa carpeta un archivo .ini con: bg_hue, bg_sat, bg_val (los azules), accent_hue (el rojo), gold_hue (el dorado), text (color 0xRRGGBB), stars (yes/no), font y title_font (archivos TTF)."
+msgstr "To make a theme, copy into that folder an .ini file with: bg_hue, bg_sat, bg_val (the blues), accent_hue (the red), gold_hue (the gold), text (colour 0xRRGGBB), stars (yes/no), font and title_font (TTF files)."
 
 msgid "Para juegos que pintan el cielo en el plano B: no lo levanta en 3D."
 msgstr "For games that paint the sky on plane B: it is not raised in 3D."
@@ -2016,9 +2041,6 @@ msgstr "If the neogeo.zip does not have that BIOS, another one it has is used. C
 msgid "Silenciar"
 msgstr "Mute"
 
-msgid "Sin carátula"
-msgstr "No cover"
-
 msgid "Sin elegir"
 msgstr "Not chosen"
 
@@ -2099,6 +2121,9 @@ msgstr "Size"
 
 msgid "Tamaño de la interfaz"
 msgstr "Interface size"
+
+msgid "Tamaño del texto"
+msgstr "Text size"
 
 msgid "Tamaño:"
 msgstr "Size:"
@@ -2227,6 +2252,9 @@ msgstr "Try again"
 
 msgid "Volver a la ventana del juego"
 msgstr "Back to the game window"
+
+msgid "Volver al juego"
+msgstr "Back to the game"
 
 msgid ""
 "Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"

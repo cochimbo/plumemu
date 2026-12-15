@@ -34,8 +34,13 @@ struct SettingsBase {
     int consoleMode = 0;
     // The size of the interface in percent (kMinUiScale-kMaxUiScale); 0 automatic: 100,
     // or after the screen's height in console mode.
-    static constexpr int kMinUiScale = 75, kMaxUiScale = 250;
+    static constexpr int kMinUiScale = 50, kMaxUiScale = 250;
     int uiScale = 0;
+    // The size of the letters alone, in percent (kMinTextScale-kMaxTextScale), over the interface's size.
+    static constexpr int kMinTextScale = 75, kMaxTextScale = 250;
+    int textScale = 100;
+    // The look (colours, typefaces) by name: one built in or a themes/*.ini of the user's.
+    std::string look = "Noche";
     std::string view = "2D";  // Renderer::name() of the active view
     RenderOptions render;
     // Draw every sprite on a line, without the console's limit that makes them flicker.
@@ -49,7 +54,7 @@ struct SettingsBase {
     // refreshes (PAL games ask for 100 Hz in fullscreen); 2 puts black on the second one
     // (black frame insertion: less motion blur, a darker picture). 0 off.
     int highRefresh = 0;
-    bool showMenu = true;
+    bool showMenu = false;  // the menu bar: off, the game's menu and the settings screen replace it
     int volume = 80;  // 0-100
     // The bit rate of the MP3s the instrument editors export, in kbit/s (one of kMp3Kbps).
     int mp3Kbps = 192;

@@ -17,6 +17,9 @@ msgstr "%d pastas"
 msgid "%d escenas guardadas en %s"
 msgstr "%d cenas guardadas em %s"
 
+msgid "%d juegos"
+msgstr "%d jogos"
+
 msgid "%d juegos."
 msgstr "%d jogos."
 
@@ -76,11 +79,15 @@ msgstr ""
 "verde, janela ciano, sprites vermelho, fundo cinzento; amarelado se tiver\n"
 "prioridade alta); não são as cores do jogo."
 
+msgid ""
+"A o Intro: jugar   X: opciones   B o Esc: volver\n"
+"L / R: consola   Select: vista"
+msgstr ""
+"A ou Enter: jogar   X: opções   B ou Esc: voltar\n"
+"L / R: console   Select: vista"
+
 msgid "A: abrir"
 msgstr "A: abrir"
-
-msgid "A: abrir la barra de menús"
-msgstr "A: abrir a barra de menus"
 
 msgid "A: aplicar"
 msgstr "A: aplicar"
@@ -142,6 +149,9 @@ msgstr "Abrir a pasta de SoundFonts"
 msgid "Abrir la carpeta de grabaciones"
 msgstr "Abrir a pasta das gravações"
 
+msgid "Abrir la carpeta de temas"
+msgstr "Abrir a pasta de temas"
+
 msgid "Acerca de plumemu"
 msgstr "Sobre o plumemu"
 
@@ -156,6 +166,9 @@ msgstr "Agudos"
 
 msgid "Ajustar"
 msgstr "Ajustar"
+
+msgid "Ajustes (todas las opciones)"
+msgstr "Ajustes (todas as opções)"
 
 msgid ""
 "Ajustes que acepta --set seccion.clave=valor (los mismos que el fichero plumemu.ini, aquí con su valor\n"
@@ -176,6 +189,9 @@ msgstr "Afastar"
 msgid "Anaglifo (gafas rojo y cian)"
 msgstr "Anáglifo (óculos vermelho e ciano)"
 
+msgid "Apariencia"
+msgstr "Aparência"
+
 msgid "Aquí se verá el mapa: arrástralo para moverte y usa la rueda para acercarte."
 msgstr "O mapa aparecerá aqui: arraste-o para se mover e use a roda para aproximar."
 
@@ -194,12 +210,6 @@ msgstr ""
 
 msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
 msgstr "Arraste uma ROM para a janela ou use Arquivo > Abrir ROM."
-
-msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10 o A en el mando)"
-msgstr "Arraste uma ROM aqui, use Arquivo > Abrir ROM ou abra a biblioteca (F10 ou A no controle)"
-
-msgid "Arrastra una ROM aquí, usa Archivo > Abrir ROM o abre la biblioteca (F10)"
-msgstr "Arraste uma ROM aqui, use Arquivo > Abrir ROM ou abra a biblioteca (F10)"
 
 msgid "Arrastrar o stick izquierdo: girarla   Rueda o stick derecho: zoom   Clic en la caja o A: sacar el cartucho   Clic fuera o B: devolverla"
 msgstr "Arrastar ou stick esquerdo: rodá-la   Roda ou stick direito: zoom   Clique na caixa ou A: tirar o cartucho   Clique fora ou B: devolvê-la"
@@ -547,6 +557,9 @@ msgstr "Contador de FPS"
 
 msgid "Contador de FPS (F)"
 msgstr "Contador de FPS (F)"
+
+msgid "Continuar: %s"
+msgstr "Continuar: %s"
 
 msgid "Controles..."
 msgstr "Controles..."
@@ -1034,6 +1047,9 @@ msgstr ""
 "rápido ou falhar: se acontecer, desative-o para esse jogo. Num jogo em rede conta o do\n"
 "anfitrião, e no modo hardcore fica desativado."
 
+msgid "Herramientas"
+msgstr "Ferramentas"
+
 msgid "Histórico"
 msgstr "Histórico"
 
@@ -1060,6 +1076,9 @@ msgstr "Inclinação"
 
 msgid "Inclinar la cámara"
 msgstr "Inclinar a câmera"
+
+msgid "Inicio"
+msgstr "Início"
 
 msgid "Instrumentos"
 msgstr "Instrumentos"
@@ -1114,6 +1133,9 @@ msgstr "Kanto e as Ilhas Sete por fora e cada interior"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "Koholint inteira e cada masmorra"
+
+msgid "L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"
+msgstr "L1 / R1 (ou PgUp / PgDn): mudar de página   B / Esc: fechar"
 
 msgid ""
 "LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
@@ -1298,6 +1320,9 @@ msgstr "Os cartuchos da Vectrex precisam da BIOS da consola (8 KB, ou 4 KB sem M
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Os cartuchos da Lynx (.lnx) iniciam com a ROM de inicialização do console (lynxboot.img, 512 bytes), que o plumemu também não inclui."
 
+msgid "Los colores y las tipografías de todo el programa."
+msgstr "As cores e as tipografias de todo o programa."
+
 msgid "Los cuatro botones del mando de Vectrex van en fila: 1, 2, 3 y 4 en Y, X, B y A."
 msgstr "Os quatro botões do comando da Vectrex estão em fila: 1, 2, 3 e 4 em Y, X, B e A."
 
@@ -1453,9 +1478,6 @@ msgstr "Menu de estados"
 msgid "Menú de estados..."
 msgstr "Menu de estados..."
 
-msgid "Menús (todas las opciones)"
-msgstr "Menus (todas as opções)"
-
 msgid ""
 "Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
 "escena. Recorre el nivel: lo que no se ve en pantalla no sale."
@@ -1481,8 +1503,8 @@ msgstr "Modo de ajustes (menu da BIOS)"
 msgid "Modo hardcore: sin trucos, cámara lenta ni rebobinado"
 msgstr "Modo hardcore: sem truques, câmera lenta nem voltar"
 
-msgid "Mostrar la barra de menús (Esc)"
-msgstr "Mostrar a barra de menus (Esc)"
+msgid "Mostrar la barra de menús"
+msgstr "Mostrar a barra de menus"
 
 msgid "Multitap (hasta 5 mandos)"
 msgstr "Multitap (até 5 comandos)"
@@ -1706,6 +1728,9 @@ msgstr "Tela cheia"
 
 msgid "Pantalla completa (F11)"
 msgstr "Tela cheia (F11)"
+
+msgid "Para crear un tema, copia en esa carpeta un archivo .ini con: bg_hue, bg_sat, bg_val (los azules), accent_hue (el rojo), gold_hue (el dorado), text (color 0xRRGGBB), stars (yes/no), font y title_font (archivos TTF)."
+msgstr "Para criar um tema, copie para essa pasta um arquivo .ini com: bg_hue, bg_sat, bg_val (os azuis), accent_hue (o vermelho), gold_hue (o dourado), text (cor 0xRRGGBB), stars (yes/no), font e title_font (arquivos TTF)."
 
 msgid "Para juegos que pintan el cielo en el plano B: no lo levanta en 3D."
 msgstr "Para jogos que pintam o céu no plano B: não o levanta em 3D."
@@ -2016,9 +2041,6 @@ msgstr "Se o neogeo.zip não tiver essa BIOS, usa-se outra das que tiver. Mudá-
 msgid "Silenciar"
 msgstr "Silenciar"
 
-msgid "Sin carátula"
-msgstr "Sem capa"
-
 msgid "Sin elegir"
 msgstr "Não escolhida"
 
@@ -2099,6 +2121,9 @@ msgstr "Tamanho"
 
 msgid "Tamaño de la interfaz"
 msgstr "Tamanho da interface"
+
+msgid "Tamaño del texto"
+msgstr "Tamanho do texto"
 
 msgid "Tamaño:"
 msgstr "Tamanho:"
@@ -2227,6 +2252,9 @@ msgstr "Tentar de novo"
 
 msgid "Volver a la ventana del juego"
 msgstr "Voltar à janela do jogo"
+
+msgid "Volver al juego"
+msgstr "Voltar ao jogo"
 
 msgid ""
 "Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"

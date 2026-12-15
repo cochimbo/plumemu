@@ -190,6 +190,7 @@ public:
     void openRom() { openRequested_ = true; }
     // The game library: a grid of covers that the pad (or the keyboard) can drive.
     void toggleLibrary();
+    void openSettings(int page = 0) { showSettings_ = true; settingsPage_ = page; }
     bool libraryOpen() const { return showLibrary_; }
     // Puts the keyboard on the library's search box (Y on the pad): in console mode, with
     // the on-screen keyboard.
@@ -221,6 +222,7 @@ public:
         return showCheats_ && (cheatDb_.view().busy || cheatDb_.view().game.empty() || cheatsRefit_ > 0);
     }
     void openNetplay() { showNetplay_ = true; }
+    void openLevelMaps() { levelMaps_.open(); }
     // Opciones > Controles, on that console's page (-1: the general one).
     void openControls(int system) {
         showControls_ = true;
@@ -344,6 +346,18 @@ private:
     };
 
     void drawMenuBar(const UiState& state, UiActions& out);
+    void drawMenuFile(const UiState& state, UiActions& out);
+    void drawMenuGame(const UiState& state, UiActions& out);
+    void drawMenuState(const UiState& state, UiActions& out);
+    void drawMenuConsole(const UiState& state, UiActions& out);
+    void drawMenuScraping(const UiState& state, UiActions& out);
+    void drawMenuNetwork(const UiState& state, UiActions& out);
+    void drawMenuAchievements(const UiState& state, UiActions& out);
+    void drawMenuSound(const UiState& state, UiActions& out);
+    void drawMenuOptions(const UiState& state, UiActions& out);
+    void drawMenuHelp(const UiState& state, UiActions& out);
+    void drawMenuLook(const UiState& state, UiActions& out);
+
     void drawSoundMenu(const UiState& state, UiActions& out);
     void chooseSoundfont(UiActions& out);
     void chooseBot(UiActions& out);
@@ -381,7 +395,7 @@ private:
     void drawLibraryGrid(const std::vector<size_t>& visible);
     // The library's background behind the games (grid and list): the chosen colour, and the
     // chosen picture over it, filling `min`-`max` of the current window.
-    void drawLibraryBackground(ImVec2 min, ImVec2 max);
+    void drawLibraryBackground(ImVec2 min, ImVec2 max, bool imageOnly = false);
     // The Fondo button's popup: colour or picture, which one and how opaque.
     void drawLibraryBackgroundMenu(UiActions& out);
     void chooseLibraryBackgroundImage();
@@ -462,6 +476,10 @@ private:
     // and, if it has more than one, its consoles with games.
     std::vector<int> shownLibraryTabs(const LibraryCounts& n) const;
     void drawLibraryConsoles(int group, const LibraryCounts& n);
+    void drawLibraryHeader(UiActions& out);
+    void drawLibraryRail(const LibraryCounts& n);
+    void drawLibraryFoot();
+    bool libraryTools_ = false;  // the library's folders, ScreenScraper and BIOS rows are shown
     // The consoles' icons ScreenScraper gave, as textures (again when more arrive).
     void loadConsoleIcons();
     struct ConsoleIcon {
@@ -499,6 +517,7 @@ private:
     void drawStateOptions(int tab, const UiState& state, UiActions& out);
     bool handleStateMenu(const SDL_Event& e);
     void drawOverlays(const UiState& state);
+    void drawHome(const UiState& state, UiActions& out);  // the start screen: backdrop, logo and the main buttons
     void drawCrosshairs(const UiState& state);
     // The FPS counter and its graph, in settings_.fpsCorner; `badge` says the speed badge
     // takes the top right corner.
@@ -610,12 +629,19 @@ private:
     bool peekMenu_ = false;  // menu bar hidden but shown while the mouse is at the top
     int consoleForced_ = -1;   // --modo-consola: 1 on, 0 off, -1 as the settings say
     float scale_ = 1.0f;       // the interface's size the fonts and the style were made at
+    int textScaleApplied_ = 100;  // the letters' size (percent) the fonts were made at
     bool padNav_ = false;      // the pad drives ImGui's windows this frame
     bool focusMenuBar_ = false;  // put the pad on the menu bar's first menu next frame
     bool menuForPad_ = false;
     OnScreenKeyboard osk_;       // console mode's, while a text box is being typed in with the pad
     bool typedOnKeys_ = false;   // the last thing pressed was a real keyboard's: no on-screen one    // the menu bar was hidden and is shown while the pad is on it
     int menuHeight_ = 0;
+    void drawSettings(const UiState& state, UiActions& out);  // the global settings: a page per menu of the old menu bar
+    bool showSettings_ = false;
+    int settingsPage_ = 0;
+    bool homeScanned_ = false;  // the start screen asked for the library to be scanned
+    int homeCard_ = -1;         // the console of the carousel that has the focus
+    bool homeFocused_ = false;  // the start screen's first button was given the pad's focus
     Capture capture_;
     struct StateMenu {
         static constexpr int kTabs = 6;  // Estados, Imagen, 3D, Sonido, Velocidad, Sistema

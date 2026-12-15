@@ -199,7 +199,7 @@ void AchievementsUi::drawAccount(bool& changed) {
 
 void AchievementsUi::drawList() {
     ImGui::SetNextWindowSize(ImVec2(theme::px(520), theme::px(560)), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(tr("Logros de este juego"), &showList_)) {
+    if (!theme::beginScreen(tr("Logros de este juego"), &showList_)) {
         ImGui::End();
         return;
     }
