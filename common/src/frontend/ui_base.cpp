@@ -162,6 +162,7 @@ bool Ui::handleEvent(const SDL_Event& e) {
     if (browser_.isOpen() && browser_.handleEvent(e)) return true;
     if (stateMenu_.open && handleStateMenu(e)) return true;
     if (showLibrary_ && handleLibrary(e)) return true;
+    if (!showLibrary_ && !romLoaded_ && homeShown_ && handleHome(e)) return true;  // the start screen
     // With no game running and no window taking the pad, the empty screen has nothing for
     // it: A, B, Start or Back open the library again, so a pad alone never gets stuck there.
     if (!showLibrary_ && !romLoaded_ && !padNav_ && !stateMenu_.open && !browser_.isOpen() && !osk_.isOpen() &&
@@ -287,12 +288,9 @@ void Ui::prepareFrame() {
         settings_.showMenu = false;
         menuForPad_ = false;
     }
-    // The start screen is moved through with the arrows and the d-pad, console mode or not.
-    if (padNav_ || homeShown_) io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    if (padNav_) io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
     else io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
-    if (homeShown_) io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    else io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;
-    homeShown_ = false;  // drawHome says it again if it is drawn this frame
+    homeShown_ = false;  // drawHome says it again if it is drawn this frame (it moves its focus itself: handleHome)
 }
 
 void Ui::render() {

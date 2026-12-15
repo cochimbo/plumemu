@@ -126,7 +126,7 @@ struct SettingsBase {
     std::map<std::string, GenreEdit> gameGenres;
     std::string lastFolder;
     std::vector<std::string> libraryFolders;  // where the game library looks for games
-    bool libraryAtStart = true;   // open the library when the program starts without a ROM
+    bool libraryAtStart = false;  // the library instead of Home (the consoles' carousel) when it starts without a ROM
     int librarySystem = -1;       // the library's tab: kTabAll, kTabHistory, kTabFavorites, a groupTab or a ConsoleSystem
     bool libraryList = false;     // the library as a list (title, console, year...) instead of a grid of covers
     bool libraryCarousel = true;  // the library as a carousel of covers (the view when neither the list nor the boxes is chosen; off: the grid)
