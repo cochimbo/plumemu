@@ -17,6 +17,9 @@ msgstr "%d pastas"
 msgid "%d consolas · %d juegos"
 msgstr "%d consoles · %d jogos"
 
+msgid "%d de %d"
+msgstr "%d de %d"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d cenas guardadas em %s"
 
@@ -460,6 +463,9 @@ msgstr "Carregar último estado ao iniciar"
 
 msgid "Carpeta: %s"
 msgstr "Pasta: %s"
+
+msgid "Carrusel"
+msgstr "Carrossel"
 
 msgid "Carátula desde imagen..."
 msgstr "Capa a partir de imagem..."

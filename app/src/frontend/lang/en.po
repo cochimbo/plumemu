@@ -17,6 +17,9 @@ msgstr "%d folders"
 msgid "%d consolas · %d juegos"
 msgstr "%d consoles · %d games"
 
+msgid "%d de %d"
+msgstr "%d of %d"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d scenes saved to %s"
 
@@ -460,6 +463,9 @@ msgstr "Load last state on start"
 
 msgid "Carpeta: %s"
 msgstr "Folder: %s"
+
+msgid "Carrusel"
+msgstr "Carousel"
 
 msgid "Carátula desde imagen..."
 msgstr "Cover from image..."

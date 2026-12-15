@@ -112,9 +112,10 @@ std::vector<size_t> Ui::visibleGames(bool byGenre, bool sorted) {
 }
 
 void Ui::setLibraryView(int view) {
-    if ((settings_.libraryBoxes ? 2 : settings_.libraryList ? 1 : 0) == view) return;
+    if (libraryViewNow() == view) return;
     settings_.libraryList = view == 1;
     settings_.libraryBoxes = view == 2;
+    settings_.libraryCarousel = view == 3;
     if (shelf_) shelf_->reset();
     libraryView_.syncSort = true;
     libraryView_.scroll = true;

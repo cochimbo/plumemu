@@ -485,6 +485,11 @@ private:
     void drawLibraryConsoles(int group, const LibraryCounts& n);
     void drawLibraryHeader(UiActions& out);
     void drawLibraryRail(const LibraryCounts& n);
+    void drawLibraryCarousel(const std::vector<size_t>& visible);
+    // The view in use: 0 the grid, 1 the list, 2 the 3D boxes, 3 the carousel.
+    int libraryViewNow() const { return settings_.libraryBoxes ? 2 : settings_.libraryList ? 1 : settings_.libraryCarousel ? 3 : 0; }
+    int railFor_ = -100;  // the console strip's tab last scrolled into view
+    float carouselAt_ = 0.0f;  // where the carousel is, in games, moving to the chosen one
     void drawLibraryFoot();
     bool libraryTools_ = false;  // the library's folders, ScreenScraper and BIOS rows are shown
     // The consoles' icons ScreenScraper gave, as textures (again when more arrive).
