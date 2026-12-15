@@ -237,6 +237,14 @@ bool Ui::consoleMode() const {
 
 float Ui::wantedScale() const {
     if (settings_.uiScale > 0) return static_cast<float>(settings_.uiScale) / 100.0f;
+    // A small window (a phone, a handheld, a tiled window): the screens are laid out for about
+    // 1000x560, so the letters and the frames shrink to fit, in eighths, down to half.
+    {
+        int w = 0, h = 0;
+        SDL_GetWindowSize(window_, &w, &h);
+        const float fit = std::min(static_cast<float>(w) / 1000.0f, static_cast<float>(h) / 560.0f);
+        if (w > 0 && h > 0 && fit < 1.0f) return std::clamp(std::floor(fit * 8.0f) / 8.0f, 0.5f, 1.0f);
+    }
     if (!consoleMode()) return 1.0f;
     // From the sofa or in the hand the letters have to be bigger: after the screen's
     // height, in quarters (1280x800 125 %, 1080p 175 %).
