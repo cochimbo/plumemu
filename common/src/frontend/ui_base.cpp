@@ -304,7 +304,10 @@ void Ui::setSoundfonts(std::string included, std::string folder) {
     std::filesystem::create_directories(std::filesystem::u8path(soundfontFolder_), ec);
     // The user's looks live next to the SoundFonts, in themes/.
     {
-        const std::filesystem::path themes = std::filesystem::u8path(soundfontFolder_).parent_path() / "themes";
+        std::filesystem::path sf = std::filesystem::u8path(soundfontFolder_).lexically_normal();
+        if (sf.filename().empty()) sf = sf.parent_path();  // a trailing separator
+        // .../plumemu/sound/soundfonts -> .../plumemu/themes
+        const std::filesystem::path themes = sf.parent_path().parent_path() / "themes";
         std::filesystem::create_directories(themes, ec);
         theme::setLooksFolder(themes.u8string());
         theme::setLook(settings_.look);
