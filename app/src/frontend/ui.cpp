@@ -940,15 +940,48 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     ImGui::End();
 }
 
+namespace {
+
+// The settings pages' own rows, drawn like the mock-up's. Each returns whether the value changed.
+void rowTip(ImVec2 at, float width, const char* tip) {
+    if (!tip) return;
+    const float h = std::floor(ImGui::GetTextLineHeight() * 1.9f);
+    if (ImGui::IsMouseHoveringRect(at, ImVec2(at.x + width, at.y + h)) && ImGui::IsWindowHovered()) ImGui::SetTooltip("%s", tip);
+}
+
+bool settingToggle(const char* label, bool& value, bool enabled = true, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const theme::RowResult r = theme::optionRow(label, label, "", theme::RowKind::Toggle, 0.0f, value, false, enabled);
+    rowTip(at, w, tip);
+    if (enabled && (r.toggled || r.activated)) {
+        value = !value;
+        return true;
+    }
+    return false;
+}
+
+bool settingAmount(const char* label, int& value, int lo, int hi, bool enabled = true, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const std::string text = std::to_string(value) + " %";
+    const float fraction = hi > lo ? static_cast<float>(value - lo) / static_cast<float>(hi - lo) : 0.0f;
+    const theme::RowResult r = theme::optionRow(label, label, text.c_str(), theme::RowKind::Amount, fraction, false, false, enabled);
+    rowTip(at, w, tip);
+    int now = value;
+    if (r.fraction >= 0) now = lo + static_cast<int>(std::lround(r.fraction * static_cast<float>(hi - lo)));
+    if (r.step) now = std::clamp(value + r.step * 5, lo, hi);
+    if (now == value) return false;
+    value = now;
+    return true;
+}
+
+}  // namespace
+
 // Volume, and the synthesizer: the consoles' music played on a SoundFont.
 void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
-    if (ImGui::MenuItem(tr("Silenciar"), "M", settings_.mute)) {
-        settings_.mute = !settings_.mute;
-        out.settingsChanged = true;
-    }
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Volumen"), &settings_.volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
+    if (settingToggle(tr("Silenciar"), settings_.mute, true, tr("Atajo: M"))) out.settingsChanged = true;
+    if (settingAmount(tr("Volumen"), settings_.volume, 0, 100)) out.settingsChanged = true;
     if (ImGui::BeginMenu(tr("Latencia del sonido"))) {
         for (const int ms : Settings::kAudioLatencies) {
             const std::string label = ms == 50 ? trf("%d ms (normal)", ms) : trf("%d ms", ms);
@@ -964,52 +997,32 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
                                    "lo que pasa en el juego, pero en un ordenador lento o ocupado puede chasquear."));
 
     ImGui::SeparatorText(tr("Música"));
-    if (ImGui::MenuItem(tr("Original"), nullptr, !settings_.synth)) {
-        settings_.synth = false;
+    if (settingToggle(tr("Sintetizador: la música con un SoundFont"), settings_.synth, true,
+                      tr("La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
+                         "módulo SC-55. En la Mega Drive, las notas del YM2612 y del PSG (las voces y la batería\n"
+                         "digital siguen siendo las del juego); en la Game Boy y la NES, los pulsos, el triángulo,\n"
+                         "la onda y el ruido; en la Super Nintendo, cada muestra según su nota y su timbre.\n"
+                         "Cada instrumento se cambia a mano en el Editor de instrumentos.")))
         out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("El sonido del chip de la consola, tal cual."));
-    if (ImGui::MenuItem(tr("Sintetizador: la música con un SoundFont"), nullptr, settings_.synth)) {
-        settings_.synth = true;
-        out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
-                          "módulo SC-55. En la Mega Drive, las notas del YM2612 y del PSG (las voces y la batería\n"
-                          "digital siguen siendo las del juego); en la Game Boy y la NES, los pulsos, el triángulo,\n"
-                          "la onda y el ruido; en la Super Nintendo, cada muestra según su nota y su timbre.\n"
-                          "Cada instrumento se cambia a mano en el Editor de instrumentos."));
     ImGui::BeginDisabled(!settings_.synth);
     if (state.disc && settings_.synth)
         ImGui::TextDisabled("%s", tr("Los discos de Mega CD y los juegos MSU-MD suenan\nsiempre originales: su música son pistas de audio del CD."));
-    if (ImGui::MenuItem(tr("Efectos de sonido originales"), nullptr, settings_.effectsOriginal)) {
-        settings_.effectsOriginal = !settings_.effectsOriginal;
+    if (settingToggle(tr("Efectos de sonido originales"), settings_.effectsOriginal, true,
+                      tr("Los efectos (anillos, saltos, golpes...) suenan como en la consola y solo la música\n"
+                         "pasa por el SoundFont. Para saber cuáles son, usa antes Sacar canciones en el Editor\n"
+                         "de instrumentos. Cada efecto se puede cambiar también a mano en el editor.")))
         out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Los efectos (anillos, saltos, golpes...) suenan como en la consola y solo la música\n"
-                          "pasa por el SoundFont. Para saber cuáles son, usa antes Sacar canciones en el Editor\n"
-                          "de instrumentos. Cada efecto se puede cambiar también a mano en el editor."));
     // (Only the Mega Drive's FM instruments are compared.)
-    if (ImGui::MenuItem(tr("Elegir instrumentos comparando el sonido"), nullptr, settings_.compareSound, state.family != Family::Nintendo)) {
-        settings_.compareSound = !settings_.compareSound;
+    if (settingToggle(tr("Elegir instrumentos comparando el sonido"), settings_.compareSound, state.family != Family::Nintendo,
+                      tr("Cuando un instrumento FM lleva 8 notas, se toca a escondidas junto a cada instrumento de\n"
+                         "su familia en el SoundFont (bajos, pianos, metales...) y suena el más parecido.\n"
+                         "Los que elijas a mano en el Editor de instrumentos no cambian.")))
         out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Cuando un instrumento FM lleva 8 notas, se toca a escondidas junto a cada instrumento de\n"
-                          "su familia en el SoundFont (bajos, pianos, metales...) y suena el más parecido.\n"
-                          "Los que elijas a mano en el Editor de instrumentos no cambian."));
     drawSoundfontMenu(out);
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Sonido original"), &settings_.chipMix, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Cuánto se oye además la música original del chip."));
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = out.soundChanged = true;
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Reverb"), &settings_.reverb, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = out.soundChanged = true;
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Chorus"), &settings_.chorus, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = out.soundChanged = true;
+    if (settingAmount(tr("Sonido original"), settings_.chipMix, 0, 100, true, tr("Cuánto se oye además la música original del chip.")))
+        out.settingsChanged = out.soundChanged = true;
+    if (settingAmount(tr("Reverb"), settings_.reverb, 0, 100)) out.settingsChanged = out.soundChanged = true;
+    if (settingAmount(tr("Chorus"), settings_.chorus, 0, 100)) out.settingsChanged = out.soundChanged = true;
     ImGui::EndDisabled();
     ImGui::Separator();
     // The music tools only for the consoles whose songs plumemu takes out: not the oldest

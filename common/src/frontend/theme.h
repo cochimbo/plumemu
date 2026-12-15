@@ -97,6 +97,7 @@ struct RowResult {
     bool clicked = false, toggled = false;
     int step = 0;
     float fraction = -1;
+    bool activated = false;  // Enter / A on it with the pad or keyboard focus
 };
 RowResult optionRow(const char* id, const char* label, const char* value, RowKind kind, float fraction, bool on, bool selected,
                     bool enabled);

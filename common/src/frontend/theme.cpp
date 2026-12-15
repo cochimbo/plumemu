@@ -655,9 +655,19 @@ RowResult optionRow(const char* id, const char* label, const char* value, RowKin
     RowResult r;
     ImGui::PushID(id);
     // The plate: black frame, dark fill; the chosen one has the gold frame and a lighter fill.
-    ImGui::InvisibleButton("##fila", ImVec2(w, h), ImGuiButtonFlags_AllowOverlap);
+    r.activated = ImGui::InvisibleButton("##fila", ImVec2(w, h), ImGuiButtonFlags_AllowOverlap);
     const bool hovered = ImGui::IsItemHovered();
     r.clicked = ImGui::IsItemClicked();
+    // The pad's or keyboard's focus lights the row (one frame late) and Left / Right step it.
+    ImGuiStorage* focusStore = ImGui::GetStateStorage();
+    const ImGuiID focusId = ImGui::GetID("##foco");
+    const bool focused = ImGui::IsItemFocused();
+    selected = selected || focusStore->GetBool(focusId);
+    focusStore->SetBool(focusId, focused);
+    if (focused && enabled && !r.activated) {
+        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadLeft)) r.step = -1;
+        if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadRight)) r.step = 1;
+    }
     d->AddRectFilled(a, b, kInk);
     d->AddRectFilled(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), selected ? kPlate : hovered ? tint(IM_COL32(0x10, 0x18, 0x44, 0xFF)) : kPanel);
     if (selected) d->AddRect(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), kGold, 0.0f, 0, 3.0f);
