@@ -68,6 +68,7 @@ struct CommandLine {
     std::string view;     // --view name
     float tilt = -1000, yaw = -1000;
     bool stateMenu = false;  // --states-menu: start with the states menu open
+    std::string openWindow;   // --open-window netplay|scraping: start with that screen open (screenshots)
     bool mapsScreen = false; // --maps-screen: start on the level maps screen (screenshots)
     int settingsPage = -1;   // --settings-page N: start on the full-screen Settings, on that page
     int stateTab = -1;       // --states-tab N: on that tab (0 the slots ... 5 Sistema)
@@ -151,6 +152,7 @@ CommandLine parse(int argc, char** argv) {
         else if (a == "--genres") c.genres = next();
         else if (a == "--genres-menu") c.genresMenu = true;
         else if (a == "--maps-only") c.mapsOnly = true;
+        else if (a == "--open-window") c.openWindow = next();
         else if (a == "--maps-screen") c.mapsScreen = true;
         else if (a == "--settings-page") c.settingsPage = std::atoi(next().c_str());
         else if (a == "--states-tab") {
@@ -809,6 +811,7 @@ int main(int argc, char** argv) {
     bool openStateMenu = cmd.stateMenu;
     int openSettingsPage = cmd.settingsPage;
     bool openMapsScreen = cmd.mapsScreen;
+    std::string openWindowName = cmd.openWindow;
     if (!cmd.library.empty()) settings.libraryFolders = cmd.library;
     if (cmd.libraryList) settings.libraryList = true;
     if (cmd.libraryBoxes >= 0) {
@@ -1127,6 +1130,11 @@ int main(int argc, char** argv) {
         if (openStateMenu && (framesRun >= cmd.frames - 1 || !capturing)) {
             ui->toggleStateMenu(cmd.stateTab);
             openStateMenu = false;
+        }
+        if (!openWindowName.empty()) {
+            if (openWindowName == "netplay") ui->openNetplay();
+            else if (openWindowName == "scraping") ui->openScraping(0);
+            openWindowName.clear();
         }
         if (openMapsScreen) {
             ui->openLevelMaps();

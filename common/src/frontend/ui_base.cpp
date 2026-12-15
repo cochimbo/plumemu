@@ -410,7 +410,7 @@ void Ui::drawFpsCounter(const FpsCounter& fps, bool badge) {
 }
 
 void Ui::drawNetplay(const UiState& state, UiActions& out) {
-    if (!ImGui::Begin(tr("Jugar en red"), &showNetplay_, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (!theme::beginScreen(tr("Jugar en red"), &showNetplay_)) {
         ImGui::End();
         return;
     }
