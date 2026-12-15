@@ -287,8 +287,12 @@ void Ui::prepareFrame() {
         settings_.showMenu = false;
         menuForPad_ = false;
     }
-    if (padNav_) io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    // The start screen is moved through with the arrows and the d-pad, console mode or not.
+    if (padNav_ || homeShown_) io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
     else io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+    if (homeShown_) io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    else io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;
+    homeShown_ = false;  // drawHome says it again if it is drawn this frame
 }
 
 void Ui::render() {
