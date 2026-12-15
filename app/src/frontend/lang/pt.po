@@ -1035,7 +1035,7 @@ msgstr ""
 "anfitrião, e no modo hardcore fica desativado."
 
 msgid "Herramientas"
-msgstr ""
+msgstr "Ferramentas"
 
 msgid "Histórico"
 msgstr "Histórico"
@@ -1065,7 +1065,7 @@ msgid "Inclinar la cámara"
 msgstr "Inclinar a câmera"
 
 msgid "Inicio"
-msgstr ""
+msgstr "Início"
 
 msgid "Instrumentos"
 msgstr "Instrumentos"
@@ -2232,7 +2232,7 @@ msgid "Volver a la ventana del juego"
 msgstr "Voltar à janela do jogo"
 
 msgid "Volver al juego"
-msgstr ""
+msgstr "Voltar ao jogo"
 
 msgid ""
 "Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"

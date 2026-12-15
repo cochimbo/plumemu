@@ -1035,7 +1035,7 @@ msgstr ""
 "counts, and in hardcore mode it stays off."
 
 msgid "Herramientas"
-msgstr ""
+msgstr "Tools"
 
 msgid "Histórico"
 msgstr "History"
@@ -1065,7 +1065,7 @@ msgid "Inclinar la cámara"
 msgstr "Tilt the camera"
 
 msgid "Inicio"
-msgstr ""
+msgstr "Home"
 
 msgid "Instrumentos"
 msgstr "Instruments"
@@ -2232,7 +2232,7 @@ msgid "Volver a la ventana del juego"
 msgstr "Back to the game window"
 
 msgid "Volver al juego"
-msgstr ""
+msgstr "Back to the game"
 
 msgid ""
 "Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"

@@ -1035,7 +1035,7 @@ msgstr ""
 "l'hôte qui compte, et en mode hardcore il reste désactivé."
 
 msgid "Herramientas"
-msgstr ""
+msgstr "Outils"
 
 msgid "Histórico"
 msgstr "Historique"
@@ -1065,7 +1065,7 @@ msgid "Inclinar la cámara"
 msgstr "Incliner la caméra"
 
 msgid "Inicio"
-msgstr ""
+msgstr "Accueil"
 
 msgid "Instrumentos"
 msgstr "Instruments"
@@ -2232,7 +2232,7 @@ msgid "Volver a la ventana del juego"
 msgstr "Revenir à la fenêtre du jeu"
 
 msgid "Volver al juego"
-msgstr ""
+msgstr "Retour au jeu"
 
 msgid ""
 "Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"
