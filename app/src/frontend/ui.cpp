@@ -801,42 +801,55 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     ImDrawList* d = ImGui::GetWindowDrawList();
     const ImVec2 origin = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
     d->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0x0B, 0x10, 0x30, state.romLoaded ? 235 : 190));
-    const float pad = theme::px(28.0f);
+    // A narrow window (a phone held upright): the pages go in rows across the top, the page below.
+    const bool narrow = size.x < 640.0f;
+    const float pad = narrow ? theme::px(12.0f) : theme::px(28.0f);
     const float menuW = std::min(theme::px(330.0f), size.x * 0.32f);
     ImFont* title = theme::fonts().title;
+    const float big = narrow ? title->FontSize : title->FontSize * 2.0f;
     {
         const char* word = tr("Ajustes");
-        const float big = title->FontSize * 2.0f;
         const ImVec2 at(origin.x + pad, origin.y + pad);
-        d->AddText(title, big, ImVec2(at.x + 6, at.y + 6), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
-        d->AddText(title, big, ImVec2(at.x + 3, at.y + 3), IM_COL32(0, 0, 0, 255), word);
+        d->AddText(title, big, ImVec2(at.x + (narrow ? 2 : 6), at.y + (narrow ? 2 : 6)), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
+        d->AddText(title, big, ImVec2(at.x + (narrow ? 1 : 3), at.y + (narrow ? 1 : 3)), IM_COL32(0, 0, 0, 255), word);
         d->AddText(title, big, at, IM_COL32(0xF4, 0xE9, 0xC8, 255), word);
     }
-    const float rowH = std::floor(ImGui::GetTextLineHeight() * 1.9f);
-    float y = origin.y + pad * 1.6f + title->FontSize * 2.0f + theme::px(14.0f);
+    const float rowH = std::floor(ImGui::GetTextLineHeight() * (narrow ? 1.6f : 1.9f));
+    float y = origin.y + (narrow ? pad * 1.3f : pad * 1.6f) + big + theme::px(14.0f);
+    float rowX = origin.x + pad;
     for (int i = 0; i < count; ++i) {
-        const ImVec2 a(origin.x + pad, y), b(a.x + menuW, a.y + rowH);
+        const char* name = tr(pages[static_cast<size_t>(i)].name);
+        const float w = narrow ? ImGui::CalcTextSize(name).x + rowH * 1.3f : menuW;
+        if (narrow && rowX + w > origin.x + size.x - pad && rowX > origin.x + pad) {
+            rowX = origin.x + pad;
+            y += rowH + theme::px(6.0f);
+        }
+        const ImVec2 a(narrow ? rowX : origin.x + pad, y), b(a.x + w, a.y + rowH);
         ImGui::SetCursorScreenPos(a);
         ImGui::PushID(i);
-        if (ImGui::InvisibleButton("##pagina", ImVec2(menuW, rowH))) settingsPage_ = i;
+        if (ImGui::InvisibleButton("##pagina", ImVec2(w, rowH))) settingsPage_ = i;
         const bool chosen = settingsPage_ == i, hover = ImGui::IsItemHovered() || ImGui::IsItemFocused();
         d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
         d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3),
                          chosen ? IM_COL32(0xC2, 0x26, 0x1E, 255) : hover ? IM_COL32(0x2A, 0x3A, 0x8A, 255) : IM_COL32(0x1A, 0x25, 0x52, 255));
         if (chosen) {
             d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 3.0f);
-            const float s = rowH * 0.3f;
-            d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
-                                 ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+            if (!narrow) {
+                const float s = rowH * 0.3f;
+                d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
+                                     ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+            }
         }
-        d->AddText(ImVec2(a.x + 12 + rowH * 0.45f, a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), IM_COL32(0xF4, 0xE9, 0xC8, 255),
-                   tr(pages[static_cast<size_t>(i)].name));
+        d->AddText(ImVec2(a.x + (narrow ? rowH * 0.65f : 12 + rowH * 0.45f), a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f),
+                   IM_COL32(0xF4, 0xE9, 0xC8, 255), name);
         ImGui::PopID();
-        y += rowH + theme::px(8.0f);
+        if (narrow) rowX += w + theme::px(6.0f);
+        else y += rowH + theme::px(8.0f);
     }
+    if (narrow) y += rowH + theme::px(10.0f);
     const float footH = ImGui::GetTextLineHeight() + theme::px(36.0f);
-    const ImVec2 panelPos(origin.x + pad + menuW + pad, origin.y + pad);
-    const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - pad - footH);
+    const ImVec2 panelPos = narrow ? ImVec2(origin.x + pad, y) : ImVec2(origin.x + pad + menuW + pad, origin.y + pad);
+    const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - (panelPos.y - origin.y) - footH - (narrow ? theme::px(8.0f) : pad));
     ImGui::SetCursorScreenPos(panelPos);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0x06, 0x08, 0x1A, 0xF2));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);

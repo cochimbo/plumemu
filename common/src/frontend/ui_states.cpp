@@ -164,26 +164,36 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
     }
     static const char* const kTabNames[StateMenu::kTabs] = {N_("Estados"), N_("Imagen"), "3D", N_("Sonido"),
                                                             N_("Velocidad"), N_("Sistema")};
-    const float pad = theme::px(28.0f);
+    // A narrow window (a phone held upright): the pages go in rows across the top, the page below.
+    const bool narrow = size.x < 640.0f;
+    const float pad = narrow ? theme::px(12.0f) : theme::px(28.0f);
     const float menuW = std::min(theme::px(330.0f), size.x * 0.32f);
     ImFont* title = theme::fonts().title;
+    const float big = narrow ? title->FontSize : title->FontSize * 2.0f;
     // PAUSA, in big letters with its shadow.
     {
         const char* word = tr("Pausa");
-        const float big = title->FontSize * 2.0f;
         const ImVec2 at(origin.x + pad, origin.y + pad);
-        d->AddText(title, big, ImVec2(at.x + 6, at.y + 6), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
-        d->AddText(title, big, ImVec2(at.x + 3, at.y + 3), IM_COL32(0, 0, 0, 255), word);
+        const float o = narrow ? 1.0f : 3.0f;
+        d->AddText(title, big, ImVec2(at.x + 2 * o, at.y + 2 * o), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
+        d->AddText(title, big, ImVec2(at.x + o, at.y + o), IM_COL32(0, 0, 0, 255), word);
         d->AddText(title, big, at, IM_COL32(0xF4, 0xE9, 0xC8, 255), word);
     }
-    // The pages, one under another.
-    const float rowH = std::floor(ImGui::GetTextLineHeight() * 1.9f);
-    float y = origin.y + pad * 1.6f + title->FontSize * 2.0f + theme::px(14.0f);
+    // The pages, one under another (in rows when narrow).
+    const float rowH = std::floor(ImGui::GetTextLineHeight() * (narrow ? 1.6f : 1.9f));
+    float y = origin.y + (narrow ? pad * 1.3f : pad * 1.6f) + big + theme::px(14.0f);
+    float rowX = origin.x + pad;
     for (int t = 0; t < StateMenu::kTabs; ++t) {
-        const ImVec2 a(origin.x + pad, y), b(a.x + menuW, a.y + rowH);
+        const char* name = tr(kTabNames[t]);
+        const float w = narrow ? ImGui::CalcTextSize(name).x + rowH * 1.3f : menuW;
+        if (narrow && rowX + w > origin.x + size.x - pad && rowX > origin.x + pad) {
+            rowX = origin.x + pad;
+            y += rowH + theme::px(6.0f);
+        }
+        const ImVec2 a(narrow ? rowX : origin.x + pad, y), b(a.x + w, a.y + rowH);
         ImGui::SetCursorScreenPos(a);
         ImGui::PushID(t);
-        if (ImGui::InvisibleButton("##pagina", ImVec2(menuW, rowH)) && stateMenu_.tab != t) {
+        if (ImGui::InvisibleButton("##pagina", ImVec2(w, rowH)) && stateMenu_.tab != t) {
             stateMenu_.tab = t;
             stateMenu_.option = 0;
             stateMenu_.changes.clear();
@@ -195,20 +205,24 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
                          chosen ? IM_COL32(0xC2, 0x26, 0x1E, 255) : hover ? IM_COL32(0x2A, 0x3A, 0x8A, 255) : IM_COL32(0x1A, 0x25, 0x52, 255));
         if (chosen) {
             d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 3.0f);
-            const float s = rowH * 0.3f;
-            d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
-                                 ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+            if (!narrow) {
+                const float s = rowH * 0.3f;
+                d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
+                                     ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+            }
         }
-        d->AddText(ImVec2(a.x + 12 + rowH * 0.45f, a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), IM_COL32(0xF4, 0xE9, 0xC8, 255),
-                   tr(kTabNames[t]));
+        d->AddText(ImVec2(a.x + (narrow ? rowH * 0.65f : 12 + rowH * 0.45f), a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f),
+                   IM_COL32(0xF4, 0xE9, 0xC8, 255), name);
         ImGui::PopID();
-        y += rowH + theme::px(8.0f);
+        if (narrow) rowX += w + theme::px(6.0f);
+        else y += rowH + theme::px(8.0f);
     }
+    if (narrow) y += rowH + theme::px(10.0f);
     stateMenu_.tabChanged = false;
     // The chosen page.
     const float footH = ImGui::GetTextLineHeight() + theme::px(36.0f);
-    const ImVec2 panelPos(origin.x + pad + menuW + pad, origin.y + pad);
-    const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - pad - footH);
+    const ImVec2 panelPos = narrow ? ImVec2(origin.x + pad, y) : ImVec2(origin.x + pad + menuW + pad, origin.y + pad);
+    const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - (panelPos.y - origin.y) - footH - (narrow ? theme::px(8.0f) : pad));
     ImGui::SetCursorScreenPos(panelPos);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0x06, 0x08, 0x1A, 0xF2));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
