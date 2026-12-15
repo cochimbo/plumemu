@@ -17,6 +17,9 @@ msgstr "%d folders"
 msgid "%d escenas guardadas en %s"
 msgstr "%d scenes saved to %s"
 
+msgid "%d juegos"
+msgstr "%d games"
+
 msgid "%d juegos."
 msgstr "%d games."
 
@@ -1031,6 +1034,9 @@ msgstr ""
 "fast or fail: if so, turn it off for that game. In a netplay game the host's\n"
 "counts, and in hardcore mode it stays off."
 
+msgid "Herramientas"
+msgstr ""
+
 msgid "Histórico"
 msgstr "History"
 
@@ -1057,6 +1063,9 @@ msgstr "Tilt"
 
 msgid "Inclinar la cámara"
 msgstr "Tilt the camera"
+
+msgid "Inicio"
+msgstr ""
 
 msgid "Instrumentos"
 msgstr "Instruments"
@@ -2221,6 +2230,9 @@ msgstr "Try again"
 
 msgid "Volver a la ventana del juego"
 msgstr "Back to the game window"
+
+msgid "Volver al juego"
+msgstr ""
 
 msgid ""
 "Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"

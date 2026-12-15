@@ -17,6 +17,9 @@ msgstr "%d pastas"
 msgid "%d escenas guardadas en %s"
 msgstr "%d cenas guardadas em %s"
 
+msgid "%d juegos"
+msgstr "%d jogos"
+
 msgid "%d juegos."
 msgstr "%d jogos."
 
@@ -1031,6 +1034,9 @@ msgstr ""
 "rápido ou falhar: se acontecer, desative-o para esse jogo. Num jogo em rede conta o do\n"
 "anfitrião, e no modo hardcore fica desativado."
 
+msgid "Herramientas"
+msgstr ""
+
 msgid "Histórico"
 msgstr "Histórico"
 
@@ -1057,6 +1063,9 @@ msgstr "Inclinação"
 
 msgid "Inclinar la cámara"
 msgstr "Inclinar a câmera"
+
+msgid "Inicio"
+msgstr ""
 
 msgid "Instrumentos"
 msgstr "Instrumentos"
@@ -2221,6 +2230,9 @@ msgstr "Tentar de novo"
 
 msgid "Volver a la ventana del juego"
 msgstr "Voltar à janela do jogo"
+
+msgid "Volver al juego"
+msgstr ""
 
 msgid ""
 "Vuelve a medir el input lag de este juego desde ahora, mientras juegas\n"

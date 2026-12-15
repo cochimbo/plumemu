@@ -462,6 +462,10 @@ private:
     // and, if it has more than one, its consoles with games.
     std::vector<int> shownLibraryTabs(const LibraryCounts& n) const;
     void drawLibraryConsoles(int group, const LibraryCounts& n);
+    void drawLibraryHeader(UiActions& out);
+    void drawLibraryRail(const LibraryCounts& n);
+    void drawLibraryFoot();
+    bool libraryTools_ = false;  // the library's folders, ScreenScraper and BIOS rows are shown
     // The consoles' icons ScreenScraper gave, as textures (again when more arrive).
     void loadConsoleIcons();
     struct ConsoleIcon {
@@ -617,6 +621,8 @@ private:
     OnScreenKeyboard osk_;       // console mode's, while a text box is being typed in with the pad
     bool typedOnKeys_ = false;   // the last thing pressed was a real keyboard's: no on-screen one    // the menu bar was hidden and is shown while the pad is on it
     int menuHeight_ = 0;
+    bool homeScanned_ = false;  // the start screen asked for the library to be scanned
+    int homeCard_ = -1;         // the console of the carousel that has the focus
     bool homeFocused_ = false;  // the start screen's first button was given the pad's focus
     Capture capture_;
     struct StateMenu {

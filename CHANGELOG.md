@@ -13,8 +13,12 @@ releases.
   inside, bevelled square buttons and pad icons, no anti-aliasing. The start screen is now a
   pixel-art night sky with moving mountains, the emu bobbing over its marquee and four big
   buttons (Continuar, Biblioteca, Abrir ROM, Salir) the pad, keyboard and mouse all move through.
-  Games without a cover get their own little pixel-art scene instead of a black box. Menus and
-  windows keep working as before; the next phases turn them into full-screen pages.
+  Under the emu, a carousel with a card per console that has games (open the library on that
+  console). The library is now a full screen: a header with the emu, the consoles and their
+  counts in a list on the left, the games in the middle, the chosen game's data on the right and
+  the buttons' help at the foot (folders, ScreenScraper and BIOS moved behind «Herramientas»).
+  Games without a cover get their own little pixel-art scene instead of a black box. The menu
+  bar and the other windows still work as before; the next phases turn them into full-screen pages.
 - **Sincronizar la tarjeta gráfica no longer slows high refresh down.** With vsync, its glFinish
   after presenting made some drivers wait for one more refresh, so the loop lost every other one
   and the game and its music went slow. It now waits before presenting, starts off for everyone

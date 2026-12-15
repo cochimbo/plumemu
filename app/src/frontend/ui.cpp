@@ -1655,48 +1655,104 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
     theme::drawBackdrop(ImGui::GetBackgroundDrawList(), ImVec2(vp->Pos.x, top), ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
                         ImGui::GetTime());
     if (showLibrary_) return;  // the library covers the rest
+    // The library's games, for the consoles' carousel (looked for once, from the start screen).
+    if (!settings_.libraryFolders.empty() && !homeScanned_) {
+        homeScanned_ = true;
+        if (!library_.scanned() || library_.folders() != settings_.libraryFolders) rescanLibrary();
+    }
+    const LibraryCounts counts = libraryCounts();
+    std::vector<int> consoles;
+    for (int i = 0; i < kSystemCount; ++i)
+        if (counts.system[i] > 0) consoles.push_back(i);
     ImDrawList* draw = ImGui::GetBackgroundDrawList();
-    const float buttonW = std::min(vp->Size.x * 0.6f, theme::px(420.0f));
+    const float buttonW = std::min(vp->Size.x * 0.5f, theme::px(380.0f));
     const float buttonH = std::floor(theme::fonts().title->FontSize * 2.5f + ImGui::GetStyle().FramePadding.y);
     const bool recent = !settings_.recent.empty();
-    const int buttons = recent ? 4 : 3;
-    const float stack = buttons * buttonH + (buttons - 1) * theme::px(12.0f);
-    const float logoW = logoTexture_ ? std::min(static_cast<float>(logoWidth_), vp->Size.x * 0.6f) : 0.0f;
+    const int buttons = (recent ? 1 : 0) + 3;
+    const float cardW = theme::px(190.0f), cardH = theme::px(150.0f);
+    const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
+    const float spacing = theme::px(10.0f);
+    const float stack = carouselH + buttons * buttonH + (buttons - 1) * spacing;
+    const float logoW = logoTexture_ ? std::min(static_cast<float>(logoWidth_), vp->Size.x * 0.45f) : 0.0f;
     const float logoH = logoTexture_ ? logoW * logoHeight_ / logoWidth_ : 0.0f;
-    const float gap = theme::px(28.0f);
+    const float gap = theme::px(16.0f);
     const float room = vp->Size.y - menuHeight_ - logoH - gap - stack;
-    const float logoY = top + std::max(theme::px(8.0f), room * 0.5f);
+    const float logoY = top + std::max(theme::px(6.0f), room * 0.35f);
     if (logoTexture_) {
         const ImVec2 a(vp->Pos.x + (vp->Size.x - logoW) * 0.5f, logoY);
         // The emu bobs up and down in two steps, like a sprite.
         const float bob = (static_cast<int>(ImGui::GetTime() * 2.0) % 2) ? theme::px(4.0f) : 0.0f;
         draw->AddImage(static_cast<ImTextureID>(logoTexture_), ImVec2(a.x, a.y - bob), ImVec2(a.x + logoW, a.y + logoH - bob));
     }
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + (vp->Size.x - buttonW) * 0.5f, logoY + logoH + gap));
-    ImGui::SetNextWindowSize(ImVec2(buttonW, stack + theme::px(8.0f)));
+    const float winW = std::min(vp->Size.x * 0.94f, theme::px(1180.0f));
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + (vp->Size.x - winW) * 0.5f, logoY + logoH + gap));
+    ImGui::SetNextWindowSize(ImVec2(winW, stack + theme::px(10.0f)));
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
-                                   ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus;
+                                   ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar;
     if (!homeFocused_ && !browser_.isOpen()) ImGui::SetNextWindowFocus();
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, theme::px(12.0f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(spacing, spacing));
     if (ImGui::Begin("##inicio", nullptr, flags)) {
-        // The first door has the focus (and its gold frame) from the start, for the pad.
         bool first = !homeFocused_ && !browser_.isOpen();
+        auto focusNow = [&] {
+            ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
+            GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
+            homeFocused_ = first = false;
+        };
+        // The carousel: a card per console that has games, side by side and scrolling.
+        if (!consoles.empty()) {
+            ImGui::BeginChild("##consolas", ImVec2(winW, carouselH), ImGuiChildFlags_None,
+                              ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoBackground);
+            ImGui::SetCursorPosY(theme::px(14.0f));
+            const float inner = ImGui::GetContentRegionAvail().x;
+            const float row = consoles.size() * (cardW + spacing) - spacing;
+            ImGui::SetCursorPosX(std::max(theme::px(8.0f), (inner - row) * 0.5f));
+            ImFont* title = theme::fonts().title;
+            for (size_t k = 0; k < consoles.size(); ++k) {
+                const int sys = consoles[k];
+                if (k) ImGui::SameLine();
+                ImGui::PushID(sys);
+                const ImVec2 at = ImGui::GetCursorScreenPos();
+                if (ImGui::InvisibleButton("##tarjeta", ImVec2(cardW, cardH))) {
+                    setLibraryTab(sys);
+                    toggleLibrary();
+                }
+                if (first && k == 0) focusNow();
+                const bool lit = ImGui::IsItemFocused() || ImGui::IsItemHovered();
+                if (ImGui::IsItemFocused() && homeCard_ != static_cast<int>(k)) {
+                    homeCard_ = static_cast<int>(k);
+                    ImGui::SetScrollHereX(0.5f);
+                }
+                ImDrawList* d = ImGui::GetWindowDrawList();
+                const ImVec2 b(at.x + cardW, at.y + cardH);
+                const float lift = lit ? -theme::px(10.0f) : 0.0f;
+                theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), systemName(static_cast<ConsoleSystem>(sys)));
+                const float stripH = title->FontSize * 2.6f + ImGui::GetTextLineHeight() + theme::px(14.0f);
+                d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 210));
+                d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)),
+                           IM_COL32(0xF4, 0xE9, 0xC8, 255), systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
+                const std::string num = trf("%d juegos", counts.system[sys]);
+                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)), IM_COL32(0x9F, 0xB0, 0xFF, 255), num.c_str());
+                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 4.0f);
+                ImGui::PopID();
+            }
+            ImGui::EndChild();
+        }
         auto door = [&](const std::string& label) {
             ImGui::PushID(label.c_str());
+            ImGui::SetCursorPosX((winW - buttonW) * 0.5f);
             const bool pressed = theme::primaryButton(label.c_str(), buttonW);
-            if (first) {
-                ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
-                GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
-                homeFocused_ = first = false;
-            }
+            if (first) focusNow();
             ImGui::PopID();
             return pressed;
         };
         if (recent) {
             if (door(trf("Continuar: %s", fileName(settings_.recent.front()).c_str()))) out.load = settings_.recent.front();
         }
-        if (door(tr("Biblioteca"))) toggleLibrary();
+        if (door(tr("Biblioteca"))) {
+            setLibraryTab(Settings::kTabAll);
+            toggleLibrary();
+        }
         if (door(tr("Abrir ROM..."))) openRequested_ = true;
         if (door(tr("Salir"))) out.quit = true;
     }
@@ -2188,9 +2244,15 @@ void Ui::drawLibrary(UiActions& out) {
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x, vp->Pos.y + top), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(vp->Size.x, vp->Size.y - top), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.9f);
+    // A full screen of its own: no title bar and no frame, the header and the foot are drawn here.
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
-    if (!ImGui::Begin(tr("Biblioteca"), &showLibrary_, flags)) {
+                                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
+                                   ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    const bool open = ImGui::Begin(tr("Biblioteca"), &showLibrary_, flags);
+    ImGui::PopStyleVar(2);
+    if (!open) {
         ImGui::End();
         return;
     }
@@ -2198,6 +2260,7 @@ void Ui::drawLibrary(UiActions& out) {
         out.settingsChanged = true;
         pendingSave_ = false;
     }
+    drawLibraryHeader(out);
     auto& games = library_.games();
 
     if (settings_.libraryFolders.empty()) {
@@ -2212,6 +2275,10 @@ void Ui::drawLibrary(UiActions& out) {
         return;
     }
 
+    const float margin = theme::px(14.0f);
+    if (libraryTools_) {
+        ImGui::SetCursorPosX(margin);
+        ImGui::BeginChild("herramientas", ImVec2(ImGui::GetContentRegionAvail().x - margin, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
     const std::string foldersLabel = settings_.libraryFolders.size() == 1
                                          ? trf("Carpeta: %s", settings_.libraryFolders[0].c_str())
                                          : trf("%d carpetas", static_cast<int>(settings_.libraryFolders.size()));
@@ -2239,51 +2306,22 @@ void Ui::drawLibrary(UiActions& out) {
     ImGui::SameLine();
     if (ImGui::Checkbox(tr("Abrir la biblioteca al empezar"), &settings_.libraryAtStart)) out.settingsChanged = true;
 
-    // The tabs: every game, the history, the favourites and then each maker (Sega,
-    // Nintendo, NEC, Bandai, Atari) with games; under a maker's tab, a row with all of its
-    // consoles together and each one of them that has games, with its icon from ScreenScraper.
-    const LibraryCounts n = libraryCounts();
-    const int chosenGroup = settings_.librarySystem >= 0 ? static_cast<int>(makerOf(static_cast<ConsoleSystem>(settings_.librarySystem)))
-                                                         : Settings::tabGroup(settings_.librarySystem);
-    const int topChosen = chosenGroup >= 0 ? Settings::groupTab(chosenGroup) : settings_.librarySystem;
-    if (ImGui::BeginTabBar("sistemas", ImGuiTabBarFlags_FittingPolicyScroll)) {
-        std::vector<int> top = {Settings::kTabAll, Settings::kTabHistory, Settings::kTabFavorites};
-        for (int f = 0; f < kFamilyCount; ++f)
-            if (n.group[f] > 0 || f == chosenGroup) top.push_back(Settings::groupTab(f));
-        for (const int tab : top) {
-            const int group = Settings::tabGroup(tab);
-            const int count = tab == Settings::kTabAll       ? n.all
-                              : tab == Settings::kTabHistory ? n.played
-                              : tab == Settings::kTabFavorites ? n.favorites
-                                                               : n.group[group];
-            const char* name = tab == Settings::kTabAll         ? tr("Todos")
-                               : tab == Settings::kTabHistory   ? tr("Histórico")
-                               : tab == Settings::kTabFavorites ? tr("Favoritos")
-                                                                : familyName(static_cast<Family>(group));
-            const std::string label = std::string(name) + " (" + std::to_string(count) + ")###tab" + std::to_string(tab);
-            // Tabs changed with the pad or the keyboard are selected by hand.
-            // So is the tab plumemu.ini remembers, the first time (else ImGui picks the first one).
-            const ImGuiTabItemFlags f =
-                (libraryView_.tabChanged || !libraryView_.tabsDrawn) && topChosen == tab ? ImGuiTabItemFlags_SetSelected : 0;
-            if (ImGui::BeginTabItem(label.c_str(), nullptr, f)) {
-                if (!libraryView_.tabChanged && libraryView_.tabsDrawn && topChosen != tab) {
-                    setLibraryTab(tab);
-                    libraryView_.scroll = false;
-                }
-                ImGui::EndTabItem();
-            }
-        }
-        libraryView_.tabChanged = false;
-        libraryView_.tabsDrawn = true;
-        ImGui::EndTabBar();
+        ImGui::EndChild();
     }
-    if (chosenGroup >= 0) drawLibraryConsoles(chosenGroup, n);
-
+    const LibraryCounts n = libraryCounts();
+    // The body: the consoles' list on the left, and the games with their data on the right.
+    const float footH = (ImGui::GetTextLineHeight() + 2) * 2 + theme::px(30.0f);
+    const float bodyH = std::max(40.0f, ImGui::GetContentRegionAvail().y - footH);
+    ImGui::SetCursorPosX(margin);
+    ImGui::BeginChild("cuerpo", ImVec2(ImGui::GetContentRegionAvail().x - margin, bodyH), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+    drawLibraryRail(n);
+    ImGui::SameLine();
+    ImGui::BeginChild("centro", ImVec2(0, 0), ImGuiChildFlags_None);
     if (libraryView_.focusSearch) {
         ImGui::SetKeyboardFocusHere();
         libraryView_.focusSearch = false;
     }
-    ImGui::SetNextItemWidth(260);
+    ImGui::SetNextItemWidth(theme::px(190.0f));
     if (ImGui::InputTextWithHint("##buscar", tr("Buscar (Ctrl+F o Y)"), libraryView_.search, sizeof libraryView_.search))
         libraryView_.selected = 0;
     // The genres to filter by, next to it.
@@ -2394,12 +2432,6 @@ void Ui::drawLibrary(UiActions& out) {
         if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("El tamaño de las carátulas: más pequeñas caben más en cada fila."));
     }
-    // B only closes it with a game to go back to (handleLibrary); Esc always does.
-    theme::hint(romLoaded_
-                    ? tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
-                         "B o Esc: volver al juego   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D")
-                    : tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
-                         "Esc: cerrar   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D"));
     ImGui::Separator();
 
     if (games.empty()) {
@@ -2543,6 +2575,9 @@ void Ui::drawLibrary(UiActions& out) {
         libraryView_.menuGame = -1;  // closed by clicking elsewhere
     }
     libraryView_.menuAction = -1;
+    ImGui::EndChild();  // centro
+    ImGui::EndChild();  // cuerpo
+    drawLibraryFoot();
 
     if (libraryView_.load >= 0 && libraryView_.load < static_cast<int>(visible.size())) {
         out.load = games[visible[static_cast<size_t>(libraryView_.load)]].path;
@@ -2552,6 +2587,98 @@ void Ui::drawLibrary(UiActions& out) {
     libraryView_.load = -1;
     libraryView_.loadWithMap = false;
     ImGui::End();
+}
+
+// The library's header: the emu, the name, where you are, and the two doors out.
+void Ui::drawLibraryHeader(UiActions& out) {
+    const float pad = theme::px(14.0f), h = theme::px(64.0f);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    d->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + h), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + h - 4), ImVec2(origin.x + width, origin.y + h), IM_COL32(0x3B, 0x4A, 0x8F, 0xFF));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + h), ImVec2(origin.x + width, origin.y + h + 4), IM_COL32(0, 0, 0, 0xFF));
+    const float icon = h - theme::px(8.0f);
+    if (iconTexture_)
+        d->AddImage(static_cast<ImTextureID>(iconTexture_), ImVec2(origin.x + pad, origin.y + 2), ImVec2(origin.x + pad + icon, origin.y + 2 + icon));
+    ImFont* title = theme::fonts().title;
+    const float tx = origin.x + pad + icon + theme::px(12.0f);
+    const float ty = origin.y + (h - 4 - title->FontSize) * 0.5f;
+    d->AddText(title, title->FontSize, ImVec2(tx + 3, ty + 3), IM_COL32(0, 0, 0, 255), "PLUM");
+    d->AddText(title, title->FontSize, ImVec2(tx, ty), IM_COL32(0xF4, 0xE9, 0xC8, 255), "PLUM");
+    const float plumW = title->CalcTextSizeA(title->FontSize, 1e9f, 0, "PLUM").x;
+    d->AddText(title, title->FontSize, ImVec2(tx + plumW + 3, ty + 3), IM_COL32(0, 0, 0, 255), "EMU");
+    d->AddText(title, title->FontSize, ImVec2(tx + plumW, ty), IM_COL32(0xC2, 0x26, 0x1E, 255), "EMU");
+    const float emuW = title->CalcTextSizeA(title->FontSize, 1e9f, 0, "EMU").x;
+    const int tab = settings_.librarySystem;
+    const char* where = tab == Settings::kTabAll ? tr("Todos") : tab == Settings::kTabHistory ? tr("Histórico")
+                        : tab == Settings::kTabFavorites ? tr("Favoritos")
+                        : Settings::tabGroup(tab) >= 0 ? familyName(static_cast<Family>(Settings::tabGroup(tab)))
+                                                       : systemName(static_cast<ConsoleSystem>(std::clamp(tab, 0, kSystemCount - 1)));
+    const std::string crumb = std::string(tr("Biblioteca")) + " · " + where;
+    const ImVec2 cs = ImGui::CalcTextSize(crumb.c_str());
+    d->AddText(ImVec2(tx + plumW + emuW + theme::px(24.0f), origin.y + (h - 4 - cs.y) * 0.5f), IM_COL32(0x9F, 0xB0, 0xFF, 255), crumb.c_str());
+    // The doors, at the right end.
+    const float bw1 = ImGui::CalcTextSize(tr("Herramientas")).x + ImGui::GetStyle().FramePadding.x * 2;
+    const float bw2 = ImGui::CalcTextSize(romLoaded_ ? tr("Volver al juego") : tr("Inicio")).x + ImGui::GetStyle().FramePadding.x * 2;
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + width - pad - bw1 - bw2 - ImGui::GetStyle().ItemSpacing.x, origin.y + (h - 4 - ImGui::GetFrameHeight()) * 0.5f));
+    if (ImGui::Button(tr("Herramientas"))) libraryTools_ = !libraryTools_;
+    ImGui::SameLine();
+    if (ImGui::Button(romLoaded_ ? tr("Volver al juego") : tr("Inicio"))) showLibrary_ = false;
+    (void)out;
+    ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + h + 4 + theme::px(10.0f)));
+}
+
+// The consoles' list: all, history, favourites, then each maker and its consoles, with their
+// counts. The pad's L and R and the mouse change the one chosen.
+void Ui::drawLibraryRail(const LibraryCounts& n) {
+    const float w = std::clamp(ImGui::GetContentRegionAvail().x * 0.13f, theme::px(130.0f), theme::px(220.0f));
+    ImGui::BeginChild("consolas", ImVec2(w, 0), ImGuiChildFlags_None);
+    for (const int tab : shownLibraryTabs(n)) {
+        const int group = Settings::tabGroup(tab);
+        const bool system = tab >= 0;
+        const int count = tab == Settings::kTabAll ? n.all : tab == Settings::kTabHistory ? n.played
+                          : tab == Settings::kTabFavorites ? n.favorites : group >= 0 ? n.group[group] : n.system[tab];
+        const char* name = tab == Settings::kTabAll ? tr("Todos") : tab == Settings::kTabHistory ? tr("Histórico")
+                           : tab == Settings::kTabFavorites ? tr("Favoritos")
+                           : group >= 0 ? familyName(static_cast<Family>(group)) : systemName(static_cast<ConsoleSystem>(tab));
+        const bool chosen = settings_.librarySystem == tab;
+        ImGui::PushID(tab + 100);
+        if (system) ImGui::Indent(theme::px(14.0f));
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const float rowW = ImGui::GetContentRegionAvail().x;
+        if (ImGui::Selectable(("##" + std::string(name)).c_str(), chosen, 0, ImVec2(rowW, ImGui::GetTextLineHeight() + theme::px(10.0f)))) setLibraryTab(tab);
+        ImDrawList* d = ImGui::GetWindowDrawList();
+        if (chosen) d->AddRect(at, ImVec2(at.x + rowW, at.y + ImGui::GetItemRectSize().y), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 2.0f);
+        const float ty = at.y + theme::px(5.0f);
+        d->AddText(ImVec2(at.x + theme::px(8.0f), ty), IM_COL32(0xF4, 0xE9, 0xC8, 255), name);
+        const std::string num = std::to_string(count);
+        d->AddText(ImVec2(at.x + rowW - ImGui::CalcTextSize(num.c_str()).x - theme::px(8.0f), ty), IM_COL32(0x9F, 0xB0, 0xFF, 255), num.c_str());
+        if (system) ImGui::Unindent(theme::px(14.0f));
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+}
+
+// The foot: what each button does here, as the pad's buttons.
+void Ui::drawLibraryFoot() {
+    const float h = (ImGui::GetTextLineHeight() + 2) * 2 + theme::px(30.0f);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x + 0.0f;
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const ImVec2 winMin = ImGui::GetWindowPos();
+    const float x0 = winMin.x, x1 = winMin.x + ImGui::GetWindowSize().x;
+    (void)width;
+    d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + h + 400), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + 4), IM_COL32(0x3B, 0x4A, 0x8F, 0xFF));
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + theme::px(14.0f), origin.y + theme::px(12.0f)));
+    ImGui::Indent(theme::px(14.0f));
+    theme::hint(romLoaded_
+                    ? tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
+                         "B o Esc: volver al juego   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D")
+                    : tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
+                         "Esc: cerrar   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D"));
+    ImGui::Unindent(theme::px(14.0f));
 }
 
 const std::map<std::string, int>& Ui::gamesWithCheats() {
