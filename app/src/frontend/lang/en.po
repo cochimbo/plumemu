@@ -17,6 +17,9 @@ msgstr "%d folders"
 msgid "%d consolas · %d juegos"
 msgstr "%d consoles · %d games"
 
+msgid "%d de %d"
+msgstr "%d of %d"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d scenes saved to %s"
 
@@ -460,6 +463,9 @@ msgstr "Load last state on start"
 
 msgid "Carpeta: %s"
 msgstr "Folder: %s"
+
+msgid "Carrusel"
+msgstr "Carousel"
 
 msgid "Carátula desde imagen..."
 msgstr "Cover from image..."
@@ -913,6 +919,9 @@ msgstr "F4 or left stick click  states menu, usable with the pad"
 
 msgid "F5 / F8  guardar / cargar estado; F6 / F7  cambiar de ranura"
 msgstr "F5 / F8  save / load state;  F6 / F7  change slot"
+
+msgid "Favorito"
+msgstr "Favourite"
 
 msgid "Favoritos"
 msgstr "Favourites"
@@ -2119,6 +2128,9 @@ msgstr "Smooth pixels"
 msgid "Super Scope"
 msgstr "Super Scope"
 
+msgid "Sus canciones, en el Editor de instrumentos."
+msgstr "Its songs, in the Instrument editor."
+
 msgid "System Card"
 msgstr "System Card"
 
@@ -2435,10 +2447,10 @@ msgstr "plumemu does not take out the songs of this console's games yet."
 
 msgid ""
 "plumemu lee sus niveles enteros del juego: lo abre con el mapa encima,\n"
-"centrado en ti. Se muestra u oculta con N o en el menú Juego."
+"centrado en ti. Se muestra u oculta con N."
 msgstr ""
-"plumemu reads its whole levels from the game: it opens it with the map over it,\n"
-"centred on you. Show or hide it with N or in the Game menu."
+"plumemu reads its whole levels from the game: it opens it with the map on top,\n"
+"centred on you. Shown or hidden with N."
 
 msgid ""
 "plumemu mide solo, mientras juegas, cuántos fotogramas tarda cada juego en\n"

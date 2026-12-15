@@ -409,6 +409,13 @@ private:
     void drawLibraryBoxes(const std::vector<size_t>& visible);
     void drawLibraryDetails(const std::vector<size_t>& visible);
     void libraryItem(bool clicked, int n);
+    // A direction held down in the library goes on moving, faster the longer it is held (the pad's
+    // d-pad has no repeat of its own, and the keyboard's is slow and steady).
+    bool held_ = false, heldPad_ = false, heldSynthetic_ = false;
+    int heldCode_ = 0;
+    double heldSince_ = 0, heldNext_ = 0;
+    void repeatHeldDirection();
+    int detailAction_ = 0;  // what the library's side panel asked for: 1 the cheats, 3 the instrument editor
     // 0 the grid, 1 the list, 2 the 3D boxes.
     void setLibraryView(int view);
     void buildFonts();
@@ -478,6 +485,11 @@ private:
     void drawLibraryConsoles(int group, const LibraryCounts& n);
     void drawLibraryHeader(UiActions& out);
     void drawLibraryRail(const LibraryCounts& n);
+    void drawLibraryCarousel(const std::vector<size_t>& visible);
+    // The view in use: 0 the grid, 1 the list, 2 the 3D boxes, 3 the carousel.
+    int libraryViewNow() const { return settings_.libraryBoxes ? 2 : settings_.libraryList ? 1 : settings_.libraryCarousel ? 3 : 0; }
+    int railFor_ = -100;  // the console strip's tab last scrolled into view
+    float carouselAt_ = 0.0f;  // where the carousel is, in games, moving to the chosen one
     void drawLibraryFoot();
     bool libraryTools_ = false;  // the library's folders, ScreenScraper and BIOS rows are shown
     // The consoles' icons ScreenScraper gave, as textures (again when more arrive).

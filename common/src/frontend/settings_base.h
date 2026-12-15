@@ -129,6 +129,7 @@ struct SettingsBase {
     bool libraryAtStart = true;   // open the library when the program starts without a ROM
     int librarySystem = -1;       // the library's tab: kTabAll, kTabHistory, kTabFavorites, a groupTab or a ConsoleSystem
     bool libraryList = false;     // the library as a list (title, console, year...) instead of a grid of covers
+    bool libraryCarousel = true;  // the library as a carousel of covers (the view when neither the list nor the boxes is chosen; off: the grid)
     bool libraryBoxes = false;    // the library as a row of 3D boxes that open (wins over libraryList)
     bool libraryDetails = true;   // the panel on the right with the chosen game's cover, data and description
     static constexpr int kMinCoverWidth = 90, kMaxCoverWidth = 300;

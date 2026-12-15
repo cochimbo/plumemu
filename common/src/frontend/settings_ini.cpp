@@ -213,6 +213,7 @@ void Settings::parse(std::istream& in, Settings& s) {
                 const std::string view = iniName(lower(value));
                 s.libraryList = view == "list";
                 s.libraryBoxes = view == "boxes";
+                s.libraryCarousel = view != "grid" && view != "list" && view != "boxes";
             }
             else if (key == "details") s.libraryDetails = yes(value);
             else if (key == "cover_width")
@@ -394,7 +395,7 @@ void Settings::write(std::ostream& out) const {
             : tabGroup(librarySystem) >= 0 && tabGroup(librarySystem) < kGroupCount ? kGroupKeys[tabGroup(librarySystem)]
                                                               : "all")
         << "\n"
-        << "view = " << (libraryBoxes ? "boxes" : libraryList ? "list" : "grid") << "\n"
+        << "view = " << (libraryBoxes ? "boxes" : libraryList ? "list" : libraryCarousel ? "carousel" : "grid") << "\n"
         << "details = " << flag(libraryDetails) << "\n"
         << "cover_width = " << libraryCoverWidth << "\n"
         << "sort = " << kLibrarySortKeys[std::clamp(librarySort, 0, kLibrarySorts - 1)] << "\n";

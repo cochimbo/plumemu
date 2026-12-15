@@ -17,6 +17,9 @@ msgstr "%d dossiers"
 msgid "%d consolas · %d juegos"
 msgstr "%d consoles · %d jeux"
 
+msgid "%d de %d"
+msgstr "%d sur %d"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d scènes enregistrées dans %s"
 
@@ -460,6 +463,9 @@ msgstr "Charger le dernier état au démarrage"
 
 msgid "Carpeta: %s"
 msgstr "Dossier : %s"
+
+msgid "Carrusel"
+msgstr "Carrousel"
 
 msgid "Carátula desde imagen..."
 msgstr "Jaquette depuis une image..."
@@ -913,6 +919,9 @@ msgstr "F4 ou clic du stick gauche  menu des états, utilisable à la manette"
 
 msgid "F5 / F8  guardar / cargar estado; F6 / F7  cambiar de ranura"
 msgstr "F5 / F8  sauvegarder / charger l'état ;  F6 / F7  changer d'emplacement"
+
+msgid "Favorito"
+msgstr "Favori"
 
 msgid "Favoritos"
 msgstr "Favoris"
@@ -2119,6 +2128,9 @@ msgstr "Lisser les pixels"
 msgid "Super Scope"
 msgstr "Super Scope"
 
+msgid "Sus canciones, en el Editor de instrumentos."
+msgstr "Ses chansons, dans l'éditeur d'instruments."
+
 msgid "System Card"
 msgstr "System Card"
 
@@ -2435,10 +2447,10 @@ msgstr "plumemu n'extrait pas encore les morceaux des jeux de cette console."
 
 msgid ""
 "plumemu lee sus niveles enteros del juego: lo abre con el mapa encima,\n"
-"centrado en ti. Se muestra u oculta con N o en el menú Juego."
+"centrado en ti. Se muestra u oculta con N."
 msgstr ""
-"plumemu lit ses niveaux entiers depuis le jeu : il l'ouvre avec la carte par-dessus,\n"
-"centrée sur vous. Affichez-la ou masquez-la avec N ou dans le menu Jeu."
+"plumemu lit les niveaux entiers du jeu : il l'ouvre avec la carte dessus,\n"
+"centrée sur vous. Affichée ou masquée avec N."
 
 msgid ""
 "plumemu mide solo, mientras juegas, cuántos fotogramas tarda cada juego en\n"
