@@ -226,6 +226,9 @@ msgstr "Cima"
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Cima / baixo: escolher   Esquerda / direita: mudar   A / Enter: ativar"
 
+msgid "Atajo: M"
+msgstr "Atalho: M"
+
 msgid "Atajos"
 msgstr "Atalhos"
 
@@ -749,9 +752,6 @@ msgstr "A vila, castelo ou masmorra em que estás"
 
 msgid "El sitio en que estés, entero"
 msgstr "O lugar onde você está, inteiro"
-
-msgid "El sonido del chip de la consola, tal cual."
-msgstr "O som do chip do console, tal como é."
 
 msgid ""
 "El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"

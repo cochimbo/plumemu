@@ -226,6 +226,9 @@ msgstr "Up"
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Up / down: choose   Left / right: change   A / Enter: switch"
 
+msgid "Atajo: M"
+msgstr "Shortcut: M"
+
 msgid "Atajos"
 msgstr "Shortcuts"
 
@@ -749,9 +752,6 @@ msgstr "The town, castle or dungeon you are in"
 
 msgid "El sitio en que estés, entero"
 msgstr "The place you are in, whole"
-
-msgid "El sonido del chip de la consola, tal cual."
-msgstr "The console's sound chip, as it is."
 
 msgid ""
 "El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"

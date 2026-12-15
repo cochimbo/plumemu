@@ -226,6 +226,9 @@ msgstr "Haut"
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Haut / bas : choisir   Gauche / droite : changer   A / Entrée : activer"
 
+msgid "Atajo: M"
+msgstr "Raccourci : M"
+
 msgid "Atajos"
 msgstr "Raccourcis"
 
@@ -749,9 +752,6 @@ msgstr "La ville, le château ou le donjon où vous êtes"
 
 msgid "El sitio en que estés, entero"
 msgstr "L'endroit où vous êtes, en entier"
-
-msgid "El sonido del chip de la consola, tal cual."
-msgstr "Le son de la puce de la console, tel quel."
 
 msgid ""
 "El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
