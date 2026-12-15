@@ -222,6 +222,7 @@ public:
         return showCheats_ && (cheatDb_.view().busy || cheatDb_.view().game.empty() || cheatsRefit_ > 0);
     }
     void openNetplay() { showNetplay_ = true; }
+    void openLevelMaps() { levelMaps_.open(); }
     // Opciones > Controles, on that console's page (-1: the general one).
     void openControls(int system) {
         showControls_ = true;
