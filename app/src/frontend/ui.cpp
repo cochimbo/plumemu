@@ -2651,14 +2651,19 @@ void Ui::drawLibrary(UiActions& out) {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Solo los juegos de los que plumemu lee los niveles enteros: se juegan con el mapa encima."));
     // How the games are shown: a grid or a list, in what order, and with the panel or not.
-    next(labelled(tr("Cuadrícula")));
     const int libraryView = settings_.libraryBoxes ? 2 : settings_.libraryList ? 1 : 0;
-    if (ImGui::RadioButton(tr("Cuadrícula"), libraryView == 0)) setLibraryView(0);
-    next(labelled(tr("Lista")));
-    if (ImGui::RadioButton(tr("Lista"), libraryView == 1)) setLibraryView(1);
+    // The three views as a row of buttons, the one in use in red.
+    auto viewButton = [&](const char* label, int view) {
+        const bool on = libraryView == view;
+        next(ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2);
+        if (on) ImGui::PushStyleColor(ImGuiCol_Button, theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)));
+        if (ImGui::Button(label)) setLibraryView(view);
+        if (on) ImGui::PopStyleColor();
+    };
+    viewButton(tr("Cuadrícula"), 0);
+    viewButton(tr("Lista"), 1);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Cambia de vista con V o con Select en el mando."));
-    next(labelled(tr("Cajas 3D")));
-    if (ImGui::RadioButton(tr("Cajas 3D"), libraryView == 2)) setLibraryView(2);
+    viewButton(tr("Cajas 3D"), 2);
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Las cajas de los juegos en 3D: ábrelas y lleva el cartucho a la consola para jugar."));
     next(theme::px(170.0f));
@@ -2976,14 +2981,23 @@ void Ui::drawLibraryRail(const LibraryCounts& n) {
         if (system) ImGui::Indent(theme::px(14.0f));
         const ImVec2 at = ImGui::GetCursorScreenPos();
         const float rowW = ImGui::GetContentRegionAvail().x;
-        if (ImGui::Selectable(("##" + std::string(name)).c_str(), chosen, 0, ImVec2(rowW, ImGui::GetTextLineHeight() + theme::px(10.0f)))) setLibraryTab(tab);
+        const float rowH = ImGui::GetTextLineHeight() + theme::px(14.0f);
+        if (ImGui::Selectable(("##" + std::string(name)).c_str(), false, 0, ImVec2(rowW, rowH))) setLibraryTab(tab);
         ImDrawList* d = ImGui::GetWindowDrawList();
-        if (chosen) d->AddRect(at, ImVec2(at.x + rowW, at.y + ImGui::GetItemRectSize().y), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 2.0f);
-        const float ty = at.y + theme::px(5.0f);
+        // A plate like the mock-up's: black frame, navy fill; the chosen console's in red with the gold frame.
+        const bool lit = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+        const ImVec2 q(at.x + rowW, at.y + rowH);
+        d->AddRectFilled(at, q, IM_COL32(0, 0, 0, 255));
+        d->AddRectFilled(ImVec2(at.x + 2, at.y + 2), ImVec2(q.x - 2, q.y - 2),
+                         chosen ? theme::tint(IM_COL32(0xC2, 0x26, 0x1E, 255)) : lit ? theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255))
+                                                                                    : theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)));
+        if (chosen) d->AddRect(ImVec2(at.x + 2, at.y + 2), ImVec2(q.x - 2, q.y - 2), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 3.0f);
+        const float ty = at.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f;
         d->AddText(ImVec2(at.x + theme::px(8.0f), ty), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
         const std::string num = std::to_string(count);
-        d->AddText(ImVec2(at.x + rowW - ImGui::CalcTextSize(num.c_str()).x - theme::px(8.0f), ty), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
+        d->AddText(ImVec2(at.x + rowW - ImGui::CalcTextSize(num.c_str()).x - theme::px(8.0f), ty), chosen ? theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)) : theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
         if (system) ImGui::Unindent(theme::px(14.0f));
+        ImGui::Dummy(ImVec2(0, theme::px(2.0f)));
         ImGui::PopID();
     }
     ImGui::EndChild();
@@ -3204,8 +3218,8 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
     }
     const float coverH = std::round(coverW / cardAspect);
     const ImGuiStyle& style = ImGui::GetStyle();
-    const float textH = ImGui::GetTextLineHeight() * 2 + 4;
-    const ImVec2 card(coverW + 12, coverH + textH + 12);
+    const float stripH = ImGui::GetTextLineHeight() * 2 + 8;  // the title, over the cover's foot
+    const ImVec2 card(coverW + 12, coverH + 12);
     const float avail = ImGui::GetContentRegionAvail().x;
     const int cols = std::max(1, static_cast<int>((avail + style.ItemSpacing.x) / (card.x + style.ItemSpacing.x)));
     libraryView_.columns = cols;
@@ -3224,6 +3238,12 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
             ImGui::SetScrollHereY(0.5f);
             libraryView_.scroll = false;
         }
+        // The card: a navy plate with a black frame and a shadow to the lower right.
+        const bool lit = ImGui::IsItemHovered();
+        draw->AddRectFilled(ImVec2(pos.x + 5, pos.y + 5), ImVec2(pos.x + card.x + 3, pos.y + card.y + 3), IM_COL32(0, 0, 0, 150));
+        draw->AddRectFilled(pos, ImVec2(pos.x + card.x, pos.y + card.y), IM_COL32(0, 0, 0, 255));
+        draw->AddRectFilled(ImVec2(pos.x + 2, pos.y + 2), ImVec2(pos.x + card.x - 2, pos.y + card.y - 2),
+                            theme::tint(IM_COL32(0x0B, 0x10, 0x30, 255)));
         // The cover, fitted into its box; a plain box with the console's name if there is none.
         const ImVec2 box(pos.x + 6, pos.y + 6);
         if (g.texture && g.height > 0) {
@@ -3273,48 +3293,37 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
         // A star in the cover's bottom right corner: one of the favourites.
         if (isFavorite(g)) {
             const float s = std::clamp(coverW * 0.18f, 18.0f, 30.0f);
-            const ImVec2 b0(box.x + coverW - s - 4, box.y + coverH - s - 4);
+            const ImVec2 b0(box.x + coverW - s - 4, box.y + coverH - stripH - s - 4);
             draw->AddRectFilled(b0, ImVec2(b0.x + s, b0.y + s), IM_COL32(20, 20, 24, 210), 4.0f);
             drawStar(draw, ImVec2(b0.x + s * 0.1f, b0.y + s * 0.08f), s * 0.8f, kFavoriteColour);
             if (ImGui::IsMouseHoveringRect(b0, ImVec2(b0.x + s, b0.y + s))) ImGui::SetTooltip("%s", tr("En favoritos"));
         }
         // On the "Todos" tab, a badge on every cover says which console, Mega Drive too.
-        if (settings_.librarySystem < 0) {
+        {
             const char* badge = systemName(g.system);
-            const ImVec2 size = ImGui::CalcTextSize(badge);
+            ImVec2 size = ImGui::CalcTextSize(badge);
+            size.x = std::min(size.x, coverW - 14.0f);  // a long name is cut to the cover
             const ImVec2 b0(box.x + coverW - size.x - 10, box.y + 4);
-            const ImU32 colour = g.system == ConsoleSystem::MegaDrive      ? IM_COL32(205, 135, 20, 230)
-                                 : g.system == ConsoleSystem::Mega32X      ? IM_COL32(200, 60, 50, 230)
-                                 : g.system == ConsoleSystem::MasterSystem ? IM_COL32(40, 140, 80, 230)
-                                 : g.system == ConsoleSystem::GameGear     ? IM_COL32(120, 70, 170, 230)
-                                 : g.system == ConsoleSystem::GameBoy      ? IM_COL32(90, 110, 40, 230)
-                                 : g.system == ConsoleSystem::GameBoyColor ? IM_COL32(150, 60, 160, 230)
-                                 : g.system == ConsoleSystem::Nes          ? IM_COL32(170, 40, 40, 230)
-                                 : g.system == ConsoleSystem::GameBoyAdvance ? IM_COL32(60, 50, 150, 230)
-                                 : g.system == ConsoleSystem::NeoGeoPocket ? IM_COL32(90, 90, 100, 230)
-                                 : g.system == ConsoleSystem::NeoGeoPocketColor ? IM_COL32(30, 120, 160, 230)
-                                 : g.system == ConsoleSystem::ColecoVision ? IM_COL32(70, 70, 80, 230)
-                                 : g.system == ConsoleSystem::Msx          ? IM_COL32(150, 110, 40, 230)
-                                 : g.system == ConsoleSystem::Msx2         ? IM_COL32(170, 80, 30, 230)
-                                 : g.system == ConsoleSystem::VirtualBoy   ? IM_COL32(180, 20, 30, 230)
-                                 : g.system == ConsoleSystem::Vectrex      ? IM_COL32(30, 30, 34, 230)
-                                                                          : IM_COL32(40, 110, 200, 230);
+            const ImU32 colour = IM_COL32(0, 0, 0, 225);
             draw->AddRectFilled(b0, ImVec2(b0.x + size.x + 8, b0.y + size.y + 4), colour, 3.0f);
-            draw->AddText(ImVec2(b0.x + 4, b0.y + 2), IM_COL32(255, 255, 255, 255), badge);
+            const ImVec4 badgeClip(b0.x, b0.y, b0.x + size.x + 8, b0.y + size.y + 4);
+            draw->AddText(nullptr, 0.0f, ImVec2(b0.x + 4, b0.y + 2), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), badge, nullptr, 0.0f, &badgeClip);
         }
+        // The title on a dark strip at the cover's foot, two lines cut to the card's width.
+        const ImVec2 s0(box.x, box.y + coverH - stripH), s1(box.x + coverW, box.y + coverH);
+        draw->AddRectFilled(s0, s1, IM_COL32(0, 0, 0, 205));
+        const ImVec4 clip(s0.x, s0.y, s1.x, s1.y);
+        draw->AddText(nullptr, 0.0f, ImVec2(s0.x + 4, s0.y + 4), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), g.title.c_str(), nullptr,
+                      coverW - 8, &clip);
+        // The chosen one has the gold frame; the one under the pointer, a light one.
         if (selected)
-            draw->AddRect(ImVec2(pos.x + 1, pos.y + 1), ImVec2(pos.x + card.x - 1, pos.y + card.y - 1),
-                          ImGui::GetColorU32(ImGuiCol_NavCursor), 0.0f, 0, 3.0f);
-        // Two lines of title, cut to the card's width, on a plate so the grid behind
-        // does not cross them; the tags in grey after it.
-        const ImVec4 clip(pos.x + 4, pos.y, pos.x + card.x - 4, pos.y + card.y);
-        if (!selected && !ImGui::IsItemHovered())
-            draw->AddRectFilled(ImVec2(box.x - 2, box.y + coverH + 2), ImVec2(box.x + coverW + 2, pos.y + card.y - 4),
-                                theme::tint(IM_COL32(0x05, 0x05, 0x06, 235)));
-        draw->AddText(nullptr, 0.0f, ImVec2(pos.x + 6, box.y + coverH + 4), ImGui::GetColorU32(ImGuiCol_Text),
-                      g.title.c_str(), nullptr, coverW, &clip);
+            draw->AddRect(ImVec2(pos.x + 2, pos.y + 2), ImVec2(pos.x + card.x - 2, pos.y + card.y - 2), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)),
+                          0.0f, 0, 4.0f);
+        else if (lit)
+            draw->AddRect(ImVec2(pos.x, pos.y), ImVec2(pos.x + card.x, pos.y + card.y), IM_COL32(255, 255, 255, 170), 0.0f, 0, 2.0f);
         ImGui::PopID();
     }
+
 }
 
 // The games' boxes on a shelf in 3D: a click (or A) takes one out, a second its cartridge
