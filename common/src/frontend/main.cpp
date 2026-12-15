@@ -68,6 +68,7 @@ struct CommandLine {
     std::string view;     // --view name
     float tilt = -1000, yaw = -1000;
     bool stateMenu = false;  // --states-menu: start with the states menu open
+    int settingsPage = -1;   // --settings-page N: start on the full-screen Settings, on that page
     int stateTab = -1;       // --states-tab N: on that tab (0 the slots ... 5 Sistema)
     bool search = false;     // --search: with --library, typing in its search box (screenshots)
     std::string genres;      // --genres "Platform;Fighting": with --library, filtered by those (screenshots)
@@ -149,6 +150,7 @@ CommandLine parse(int argc, char** argv) {
         else if (a == "--genres") c.genres = next();
         else if (a == "--genres-menu") c.genresMenu = true;
         else if (a == "--maps-only") c.mapsOnly = true;
+        else if (a == "--settings-page") c.settingsPage = std::atoi(next().c_str());
         else if (a == "--states-tab") {
             c.stateMenu = true;
             c.stateTab = std::atoi(next().c_str());
@@ -803,6 +805,7 @@ int main(int argc, char** argv) {
         }
     }
     bool openStateMenu = cmd.stateMenu;
+    int openSettingsPage = cmd.settingsPage;
     if (!cmd.library.empty()) settings.libraryFolders = cmd.library;
     if (cmd.libraryList) settings.libraryList = true;
     if (cmd.libraryBoxes >= 0) {
@@ -1082,8 +1085,8 @@ int main(int argc, char** argv) {
             const bool ctrl = (e.key.keysym.mod & KMOD_CTRL) != 0;
             switch (e.key.keysym.scancode) {
                 case SDL_SCANCODE_ESCAPE:
-                    settings.showMenu = !settings.showMenu;
-                    save();
+                    // The game's menu, over the game (the menu bar is no longer the way in).
+                    if (app->romLoaded) ui->toggleStateMenu();
                     break;
                 case SDL_SCANCODE_O:
                     if (ctrl) ui->openRom();
@@ -1121,6 +1124,10 @@ int main(int argc, char** argv) {
         if (openStateMenu && (framesRun >= cmd.frames - 1 || !capturing)) {
             ui->toggleStateMenu(cmd.stateTab);
             openStateMenu = false;
+        }
+        if (openSettingsPage >= 0) {
+            ui->openSettings(openSettingsPage);
+            openSettingsPage = -1;
         }
         // Another game loaded: the windows that were on the old one now edit its files.
         if (app->romPath != windowsRom) {

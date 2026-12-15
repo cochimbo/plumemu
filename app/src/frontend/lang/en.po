@@ -82,9 +82,6 @@ msgstr ""
 msgid "A: abrir"
 msgstr "A: open"
 
-msgid "A: abrir la barra de menús"
-msgstr "A: open the menu bar"
-
 msgid "A: aplicar"
 msgstr "A: apply"
 
@@ -159,6 +156,9 @@ msgstr "Treble"
 
 msgid "Ajustar"
 msgstr "Fit"
+
+msgid "Ajustes (todas las opciones)"
+msgstr "Settings (every option)"
 
 msgid ""
 "Ajustes que acepta --set seccion.clave=valor (los mismos que el fichero plumemu.ini, aquí con su valor\n"
@@ -1121,6 +1121,9 @@ msgstr "Kanto and the Sevii Islands outdoors, and every interior"
 msgid "Koholint entera y cada mazmorra"
 msgstr "All of Koholint and each dungeon"
 
+msgid "L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"
+msgstr "L1 / R1 (or PgUp / PgDn): change page   B / Esc: close"
+
 msgid ""
 "LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
 "rejilla fina entre los píxeles y el rastro que dejan las cosas al moverse, como en una\n"
@@ -1459,9 +1462,6 @@ msgstr "States menu"
 msgid "Menú de estados..."
 msgstr "States menu..."
 
-msgid "Menús (todas las opciones)"
-msgstr "Menus (every option)"
-
 msgid ""
 "Mientras está en marcha, cada pantalla que ves se añade al mapa de su\n"
 "escena. Recorre el nivel: lo que no se ve en pantalla no sale."
@@ -1487,8 +1487,8 @@ msgstr "Setting mode (BIOS menu)"
 msgid "Modo hardcore: sin trucos, cámara lenta ni rebobinado"
 msgstr "Hardcore mode: no cheats, slow motion or rewinding"
 
-msgid "Mostrar la barra de menús (Esc)"
-msgstr "Show the menu bar (Esc)"
+msgid "Mostrar la barra de menús"
+msgstr "Show the menu bar"
 
 msgid "Multitap (hasta 5 mandos)"
 msgstr "Multitap (up to 5 pads)"

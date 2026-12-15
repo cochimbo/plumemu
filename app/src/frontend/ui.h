@@ -190,6 +190,7 @@ public:
     void openRom() { openRequested_ = true; }
     // The game library: a grid of covers that the pad (or the keyboard) can drive.
     void toggleLibrary();
+    void openSettings(int page = 0) { showSettings_ = true; settingsPage_ = page; }
     bool libraryOpen() const { return showLibrary_; }
     // Puts the keyboard on the library's search box (Y on the pad): in console mode, with
     // the on-screen keyboard.
@@ -344,6 +345,17 @@ private:
     };
 
     void drawMenuBar(const UiState& state, UiActions& out);
+    void drawMenuFile(const UiState& state, UiActions& out);
+    void drawMenuGame(const UiState& state, UiActions& out);
+    void drawMenuState(const UiState& state, UiActions& out);
+    void drawMenuConsole(const UiState& state, UiActions& out);
+    void drawMenuScraping(const UiState& state, UiActions& out);
+    void drawMenuNetwork(const UiState& state, UiActions& out);
+    void drawMenuAchievements(const UiState& state, UiActions& out);
+    void drawMenuSound(const UiState& state, UiActions& out);
+    void drawMenuOptions(const UiState& state, UiActions& out);
+    void drawMenuHelp(const UiState& state, UiActions& out);
+
     void drawSoundMenu(const UiState& state, UiActions& out);
     void chooseSoundfont(UiActions& out);
     void chooseBot(UiActions& out);
@@ -621,6 +633,9 @@ private:
     OnScreenKeyboard osk_;       // console mode's, while a text box is being typed in with the pad
     bool typedOnKeys_ = false;   // the last thing pressed was a real keyboard's: no on-screen one    // the menu bar was hidden and is shown while the pad is on it
     int menuHeight_ = 0;
+    void drawSettings(const UiState& state, UiActions& out);  // the global settings: a page per menu of the old menu bar
+    bool showSettings_ = false;
+    int settingsPage_ = 0;
     bool homeScanned_ = false;  // the start screen asked for the library to be scanned
     int homeCard_ = -1;         // the console of the carousel that has the focus
     bool homeFocused_ = false;  // the start screen's first button was given the pad's focus

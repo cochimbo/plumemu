@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- Interfaz: pantalla de Ajustes a pantalla completa (Opciones, Sonido, Consola, Scraping, Red, Logros, Ayuda) con L1/R1 y B; sustituye a los menús desplegables. La barra de menús queda oculta por defecto (se puede activar en Ajustes > Opciones) y Esc abre la Pausa en juego. Nuevo `--settings-page N` para capturas.
+
 - **The interface now looks like a 16-bit game's menu, in pixel art (phase 1 and 2 of the new GUI).**
   New theme: VT323 for text and Press Start 2P for titles (both OFL, built in; Chakra Petch is
   gone), a night-blue palette with plumemu's red and a gold cursor, hard black frames lit on the

@@ -182,7 +182,7 @@ bool Ui::handleEvent(const SDL_Event& e) {
 }
 
 bool Ui::keyboardBusy() const {
-    return capture_.active || stateMenu_.open || showLibrary_ || browser_.isOpen() || !error_.empty() ||
+    return capture_.active || stateMenu_.open || showLibrary_ || showSettings_ || browser_.isOpen() || !error_.empty() ||
            ImGui::GetIO().WantCaptureKeyboard;
 }
 

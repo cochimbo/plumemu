@@ -256,6 +256,7 @@ UiActions Ui::frame(const UiState& state) {
     if (stateMenu_.save >= 0) out.saveState = stateMenu_.save;
     stateMenu_.load = stateMenu_.save = -1;
     if (stateMenu_.open) drawStateMenu(state, out);
+    if (showSettings_) drawSettings(state, out);
     if (!error_.empty()) drawError();
     std::string picked;
     if (browser_.draw(&picked)) {
@@ -337,7 +338,7 @@ void Ui::drawCrosshairs(const UiState& state) {
 // the system pointer when it is None.
 void Ui::hideIdleCursor(const UiState& state) {
     const bool windowOpen = showControls_ || showVideo_ || showAbout_ || showMapGames_ || showCheats_ || showGameOptions_ || showLibrary_ ||
-                            showScraping_ || showBios_ || showNetplay_ || stateMenu_.open || browser_.isOpen() ||
+                            showScraping_ || showBios_ || showNetplay_ || stateMenu_.open || showSettings_ || browser_.isOpen() ||
                             (editor_ && editor_->isOpen()) || nintendoEditor_.isOpen() || score_.isOpen() || (achievements_ && achievements_->windowOpen()) ||
                             !error_.empty() || capture_.active ||
                             ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) || ImGui::GetIO().WantCaptureMouse;
@@ -346,27 +347,7 @@ void Ui::hideIdleCursor(const UiState& state) {
         ImGui::SetMouseCursor(ImGuiMouseCursor_None);
 }
 
-void Ui::drawMenuBar(const UiState& state, UiActions& out) {
-    const ImGuiIO& io = ImGui::GetIO();
-    const float barHeight = ImGui::GetFrameHeight();
-    if (!settings_.showMenu) {
-        // Hidden bar: reveal it while the mouse sits at the top edge or a menu is open.
-        const bool atTop = io.MousePos.y >= 0 && io.MousePos.y < (peekMenu_ ? barHeight : 4.0f);
-        peekMenu_ = atTop || (peekMenu_ && ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId));
-    }
-    menuHeight_ = settings_.showMenu ? static_cast<int>(barHeight) : 0;
-    if (!settings_.showMenu && !peekMenu_) return;
-    if (!ImGui::BeginMainMenuBar()) return;
-
-    if (focusMenuBar_) {
-        // Asked from the states menu with the pad: the pad on the first menu.
-        focusMenuBar_ = false;
-        ImGuiWindow* bar = ImGui::GetCurrentWindow();
-        ImGui::FocusWindow(bar);
-        ImGui::SetFocusID(ImGui::GetID(tr("Archivo")), bar);
-        GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
-    }
-    if (ImGui::BeginMenu(tr("Archivo"))) {
+void Ui::drawMenuFile(const UiState& state, UiActions& out) {
         if (ImGui::MenuItem(tr("Abrir ROM..."), "Ctrl+O")) openRequested_ = true;
         if (ImGui::MenuItem(tr("Biblioteca..."), "F10", showLibrary_)) toggleLibrary();
         if (ImGui::BeginMenu(tr("Recientes"), !settings_.recent.empty())) {
@@ -383,9 +364,9 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         }
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Salir"))) out.quit = true;
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("Juego"))) {
+}
+
+void Ui::drawMenuGame(const UiState& state, UiActions& out) {
         // In a netplay game these would make the two consoles go different.
         const bool solo = state.romLoaded && !state.netPlaying;
         if (ImGui::MenuItem(tr("Pausa"), "P", state.paused, solo)) out.togglePause = true;
@@ -510,9 +491,9 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             ImGui::SetTooltip("%s", tr("Con refresco alto (vsync): espera a que la tarjeta termine cada imagen, para que\n"
                               "el controlador no guarde fotogramas en cola (hasta dos menos de retardo). Con\n"
                               "algunas tarjetas hace perder refrescos: si pasa, se desactiva sola."));
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("Estado"))) {
+}
+
+void Ui::drawMenuState(const UiState& state, UiActions& out) {
         if (ImGui::MenuItem(trf("Guardar estado (ranura %d)", settings_.stateSlot).c_str(), "F5", false, state.romLoaded))
             out.saveState = settings_.stateSlot;
         const bool used = settings_.stateSlot < static_cast<int>(state.slots.size()) &&
@@ -555,9 +536,9 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
                 ImGui::EndTooltip();
             }
         }
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("Consola"))) {
+}
+
+void Ui::drawMenuConsole(const UiState& state, UiActions& out) {
         ImGui::BeginDisabled(state.netPlaying);  // the host's console decides in a netplay game
         ImGui::SeparatorText(tr("Región"));
         for (int i = 0; i < 4; ++i)
@@ -614,9 +595,9 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
         ImGui::EndDisabled();
         ImGui::Separator();
         if (ImGui::MenuItem(tr("BIOS..."), nullptr, showBios_)) showBios_ = true;
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("Scraping"))) {
+}
+
+void Ui::drawMenuScraping(const UiState& state, UiActions& out) {
         if (ImGui::MenuItem(tr("Cuenta de ScreenScraper..."))) openScraping(0);
         if (ImGui::MenuItem(tr("Qué descargar..."))) openScraping(1);
         ImGui::Separator();
@@ -637,22 +618,22 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
                 scrapeLibrary(all ? 1 : 0);
             }
         }
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("Red"))) {
+}
+
+void Ui::drawMenuNetwork(const UiState& state, UiActions& out) {
         if (ImGui::MenuItem(tr("Jugar en red..."), nullptr, showNetplay_)) showNetplay_ = true;
         if (ImGui::MenuItem(tr("Salir de la partida en red"), nullptr, false, state.netSession)) out.netLeave = true;
-        ImGui::EndMenu();
-    }
-    if (achievements_ && ImGui::BeginMenu(tr("Logros"))) {
+}
+
+void Ui::drawMenuAchievements(const UiState& state, UiActions& out) {
         if (achievements_->drawMenu(state.romLoaded)) out.achievementsChanged = out.settingsChanged = true;
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("Sonido"))) {
+}
+
+void Ui::drawMenuSound(const UiState& state, UiActions& out) {
         drawSoundMenu(state, out);
-        ImGui::EndMenu();
-    }
-    if (ImGui::BeginMenu(tr("Opciones"))) {
+}
+
+void Ui::drawMenuOptions(const UiState& state, UiActions& out) {
         if (ImGui::MenuItem(tr("Controles..."))) showControls_ = true;
         if (ImGui::MenuItem(tr("Vídeo..."))) showVideo_ = true;
         if (achievements_ && ImGui::MenuItem("RetroAchievements...")) achievements_->openAccount();
@@ -665,7 +646,7 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
             settings_.fullscreen = !settings_.fullscreen;
             out.fullscreenChanged = out.settingsChanged = true;
         }
-        if (ImGui::MenuItem(tr("Barra de menús"), "Esc", settings_.showMenu)) {
+        if (ImGui::MenuItem(tr("Barra de menús"), nullptr, settings_.showMenu)) {
             settings_.showMenu = !settings_.showMenu;
             out.settingsChanged = true;
         }
@@ -702,14 +683,170 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
                 }
             ImGui::EndMenu();
         }
+}
+
+void Ui::drawMenuHelp(const UiState& state, UiActions& out) {
+        if (ImGui::MenuItem(tr("Juegos con mapas de niveles"))) showMapGames_ = true;
+        if (ImGui::MenuItem(tr("Acerca de plumemu"))) showAbout_ = true;
+}
+
+void Ui::drawMenuBar(const UiState& state, UiActions& out) {
+    const ImGuiIO& io = ImGui::GetIO();
+    const float barHeight = ImGui::GetFrameHeight();
+    if (!settings_.showMenu) {
+        // Hidden bar: reveal it while the mouse sits at the top edge or a menu is open.
+        const bool atTop = io.MousePos.y >= 0 && io.MousePos.y < (peekMenu_ ? barHeight : 4.0f);
+        peekMenu_ = atTop || (peekMenu_ && ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId));
+    }
+    menuHeight_ = settings_.showMenu ? static_cast<int>(barHeight) : 0;
+    if (!settings_.showMenu && !peekMenu_) return;
+    if (!ImGui::BeginMainMenuBar()) return;
+
+    if (focusMenuBar_) {
+        // Asked from the states menu with the pad: the pad on the first menu.
+        focusMenuBar_ = false;
+        ImGuiWindow* bar = ImGui::GetCurrentWindow();
+        ImGui::FocusWindow(bar);
+        ImGui::SetFocusID(ImGui::GetID(tr("Archivo")), bar);
+        GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
+    }
+    if (ImGui::BeginMenu(tr("Archivo"))) {
+        drawMenuFile(state, out);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("Juego"))) {
+        drawMenuGame(state, out);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("Estado"))) {
+        drawMenuState(state, out);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("Consola"))) {
+        drawMenuConsole(state, out);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("Scraping"))) {
+        drawMenuScraping(state, out);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("Red"))) {
+        drawMenuNetwork(state, out);
+        ImGui::EndMenu();
+    }
+    if (achievements_ && ImGui::BeginMenu(tr("Logros"))) {
+        drawMenuAchievements(state, out);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("Sonido"))) {
+        drawMenuSound(state, out);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("Opciones"))) {
+        drawMenuOptions(state, out);
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("Ayuda"))) {
-        if (ImGui::MenuItem(tr("Juegos con mapas de niveles"))) showMapGames_ = true;
-        if (ImGui::MenuItem(tr("Acerca de plumemu"))) showAbout_ = true;
+        drawMenuHelp(state, out);
         ImGui::EndMenu();
     }
     ImGui::EndMainMenuBar();
+}
+
+// The global settings, full screen: a page for each of the old menu bar's menus on the left,
+// the chosen one on the right (its items are the menu's own, drawn here instead of dropped down).
+void Ui::drawSettings(const UiState& state, UiActions& out) {
+    struct Page {
+        const char* name;
+        void (Ui::*draw)(const UiState&, UiActions&);
+    };
+    std::vector<Page> pages = {{N_("Opciones"), &Ui::drawMenuOptions}, {N_("Sonido"), &Ui::drawMenuSound},
+                               {N_("Consola"), &Ui::drawMenuConsole}, {N_("Scraping"), &Ui::drawMenuScraping},
+                               {N_("Red"), &Ui::drawMenuNetwork}};
+    if (achievements_) pages.push_back({N_("Logros"), &Ui::drawMenuAchievements});
+    pages.push_back({N_("Ayuda"), &Ui::drawMenuHelp});
+    const int count = static_cast<int>(pages.size());
+    settingsPage_ = std::clamp(settingsPage_, 0, count - 1);
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const float top = vp->Pos.y + static_cast<float>(menuHeight_);
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x, top), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(vp->Size.x, vp->Size.y - static_cast<float>(menuHeight_)), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.0f);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+                                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar |
+                                   ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBringToFrontOnFocus;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    const bool visible = ImGui::Begin("##ajustes", &showSettings_, flags);
+    ImGui::PopStyleVar(2);
+    if (!visible) {
+        ImGui::End();
+        return;
+    }
+    // B / Esc close it (unless a drop-down is open: that one closes first), L1 / R1 change the page.
+    const bool popup = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
+    if (!popup && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))) showSettings_ = false;
+    if (!popup && (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_PageUp, false)))
+        settingsPage_ = (settingsPage_ + count - 1) % count;
+    if (!popup && (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ImGui::IsKeyPressed(ImGuiKey_PageDown, false)))
+        settingsPage_ = (settingsPage_ + 1) % count;
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const ImVec2 origin = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
+    d->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0x0B, 0x10, 0x30, state.romLoaded ? 235 : 190));
+    const float pad = theme::px(28.0f);
+    const float menuW = std::min(theme::px(330.0f), size.x * 0.32f);
+    ImFont* title = theme::fonts().title;
+    {
+        const char* word = tr("Ajustes");
+        const float big = title->FontSize * 2.0f;
+        const ImVec2 at(origin.x + pad, origin.y + pad);
+        d->AddText(title, big, ImVec2(at.x + 6, at.y + 6), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
+        d->AddText(title, big, ImVec2(at.x + 3, at.y + 3), IM_COL32(0, 0, 0, 255), word);
+        d->AddText(title, big, at, IM_COL32(0xF4, 0xE9, 0xC8, 255), word);
+    }
+    const float rowH = std::floor(ImGui::GetTextLineHeight() * 1.9f);
+    float y = origin.y + pad * 1.6f + title->FontSize * 2.0f + theme::px(14.0f);
+    for (int i = 0; i < count; ++i) {
+        const ImVec2 a(origin.x + pad, y), b(a.x + menuW, a.y + rowH);
+        ImGui::SetCursorScreenPos(a);
+        ImGui::PushID(i);
+        if (ImGui::InvisibleButton("##pagina", ImVec2(menuW, rowH))) settingsPage_ = i;
+        const bool chosen = settingsPage_ == i, hover = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+        d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
+        d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3),
+                         chosen ? IM_COL32(0xC2, 0x26, 0x1E, 255) : hover ? IM_COL32(0x2A, 0x3A, 0x8A, 255) : IM_COL32(0x1A, 0x25, 0x52, 255));
+        if (chosen) {
+            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 3.0f);
+            const float s = rowH * 0.3f;
+            d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
+                                 ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+        }
+        d->AddText(ImVec2(a.x + 12 + rowH * 0.45f, a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), IM_COL32(0xF4, 0xE9, 0xC8, 255),
+                   tr(pages[static_cast<size_t>(i)].name));
+        ImGui::PopID();
+        y += rowH + theme::px(8.0f);
+    }
+    const float footH = ImGui::GetTextLineHeight() + theme::px(36.0f);
+    const ImVec2 panelPos(origin.x + pad + menuW + pad, origin.y + pad);
+    const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - pad - footH);
+    ImGui::SetCursorScreenPos(panelPos);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(18.0f), theme::px(14.0f)));
+    ImGui::BeginChild("pagina", panelSize, ImGuiChildFlags_Borders);
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor();
+    ImGui::PushFont(title);
+    ImGui::TextColored(ImVec4(1.0f, 0.82f, 0.23f, 1.0f), "%s", tr(pages[static_cast<size_t>(settingsPage_)].name));
+    ImGui::PopFont();
+    ImGui::Spacing();
+    (this->*pages[static_cast<size_t>(settingsPage_)].draw)(state, out);
+    ImGui::EndChild();
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y - footH + 4), IM_COL32(0x3B, 0x4A, 0x8F, 255));
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + size.y - footH + theme::px(14.0f)));
+    theme::hint(tr("L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"));
+    ImGui::End();
 }
 
 // Volume, and the synthesizer: the consoles' music played on a SoundFont.
@@ -1114,7 +1251,7 @@ void Ui::drawVideo(const UiState& state, UiActions& out) {
         out.fullscreenChanged = true;
         changed = true;
     }
-    changed |= ImGui::Checkbox(tr("Mostrar la barra de menús (Esc)"), &settings_.showMenu);
+    changed |= ImGui::Checkbox(tr("Mostrar la barra de menús"), &settings_.showMenu);
     {
         const char* const kRefresh[] = {N_("No"), N_("Cada fotograma dos veces"), N_("Con fotograma negro (BFI)")};
         if (ImGui::BeginCombo(tr("Refresco alto (100/120 Hz)"), tr(kRefresh[settings_.highRefresh]))) {
@@ -1293,7 +1430,7 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
         options.push_back(number(N_("Izquierda##ancha"), settings_.wideLeft, 0, VideoFrame::kMaxWideSide, 4, "%.0f px"));
         options.push_back(number(N_("Derecha##ancha"), settings_.wideRight, 0, VideoFrame::kMaxWideSide, 4, "%.0f px"));
         options.push_back(toggle(N_("Pantalla completa (F11)"), settings_.fullscreen, kSave | kFullscreen));
-        options.push_back(toggle(N_("Mostrar la barra de menús (Esc)"), settings_.showMenu));
+        options.push_back(toggle(N_("Mostrar la barra de menús"), settings_.showMenu));
         int scale = 0;
         for (int i = 0; i < kUiScaleCount; ++i)
             if (settings_.uiScale == kUiScales[i]) scale = i;
@@ -1415,11 +1552,9 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
             out.optionsFor = state.romPath;
             showGameOptions_ = true;
         }));
-        options.push_back(open(N_("Menús (todas las opciones)"), N_("A: abrir la barra de menús"), true, [this] {
-            // Shown for the pad, it hides again when the pad leaves it.
-            menuForPad_ = !settings_.showMenu;
-            settings_.showMenu = true;
-            focusMenuBar_ = true;
+        options.push_back(open(N_("Ajustes (todas las opciones)"), N_("A: abrir"), true, [this] {
+            stateMenu_.open = false;
+            showSettings_ = true;
         }));
         options.push_back({tr("Modo consola"), consoleModeName(settings_.consoleMode), true,
                            [this](int dir) { settings_.consoleMode = (settings_.consoleMode + (dir < 0 ? 2 : 1)) % 3; },
@@ -1654,7 +1789,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
     const float top = vp->Pos.y + static_cast<float>(menuHeight_);
     theme::drawBackdrop(ImGui::GetBackgroundDrawList(), ImVec2(vp->Pos.x, top), ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
                         ImGui::GetTime());
-    if (showLibrary_) return;  // the library covers the rest
+    if (showLibrary_ || showSettings_) return;  // the library and the settings cover the rest
     // The library's games, for the consoles' carousel (looked for once, from the start screen).
     if (!settings_.libraryFolders.empty() && !homeScanned_) {
         homeScanned_ = true;
@@ -1668,7 +1803,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
     const float buttonW = std::min(vp->Size.x * 0.5f, theme::px(380.0f));
     const float buttonH = std::floor(theme::fonts().title->FontSize * 2.5f + ImGui::GetStyle().FramePadding.y);
     const bool recent = !settings_.recent.empty();
-    const int buttons = (recent ? 1 : 0) + 3;
+    const int buttons = (recent ? 1 : 0) + 4;
     const float cardW = theme::px(190.0f), cardH = theme::px(150.0f);
     const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
     const float spacing = theme::px(10.0f);
@@ -1754,6 +1889,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
             toggleLibrary();
         }
         if (door(tr("Abrir ROM..."))) openRequested_ = true;
+        if (door(tr("Ajustes"))) showSettings_ = true;
         if (door(tr("Salir"))) out.quit = true;
     }
     ImGui::End();
