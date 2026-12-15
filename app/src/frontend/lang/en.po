@@ -14,6 +14,9 @@ msgstr "%d songs taken out into %s"
 msgid "%d carpetas"
 msgstr "%d folders"
 
+msgid "%d consolas · %d juegos"
+msgstr "%d consoles · %d games"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d scenes saved to %s"
 
@@ -222,6 +225,12 @@ msgstr "Up"
 
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Up / down: choose   Left / right: change   A / Enter: switch"
+
+msgid "Atajo: F11"
+msgstr "Shortcut: F11"
+
+msgid "Atajo: M"
+msgstr "Shortcut: M"
 
 msgid "Atajos"
 msgstr "Shortcuts"
@@ -561,9 +570,6 @@ msgstr "FPS counter (F)"
 msgid "Continuar: %s"
 msgstr "Continue: %s"
 
-msgid "Controles..."
-msgstr "Controls..."
-
 msgid "Correcta"
 msgstr "Correct"
 
@@ -746,9 +752,6 @@ msgstr "The town, castle or dungeon you are in"
 
 msgid "El sitio en que estés, entero"
 msgstr "The place you are in, whole"
-
-msgid "El sonido del chip de la consola, tal cual."
-msgstr "The console's sound chip, as it is."
 
 msgid ""
 "El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
@@ -1062,6 +1065,9 @@ msgstr "Holodrum and Subrosia whole, each part in its season, and every floor of
 msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
 msgstr "All of Hyrule, and each dungeon and each set of houses and caves with all its rooms"
 
+msgid "INICIO"
+msgstr "HOME"
+
 msgid "Identificando el juego..."
 msgstr "Identifying the game..."
 
@@ -1085,6 +1091,9 @@ msgstr "Instruments"
 
 msgid "Intro  Start;  Mayús derecha  Mode"
 msgstr "Enter  Start;  Right Shift  Mode"
+
+msgid "Izquierda / derecha: elegir   A / Intro: entrar   L3 / Esc: menú"
+msgstr "Left / right: choose   A / Enter: open   L3 / Esc: menu"
 
 msgid "Japón (Mega-CD)"
 msgstr "Japan (Mega-CD)"
@@ -2263,9 +2272,6 @@ msgstr ""
 "Measures this game's input lag again from now, while you play\n"
 "(not paused or in a cutscene: the game has to answer the pad)."
 
-msgid "Vídeo..."
-msgstr "Video..."
-
 msgid "Vóxeles"
 msgstr "Voxels"
 
@@ -2512,3 +2518,6 @@ msgstr "· %d without a cover"
 
 msgid "· %d sin carátulas"
 msgstr "· %d without a cover"
+
+msgid "¿A QUÉ JUGAMOS HOY?"
+msgstr "WHAT SHALL WE PLAY TODAY?"

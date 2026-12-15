@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cmath>
+#include <ctime>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -633,64 +634,115 @@ void Ui::drawMenuSound(const UiState& state, UiActions& out) {
         drawSoundMenu(state, out);
 }
 
+namespace {
+
+// The settings pages' own rows, drawn like the mock-up's. Each returns whether the value changed.
+void rowTip(ImVec2 at, float width, const char* tip) {
+    if (!tip) return;
+    const float h = std::floor(ImGui::GetTextLineHeight() * 1.9f);
+    if (ImGui::IsMouseHoveringRect(at, ImVec2(at.x + width, at.y + h)) && ImGui::IsWindowHovered()) ImGui::SetTooltip("%s", tip);
+}
+
+bool settingToggle(const char* label, bool& value, bool enabled = true, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const theme::RowResult r = theme::optionRow(label, label, "", theme::RowKind::Toggle, 0.0f, value, false, enabled);
+    rowTip(at, w, tip);
+    if (enabled && (r.toggled || r.activated)) {
+        value = !value;
+        return true;
+    }
+    return false;
+}
+
+bool settingAmount(const char* label, int& value, int lo, int hi, bool enabled = true, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const std::string text = std::to_string(value) + " %";
+    const float fraction = hi > lo ? static_cast<float>(value - lo) / static_cast<float>(hi - lo) : 0.0f;
+    const theme::RowResult r = theme::optionRow(label, label, text.c_str(), theme::RowKind::Amount, fraction, false, false, enabled);
+    rowTip(at, w, tip);
+    int now = value;
+    if (r.fraction >= 0) now = lo + static_cast<int>(std::lround(r.fraction * static_cast<float>(hi - lo)));
+    if (r.step) now = std::clamp(value + r.step * 5, lo, hi);
+    if (now == value) return false;
+    value = now;
+    return true;
+}
+
+// A row that opens a screen of its own.
+bool settingAction(const char* label) {
+    const theme::RowResult r = theme::optionRow(label, label, "", theme::RowKind::Action, 0.0f, false, false, true);
+    return r.activated || r.clicked;
+}
+
+// One of several values, between arrows: Left / Right (or the arrows, or a click) go through them.
+// Returns the index chosen, or -1 if it did not change.
+int settingChoice(const char* label, int count, int current, const std::function<std::string(int)>& name, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const std::string text = name(current);
+    const theme::RowResult r = theme::optionRow(label, label, text.c_str(), theme::RowKind::Choice, 0.0f, false, false, true);
+    rowTip(at, w, tip);
+    int step = r.step;
+    if (!step && (r.activated || r.clicked)) step = 1;
+    if (!step) return -1;
+    return ((current + step) % count + count) % count;
+}
+
+}  // namespace
+
 void Ui::drawMenuOptions(const UiState& state, UiActions& out) {
-        if (ImGui::MenuItem(tr("Controles..."))) showControls_ = true;
-        if (ImGui::MenuItem(tr("Vídeo..."))) showVideo_ = true;
-        if (achievements_ && ImGui::MenuItem("RetroAchievements...")) achievements_->openAccount();
-        ImGui::Separator();
-        if (ImGui::MenuItem(tr("Efecto 3D"), nullptr, settings_.render.pseudo3d)) {
-            settings_.render.pseudo3d = !settings_.render.pseudo3d;
+    if (settingAction(tr("Controles"))) showControls_ = true;
+    if (settingAction(tr("Vídeo"))) showVideo_ = true;
+    if (achievements_ && settingAction("RetroAchievements")) achievements_->openAccount();
+    ImGui::Spacing();
+    if (settingToggle(tr("Efecto 3D"), settings_.render.pseudo3d)) out.settingsChanged = true;
+    if (settingToggle(tr("Pantalla completa"), settings_.fullscreen, true, tr("Atajo: F11"))) out.fullscreenChanged = out.settingsChanged = true;
+    if (settingToggle(tr("Barra de menús"), settings_.showMenu)) out.settingsChanged = true;
+    {
+        int scaleIndex = 0;
+        for (int k = 0; k < kUiScaleCount; ++k)
+            if (settings_.uiScale == kUiScales[k]) scaleIndex = k;
+        const int n = settingChoice(tr("Tamaño de la interfaz"), kUiScaleCount, scaleIndex, [](int i) { return uiScaleName(i); });
+        if (n >= 0) {
+            settings_.uiScale = kUiScales[n];
             out.settingsChanged = true;
         }
-        if (ImGui::MenuItem(tr("Pantalla completa"), "F11", settings_.fullscreen)) {
-            settings_.fullscreen = !settings_.fullscreen;
-            out.fullscreenChanged = out.settingsChanged = true;
-        }
-        if (ImGui::MenuItem(tr("Barra de menús"), nullptr, settings_.showMenu)) {
-            settings_.showMenu = !settings_.showMenu;
+    }
+    {
+        const int n = settingChoice(tr("Tamaño del texto"), kTextScaleCount, textScaleIndex(settings_.textScale),
+                                    [](int i) { return textScaleName(i); });
+        if (n >= 0) {
+            settings_.textScale = kTextScales[n];
             out.settingsChanged = true;
         }
-        if (ImGui::BeginMenu(tr("Tamaño de la interfaz"))) {
-            for (int i = 0; i < kUiScaleCount; ++i)
-                if (ImGui::MenuItem(uiScaleName(i).c_str(), nullptr, settings_.uiScale == kUiScales[i])) {
-                    settings_.uiScale = kUiScales[i];
-                    out.settingsChanged = true;
-                }
-            ImGui::EndMenu();
+    }
+    {
+        const int n = settingChoice(tr("Modo consola"), 3, settings_.consoleMode, [](int i) { return consoleModeName(i); },
+                                    tr("Para jugar con mando desde el sofá o en una portátil\n"
+                                       "(Steam Deck, ROG Ally, Legion Go, MSI Claw...): letra\n"
+                                       "más grande y el mando en todas las ventanas."));
+        if (n >= 0) {
+            settings_.consoleMode = n;
+            out.settingsChanged = true;
         }
-        if (ImGui::BeginMenu(tr("Tamaño del texto"))) {
-            for (int i = 0; i < kTextScaleCount; ++i)
-                if (ImGui::MenuItem(textScaleName(i).c_str(), nullptr, textScaleIndex(settings_.textScale) == i)) {
-                    settings_.textScale = kTextScales[i];
-                    out.settingsChanged = true;
-                }
-            ImGui::EndMenu();
+    }
+    ImGui::Separator();
+    // "Language" too, for whoever cannot read the language it is in.
+    {
+        const std::string languageLabel = std::string(tr("Idioma")) + (language() == "en" ? "" : " (Language)");
+        int current = 0;
+        const int count = static_cast<int>(sizeof(kLanguages) / sizeof(kLanguages[0]));
+        for (int k = 0; k < count; ++k)
+            if (language() == kLanguages[k].code) current = k;
+        const int n = settingChoice(languageLabel.c_str(), count, current, [](int i) { return std::string(kLanguages[i].name); });
+        if (n >= 0) {
+            settings_.language = kLanguages[n].code;
+            applyLanguage(kLanguages[n].code);
+            out.settingsChanged = true;
         }
-        if (ImGui::BeginMenu(tr("Modo consola"))) {
-            for (int i = 0; i < 3; ++i)
-                if (ImGui::MenuItem(consoleModeName(i).c_str(), nullptr, settings_.consoleMode == i)) {
-                    settings_.consoleMode = i;
-                    out.settingsChanged = true;
-                }
-            ImGui::Separator();
-            ImGui::TextDisabled("%s", tr("Para jugar con mando desde el sofá o en una portátil\n"
-                                         "(Steam Deck, ROG Ally, Legion Go, MSI Claw...): letra\n"
-                                         "más grande y el mando en todas las ventanas."));
-            ImGui::EndMenu();
-        }
-        ImGui::Separator();
-        // "Language" too, for whoever cannot read the language it is in.
-        const std::string languageLabel =
-            std::string(tr("Idioma")) + (language() == "en" ? "" : " (Language)") + "###idioma";
-        if (ImGui::BeginMenu(languageLabel.c_str())) {
-            for (const LanguageInfo& lang : kLanguages)
-                if (ImGui::MenuItem(lang.name, nullptr, language() == lang.code)) {
-                    settings_.language = lang.code;
-                    applyLanguage(lang.code);
-                    out.settingsChanged = true;
-                }
-            ImGui::EndMenu();
-        }
+    }
 }
 
 void Ui::drawMenuHelp(const UiState& state, UiActions& out) {
@@ -764,16 +816,42 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
 // Apariencia: the colours and typefaces (a look), the size of the letters and the background.
 void Ui::drawMenuLook(const UiState&, UiActions& out) {
     ImGui::TextDisabled("%s", tr("Los colores y las tipografías de todo el programa."));
-    for (const theme::Look& l : theme::looks()) {
-        const bool chosen = l.name == settings_.look;
-        if (ImGui::Selectable(l.name.c_str(), chosen)) {
-            settings_.look = l.name;
-            theme::setLook(l.name);
-            theme::apply(scale_);
-            fontsDirty_ = true;
-            out.settingsChanged = true;
+    {
+        // A card per look: its sky, its plate, its red and its gold, side by side, and its name.
+        const float cardW = theme::px(150.0f), cardH = theme::px(72.0f), gap = ImGui::GetStyle().ItemSpacing.x;
+        const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        bool firstCard = true;
+        for (const theme::Look& l : theme::looks()) {
+            if (!firstCard && ImGui::GetItemRectMax().x + gap + cardW <= right) ImGui::SameLine();
+            firstCard = false;
+            ImGui::PushID(l.name.c_str());
+            const ImVec2 a = ImGui::GetCursorScreenPos();
+            if (ImGui::InvisibleButton("##tema", ImVec2(cardW, cardH))) {
+                settings_.look = l.name;
+                theme::setLook(l.name);
+                theme::apply(scale_);
+                fontsDirty_ = true;
+                out.settingsChanged = true;
+            }
+            const bool chosen = l.name == settings_.look, lit = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+            ImDrawList* d = ImGui::GetWindowDrawList();
+            const ImVec2 b(a.x + cardW, a.y + cardH);
+            d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
+            d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), theme::tintWith(l, IM_COL32(0x0B, 0x10, 0x30, 255)));
+            const ImU32 swatch[] = {theme::tintWith(l, IM_COL32(0x2A, 0x31, 0x70, 255)), theme::tintWith(l, IM_COL32(0xC2, 0x26, 0x1E, 255)),
+                                    theme::tintWith(l, IM_COL32(0xFF, 0xD2, 0x3A, 255)), theme::tintWith(l, IM_COL32(0x4A, 0x7C, 0xD0, 255))};
+            const float sw = (cardW - 12.0f - 3.0f * 4.0f) / 4.0f;
+            for (int i = 0; i < 4; ++i)
+                d->AddRectFilled(ImVec2(a.x + 6 + i * (sw + 4.0f), a.y + 6), ImVec2(a.x + 6 + i * (sw + 4.0f) + sw, a.y + 6 + cardH * 0.34f), swatch[i]);
+            d->AddText(ImVec2(a.x + 8, b.y - ImGui::GetTextLineHeight() - 6.0f), theme::tintWith(l, IM_COL32(0xF4, 0xE9, 0xC8, 255)), l.name.c_str(),
+                       nullptr);
+            if (chosen || lit)
+                d->AddRect(ImVec2(a.x + 1, a.y + 1), ImVec2(b.x - 1, b.y - 1), chosen ? theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)) : IM_COL32(255, 255, 255, 160),
+                           0.0f, 0, chosen ? 4.0f : 2.0f);
+            ImGui::PopID();
         }
     }
+    ImGui::Spacing();
     ImGui::Separator();
     if (ImGui::BeginCombo(tr("Tamaño de la interfaz"), uiScaleName([&] {
                               int i = 0;
@@ -915,13 +993,8 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
 
 // Volume, and the synthesizer: the consoles' music played on a SoundFont.
 void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
-    if (ImGui::MenuItem(tr("Silenciar"), "M", settings_.mute)) {
-        settings_.mute = !settings_.mute;
-        out.settingsChanged = true;
-    }
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Volumen"), &settings_.volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = true;
+    if (settingToggle(tr("Silenciar"), settings_.mute, true, tr("Atajo: M"))) out.settingsChanged = true;
+    if (settingAmount(tr("Volumen"), settings_.volume, 0, 100)) out.settingsChanged = true;
     if (ImGui::BeginMenu(tr("Latencia del sonido"))) {
         for (const int ms : Settings::kAudioLatencies) {
             const std::string label = ms == 50 ? trf("%d ms (normal)", ms) : trf("%d ms", ms);
@@ -937,52 +1010,32 @@ void Ui::drawSoundMenu(const UiState& state, UiActions& out) {
                                    "lo que pasa en el juego, pero en un ordenador lento o ocupado puede chasquear."));
 
     ImGui::SeparatorText(tr("Música"));
-    if (ImGui::MenuItem(tr("Original"), nullptr, !settings_.synth)) {
-        settings_.synth = false;
+    if (settingToggle(tr("Sintetizador: la música con un SoundFont"), settings_.synth, true,
+                      tr("La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
+                         "módulo SC-55. En la Mega Drive, las notas del YM2612 y del PSG (las voces y la batería\n"
+                         "digital siguen siendo las del juego); en la Game Boy y la NES, los pulsos, el triángulo,\n"
+                         "la onda y el ruido; en la Super Nintendo, cada muestra según su nota y su timbre.\n"
+                         "Cada instrumento se cambia a mano en el Editor de instrumentos.")))
         out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("El sonido del chip de la consola, tal cual."));
-    if (ImGui::MenuItem(tr("Sintetizador: la música con un SoundFont"), nullptr, settings_.synth)) {
-        settings_.synth = true;
-        out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("La música suena con instrumentos General MIDI del SoundFont elegido, como en un\n"
-                          "módulo SC-55. En la Mega Drive, las notas del YM2612 y del PSG (las voces y la batería\n"
-                          "digital siguen siendo las del juego); en la Game Boy y la NES, los pulsos, el triángulo,\n"
-                          "la onda y el ruido; en la Super Nintendo, cada muestra según su nota y su timbre.\n"
-                          "Cada instrumento se cambia a mano en el Editor de instrumentos."));
     ImGui::BeginDisabled(!settings_.synth);
     if (state.disc && settings_.synth)
         ImGui::TextDisabled("%s", tr("Los discos de Mega CD y los juegos MSU-MD suenan\nsiempre originales: su música son pistas de audio del CD."));
-    if (ImGui::MenuItem(tr("Efectos de sonido originales"), nullptr, settings_.effectsOriginal)) {
-        settings_.effectsOriginal = !settings_.effectsOriginal;
+    if (settingToggle(tr("Efectos de sonido originales"), settings_.effectsOriginal, true,
+                      tr("Los efectos (anillos, saltos, golpes...) suenan como en la consola y solo la música\n"
+                         "pasa por el SoundFont. Para saber cuáles son, usa antes Sacar canciones en el Editor\n"
+                         "de instrumentos. Cada efecto se puede cambiar también a mano en el editor.")))
         out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Los efectos (anillos, saltos, golpes...) suenan como en la consola y solo la música\n"
-                          "pasa por el SoundFont. Para saber cuáles son, usa antes Sacar canciones en el Editor\n"
-                          "de instrumentos. Cada efecto se puede cambiar también a mano en el editor."));
     // (Only the Mega Drive's FM instruments are compared.)
-    if (ImGui::MenuItem(tr("Elegir instrumentos comparando el sonido"), nullptr, settings_.compareSound, state.family != Family::Nintendo)) {
-        settings_.compareSound = !settings_.compareSound;
+    if (settingToggle(tr("Elegir instrumentos comparando el sonido"), settings_.compareSound, state.family != Family::Nintendo,
+                      tr("Cuando un instrumento FM lleva 8 notas, se toca a escondidas junto a cada instrumento de\n"
+                         "su familia en el SoundFont (bajos, pianos, metales...) y suena el más parecido.\n"
+                         "Los que elijas a mano en el Editor de instrumentos no cambian.")))
         out.settingsChanged = out.soundChanged = true;
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Cuando un instrumento FM lleva 8 notas, se toca a escondidas junto a cada instrumento de\n"
-                          "su familia en el SoundFont (bajos, pianos, metales...) y suena el más parecido.\n"
-                          "Los que elijas a mano en el Editor de instrumentos no cambian."));
     drawSoundfontMenu(out);
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Sonido original"), &settings_.chipMix, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Cuánto se oye además la música original del chip."));
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = out.soundChanged = true;
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Reverb"), &settings_.reverb, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = out.soundChanged = true;
-    ImGui::SetNextItemWidth(160);
-    ImGui::SliderInt(tr("Chorus"), &settings_.chorus, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemDeactivatedAfterEdit()) out.settingsChanged = out.soundChanged = true;
+    if (settingAmount(tr("Sonido original"), settings_.chipMix, 0, 100, true, tr("Cuánto se oye además la música original del chip.")))
+        out.settingsChanged = out.soundChanged = true;
+    if (settingAmount(tr("Reverb"), settings_.reverb, 0, 100)) out.settingsChanged = out.soundChanged = true;
+    if (settingAmount(tr("Chorus"), settings_.chorus, 0, 100)) out.settingsChanged = out.soundChanged = true;
     ImGui::EndDisabled();
     ImGui::Separator();
     // The music tools only for the consoles whose songs plumemu takes out: not the oldest
@@ -1666,55 +1719,32 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
     }
 
     ImGui::BeginChild("opciones");
-    const float arrow = ImGui::GetFrameHeight();
-    const float valueX = ImGui::GetContentRegionAvail().x * 0.56f;
     for (int i = 0; i < count; ++i) {
-        const MenuOption& o = options[static_cast<size_t>(i)];
-        ImGui::PushID(i);
+        MenuOption& o = options[static_cast<size_t>(i)];
         const bool selected = i == stateMenu_.option;
-        const ImVec2 start = ImGui::GetCursorPos();
-        // A click chooses the option and a double click switches it; the arrows change it.
-        if (ImGui::Selectable("##opcion", selected, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_AllowOverlap,
-                              ImVec2(0, arrow))) {
-            stateMenu_.option = i;
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) apply(i, 0);
-        }
+        theme::RowKind kind = theme::RowKind::Choice;
+        if (!o.arrows) kind = theme::RowKind::Action;
+        else if (o.kind == MenuOption::Kind::Toggle) kind = theme::RowKind::Toggle;
+        else if (o.kind == MenuOption::Kind::Amount) kind = theme::RowKind::Amount;
+        const ImVec2 rowPos = ImGui::GetCursorScreenPos();
+        const theme::RowResult r = theme::optionRow(("o" + std::to_string(i)).c_str(), o.label.c_str(), o.value.c_str(), kind,
+                                                    o.fraction, o.on, selected, o.enabled);
         if (selected && stateMenu_.scroll) {
-            ImGui::SetScrollHereY(0.5f);
+            // Bring the chosen row into view: the scroll that puts its middle in the middle.
+            const float rowH = ImGui::GetCursorScreenPos().y - rowPos.y;
+            const float top = rowPos.y - ImGui::GetWindowPos().y + ImGui::GetScrollY();
+            ImGui::SetScrollY(std::max(0.0f, top + rowH * 0.5f - ImGui::GetWindowHeight() * 0.5f));
             stateMenu_.scroll = false;
         }
-        ImGui::BeginDisabled(!o.enabled);
-        ImGui::SetCursorPos(ImVec2(start.x + 4, start.y + ImGui::GetStyle().FramePadding.y));
-        // Without what makes the label unique ("Cámara lenta##velocidad").
-        ImGui::TextUnformatted(o.label.c_str(), o.label.c_str() + std::min(o.label.size(), o.label.find("##")));
-        ImGui::SetCursorPos(ImVec2(start.x + valueX, start.y));
-        if (!o.arrows) {
-            ImGui::Dummy(ImVec2(arrow, arrow));
-        } else if (ImGui::ArrowButton("##menos", ImGuiDir_Left)) {
-            stateMenu_.option = i;
-            apply(i, -1);
-        }
-        ImGui::SameLine();
-        const float textW = ImGui::GetContentRegionAvail().x - arrow - ImGui::GetStyle().ItemSpacing.x;
-        const ImVec2 at = ImGui::GetCursorPos();
-        if (!o.arrows) {
-            // Nothing to change, only to do: a button with the mouse.
-            if (ImGui::Button(o.value.c_str(), ImVec2(-FLT_MIN, 0))) {
-                stateMenu_.option = i;
-                apply(i, 0);
-            }
-        } else {
-            const float w = ImGui::CalcTextSize(o.value.c_str()).x;
-            ImGui::SetCursorPos(ImVec2(at.x + std::max(0.0f, (textW - w) * 0.5f), at.y + ImGui::GetStyle().FramePadding.y));
-            ImGui::TextUnformatted(o.value.c_str());
-            ImGui::SetCursorPos(ImVec2(at.x + textW, at.y));
-            if (ImGui::ArrowButton("##mas", ImGuiDir_Right)) {
-                stateMenu_.option = i;
-                apply(i, 1);
-            }
-        }
-        ImGui::EndDisabled();
-        ImGui::PopID();
+        if (r.clicked || r.toggled || r.step || r.fraction >= 0) stateMenu_.option = i;
+        if (!o.enabled) continue;
+        if (r.toggled) apply(i, 0);
+        else if (r.step) apply(i, r.step);
+        else if (r.fraction >= 0 && o.setFraction) {
+            o.setFraction(r.fraction);
+            if (o.effects & kSave) out.settingsChanged = true;
+        } else if (r.clicked && kind == theme::RowKind::Action) apply(i, 0);
+        else if (r.clicked && kind == theme::RowKind::Choice && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) apply(i, 0);
     }
     ImGui::EndChild();
 }
@@ -1880,28 +1910,52 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
     for (int i = 0; i < kSystemCount; ++i)
         if (counts.system[i] > 0) consoles.push_back(i);
     ImDrawList* draw = ImGui::GetBackgroundDrawList();
-    const float buttonW = std::min(vp->Size.x * 0.5f, theme::px(380.0f));
-    const float buttonH = std::floor(theme::fonts().title->FontSize * 2.5f + ImGui::GetStyle().FramePadding.y);
-    const bool recent = !settings_.recent.empty();
-    const int buttons = (recent ? 1 : 0) + 4;
-    const float cardW = theme::px(190.0f), cardH = theme::px(150.0f);
-    const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
-    const float spacing = theme::px(10.0f);
-    const float stack = carouselH + buttons * buttonH + (buttons - 1) * spacing;
-    const float logoW = logoTexture_ ? std::min(static_cast<float>(logoWidth_), vp->Size.x * 0.45f) : 0.0f;
-    const float logoH = logoTexture_ ? logoW * logoHeight_ / logoWidth_ : 0.0f;
-    const float gap = theme::px(16.0f);
-    const float room = vp->Size.y - menuHeight_ - logoH - gap - stack;
-    const float logoY = top + std::max(theme::px(6.0f), room * 0.35f);
+    const float W = vp->Size.x, H = vp->Size.y - static_cast<float>(menuHeight_);
+    const bool narrow = W < theme::px(760.0f);
+    const float pad = theme::px(22.0f), spacing = theme::px(10.0f);
+    ImFont* title = theme::fonts().title;
+    const ImU32 gold = theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), cream = theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255));
+    // The header: the emu and the name on the left, the screen's name, the counts and the clock on the right.
+    const float headH = theme::px(64.0f);
+    const float logoH = logoTexture_ ? headH : 0.0f;
+    const float logoW = logoTexture_ ? std::min(logoH * logoWidth_ / logoHeight_, W * (narrow ? 0.55f : 0.4f)) : 0.0f;
     if (logoTexture_) {
-        const ImVec2 a(vp->Pos.x + (vp->Size.x - logoW) * 0.5f, logoY);
-        // The emu bobs up and down in two steps, like a sprite.
-        const float bob = (static_cast<int>(ImGui::GetTime() * 2.0) % 2) ? theme::px(4.0f) : 0.0f;
-        draw->AddImage(static_cast<ImTextureID>(logoTexture_), ImVec2(a.x, a.y - bob), ImVec2(a.x + logoW, a.y + logoH - bob));
+        const float h = logoW * logoHeight_ / logoWidth_;
+        const ImVec2 a(vp->Pos.x + pad, top + pad * 0.5f);
+        const float bob = (static_cast<int>(ImGui::GetTime() * 2.0) % 2) ? theme::px(3.0f) : 0.0f;  // two steps, like a sprite
+        draw->AddImage(static_cast<ImTextureID>(logoTexture_), ImVec2(a.x, a.y - bob), ImVec2(a.x + logoW, a.y + h - bob));
     }
-    const float winW = std::min(vp->Size.x * 0.94f, theme::px(1180.0f));
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + (vp->Size.x - winW) * 0.5f, logoY + logoH + gap));
-    ImGui::SetNextWindowSize(ImVec2(winW, stack + theme::px(10.0f)));
+    {
+        const std::string inicio = tr("INICIO");
+        const float tw = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0.0f, inicio.c_str()).x;
+        const float right = vp->Pos.x + W - pad;
+        draw->AddText(title, title->FontSize, ImVec2(right - tw, top + pad * 0.5f), gold, inicio.c_str());
+        int games = 0;
+        for (int i = 0; i < kSystemCount; ++i) games += counts.system[i];
+        char clock[16] = "";
+        const std::time_t now = std::time(nullptr);
+        if (const std::tm* lt = std::localtime(&now)) std::strftime(clock, sizeof clock, "%H:%M", lt);
+        const std::string info = narrow ? std::string(clock) : trf("%d consolas · %d juegos", static_cast<int>(consoles.size()), games) + "   " + clock;
+        const float iw = ImGui::CalcTextSize(info.c_str()).x;
+        draw->AddText(ImVec2(right - iw, top + pad * 0.5f + title->FontSize + theme::px(8.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), info.c_str());
+    }
+    const bool recent = !settings_.recent.empty();
+    const float cardW = theme::px(narrow ? 150.0f : 210.0f), cardH = theme::px(narrow ? 120.0f : 170.0f);
+    const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
+    const float buttonH = std::floor(title->FontSize * 2.4f + ImGui::GetStyle().FramePadding.y);
+    const int perRow = narrow ? 2 : 5;
+    const int count = (recent ? 1 : 0) + 4;
+    const int rows = narrow ? (recent ? 1 : 0) + 2 : 1;
+    const float asking = consoles.empty() ? 0.0f : title->FontSize + theme::px(16.0f);
+    const float footH = ImGui::GetTextLineHeight() + theme::px(18.0f);
+    const float stack = asking + carouselH + rows * buttonH + (rows - 1) * spacing + (consoles.empty() ? 0.0f : spacing * 2.0f);
+    (void)perRow;
+    (void)count;
+    const float bodyTop = pad * 0.5f + headH + theme::px(10.0f);
+    const float bodyY = std::max(bodyTop, bodyTop + (H - bodyTop - footH - stack) * 0.45f);
+    const float winW = std::min(W * 0.96f, theme::px(1240.0f));
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x, top));
+    ImGui::SetNextWindowSize(ImVec2(W, H));
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
                                    ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar;
     if (!homeFocused_ && !browser_.isOpen()) ImGui::SetNextWindowFocus();
@@ -1914,15 +1968,22 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
             GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
             homeFocused_ = first = false;
         };
-        // The carousel: a card per console that has games, side by side and scrolling.
+        const float left = (W - winW) * 0.5f;
+        float y = bodyY;
         if (!consoles.empty()) {
+            // "What shall we play today?", then the carousel: a card per console that has games.
+            const std::string ask = tr("¿A QUÉ JUGAMOS HOY?");
+            const float aw = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0.0f, ask.c_str()).x;
+            ImGui::GetWindowDrawList()->AddText(title, title->FontSize, ImVec2(vp->Pos.x + (W - std::min(aw, W)) * 0.5f, top + y), cream,
+                                                ask.c_str(), nullptr, W - pad * 2.0f);
+            y += asking;
+            ImGui::SetCursorPos(ImVec2(left, y));
             ImGui::BeginChild("##consolas", ImVec2(winW, carouselH), ImGuiChildFlags_None,
                               ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoBackground);
             ImGui::SetCursorPosY(theme::px(14.0f));
             const float inner = ImGui::GetContentRegionAvail().x;
             const float row = consoles.size() * (cardW + spacing) - spacing;
             ImGui::SetCursorPosX(std::max(theme::px(8.0f), (inner - row) * 0.5f));
-            ImFont* title = theme::fonts().title;
             for (size_t k = 0; k < consoles.size(); ++k) {
                 const int sys = consoles[k];
                 if (k) ImGui::SameLine();
@@ -1944,33 +2005,64 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                 theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), systemName(static_cast<ConsoleSystem>(sys)));
                 const float stripH = title->FontSize * 2.6f + ImGui::GetTextLineHeight() + theme::px(14.0f);
                 d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 210));
-                d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)),
-                           theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
+                d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)), cream,
+                           systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
                 const std::string num = trf("%d juegos", counts.system[sys]);
-                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
-                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 4.0f);
+                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)),
+                           theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
+                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), gold, 0.0f, 0, 4.0f);
                 ImGui::PopID();
             }
             ImGui::EndChild();
+            y += carouselH + spacing * 2.0f;
         }
-        auto door = [&](const std::string& label) {
-            ImGui::PushID(label.c_str());
-            ImGui::SetCursorPosX((winW - buttonW) * 0.5f);
-            const bool pressed = theme::primaryButton(label.c_str(), buttonW);
-            if (first) focusNow();
-            ImGui::PopID();
-            return pressed;
+        // The doors, side by side: keep playing, the library, a ROM, the settings, quit.
+        struct Door {
+            std::string label;
+            float weight;
+            int what;
         };
-        if (recent) {
-            if (door(trf("Continuar: %s", fileName(settings_.recent.front()).c_str()))) out.load = settings_.recent.front();
+        std::vector<Door> doors;
+        if (recent) doors.push_back({trf("Continuar: %s", fileName(settings_.recent.front()).c_str()), narrow ? 2.0f : 2.2f, 0});
+        doors.push_back({tr("Biblioteca"), 1.0f, 1});
+        doors.push_back({tr("Abrir ROM..."), 1.0f, 2});
+        doors.push_back({tr("Ajustes"), 1.0f, 3});
+        doors.push_back({tr("Salir"), 1.0f, 4});
+        size_t at = 0;
+        while (at < doors.size()) {
+            // A row takes as many doors as fit; on a narrow screen, two at a time (the first one alone if it is wide).
+            size_t end = doors.size();
+            if (narrow) end = std::min(doors.size(), at + ((recent && at == 0) ? 1u : 2u));
+            float weights = 0.0f;
+            for (size_t i = at; i < end; ++i) weights += doors[i].weight;
+            const float room = winW - spacing * static_cast<float>(end - at - 1);
+            ImGui::SetCursorPos(ImVec2(left, y));
+            for (size_t i = at; i < end; ++i) {
+                if (i > at) ImGui::SameLine();
+                const float w = std::floor(room * doors[i].weight / weights);
+                ImGui::PushID(static_cast<int>(i));
+                const bool pressed = theme::primaryButton(doors[i].label.c_str(), w);
+                if (first) focusNow();
+                ImGui::PopID();
+                if (pressed) {
+                    switch (doors[i].what) {
+                    case 0: out.load = settings_.recent.front(); break;
+                    case 1:
+                        setLibraryTab(Settings::kTabAll);
+                        toggleLibrary();
+                        break;
+                    case 2: openRequested_ = true; break;
+                    case 3: showSettings_ = true; break;
+                    default: out.quit = true; break;
+                    }
+                }
+            }
+            y += buttonH + spacing;
+            at = end;
         }
-        if (door(tr("Biblioteca"))) {
-            setLibraryTab(Settings::kTabAll);
-            toggleLibrary();
-        }
-        if (door(tr("Abrir ROM..."))) openRequested_ = true;
-        if (door(tr("Ajustes"))) showSettings_ = true;
-        if (door(tr("Salir"))) out.quit = true;
+        // The help bar, at the bottom.
+        ImGui::SetCursorPos(ImVec2(pad, H - footH + theme::px(6.0f)));
+        theme::hint(tr("Izquierda / derecha: elegir   A / Intro: entrar   L3 / Esc: menú"));
     }
     ImGui::End();
     ImGui::PopStyleVar(2);
@@ -2415,7 +2507,7 @@ void Ui::drawLibraryConsoles(int group, const LibraryCounts& n) {
     const ImGuiStyle& style = ImGui::GetStyle();
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const float iconH = std::round(ImGui::GetFontSize() * 1.3f);
-    const float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
     bool first = true;
     for (const int tab : chips) {
         const bool all = tab < 0;
@@ -3372,10 +3464,11 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
     needGlyphs(g.title);
     ImGui::PushFont(theme::fonts().title);
     ImGui::SetWindowFontScale(1.25f);
+    ImGui::PushStyleColor(ImGuiCol_Text, theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)));
     ImGui::TextWrapped("%s", g.title.c_str());
+    ImGui::PopStyleColor();
     ImGui::SetWindowFontScale(1.0f);
     ImGui::PopFont();
-    ImGui::TextDisabled("%s%s%s", systemName(g.system), g.tags.empty() ? "" : " · ", g.tags.c_str());
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", g.path.c_str());
 
     // An image fitted into the panel's width and at most `maxH` tall, centred.
@@ -3399,6 +3492,61 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         const float h = std::min(width * 1.4f, coverMax);
         theme::drawPixelCover(draw, a, ImVec2(a.x + width, a.y + h), g.stem.c_str());
         ImGui::Dummy(ImVec2(width, h));
+    }
+    // The data, as the mock's sheet: a blue label and its value, a row each.
+    ImGui::Spacing();
+    {
+        const GameDetails* d = gameInfo_.details(g.system, g.stem);
+        const std::string genres = genresText(visible[static_cast<size_t>(n)]);
+        const std::string console = std::string(systemName(g.system)) + (g.tags.empty() ? "" : " · " + g.tags);
+        std::vector<std::pair<const char*, std::string>> rows = {{N_("Consola"), console}};
+        if (d) {
+            rows.push_back({N_("Año"), d->year});
+            rows.push_back({N_("Jugadores"), d->players});
+            rows.push_back({N_("Desarrolladora"), d->developer});
+            rows.push_back({N_("Distribuidora"), d->publisher});
+        }
+        // The labels' column as wide as the widest from the first frame: fitted only after
+        // one, the values would wrap a letter per line until then.
+        float labels = ImGui::CalcTextSize(tr("Género")).x;
+        for (const auto& row : rows)
+            if (!row.second.empty()) labels = std::max(labels, ImGui::CalcTextSize(tr(row.first)).x);
+        const ImVec4 blue = ImGui::ColorConvertU32ToFloat4(theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)));
+        if (ImGui::BeginTable("datos", 2, ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("##campo", ImGuiTableColumnFlags_WidthFixed, labels + ImGui::GetStyle().ItemSpacing.x);
+            ImGui::TableSetupColumn("##valor", ImGuiTableColumnFlags_WidthStretch);
+            for (const auto& [label, value] : rows) {
+                if (value.empty()) continue;
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextColored(blue, "%s", tr(label));
+                ImGui::TableNextColumn();
+                if (label == rows[0].first) {
+                    // The console's icon, when it has been downloaded, before its name.
+                    loadConsoleIcons();
+                    const ConsoleIcon& icon = consoleIcons_[static_cast<int>(g.system)];
+                    if (icon.texture && icon.width > 0 && icon.height > 0) {
+                        const float ih = ImGui::GetTextLineHeight() * 1.5f;
+                        const float iw = std::min(ih * 3.0f, ih * icon.width / icon.height);
+                        ImGui::Image(static_cast<ImTextureID>(icon.texture), ImVec2(iw, ih));
+                        ImGui::SameLine();
+                    }
+                }
+                ImGui::TextWrapped("%s", value.c_str());
+            }
+            // Its genres, from ScreenScraper's sheet or by hand, and the button to change them.
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextColored(blue, "%s", tr("Género"));
+            ImGui::TableNextColumn();
+            if (!genres.empty()) {
+                needGlyphs(genres);
+                ImGui::TextWrapped("%s", genres.c_str());
+            }
+            if (ImGui::SmallButton(genres.empty() ? tr("Ponerle géneros...") : tr("Cambiar..."))) openGenreEditor(visible[static_cast<size_t>(n)]);
+            ImGui::EndTable();
+        }
+        if (!d && gameInfo_.detailsBusy()) ImGui::TextDisabled("%s", tr("Descargando los datos de los juegos..."));
     }
     ImGui::Spacing();
     // The button to play it and, next to it, the star that marks it as a favourite or
@@ -3474,49 +3622,6 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         ImGui::SameLine();
         ImGui::TextUnformatted(trf(c->second == 1 ? N_("%d truco activo") : N_("%d trucos activos"), c->second).c_str());
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Se aplican al abrir el juego. Se cambian en Trucos..., en el menú del juego."));
-    }
-
-    // libretro-database's data, the lines it has.
-    ImGui::Spacing();
-    if (const GameDetails* d = gameInfo_.details(g.system, g.stem)) {
-        const std::pair<const char*, std::string> rows[] = {
-            {N_("Desarrolladora"), d->developer},
-            {N_("Distribuidora"), d->publisher},
-            {N_("Año"), d->year},
-            {N_("Jugadores"), d->players},
-        };
-        // The labels' column as wide as the widest from the first frame: fitted only after
-        // one, the values would wrap a letter per line until then.
-        float labels = 0;
-        for (const auto& row : rows)
-            if (!row.second.empty()) labels = std::max(labels, ImGui::CalcTextSize(tr(row.first)).x);
-        if (ImGui::BeginTable("datos", 2, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("##campo", ImGuiTableColumnFlags_WidthFixed, labels);
-            ImGui::TableSetupColumn("##valor", ImGuiTableColumnFlags_WidthStretch);
-            for (const auto& [label, value] : rows) {
-                if (value.empty()) continue;
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextDisabled("%s", tr(label));
-                ImGui::TableNextColumn();
-                ImGui::TextWrapped("%s", value.c_str());
-            }
-            ImGui::EndTable();
-        }
-    } else if (gameInfo_.detailsBusy()) {
-        ImGui::TextDisabled("%s", tr("Descargando los datos de los juegos..."));
-    }
-    // Its genres, from ScreenScraper's sheet or by hand, and the button to change them.
-    {
-        const std::string genres = genresText(visible[static_cast<size_t>(n)]);
-        ImGui::TextDisabled("%s", tr("Géneros"));
-        ImGui::SameLine();
-        if (!genres.empty()) {
-            needGlyphs(genres);
-            ImGui::TextWrapped("%s", genres.c_str());
-            ImGui::SameLine();
-        }
-        if (ImGui::SmallButton(genres.empty() ? tr("Ponerle géneros...") : tr("Cambiar..."))) openGenreEditor(visible[static_cast<size_t>(n)]);
     }
 
     if (sheet.snap && sheet.width > 0 && sheet.height > 0) {

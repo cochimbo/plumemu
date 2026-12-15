@@ -187,6 +187,12 @@ struct MenuOption {
     std::function<void(int)> change;
     int effects = 0;  // what a change asks main() for, MenuEffect bits
     bool arrows = true;  // false for the ones that only do something with A, and have no value
+    // How it is drawn: a switch, a bar (with `fraction` 0..1 filled and `setFraction` to move it
+    // with the mouse), the choices with arrows, or just a line that does something.
+    enum class Kind { Choice, Toggle, Amount, Action } kind = Kind::Choice;
+    float fraction = 0;
+    bool on = false;
+    std::function<void(float)> setFraction;
 };
 
 enum MenuEffect {
@@ -206,27 +212,44 @@ inline std::string formatted(const char* format, double value) {
 }
 
 inline MenuOption toggle(const char* label, bool& value, int effects = kSave, bool enabled = true) {
-    return {tr(label), onOff(value), enabled, [&value](int) { value = !value; }, effects};
+    MenuOption o{tr(label), onOff(value), enabled, [&value](int) { value = !value; }, effects};
+    o.kind = MenuOption::Kind::Toggle;
+    o.on = value;
+    return o;
 }
 
 // A number from `low` to `high` in steps of `step`, shown with the printf `format` (of a double).
 inline MenuOption number(const char* label, int& value, int low, int high, int step, const char* format, int effects = kSave,
                   bool enabled = true) {
-    return {tr(label), formatted(format, value), enabled,
-            [&value, low, high, step](int dir) { value = std::clamp(value + (dir ? dir : 1) * step, low, high); },
-            effects};
+    MenuOption o{tr(label), formatted(format, value), enabled,
+                 [&value, low, high, step](int dir) { value = std::clamp(value + (dir ? dir : 1) * step, low, high); },
+                 effects};
+    o.kind = MenuOption::Kind::Amount;
+    o.fraction = high > low ? static_cast<float>(value - low) / static_cast<float>(high - low) : 0.0f;
+    o.setFraction = [&value, low, high, step](float f) {
+        const float v = static_cast<float>(low) + std::clamp(f, 0.0f, 1.0f) * static_cast<float>(high - low);
+        value = std::clamp(static_cast<int>(std::lround(v / static_cast<float>(step))) * step, low, high);
+    };
+    return o;
 }
 
 // The same for a float, 0..1 shown as a percentage unless `scale` says otherwise.
 inline MenuOption amount(const char* label, float& value, float low, float high, float step, const char* format,
                   float scale = 100.0f, int effects = kSave, bool enabled = true) {
-    return {tr(label), formatted(format, value * scale), enabled,
-            [&value, low, high, step](int dir) {
-                // Rounded to the step, so that the values shown stay round.
-                const float v = std::round(value / step) * step + static_cast<float>(dir ? dir : 1) * step;
-                value = std::clamp(v, low, high);
-            },
-            effects};
+    MenuOption o{tr(label), formatted(format, value * scale), enabled,
+                 [&value, low, high, step](int dir) {
+                     // Rounded to the step, so that the values shown stay round.
+                     const float v = std::round(value / step) * step + static_cast<float>(dir ? dir : 1) * step;
+                     value = std::clamp(v, low, high);
+                 },
+                 effects};
+    o.kind = MenuOption::Kind::Amount;
+    o.fraction = high > low ? (value - low) / (high - low) : 0.0f;
+    o.setFraction = [&value, low, high, step](float f) {
+        const float v = low + std::clamp(f, 0.0f, 1.0f) * (high - low);
+        value = std::clamp(std::round(v / step) * step, low, high);
+    };
+    return o;
 }
 
 // One of `count` choices `names` (translated), going round: `current` is the one now,

@@ -32,6 +32,9 @@ msgstr "(suggéré)"
 msgid "Abre el juego; luego pulsa Grabar del juego aquí."
 msgstr "Ouvre le jeu ; appuyez ensuite ici sur Enregistrer depuis le jeu."
 
+msgid "Abre un .spc con su música, de snesmusic.org por ejemplo. Aquí saldrán sus instrumentos; también los que suenan mientras juegas con el sintetizador puesto."
+msgstr "Ouvre un .spc avec sa musique, de snesmusic.org par exemple. Ses instruments apparaîtront ici ; aussi ceux qui jouent pendant que tu joues avec le synthétiseur activé."
+
 msgid "Abrir .spc..."
 msgstr "Ouvrir un .spc..."
 
@@ -211,9 +214,6 @@ msgstr "Instrument GM"
 
 msgid "Instrumentos (elige uno para cambiarlo)"
 msgstr "Instruments (choisissez-en un pour le changer)"
-
-msgid "Abre un .spc con su música, de snesmusic.org por ejemplo. Aquí saldrán sus instrumentos; también los que suenan mientras juegas con el sintetizador puesto."
-msgstr "Ouvre un .spc avec sa musique, de snesmusic.org par exemple. Ses instruments apparaîtront ici ; aussi ceux qui jouent pendant que tu joues avec le synthétiseur activé."
 
 msgid "Juega hasta que suene lo que quieres probar y pulsa Parar. Para usar el teclado en el juego, haz clic fuera de esta ventana."
 msgstr "Jouez jusqu'à entendre ce que vous voulez essayer et appuyez sur Arrêter. Pour utiliser le clavier dans le jeu, cliquez hors de cette fenêtre."

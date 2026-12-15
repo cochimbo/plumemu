@@ -14,6 +14,9 @@ msgstr "%d morceaux extraits dans %s"
 msgid "%d carpetas"
 msgstr "%d dossiers"
 
+msgid "%d consolas · %d juegos"
+msgstr "%d consoles · %d jeux"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d scènes enregistrées dans %s"
 
@@ -222,6 +225,12 @@ msgstr "Haut"
 
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Haut / bas : choisir   Gauche / droite : changer   A / Entrée : activer"
+
+msgid "Atajo: F11"
+msgstr "Raccourci : F11"
+
+msgid "Atajo: M"
+msgstr "Raccourci : M"
 
 msgid "Atajos"
 msgstr "Raccourcis"
@@ -561,9 +570,6 @@ msgstr "Compteur d'IPS (F)"
 msgid "Continuar: %s"
 msgstr "Continuer : %s"
 
-msgid "Controles..."
-msgstr "Commandes..."
-
 msgid "Correcta"
 msgstr "Correcte"
 
@@ -746,9 +752,6 @@ msgstr "La ville, le château ou le donjon où vous êtes"
 
 msgid "El sitio en que estés, entero"
 msgstr "L'endroit où vous êtes, en entier"
-
-msgid "El sonido del chip de la consola, tal cual."
-msgstr "Le son de la puce de la console, tel quel."
 
 msgid ""
 "El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
@@ -1062,6 +1065,9 @@ msgstr "Holodrum et Subrosia en entier, chaque région dans sa saison, et chaque
 msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
 msgstr "Tout Hyrule, et chaque donjon et chaque groupe de maisons et de grottes avec toutes ses salles"
 
+msgid "INICIO"
+msgstr "ACCUEIL"
+
 msgid "Identificando el juego..."
 msgstr "Identification du jeu..."
 
@@ -1085,6 +1091,9 @@ msgstr "Instruments"
 
 msgid "Intro  Start;  Mayús derecha  Mode"
 msgstr "Entrée  Start ;  Maj droite  Mode"
+
+msgid "Izquierda / derecha: elegir   A / Intro: entrar   L3 / Esc: menú"
+msgstr "Gauche / droite : choisir   A / Entrée : ouvrir   L3 / Échap : menu"
 
 msgid "Japón (Mega-CD)"
 msgstr "Japon (Mega-CD)"
@@ -2263,9 +2272,6 @@ msgstr ""
 "Mesure à nouveau la latence de ce jeu à partir de maintenant, pendant que vous jouez\n"
 "(pas en pause ni pendant une cinématique : le jeu doit répondre à la manette)."
 
-msgid "Vídeo..."
-msgstr "Vidéo..."
-
 msgid "Vóxeles"
 msgstr "Voxels"
 
@@ -2512,3 +2518,6 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
+
+msgid "¿A QUÉ JUGAMOS HOY?"
+msgstr "À QUOI JOUE-T-ON AUJOURD'HUI ?"

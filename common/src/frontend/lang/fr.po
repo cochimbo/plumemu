@@ -419,6 +419,9 @@ msgstr "Compteur d'IPS activé"
 msgid "Contador de FPS desactivado"
 msgstr "Compteur d'IPS désactivé"
 
+msgid "Continuar"
+msgstr "Continuer"
+
 msgid "Contrabajo"
 msgstr "Contrebasse"
 
@@ -1275,6 +1278,9 @@ msgstr "Tout enlever"
 msgid "Qué descargar"
 msgstr "Que télécharger"
 
+msgid "Ranura"
+msgstr "Emplacement"
+
 msgid "Ranura %d"
 msgstr "Emplacement %d"
 
@@ -1355,6 +1361,9 @@ msgstr "Run-ahead désactivé : l'ordinateur ne suit pas avec lui."
 
 msgid "Run-ahead desactivado: no se pudo volver al fotograma actual."
 msgstr "Run-ahead désactivé : impossible de revenir à l'image actuelle."
+
+msgid "Salir a la biblioteca"
+msgstr "Quitter vers la bibliothèque"
 
 msgid "Salir de la partida"
 msgstr "Quitter la partie"

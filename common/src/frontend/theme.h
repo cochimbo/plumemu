@@ -33,6 +33,8 @@ void setLooksFolder(const std::string& folder);  // and (re)reads it
 const std::string& looksFolder();
 // The look in use (by name; the first one when unknown). Takes effect on the next apply().
 void setLook(const std::string& name);
+// A colour of the default palette as it would look under `look` (for the previews in the list).
+ImU32 tintWith(const Look& look, ImU32 color);
 const Look& look();
 // A colour drawn for the default palette, as the look in use shows it.
 ImU32 tint(ImU32 color);
@@ -84,6 +86,21 @@ bool primaryButton(const char* label, float width = -1.0f);
 // A two-way switch drawn as one plate: `on` lit red with `onLabel`, off dark with
 // `offLabel`. Clicking it flips `*on` and returns true.
 bool switchButton(const char* id, bool* on, const char* onLabel, const char* offLabel);
+
+// One option of a menu page, drawn like the mock-up's: a dark plate with the label on the
+// left and, on the right, a switch, a bar of blocks, the choices between arrows, or a line
+// that does something. `selected` lights it with the gold frame. Returns what the mouse
+// did: `step` -1 / +1 for an arrow, `toggled` for the switch, `fraction` (0..1, or -1) for the bar
+// being pressed, `clicked` for the plate.
+enum class RowKind { Choice, Toggle, Amount, Action };
+struct RowResult {
+    bool clicked = false, toggled = false;
+    int step = 0;
+    float fraction = -1;
+    bool activated = false;  // Enter / A on it with the pad or keyboard focus
+};
+RowResult optionRow(const char* id, const char* label, const char* value, RowKind kind, float fraction, bool on, bool selected,
+                    bool enabled);
 
 // A line of controls help ("A / Intro: jugar   B / Esc: cerrar"), dim, with the pad's
 // buttons drawn as buttons. Several lines with '\n'.

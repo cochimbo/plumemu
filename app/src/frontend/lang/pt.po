@@ -14,6 +14,9 @@ msgstr "%d músicas extraídas em %s"
 msgid "%d carpetas"
 msgstr "%d pastas"
 
+msgid "%d consolas · %d juegos"
+msgstr "%d consoles · %d jogos"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d cenas guardadas em %s"
 
@@ -222,6 +225,12 @@ msgstr "Cima"
 
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Cima / baixo: escolher   Esquerda / direita: mudar   A / Enter: ativar"
+
+msgid "Atajo: F11"
+msgstr "Atalho: F11"
+
+msgid "Atajo: M"
+msgstr "Atalho: M"
 
 msgid "Atajos"
 msgstr "Atalhos"
@@ -561,9 +570,6 @@ msgstr "Contador de FPS (F)"
 msgid "Continuar: %s"
 msgstr "Continuar: %s"
 
-msgid "Controles..."
-msgstr "Controles..."
-
 msgid "Correcta"
 msgstr "Correta"
 
@@ -746,9 +752,6 @@ msgstr "A vila, castelo ou masmorra em que estás"
 
 msgid "El sitio en que estés, entero"
 msgstr "O lugar onde você está, inteiro"
-
-msgid "El sonido del chip de la consola, tal cual."
-msgstr "O som do chip do console, tal como é."
 
 msgid ""
 "El sonido que espera en cola antes de salir por los altavoces: con menos se oye antes\n"
@@ -1062,6 +1065,9 @@ msgstr "Holodrum e Subrosia inteiras, cada região na sua estação, e cada piso
 msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
 msgstr "Hyrule inteira, e cada masmorra e cada grupo de casas e cavernas com todas as suas salas"
 
+msgid "INICIO"
+msgstr "INÍCIO"
+
 msgid "Identificando el juego..."
 msgstr "A identificar o jogo..."
 
@@ -1085,6 +1091,9 @@ msgstr "Instrumentos"
 
 msgid "Intro  Start;  Mayús derecha  Mode"
 msgstr "Enter  Start;  Shift direito  Mode"
+
+msgid "Izquierda / derecha: elegir   A / Intro: entrar   L3 / Esc: menú"
+msgstr "Esquerda / direita: escolher   A / Enter: abrir   L3 / Esc: menu"
 
 msgid "Japón (Mega-CD)"
 msgstr "Japão (Mega-CD)"
@@ -2263,9 +2272,6 @@ msgstr ""
 "Volta a medir o input lag deste jogo a partir de agora, enquanto jogas\n"
 "(não numa pausa nem numa cena: o jogo tem de responder ao comando)."
 
-msgid "Vídeo..."
-msgstr "Vídeo..."
-
 msgid "Vóxeles"
 msgstr "Voxels"
 
@@ -2512,3 +2518,6 @@ msgstr "· %d sem capa"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sem capa"
+
+msgid "¿A QUÉ JUGAMOS HOY?"
+msgstr "A QUE JOGAMOS HOJE?"
