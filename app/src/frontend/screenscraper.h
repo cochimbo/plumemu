@@ -108,6 +108,9 @@ public:
     // download asks for those of its consoles that are not there yet) into
     // <folder>/_consolas/<SystemKey>.png. consoleIconsSerial() goes up each time some arrive.
     std::string consoleIcon(ConsoleSystem s) const;
+    // Its photo, bigger, for the start screen's cards: <folder>/_consolas_foto/<SystemKey>.png
+    // (an empty file when ScreenScraper has none, so that it is not asked for again).
+    std::string consolePhoto(ConsoleSystem s) const;
     unsigned consoleIconsSerial() const { return consoleIconsSerial_; }
     // Each console's pad as ScreenScraper has it (its "controller" picture), for Opciones >
     // Controles: in <folder>/_mandos/<SystemKey>.png, asked for with queuePadPictures (those

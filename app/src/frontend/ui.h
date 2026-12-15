@@ -499,6 +499,7 @@ private:
         int width = 0, height = 0;
     };
     ConsoleIcon consoleIcons_[kSystemCount];
+    ConsoleIcon consolePhotos_[kSystemCount];  // the console's photo, for the start screen's cards
     // Each console's pad as ScreenScraper has it (Opciones > Controles), and for which of its arrivals.
     ConsoleIcon padPictures_[kSystemCount];
     unsigned padPicturesFor_ = ~0u;
@@ -654,6 +655,13 @@ private:
     int settingsPage_ = 0;
     bool homeScanned_ = false;  // the start screen asked for the library to be scanned
     int homeCard_ = -1;         // the console of the carousel that has the focus
+    int homeRow_ = 0;           // the start screen's focus: 0 the carousel, 1 the doors under it
+    int homeDoor_ = 0;          // which door has it there
+    int homeCards_ = 0, homeDoors_ = 0;  // how many of each were drawn last
+    bool homeActivate_ = false;  // A or Intro on the start screen: drawHome opens what has the focus
+    float homeScroll_ = 0.0f;    // where the carousel is sliding to the chosen card from
+    int homeStickX_ = 0, homeStickY_ = 0;  // the left stick's direction, to move once per push
+    bool handleHome(const SDL_Event& e);
     bool homeFocused_ = false;  // the start screen's first button was given the pad's focus
     Capture capture_;
     struct StateMenu {

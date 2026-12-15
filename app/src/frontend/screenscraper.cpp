@@ -202,6 +202,11 @@ std::string ScreenScraper::consoleIcon(ConsoleSystem s) const {
     return folder_ + "_consolas" + static_cast<char>(fs::path::preferred_separator) + systemKey(s) + ".png";
 }
 
+std::string ScreenScraper::consolePhoto(ConsoleSystem s) const {
+    if (folder_.empty()) return {};
+    return folder_ + "_consolas_foto" + static_cast<char>(fs::path::preferred_separator) + systemKey(s) + ".png";
+}
+
 std::string ScreenScraper::padPicture(ConsoleSystem s) const {
     if (folder_.empty()) return {};
     return folder_ + "_mandos" + static_cast<char>(fs::path::preferred_separator) + systemKey(s) + ".png";
@@ -232,9 +237,9 @@ void ScreenScraper::queueConsoleIcons(std::vector<ConsoleSystem> systems) {
     std::error_code ec;
     systems.erase(std::remove_if(systems.begin(), systems.end(),
                                  [&](ConsoleSystem s) {
-                                     const std::string file = consoleIcon(s);
+                                     const std::string file = consoleIcon(s), photo = consolePhoto(s);
                                      return file.empty() || screenScraperSystem(static_cast<int>(s)) == 0 ||
-                                            fs::is_regular_file(fs::u8path(file), ec);
+                                            (fs::exists(fs::u8path(file), ec) && fs::exists(fs::u8path(photo), ec));
                                  }),
                   systems.end());
     if (systems.empty() || !credentials().usable()) return;
@@ -267,6 +272,20 @@ int ScreenScraper::fetchConsoleIcons(const std::vector<ConsoleSystem>& systems, 
         const int id = screenScraperSystem(static_cast<int>(s));
         const auto it = std::find_if(list.begin(), list.end(), [id](const auto& e) { return e.first == id; });
         if (it == list.end()) continue;
+        if (!pads) {
+            // The photo for the start screen's cards, or an empty file to say there is none.
+            const fs::path photo = fs::u8path(consolePhoto(s));
+            if (!fs::exists(photo, ec)) {
+                const SsMedia* p = nullptr;
+                for (const char* type : {"photo", "illustration", "BoitierConsole3D"})
+                    if (!p) p = ssPickSystemMedia(it->second, type, regions);
+                std::vector<uint8_t> file;
+                if (!p || httpRequest(ssWithCredentials(p->url, c), {}, "plumemu", file) != 200 || !isImage(file)) file.clear();
+                fs::create_directories(photo.parent_path(), ec);
+                if (writeAll(photo, file.data(), file.size()) && !file.empty()) ++got;
+            }
+            if (fs::is_regular_file(fs::u8path(consoleIcon(s)), ec)) continue;
+        }
         const SsMedia* m = pads ? ssPickSystemMedia(it->second, "controller", regions) : ssPickSystemIcon(it->second, regions);
         if (!m) continue;
         std::vector<uint8_t> file;

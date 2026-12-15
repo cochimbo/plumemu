@@ -208,7 +208,7 @@ void Settings::parse(std::istream& in, Settings& s) {
             if (key == "folder") {
                 if (!value.empty() && std::find(s.libraryFolders.begin(), s.libraryFolders.end(), value) == s.libraryFolders.end())
                     s.libraryFolders.push_back(value);
-            } else if (key == "open_at_start") s.libraryAtStart = yes(value);
+            } else if (key == "library_at_start") s.libraryAtStart = yes(value);  // open_at_start (before Home) is left behind
             else if (key == "view") {
                 const std::string view = iniName(lower(value));
                 s.libraryList = view == "list";
@@ -383,11 +383,11 @@ void Settings::write(std::ostream& out) const {
         << "# auto_save_minutes: rewrite that same state every so many minutes while playing, 0 (off) to 120.\n"
         << "auto_save_minutes = " << autoSaveMinutes << "\n"
         << "\n[library]\n"
-        << "# folder: where your games are (one line per folder). open_at_start: show the library when\n"
+        << "# folder: where your games are (one line per folder). library_at_start: the library, not Home, when\n"
         << "# " << appInfo().name << kLibraryComment
         << "# sort: title, console, year, genre or developer. cover_width: the grid's covers, in pixels.\n";
     for (const auto& f : libraryFolders) out << "folder = " << f << "\n";
-    out << "open_at_start = " << flag(libraryAtStart) << "\n"
+    out << "library_at_start = " << flag(libraryAtStart) << "\n"
         << "system = "
         << (librarySystem >= 0 && librarySystem < kSystemCount ? kSystemKeys[librarySystem]
             : librarySystem == kTabHistory                    ? "history"

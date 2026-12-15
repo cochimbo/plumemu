@@ -1917,6 +1917,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         if (!library_.scanned() || library_.folders() != settings_.libraryFolders) rescanLibrary();
     }
     homeShown_ = true;
+    repeatHeldDirection();  // a direction held on the start screen goes on, faster and faster
     const LibraryCounts counts = libraryCounts();
     // The carousel's cards: the history and the favourites first, then each console with games.
     std::vector<int> consoles;
@@ -1958,10 +1959,12 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         draw->AddText(ImVec2(right - iw, top + pad * 0.5f + title->FontSize + theme::px(8.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), info.c_str());
     }
     const bool recent = !settings_.recent.empty();
-    // The mock's tile: about 18% of the width, 1.3 times as tall as wide, as far as the height allows.
-    const float cardW = narrow ? theme::px(150.0f) : std::clamp(W * 0.18f, theme::px(150.0f), H * 0.42f / 1.3f);
-    const float cardH = narrow ? theme::px(120.0f) : cardW * 1.3f;
-    const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
+    // The mock's tile: five to a row, 1.3 times as tall as wide, as far as the height allows.
+    const float winW0 = std::min(W * 0.96f, theme::px(1240.0f));
+    float cardW = std::floor(winW0 / (narrow ? 2.4f : 5.2f));
+    cardW = std::min(cardW, std::floor(H * 0.42f / 1.3f));
+    const float cardH = std::floor(cardW * 1.3f);
+    const float carouselH = consoles.empty() ? 0.0f : cardH + theme::px(30.0f);
     const float buttonH = std::floor(title->FontSize * 2.4f + ImGui::GetStyle().FramePadding.y);
     const int perRow = narrow ? 2 : 5;
     const int count = (recent ? 1 : 0) + 4;
@@ -1978,106 +1981,13 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
     ImGui::SetNextWindowSize(ImVec2(W, H));
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
                                    ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar;
-    if (!homeFocused_ && !browser_.isOpen()) ImGui::SetNextWindowFocus();
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(spacing, spacing));
-    if (ImGui::Begin("##inicio", nullptr, flags)) {
-        bool first = !homeFocused_ && !browser_.isOpen();
-        auto focusNow = [&] {
-            ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
-            GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
-            homeFocused_ = true;  // given once: from then on the pad and the keys move the focus themselves
-            first = false;
-        };
+    // The start screen moves its own focus (handleHome): ImGui's navigation stays out of it,
+    // so the right stick scrolls nothing and the pad's presses go nowhere else.
+    if (ImGui::Begin("##inicio", nullptr, flags | ImGuiWindowFlags_NoNav)) {
         const float left = (W - winW) * 0.5f;
         float y = bodyY;
-        if (!consoles.empty()) {
-            // "What shall we play today?", then the carousel: a card per console that has games.
-            const std::string ask = tr("¿A QUÉ JUGAMOS HOY?");
-            const float aw = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0.0f, ask.c_str()).x;
-            ImGui::GetWindowDrawList()->AddText(title, title->FontSize, ImVec2(vp->Pos.x + (W - std::min(aw, W)) * 0.5f, top + y), cream,
-                                                ask.c_str(), nullptr, W - pad * 2.0f);
-            y += asking;
-            ImGui::SetCursorPos(ImVec2(left, y));
-            ImGui::BeginChild("##consolas", ImVec2(winW, carouselH), ImGuiChildFlags_None,
-                              ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoBackground);
-            ImGui::SetCursorPosY(theme::px(14.0f));
-            const float inner = ImGui::GetContentRegionAvail().x;
-            const float row = consoles.size() * (cardW + spacing) - spacing;
-            // The focus starts on the first card that has games (not the empty history).
-            size_t startCard = 0;
-            for (size_t k = 0; k < consoles.size(); ++k) {
-                const int t = consoles[k];
-                if ((t == Settings::kTabHistory ? counts.played : t == Settings::kTabFavorites ? counts.favorites : counts.system[t]) > 0) {
-                    startCard = k;
-                    break;
-                }
-            }
-            ImGui::SetCursorPosX(std::max(theme::px(8.0f), (inner - row) * 0.5f));
-            for (size_t k = 0; k < consoles.size(); ++k) {
-                const int sys = consoles[k];
-                if (k) ImGui::SameLine();
-                ImGui::PushID(sys);
-                const ImVec2 at = ImGui::GetCursorScreenPos();
-                if (ImGui::InvisibleButton("##tarjeta", ImVec2(cardW, cardH))) {
-                    setLibraryTab(sys);
-                    toggleLibrary();
-                }
-                if (first && k == startCard) focusNow();
-                const bool lit = ImGui::IsItemFocused() || ImGui::IsItemHovered();
-                if (ImGui::IsItemFocused() && homeCard_ != static_cast<int>(k)) {
-                    homeCard_ = static_cast<int>(k);
-                    ImGui::SetScrollHereX(0.5f);
-                }
-                ImDrawList* d = ImGui::GetWindowDrawList();
-                const ImVec2 b(at.x + cardW, at.y + cardH);
-                const float lift = lit ? -theme::px(10.0f) : 0.0f;
-                const bool history = sys == Settings::kTabHistory, favorites = sys == Settings::kTabFavorites;
-                const char* name = history ? tr("Histórico") : favorites ? tr("Favoritos") : systemName(static_cast<ConsoleSystem>(sys));
-                const int total = history ? counts.played : favorites ? counts.favorites : counts.system[sys];
-                const float stripH = title->FontSize * 2.6f + ImGui::GetTextLineHeight() + theme::px(14.0f);
-                const ConsoleIcon* iconPtr = (history || favorites) ? nullptr : &consoleIcons_[sys];
-                const bool hasIcon = iconPtr && iconPtr->texture && iconPtr->width > 0 && iconPtr->height > 0;
-                if (hasIcon || history || favorites) {
-                    // A clean plate, not the pseudo cover: the icon (or the clock, the star) large on it.
-                    const ImU32 top0 = theme::tint(IM_COL32(0x1F, 0x2C, 0x6A, 255)), bottom0 = theme::tint(IM_COL32(0x0B, 0x10, 0x30, 255));
-                    d->AddRectFilledMultiColor(ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), top0, top0, bottom0, bottom0);
-                } else {
-                    theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), name);
-                }
-                {
-                    const float room = cardH - stripH - theme::px(10.0f);
-                    const ImVec2 mid(at.x + cardW * 0.5f, at.y + lift + theme::px(6.0f) + room * 0.5f);
-                    const float u = std::min(room, cardW * 0.5f) * 0.5f;
-                    if (history) {
-                        d->AddCircle(mid, u * 0.95f, cream, 24, 4.0f);
-                        d->AddLine(mid, ImVec2(mid.x, mid.y - u * 0.6f), cream, 4.0f);
-                        d->AddLine(mid, ImVec2(mid.x + u * 0.45f, mid.y), cream, 4.0f);
-                    } else if (favorites) {
-                        drawStar(d, ImVec2(mid.x - u * 0.9f, mid.y - u * 0.9f), u * 1.8f, kFavoriteColour);
-                    } else if (hasIcon) {
-                        // As big as the plate allows, keeping its shape.
-                        float iw = cardW - theme::px(24.0f), ih = iw * iconPtr->height / iconPtr->width;
-                        if (ih > room) {
-                            ih = room;
-                            iw = ih * iconPtr->width / iconPtr->height;
-                        }
-                        d->AddImage(static_cast<ImTextureID>(iconPtr->texture), ImVec2(mid.x - iw * 0.5f, mid.y - ih * 0.5f),
-                                    ImVec2(mid.x + iw * 0.5f, mid.y + ih * 0.5f));
-                    }
-                }
-                d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 210));
-                d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)), cream,
-                           name, nullptr, cardW - theme::px(16.0f));
-                const std::string num = trf("%d juegos", total);
-                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)),
-                           theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
-                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), gold, 0.0f, 0, 4.0f);
-                ImGui::PopID();
-            }
-            ImGui::EndChild();
-            y += carouselH + spacing * 2.0f;
-        }
         // The doors, side by side: keep playing, the library, a ROM, the settings, quit.
         struct Door {
             std::string label;
@@ -2090,9 +2000,129 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         doors.push_back({tr("Abrir ROM..."), 1.0f, 2});
         doors.push_back({tr("Ajustes"), 1.0f, 3});
         doors.push_back({tr("Salir"), 1.0f, 4});
-        // The focus goes to the doors only when there are no console cards (and none on their way: the
-        // library is still being looked at).
-        const bool cardsComing = !consoles.empty() || (!settings_.libraryFolders.empty() && (!library_.scanned() || library_.scanning()));
+        homeCards_ = static_cast<int>(consoles.size());
+        homeDoors_ = static_cast<int>(doors.size());
+        if (homeCards_ == 0) homeRow_ = 0;  // the doors have the focus meanwhile (row 1 in effect); the cards take it when they come
+        // The focus starts on the first card that has games (not the empty history).
+        if (homeCard_ < 0 || homeCard_ >= homeCards_) {
+            homeCard_ = -1;
+            for (size_t k = 0; k < consoles.size(); ++k) {
+                const int t = consoles[k];
+                if (t != Settings::kTabHistory && t != Settings::kTabFavorites && counts.system[t] > 0) {
+                    homeCard_ = static_cast<int>(k);
+                    break;
+                }
+            }
+            homeScroll_ = static_cast<float>(std::max(homeCard_, 0));
+        }
+        homeDoor_ = std::clamp(homeDoor_, 0, homeDoors_ - 1);
+        const int row = homeCards_ > 0 && homeCard_ >= 0 ? homeRow_ : 1;
+        const bool activate = homeActivate_;
+        homeActivate_ = false;
+        auto openCard = [&](int sys) {
+            setLibraryTab(sys);
+            toggleLibrary();
+        };
+        auto openDoor = [&](int what) {
+            switch (what) {
+            case 0: out.load = settings_.recent.front(); break;
+            case 1:
+                setLibraryTab(Settings::kTabAll);
+                toggleLibrary();
+                break;
+            case 2: openRequested_ = true; break;
+            case 3: showSettings_ = true; break;
+            default: out.quit = true; break;
+            }
+        };
+        if (activate) {
+            if (row == 0) openCard(consoles[static_cast<size_t>(homeCard_)]);
+            else openDoor(doors[static_cast<size_t>(homeDoor_)].what);
+        }
+        if (!consoles.empty()) {
+            // "What shall we play today?", then the carousel: a card per console that has games,
+            // the chosen one in the middle; it slides there instead of scrolling.
+            const std::string ask = tr("¿A QUÉ JUGAMOS HOY?");
+            const float aw = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0.0f, ask.c_str()).x;
+            ImGui::GetWindowDrawList()->AddText(title, title->FontSize, ImVec2(vp->Pos.x + (W - std::min(aw, W)) * 0.5f, top + y), cream,
+                                                ask.c_str(), nullptr, W - pad * 2.0f);
+            y += asking;
+            homeScroll_ += (static_cast<float>(homeCard_) - homeScroll_) * std::min(1.0f, ImGui::GetIO().DeltaTime * 14.0f);
+            if (std::fabs(homeScroll_ - homeCard_) < 0.002f) homeScroll_ = static_cast<float>(homeCard_);
+            const float stride = cardW + spacing * 2.0f;
+            const float centreX = vp->Pos.x + W * 0.5f;
+            const float cardTop = top + y + theme::px(14.0f);
+            // The chosen card goes to the middle, but the row never leaves empty room at its ends;
+            // if it all fits, it simply stands centred.
+            const float margin = (W - winW) * 0.5f + pad;
+            const float offMin = W * 0.5f - cardW * 0.5f - margin;
+            const float offMax = W * 0.5f + (homeCards_ - 1) * stride + cardW * 0.5f - (W - margin);
+            const float offset = offMax <= offMin ? (homeCards_ - 1) * stride * 0.5f : std::clamp(homeScroll_ * stride, offMin, offMax);
+            ImDrawList* d = ImGui::GetWindowDrawList();
+            d->PushClipRect(ImVec2(vp->Pos.x, top + y), ImVec2(vp->Pos.x + W, top + y + carouselH), true);
+            for (size_t k = 0; k < consoles.size(); ++k) {
+                const float x = centreX + static_cast<float>(k) * stride - offset - cardW * 0.5f;
+                if (x + cardW < vp->Pos.x || x > vp->Pos.x + W) continue;
+                const int sys = consoles[k];
+                ImGui::PushID(sys);
+                const ImVec2 at(x, cardTop);
+                ImGui::SetCursorScreenPos(at);
+                if (ImGui::InvisibleButton("##tarjeta", ImVec2(cardW, cardH))) {
+                    homeRow_ = 0;
+                    homeCard_ = static_cast<int>(k);
+                    openCard(sys);
+                }
+                const bool chosen = row == 0 && static_cast<int>(k) == homeCard_;
+                const bool lit = chosen || ImGui::IsItemHovered();
+                const ImVec2 b(at.x + cardW, at.y + cardH);
+                const float lift = chosen ? -theme::px(10.0f) : 0.0f;
+                const bool history = sys == Settings::kTabHistory, favorites = sys == Settings::kTabFavorites;
+                const char* name = history ? tr("Histórico") : favorites ? tr("Favoritos") : systemName(static_cast<ConsoleSystem>(sys));
+                const int total = history ? counts.played : favorites ? counts.favorites : counts.system[sys];
+                const float stripH = title->FontSize + ImGui::GetTextLineHeight() + theme::px(18.0f);
+                // The console's photo when ScreenScraper has one, else its little icon.
+                const ConsoleIcon* photo = (history || favorites) ? nullptr : &consolePhotos_[sys];
+                const ConsoleIcon* icon = (history || favorites) ? nullptr : &consoleIcons_[sys];
+                const ConsoleIcon* picture = photo && photo->texture ? photo : icon && icon->texture ? icon : nullptr;
+                // The plate: the console's colours, darker for the cards not chosen.
+                const ImU32 top0 = theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255)), bottom0 = theme::tint(IM_COL32(0x0B, 0x10, 0x30, 255));
+                d->AddRectFilled(ImVec2(at.x + 6, at.y + lift + 6), ImVec2(b.x + 6, b.y + lift + 6), IM_COL32(0, 0, 0, 140));
+                d->AddRectFilledMultiColor(ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), top0, top0, bottom0, bottom0);
+                if (!picture && !history && !favorites) theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift - stripH), name);
+                {
+                    const float room = cardH - stripH - theme::px(16.0f);
+                    const ImVec2 mid(at.x + cardW * 0.5f, at.y + lift + theme::px(8.0f) + room * 0.5f);
+                    const float u = std::min(room, cardW * 0.6f) * 0.5f;
+                    if (history) {
+                        d->AddCircle(mid, u * 0.95f, cream, 24, 4.0f);
+                        d->AddLine(mid, ImVec2(mid.x, mid.y - u * 0.6f), cream, 4.0f);
+                        d->AddLine(mid, ImVec2(mid.x + u * 0.45f, mid.y), cream, 4.0f);
+                    } else if (favorites) {
+                        drawStar(d, ImVec2(mid.x - u * 0.9f, mid.y - u * 0.9f), u * 1.8f, kFavoriteColour);
+                    } else if (picture) {
+                        // As big as the plate allows, keeping its shape; a small icon only grows by whole steps, so its pixels stay square.
+                        const float maxW = cardW - theme::px(20.0f);
+                        float scale = std::min(maxW / picture->width, room / picture->height);
+                        if (picture == icon && scale > 1.0f) scale = std::floor(scale);
+                        const float iw = picture->width * scale, ih = picture->height * scale;
+                        d->AddImage(static_cast<ImTextureID>(picture->texture), ImVec2(std::floor(mid.x - iw * 0.5f), std::floor(mid.y - ih * 0.5f)),
+                                    ImVec2(std::floor(mid.x - iw * 0.5f) + iw, std::floor(mid.y - ih * 0.5f) + ih));
+                    }
+                }
+                d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 200));
+                const ImVec4 clip(at.x, b.y + lift - stripH, b.x, b.y + lift);
+                d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(6.0f)), lit ? gold : cream, name,
+                           nullptr, 0.0f, &clip);
+                const std::string num = trf("%d juegos", total);
+                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(5.0f)),
+                           theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
+                if (chosen) d->AddRect(ImVec2(at.x - 4, at.y + lift - 4), ImVec2(b.x + 4, b.y + lift + 4), gold, 0.0f, 0, 4.0f);
+                else if (lit) d->AddRect(ImVec2(at.x - 2, at.y + lift - 2), ImVec2(b.x + 2, b.y + lift + 2), IM_COL32(255, 255, 255, 170), 0.0f, 0, 2.0f);
+                ImGui::PopID();
+            }
+            d->PopClipRect();
+            y += carouselH + spacing * 2.0f;
+        }
         size_t at = 0;
         while (at < doors.size()) {
             // A row takes as many doors as fit; on a narrow screen, two at a time (the first one alone if it is wide).
@@ -2107,19 +2137,15 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                 const float w = std::floor(room * doors[i].weight / weights);
                 ImGui::PushID(static_cast<int>(i));
                 const bool pressed = theme::primaryButton(doors[i].label.c_str(), w);
-                if (first && !cardsComing) focusNow();
+                if (row == 1 && static_cast<int>(i) == homeDoor_) {
+                    const ImVec2 r0 = ImGui::GetItemRectMin(), r1 = ImGui::GetItemRectMax();
+                    ImGui::GetWindowDrawList()->AddRect(ImVec2(r0.x - 4, r0.y - 4), ImVec2(r1.x + 4, r1.y + 4), gold, 0.0f, 0, 4.0f);
+                }
                 ImGui::PopID();
                 if (pressed) {
-                    switch (doors[i].what) {
-                    case 0: out.load = settings_.recent.front(); break;
-                    case 1:
-                        setLibraryTab(Settings::kTabAll);
-                        toggleLibrary();
-                        break;
-                    case 2: openRequested_ = true; break;
-                    case 3: showSettings_ = true; break;
-                    default: out.quit = true; break;
-                    }
+                    homeRow_ = 1;
+                    homeDoor_ = static_cast<int>(i);
+                    openDoor(doors[i].what);
                 }
             }
             y += buttonH + spacing;
@@ -2294,9 +2320,96 @@ void Ui::toggleLibrary() {
     if (shelf_) shelf_->reset();
 }
 
+bool Ui::handleHome(const SDL_Event& e) {
+    if (stateMenu_.open || browser_.isOpen() || osk_.isOpen() || padNav_) return false;
+    enum { None, Up, Down, Left, Right, Go, Back } action = None;
+    int code = -1;
+    bool pad = false;
+    if (e.type == SDL_KEYUP || e.type == SDL_CONTROLLERBUTTONUP) {
+        if (held_ && ((e.type == SDL_KEYUP && !heldPad_ && e.key.keysym.scancode == heldCode_) ||
+                      (e.type == SDL_CONTROLLERBUTTONUP && heldPad_ && e.cbutton.button == heldCode_)))
+            held_ = false;
+        return false;
+    }
+    if (e.type == SDL_KEYDOWN) {
+        if (ImGui::GetIO().WantTextInput) return false;
+        switch (e.key.keysym.scancode) {
+            case SDL_SCANCODE_UP: action = Up; break;
+            case SDL_SCANCODE_DOWN: action = Down; break;
+            case SDL_SCANCODE_LEFT: action = Left; break;
+            case SDL_SCANCODE_RIGHT: action = Right; break;
+            case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE:
+                if (e.key.keysym.mod & KMOD_ALT) return false;  // Alt+Intro is full screen
+                action = Go;
+                break;
+            case SDL_SCANCODE_BACKSPACE: action = Back; break;
+            default: return false;
+        }
+        code = static_cast<int>(e.key.keysym.scancode);
+    } else if (e.type == SDL_CONTROLLERBUTTONDOWN) {
+        switch (e.cbutton.button) {
+            case SDL_CONTROLLER_BUTTON_DPAD_UP: action = Up; break;
+            case SDL_CONTROLLER_BUTTON_DPAD_DOWN: action = Down; break;
+            case SDL_CONTROLLER_BUTTON_DPAD_LEFT: action = Left; break;
+            case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: action = Right; break;
+            case SDL_CONTROLLER_BUTTON_A: case SDL_CONTROLLER_BUTTON_START: action = Go; break;
+            case SDL_CONTROLLER_BUTTON_B: action = Back; break;
+            default: return false;  // L3 and the rest: the menu and the hotkeys
+        }
+        code = static_cast<int>(e.cbutton.button);
+        pad = true;
+    } else if (e.type == SDL_CONTROLLERAXISMOTION) {
+        // The left stick moves like the d-pad, once each time it is pushed past half way.
+        const int v = e.caxis.value;
+        const int dir = v > 16000 ? 1 : v < -16000 ? -1 : (std::abs(v) < 8000 ? 0 : 2);
+        if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) {
+            if (dir == 2 || dir == homeStickX_) return true;
+            homeStickX_ = dir;
+            action = dir > 0 ? Right : dir < 0 ? Left : None;
+        } else if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) {
+            if (dir == 2 || dir == homeStickY_) return true;
+            homeStickY_ = dir;
+            action = dir > 0 ? Down : dir < 0 ? Up : None;
+        } else {
+            return true;  // the right stick and the triggers: nothing to scroll here
+        }
+        if (action == None) return true;
+    } else {
+        return false;
+    }
+    if (action == Up || action == Down || action == Left || action == Right) {
+        if (e.type == SDL_KEYDOWN && e.key.repeat) return true;
+        if (!heldSynthetic_ && code >= 0) {
+            held_ = true;
+            heldPad_ = pad;
+            heldCode_ = code;
+            heldSince_ = ImGui::GetTime();
+            heldNext_ = heldSince_ + 0.4;
+        }
+    }
+    const bool cards = homeCards_ > 0;
+    switch (action) {
+        case Left:
+            if (homeRow_ == 0 && cards) homeCard_ = std::max(0, homeCard_ - 1);
+            else homeDoor_ = std::max(0, homeDoor_ - 1);
+            break;
+        case Right:
+            if (homeRow_ == 0 && cards) homeCard_ = std::min(homeCards_ - 1, homeCard_ + 1);
+            else homeDoor_ = std::min(homeDoors_ - 1, homeDoor_ + 1);
+            break;
+        case Down: homeRow_ = 1; break;
+        case Up: if (cards) homeRow_ = 0; break;
+        case Go: homeActivate_ = true; break;
+        case Back: if (cards) homeRow_ = 0; break;
+        default: break;
+    }
+    return true;
+}
+
 void Ui::repeatHeldDirection() {
     if (!held_) return;
-    if (!showLibrary_) {
+    const bool home = !showLibrary_ && homeShown_;
+    if (!showLibrary_ && !home) {
         held_ = false;
         return;
     }
@@ -2314,7 +2427,8 @@ void Ui::repeatHeldDirection() {
             fake.key.keysym.scancode = static_cast<SDL_Scancode>(heldCode_);
         }
         heldSynthetic_ = true;
-        handleLibrary(fake);
+        if (home) handleHome(fake);
+        else handleLibrary(fake);
         heldSynthetic_ = false;
         heldNext_ += interval;
     }
@@ -2507,9 +2621,7 @@ void Ui::loadConsoleIcons() {
     if (consoleIconsFor_ == scraper_.consoleIconsSerial() && consoleIconsFolder_ == key) return;
     consoleIconsFor_ = scraper_.consoleIconsSerial();
     consoleIconsFolder_ = key;
-    for (int i = 0; i < kSystemCount; ++i) {
-        ConsoleIcon& icon = consoleIcons_[i];
-        const std::string file = scraper_.consoleIcon(static_cast<ConsoleSystem>(i));
+    auto load = [](ConsoleIcon& icon, const std::string& file) {
         std::ifstream in(std::filesystem::u8path(file), std::ios::binary);
         std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         std::vector<uint32_t> pixels;
@@ -2517,11 +2629,15 @@ void Ui::loadConsoleIcons() {
         if (file.empty() || data.empty() || !Library::decodeImage(data, pixels, &w, &h) || w <= 0 || h <= 0) {
             if (icon.texture) gl::DeleteTextures(1, &icon.texture);
             icon = ConsoleIcon();
-            continue;
+            return;
         }
         icon.texture = Library::uploadTexture(icon.texture, pixels, w, h);
         icon.width = w;
         icon.height = h;
+    };
+    for (int i = 0; i < kSystemCount; ++i) {
+        load(consoleIcons_[i], scraper_.consoleIcon(static_cast<ConsoleSystem>(i)));
+        load(consolePhotos_[i], scraper_.consolePhoto(static_cast<ConsoleSystem>(i)));
     }
 }
 
