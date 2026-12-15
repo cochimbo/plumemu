@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cmath>
+#include <ctime>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -1857,28 +1858,52 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
     for (int i = 0; i < kSystemCount; ++i)
         if (counts.system[i] > 0) consoles.push_back(i);
     ImDrawList* draw = ImGui::GetBackgroundDrawList();
-    const float buttonW = std::min(vp->Size.x * 0.5f, theme::px(380.0f));
-    const float buttonH = std::floor(theme::fonts().title->FontSize * 2.5f + ImGui::GetStyle().FramePadding.y);
-    const bool recent = !settings_.recent.empty();
-    const int buttons = (recent ? 1 : 0) + 4;
-    const float cardW = theme::px(190.0f), cardH = theme::px(150.0f);
-    const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
-    const float spacing = theme::px(10.0f);
-    const float stack = carouselH + buttons * buttonH + (buttons - 1) * spacing;
-    const float logoW = logoTexture_ ? std::min(static_cast<float>(logoWidth_), vp->Size.x * 0.45f) : 0.0f;
-    const float logoH = logoTexture_ ? logoW * logoHeight_ / logoWidth_ : 0.0f;
-    const float gap = theme::px(16.0f);
-    const float room = vp->Size.y - menuHeight_ - logoH - gap - stack;
-    const float logoY = top + std::max(theme::px(6.0f), room * 0.35f);
+    const float W = vp->Size.x, H = vp->Size.y - static_cast<float>(menuHeight_);
+    const bool narrow = W < theme::px(760.0f);
+    const float pad = theme::px(22.0f), spacing = theme::px(10.0f);
+    ImFont* title = theme::fonts().title;
+    const ImU32 gold = theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), cream = theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255));
+    // The header: the emu and the name on the left, the screen's name, the counts and the clock on the right.
+    const float headH = theme::px(64.0f);
+    const float logoH = logoTexture_ ? headH : 0.0f;
+    const float logoW = logoTexture_ ? std::min(logoH * logoWidth_ / logoHeight_, W * (narrow ? 0.55f : 0.4f)) : 0.0f;
     if (logoTexture_) {
-        const ImVec2 a(vp->Pos.x + (vp->Size.x - logoW) * 0.5f, logoY);
-        // The emu bobs up and down in two steps, like a sprite.
-        const float bob = (static_cast<int>(ImGui::GetTime() * 2.0) % 2) ? theme::px(4.0f) : 0.0f;
-        draw->AddImage(static_cast<ImTextureID>(logoTexture_), ImVec2(a.x, a.y - bob), ImVec2(a.x + logoW, a.y + logoH - bob));
+        const float h = logoW * logoHeight_ / logoWidth_;
+        const ImVec2 a(vp->Pos.x + pad, top + pad * 0.5f);
+        const float bob = (static_cast<int>(ImGui::GetTime() * 2.0) % 2) ? theme::px(3.0f) : 0.0f;  // two steps, like a sprite
+        draw->AddImage(static_cast<ImTextureID>(logoTexture_), ImVec2(a.x, a.y - bob), ImVec2(a.x + logoW, a.y + h - bob));
     }
-    const float winW = std::min(vp->Size.x * 0.94f, theme::px(1180.0f));
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + (vp->Size.x - winW) * 0.5f, logoY + logoH + gap));
-    ImGui::SetNextWindowSize(ImVec2(winW, stack + theme::px(10.0f)));
+    {
+        const std::string inicio = tr("INICIO");
+        const float tw = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0.0f, inicio.c_str()).x;
+        const float right = vp->Pos.x + W - pad;
+        draw->AddText(title, title->FontSize, ImVec2(right - tw, top + pad * 0.5f), gold, inicio.c_str());
+        int games = 0;
+        for (int i = 0; i < kSystemCount; ++i) games += counts.system[i];
+        char clock[16] = "";
+        const std::time_t now = std::time(nullptr);
+        if (const std::tm* lt = std::localtime(&now)) std::strftime(clock, sizeof clock, "%H:%M", lt);
+        const std::string info = narrow ? std::string(clock) : trf("%d consolas · %d juegos", static_cast<int>(consoles.size()), games) + "   " + clock;
+        const float iw = ImGui::CalcTextSize(info.c_str()).x;
+        draw->AddText(ImVec2(right - iw, top + pad * 0.5f + title->FontSize + theme::px(8.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), info.c_str());
+    }
+    const bool recent = !settings_.recent.empty();
+    const float cardW = theme::px(narrow ? 150.0f : 210.0f), cardH = theme::px(narrow ? 120.0f : 170.0f);
+    const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
+    const float buttonH = std::floor(title->FontSize * 2.4f + ImGui::GetStyle().FramePadding.y);
+    const int perRow = narrow ? 2 : 5;
+    const int count = (recent ? 1 : 0) + 4;
+    const int rows = narrow ? (recent ? 1 : 0) + 2 : 1;
+    const float asking = consoles.empty() ? 0.0f : title->FontSize + theme::px(16.0f);
+    const float footH = ImGui::GetTextLineHeight() + theme::px(18.0f);
+    const float stack = asking + carouselH + rows * buttonH + (rows - 1) * spacing + (consoles.empty() ? 0.0f : spacing * 2.0f);
+    (void)perRow;
+    (void)count;
+    const float bodyTop = pad * 0.5f + headH + theme::px(10.0f);
+    const float bodyY = std::max(bodyTop, bodyTop + (H - bodyTop - footH - stack) * 0.45f);
+    const float winW = std::min(W * 0.96f, theme::px(1240.0f));
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x, top));
+    ImGui::SetNextWindowSize(ImVec2(W, H));
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
                                    ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar;
     if (!homeFocused_ && !browser_.isOpen()) ImGui::SetNextWindowFocus();
@@ -1891,15 +1916,22 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
             GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
             homeFocused_ = first = false;
         };
-        // The carousel: a card per console that has games, side by side and scrolling.
+        const float left = (W - winW) * 0.5f;
+        float y = bodyY;
         if (!consoles.empty()) {
+            // "What shall we play today?", then the carousel: a card per console that has games.
+            const std::string ask = tr("¿A QUÉ JUGAMOS HOY?");
+            const float aw = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0.0f, ask.c_str()).x;
+            ImGui::GetWindowDrawList()->AddText(title, title->FontSize, ImVec2(vp->Pos.x + (W - std::min(aw, W)) * 0.5f, top + y), cream,
+                                                ask.c_str(), nullptr, W - pad * 2.0f);
+            y += asking;
+            ImGui::SetCursorPos(ImVec2(left, y));
             ImGui::BeginChild("##consolas", ImVec2(winW, carouselH), ImGuiChildFlags_None,
                               ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoBackground);
             ImGui::SetCursorPosY(theme::px(14.0f));
             const float inner = ImGui::GetContentRegionAvail().x;
             const float row = consoles.size() * (cardW + spacing) - spacing;
             ImGui::SetCursorPosX(std::max(theme::px(8.0f), (inner - row) * 0.5f));
-            ImFont* title = theme::fonts().title;
             for (size_t k = 0; k < consoles.size(); ++k) {
                 const int sys = consoles[k];
                 if (k) ImGui::SameLine();
@@ -1921,33 +1953,64 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                 theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), systemName(static_cast<ConsoleSystem>(sys)));
                 const float stripH = title->FontSize * 2.6f + ImGui::GetTextLineHeight() + theme::px(14.0f);
                 d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 210));
-                d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)),
-                           theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
+                d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)), cream,
+                           systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
                 const std::string num = trf("%d juegos", counts.system[sys]);
-                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
-                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 4.0f);
+                d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)),
+                           theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
+                if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), gold, 0.0f, 0, 4.0f);
                 ImGui::PopID();
             }
             ImGui::EndChild();
+            y += carouselH + spacing * 2.0f;
         }
-        auto door = [&](const std::string& label) {
-            ImGui::PushID(label.c_str());
-            ImGui::SetCursorPosX((winW - buttonW) * 0.5f);
-            const bool pressed = theme::primaryButton(label.c_str(), buttonW);
-            if (first) focusNow();
-            ImGui::PopID();
-            return pressed;
+        // The doors, side by side: keep playing, the library, a ROM, the settings, quit.
+        struct Door {
+            std::string label;
+            float weight;
+            int what;
         };
-        if (recent) {
-            if (door(trf("Continuar: %s", fileName(settings_.recent.front()).c_str()))) out.load = settings_.recent.front();
+        std::vector<Door> doors;
+        if (recent) doors.push_back({trf("Continuar: %s", fileName(settings_.recent.front()).c_str()), narrow ? 2.0f : 2.2f, 0});
+        doors.push_back({tr("Biblioteca"), 1.0f, 1});
+        doors.push_back({tr("Abrir ROM..."), 1.0f, 2});
+        doors.push_back({tr("Ajustes"), 1.0f, 3});
+        doors.push_back({tr("Salir"), 1.0f, 4});
+        size_t at = 0;
+        while (at < doors.size()) {
+            // A row takes as many doors as fit; on a narrow screen, two at a time (the first one alone if it is wide).
+            size_t end = doors.size();
+            if (narrow) end = std::min(doors.size(), at + ((recent && at == 0) ? 1u : 2u));
+            float weights = 0.0f;
+            for (size_t i = at; i < end; ++i) weights += doors[i].weight;
+            const float room = winW - spacing * static_cast<float>(end - at - 1);
+            ImGui::SetCursorPos(ImVec2(left, y));
+            for (size_t i = at; i < end; ++i) {
+                if (i > at) ImGui::SameLine();
+                const float w = std::floor(room * doors[i].weight / weights);
+                ImGui::PushID(static_cast<int>(i));
+                const bool pressed = theme::primaryButton(doors[i].label.c_str(), w);
+                if (first) focusNow();
+                ImGui::PopID();
+                if (pressed) {
+                    switch (doors[i].what) {
+                    case 0: out.load = settings_.recent.front(); break;
+                    case 1:
+                        setLibraryTab(Settings::kTabAll);
+                        toggleLibrary();
+                        break;
+                    case 2: openRequested_ = true; break;
+                    case 3: showSettings_ = true; break;
+                    default: out.quit = true; break;
+                    }
+                }
+            }
+            y += buttonH + spacing;
+            at = end;
         }
-        if (door(tr("Biblioteca"))) {
-            setLibraryTab(Settings::kTabAll);
-            toggleLibrary();
-        }
-        if (door(tr("Abrir ROM..."))) openRequested_ = true;
-        if (door(tr("Ajustes"))) showSettings_ = true;
-        if (door(tr("Salir"))) out.quit = true;
+        // The help bar, at the bottom.
+        ImGui::SetCursorPos(ImVec2(pad, H - footH + theme::px(6.0f)));
+        theme::hint(tr("Izquierda / derecha: elegir   A / Intro: entrar   L3 / Esc: menú"));
     }
     ImGui::End();
     ImGui::PopStyleVar(2);

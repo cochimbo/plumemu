@@ -14,6 +14,9 @@ msgstr "%d morceaux extraits dans %s"
 msgid "%d carpetas"
 msgstr "%d dossiers"
 
+msgid "%d consolas · %d juegos"
+msgstr "%d consoles · %d jeux"
+
 msgid "%d escenas guardadas en %s"
 msgstr "%d scènes enregistrées dans %s"
 
@@ -1062,6 +1065,9 @@ msgstr "Holodrum et Subrosia en entier, chaque région dans sa saison, et chaque
 msgid "Hyrule entera, y cada mazmorra y cada grupo de casas y cuevas con todas sus salas"
 msgstr "Tout Hyrule, et chaque donjon et chaque groupe de maisons et de grottes avec toutes ses salles"
 
+msgid "INICIO"
+msgstr "ACCUEIL"
+
 msgid "Identificando el juego..."
 msgstr "Identification du jeu..."
 
@@ -1085,6 +1091,9 @@ msgstr "Instruments"
 
 msgid "Intro  Start;  Mayús derecha  Mode"
 msgstr "Entrée  Start ;  Maj droite  Mode"
+
+msgid "Izquierda / derecha: elegir   A / Intro: entrar   L3 / Esc: menú"
+msgstr "Gauche / droite : choisir   A / Entrée : ouvrir   L3 / Échap : menu"
 
 msgid "Japón (Mega-CD)"
 msgstr "Japon (Mega-CD)"
@@ -2512,3 +2521,6 @@ msgstr "· %d sans jaquette"
 
 msgid "· %d sin carátulas"
 msgstr "· %d sans jaquette"
+
+msgid "¿A QUÉ JUGAMOS HOY?"
+msgstr "À QUOI JOUE-T-ON AUJOURD'HUI ?"
