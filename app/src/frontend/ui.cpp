@@ -634,64 +634,115 @@ void Ui::drawMenuSound(const UiState& state, UiActions& out) {
         drawSoundMenu(state, out);
 }
 
+namespace {
+
+// The settings pages' own rows, drawn like the mock-up's. Each returns whether the value changed.
+void rowTip(ImVec2 at, float width, const char* tip) {
+    if (!tip) return;
+    const float h = std::floor(ImGui::GetTextLineHeight() * 1.9f);
+    if (ImGui::IsMouseHoveringRect(at, ImVec2(at.x + width, at.y + h)) && ImGui::IsWindowHovered()) ImGui::SetTooltip("%s", tip);
+}
+
+bool settingToggle(const char* label, bool& value, bool enabled = true, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const theme::RowResult r = theme::optionRow(label, label, "", theme::RowKind::Toggle, 0.0f, value, false, enabled);
+    rowTip(at, w, tip);
+    if (enabled && (r.toggled || r.activated)) {
+        value = !value;
+        return true;
+    }
+    return false;
+}
+
+bool settingAmount(const char* label, int& value, int lo, int hi, bool enabled = true, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const std::string text = std::to_string(value) + " %";
+    const float fraction = hi > lo ? static_cast<float>(value - lo) / static_cast<float>(hi - lo) : 0.0f;
+    const theme::RowResult r = theme::optionRow(label, label, text.c_str(), theme::RowKind::Amount, fraction, false, false, enabled);
+    rowTip(at, w, tip);
+    int now = value;
+    if (r.fraction >= 0) now = lo + static_cast<int>(std::lround(r.fraction * static_cast<float>(hi - lo)));
+    if (r.step) now = std::clamp(value + r.step * 5, lo, hi);
+    if (now == value) return false;
+    value = now;
+    return true;
+}
+
+// A row that opens a screen of its own.
+bool settingAction(const char* label) {
+    const theme::RowResult r = theme::optionRow(label, label, "", theme::RowKind::Action, 0.0f, false, false, true);
+    return r.activated || r.clicked;
+}
+
+// One of several values, between arrows: Left / Right (or the arrows, or a click) go through them.
+// Returns the index chosen, or -1 if it did not change.
+int settingChoice(const char* label, int count, int current, const std::function<std::string(int)>& name, const char* tip = nullptr) {
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const std::string text = name(current);
+    const theme::RowResult r = theme::optionRow(label, label, text.c_str(), theme::RowKind::Choice, 0.0f, false, false, true);
+    rowTip(at, w, tip);
+    int step = r.step;
+    if (!step && (r.activated || r.clicked)) step = 1;
+    if (!step) return -1;
+    return ((current + step) % count + count) % count;
+}
+
+}  // namespace
+
 void Ui::drawMenuOptions(const UiState& state, UiActions& out) {
-        if (ImGui::MenuItem(tr("Controles..."))) showControls_ = true;
-        if (ImGui::MenuItem(tr("Vídeo..."))) showVideo_ = true;
-        if (achievements_ && ImGui::MenuItem("RetroAchievements...")) achievements_->openAccount();
-        ImGui::Separator();
-        if (ImGui::MenuItem(tr("Efecto 3D"), nullptr, settings_.render.pseudo3d)) {
-            settings_.render.pseudo3d = !settings_.render.pseudo3d;
+    if (settingAction(tr("Controles"))) showControls_ = true;
+    if (settingAction(tr("Vídeo"))) showVideo_ = true;
+    if (achievements_ && settingAction("RetroAchievements")) achievements_->openAccount();
+    ImGui::Spacing();
+    if (settingToggle(tr("Efecto 3D"), settings_.render.pseudo3d)) out.settingsChanged = true;
+    if (settingToggle(tr("Pantalla completa"), settings_.fullscreen, true, tr("Atajo: F11"))) out.fullscreenChanged = out.settingsChanged = true;
+    if (settingToggle(tr("Barra de menús"), settings_.showMenu)) out.settingsChanged = true;
+    {
+        int scaleIndex = 0;
+        for (int k = 0; k < kUiScaleCount; ++k)
+            if (settings_.uiScale == kUiScales[k]) scaleIndex = k;
+        const int n = settingChoice(tr("Tamaño de la interfaz"), kUiScaleCount, scaleIndex, [](int i) { return uiScaleName(i); });
+        if (n >= 0) {
+            settings_.uiScale = kUiScales[n];
             out.settingsChanged = true;
         }
-        if (ImGui::MenuItem(tr("Pantalla completa"), "F11", settings_.fullscreen)) {
-            settings_.fullscreen = !settings_.fullscreen;
-            out.fullscreenChanged = out.settingsChanged = true;
-        }
-        if (ImGui::MenuItem(tr("Barra de menús"), nullptr, settings_.showMenu)) {
-            settings_.showMenu = !settings_.showMenu;
+    }
+    {
+        const int n = settingChoice(tr("Tamaño del texto"), kTextScaleCount, textScaleIndex(settings_.textScale),
+                                    [](int i) { return textScaleName(i); });
+        if (n >= 0) {
+            settings_.textScale = kTextScales[n];
             out.settingsChanged = true;
         }
-        if (ImGui::BeginMenu(tr("Tamaño de la interfaz"))) {
-            for (int i = 0; i < kUiScaleCount; ++i)
-                if (ImGui::MenuItem(uiScaleName(i).c_str(), nullptr, settings_.uiScale == kUiScales[i])) {
-                    settings_.uiScale = kUiScales[i];
-                    out.settingsChanged = true;
-                }
-            ImGui::EndMenu();
+    }
+    {
+        const int n = settingChoice(tr("Modo consola"), 3, settings_.consoleMode, [](int i) { return consoleModeName(i); },
+                                    tr("Para jugar con mando desde el sofá o en una portátil\n"
+                                       "(Steam Deck, ROG Ally, Legion Go, MSI Claw...): letra\n"
+                                       "más grande y el mando en todas las ventanas."));
+        if (n >= 0) {
+            settings_.consoleMode = n;
+            out.settingsChanged = true;
         }
-        if (ImGui::BeginMenu(tr("Tamaño del texto"))) {
-            for (int i = 0; i < kTextScaleCount; ++i)
-                if (ImGui::MenuItem(textScaleName(i).c_str(), nullptr, textScaleIndex(settings_.textScale) == i)) {
-                    settings_.textScale = kTextScales[i];
-                    out.settingsChanged = true;
-                }
-            ImGui::EndMenu();
+    }
+    ImGui::Separator();
+    // "Language" too, for whoever cannot read the language it is in.
+    {
+        const std::string languageLabel = std::string(tr("Idioma")) + (language() == "en" ? "" : " (Language)");
+        int current = 0;
+        const int count = static_cast<int>(sizeof(kLanguages) / sizeof(kLanguages[0]));
+        for (int k = 0; k < count; ++k)
+            if (language() == kLanguages[k].code) current = k;
+        const int n = settingChoice(languageLabel.c_str(), count, current, [](int i) { return std::string(kLanguages[i].name); });
+        if (n >= 0) {
+            settings_.language = kLanguages[n].code;
+            applyLanguage(kLanguages[n].code);
+            out.settingsChanged = true;
         }
-        if (ImGui::BeginMenu(tr("Modo consola"))) {
-            for (int i = 0; i < 3; ++i)
-                if (ImGui::MenuItem(consoleModeName(i).c_str(), nullptr, settings_.consoleMode == i)) {
-                    settings_.consoleMode = i;
-                    out.settingsChanged = true;
-                }
-            ImGui::Separator();
-            ImGui::TextDisabled("%s", tr("Para jugar con mando desde el sofá o en una portátil\n"
-                                         "(Steam Deck, ROG Ally, Legion Go, MSI Claw...): letra\n"
-                                         "más grande y el mando en todas las ventanas."));
-            ImGui::EndMenu();
-        }
-        ImGui::Separator();
-        // "Language" too, for whoever cannot read the language it is in.
-        const std::string languageLabel =
-            std::string(tr("Idioma")) + (language() == "en" ? "" : " (Language)") + "###idioma";
-        if (ImGui::BeginMenu(languageLabel.c_str())) {
-            for (const LanguageInfo& lang : kLanguages)
-                if (ImGui::MenuItem(lang.name, nullptr, language() == lang.code)) {
-                    settings_.language = lang.code;
-                    applyLanguage(lang.code);
-                    out.settingsChanged = true;
-                }
-            ImGui::EndMenu();
-        }
+    }
 }
 
 void Ui::drawMenuHelp(const UiState& state, UiActions& out) {
@@ -939,44 +990,6 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     theme::hint(tr("L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"));
     ImGui::End();
 }
-
-namespace {
-
-// The settings pages' own rows, drawn like the mock-up's. Each returns whether the value changed.
-void rowTip(ImVec2 at, float width, const char* tip) {
-    if (!tip) return;
-    const float h = std::floor(ImGui::GetTextLineHeight() * 1.9f);
-    if (ImGui::IsMouseHoveringRect(at, ImVec2(at.x + width, at.y + h)) && ImGui::IsWindowHovered()) ImGui::SetTooltip("%s", tip);
-}
-
-bool settingToggle(const char* label, bool& value, bool enabled = true, const char* tip = nullptr) {
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x;
-    const theme::RowResult r = theme::optionRow(label, label, "", theme::RowKind::Toggle, 0.0f, value, false, enabled);
-    rowTip(at, w, tip);
-    if (enabled && (r.toggled || r.activated)) {
-        value = !value;
-        return true;
-    }
-    return false;
-}
-
-bool settingAmount(const char* label, int& value, int lo, int hi, bool enabled = true, const char* tip = nullptr) {
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x;
-    const std::string text = std::to_string(value) + " %";
-    const float fraction = hi > lo ? static_cast<float>(value - lo) / static_cast<float>(hi - lo) : 0.0f;
-    const theme::RowResult r = theme::optionRow(label, label, text.c_str(), theme::RowKind::Amount, fraction, false, false, enabled);
-    rowTip(at, w, tip);
-    int now = value;
-    if (r.fraction >= 0) now = lo + static_cast<int>(std::lround(r.fraction * static_cast<float>(hi - lo)));
-    if (r.step) now = std::clamp(value + r.step * 5, lo, hi);
-    if (now == value) return false;
-    value = now;
-    return true;
-}
-
-}  // namespace
 
 // Volume, and the synthesizer: the consoles' music played on a SoundFont.
 void Ui::drawSoundMenu(const UiState& state, UiActions& out) {

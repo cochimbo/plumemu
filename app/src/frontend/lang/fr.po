@@ -226,6 +226,9 @@ msgstr "Haut"
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Haut / bas : choisir   Gauche / droite : changer   A / Entrée : activer"
 
+msgid "Atajo: F11"
+msgstr "Raccourci : F11"
+
 msgid "Atajo: M"
 msgstr "Raccourci : M"
 
@@ -566,9 +569,6 @@ msgstr "Compteur d'IPS (F)"
 
 msgid "Continuar: %s"
 msgstr "Continuer : %s"
-
-msgid "Controles..."
-msgstr "Commandes..."
 
 msgid "Correcta"
 msgstr "Correcte"
@@ -2271,9 +2271,6 @@ msgid ""
 msgstr ""
 "Mesure à nouveau la latence de ce jeu à partir de maintenant, pendant que vous jouez\n"
 "(pas en pause ni pendant une cinématique : le jeu doit répondre à la manette)."
-
-msgid "Vídeo..."
-msgstr "Vidéo..."
 
 msgid "Vóxeles"
 msgstr "Voxels"

@@ -226,6 +226,9 @@ msgstr "Cima"
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Cima / baixo: escolher   Esquerda / direita: mudar   A / Enter: ativar"
 
+msgid "Atajo: F11"
+msgstr "Atalho: F11"
+
 msgid "Atajo: M"
 msgstr "Atalho: M"
 
@@ -566,9 +569,6 @@ msgstr "Contador de FPS (F)"
 
 msgid "Continuar: %s"
 msgstr "Continuar: %s"
-
-msgid "Controles..."
-msgstr "Controles..."
 
 msgid "Correcta"
 msgstr "Correta"
@@ -2271,9 +2271,6 @@ msgid ""
 msgstr ""
 "Volta a medir o input lag deste jogo a partir de agora, enquanto jogas\n"
 "(não numa pausa nem numa cena: o jogo tem de responder ao comando)."
-
-msgid "Vídeo..."
-msgstr "Vídeo..."
 
 msgid "Vóxeles"
 msgstr "Voxels"

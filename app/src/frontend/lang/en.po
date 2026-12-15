@@ -226,6 +226,9 @@ msgstr "Up"
 msgid "Arriba / abajo: elegir   Izquierda / derecha: cambiar   A / Intro: activar"
 msgstr "Up / down: choose   Left / right: change   A / Enter: switch"
 
+msgid "Atajo: F11"
+msgstr "Shortcut: F11"
+
 msgid "Atajo: M"
 msgstr "Shortcut: M"
 
@@ -566,9 +569,6 @@ msgstr "FPS counter (F)"
 
 msgid "Continuar: %s"
 msgstr "Continue: %s"
-
-msgid "Controles..."
-msgstr "Controls..."
 
 msgid "Correcta"
 msgstr "Correct"
@@ -2271,9 +2271,6 @@ msgid ""
 msgstr ""
 "Measures this game's input lag again from now, while you play\n"
 "(not paused or in a cutscene: the game has to answer the pad)."
-
-msgid "Vídeo..."
-msgstr "Video..."
 
 msgid "Vóxeles"
 msgstr "Voxels"
