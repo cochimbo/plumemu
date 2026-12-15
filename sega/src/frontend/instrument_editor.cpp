@@ -674,7 +674,7 @@ void InstrumentEditor::draw(const EditorView& view, EditorRequests& out) {
     ImGui::SetNextWindowPos(ImVec2(screen->Pos.x + 10, screen->Pos.y + top), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(960.0f), screen->Size.x - 20), std::min(theme::px(680.0f), screen->Size.y - top - 10)),
                              ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(tr("Editor de instrumentos"), &open_)) {
+    if (!theme::beginScreen(tr("Editor de instrumentos"), &open_)) {
         ImGui::End();
         if (!open_) stop();
         return;

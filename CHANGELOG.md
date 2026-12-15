@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- Interfaz: el editor de instrumentos (Sega y Nintendo) y la Partitura pasan a pantalla completa, como el resto de pantallas; se cierran con B o Esc.
+
 - Interfaz: pantalla de Ajustes a pantalla completa (Opciones, Sonido, Consola, Scraping, Red, Logros, Ayuda) con L1/R1 y B; sustituye a los menús desplegables. La barra de menús queda oculta por defecto (se puede activar en Ajustes > Opciones) y Esc abre la Pausa en juego. Nuevo `--settings-page N` para capturas.
 
 - **The interface now looks like a 16-bit game's menu, in pixel art (phase 1 and 2 of the new GUI).**
