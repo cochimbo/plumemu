@@ -1475,6 +1475,9 @@ msgstr "Mapas dos níveis..."
 msgid "Medios"
 msgstr "Médios"
 
+msgid "Medios (L2)"
+msgstr "Média (L2)"
+
 msgid "Medios agudos"
 msgstr "Médios agudos"
 
@@ -1483,9 +1486,6 @@ msgstr "Ficheiros do ScreenScraper..."
 
 msgid "Medios graves"
 msgstr "Médios graves"
-
-msgid "Medios..."
-msgstr "Mídia..."
 
 msgid "Medir de nuevo"
 msgstr "Medir de novo"
@@ -2286,6 +2286,9 @@ msgid ""
 msgstr ""
 "Volta a medir o input lag deste jogo a partir de agora, enquanto jogas\n"
 "(não numa pausa nem numa cena: o jogo tem de responder ao comando)."
+
+msgid "Vídeo (R2)"
+msgstr "Vídeo (R2)"
 
 msgid "Vóxeles"
 msgstr "Voxels"

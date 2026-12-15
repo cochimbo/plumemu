@@ -703,6 +703,9 @@ private:
         int menuItem = 0;
         bool openMenu = false;
         int menuAction = -1;   // item picked with the pad or the keys this frame
+        float detailScroll = 0;    // the right stick's up / down (-1..1): scrolls the game's sheet
+        bool l2Down = false, r2Down = false;  // the triggers, pulled past half: L2 Medios, R2 Vídeo
+        int padMedia = 0;          // asked with a trigger this frame: 1 Medios, 2 Vídeo
         char search[96] = "";
         std::vector<std::string> genres;  // the genres chosen to filter by (keys)
         bool genresAll = false;           // the game has every one of them, not just one

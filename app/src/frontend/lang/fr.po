@@ -1475,6 +1475,9 @@ msgstr "Cartes des niveaux..."
 msgid "Medios"
 msgstr "Médiums"
 
+msgid "Medios (L2)"
+msgstr "Médias (L2)"
+
 msgid "Medios agudos"
 msgstr "Hauts médiums"
 
@@ -1483,9 +1486,6 @@ msgstr "Médias ScreenScraper..."
 
 msgid "Medios graves"
 msgstr "Bas médiums"
-
-msgid "Medios..."
-msgstr "Médias..."
 
 msgid "Medir de nuevo"
 msgstr "Mesurer à nouveau"
@@ -2286,6 +2286,9 @@ msgid ""
 msgstr ""
 "Mesure à nouveau la latence de ce jeu à partir de maintenant, pendant que vous jouez\n"
 "(pas en pause ni pendant une cinématique : le jeu doit répondre à la manette)."
+
+msgid "Vídeo (R2)"
+msgstr "Vidéo (R2)"
 
 msgid "Vóxeles"
 msgstr "Voxels"

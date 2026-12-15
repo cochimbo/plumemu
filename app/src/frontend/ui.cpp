@@ -2457,6 +2457,25 @@ void Ui::repeatHeldDirection() {
 }
 
 bool Ui::handleLibrary(const SDL_Event& e) {
+    // The right stick scrolls the chosen game's sheet (to read its description); the
+    // triggers open its media (L2) and play its video (R2).
+    if (e.type == SDL_CONTROLLERAXISMOTION) {
+        if (browser_.isOpen() || showBios_ || showCheats_ || showGameOptions_ || libraryView_.menuGame >= 0) return false;
+        const float v = static_cast<float>(e.caxis.value) / 32767.0f;
+        if (e.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTY) {
+            libraryView_.detailScroll = std::abs(v) > 0.25f ? v : 0.0f;
+            return true;
+        }
+        if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) {
+            const bool left = e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT;
+            bool& down = left ? libraryView_.l2Down : libraryView_.r2Down;
+            if (!down && v > 0.5f) libraryView_.padMedia = left ? 1 : 2;
+            if (v > 0.5f) down = true;
+            else if (v < 0.25f) down = false;  // a little gap, so a trigger resting halfway does not flicker
+            return true;
+        }
+        return false;
+    }
     if (e.type != SDL_KEYDOWN && e.type != SDL_CONTROLLERBUTTONDOWN && e.type != SDL_KEYUP &&
         e.type != SDL_CONTROLLERBUTTONUP && e.type != SDL_TEXTINPUT)
         return false;
@@ -3031,6 +3050,22 @@ void Ui::drawLibrary(UiActions& out) {
     else if (settings_.libraryCarousel) drawLibraryCarousel(visible);
     else drawLibraryGrid(visible);
     ImGui::EndChild();
+    // L2 / R2: the chosen game's media, and its video (the media when it has none yet).
+    if (const int media = libraryView_.padMedia; media) {
+        libraryView_.padMedia = 0;
+        if (libraryView_.selected >= 0 && libraryView_.selected < static_cast<int>(visible.size())) {
+            const size_t index = visible[static_cast<size_t>(libraryView_.selected)];
+            const Library::Game& g = games[index];
+            std::string video;
+            if (media == 2) {
+                const std::string dir = scraper_.gameFolder({g.path, g.stem, g.title, g.tags, g.system});
+                std::error_code ec;
+                if (!dir.empty() && std::filesystem::is_regular_file(std::filesystem::u8path(dir + "video.mp4"), ec)) video = dir + "video.mp4";
+            }
+            if (!video.empty()) playVideo(video, g.title);
+            else openMedia(index);
+        }
+    }
     if (panelW > 0) {
         ImGui::SameLine();
         // The scrollbar always there: appearing only once the description and screenshot
@@ -3042,6 +3077,11 @@ void Ui::drawLibrary(UiActions& out) {
         ImGui::BeginChild("detalles", ImVec2(panelW, 0.0f), ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
         ImGui::PopStyleVar(2);
         ImGui::PopStyleColor();
+        // The right stick held up or down scrolls it, faster the further it is pushed.
+        if (libraryView_.detailScroll != 0.0f) {
+            const float speed = theme::px(900.0f) * libraryView_.detailScroll * std::abs(libraryView_.detailScroll);
+            ImGui::SetScrollY(std::clamp(ImGui::GetScrollY() + speed * ImGui::GetIO().DeltaTime, 0.0f, ImGui::GetScrollMaxY()));
+        }
         detailAction_ = 0;
         drawLibraryDetails(visible);
         ImGui::EndChild();
@@ -4009,8 +4049,8 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
             libraryView_.loadWithMap = true;
         }
         if (gamesWithMusic().count(g.stem) && chip(tr("Música"), tr("Sus canciones, en el Editor de instrumentos."))) detailAction_ = 3;
-        if (chip(tr("Medios..."), tr("Carátulas, imágenes, vídeos y demás que se han descargado\nde ScreenScraper, y descargar lo que falte."))) openMedia(visible[static_cast<size_t>(n)]);
-        if (!videoFile_.empty() && chip(tr("Vídeo"), tr("Reproduce el vídeo descargado de ScreenScraper"))) playVideo(videoFile_, g.title);
+        if (chip(tr("Medios (L2)"), tr("Carátulas, imágenes, vídeos y demás que se han descargado\nde ScreenScraper, y descargar lo que falte."))) openMedia(visible[static_cast<size_t>(n)]);
+        if (!videoFile_.empty() && chip(tr("Vídeo (R2)"), tr("Reproduce el vídeo descargado de ScreenScraper"))) playVideo(videoFile_, g.title);
     }
     ImGui::Spacing();
     // JUGAR, big and red with its triangle, then Favorito and Trucos side by side.

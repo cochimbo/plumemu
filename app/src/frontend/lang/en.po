@@ -1475,6 +1475,9 @@ msgstr "Level maps..."
 msgid "Medios"
 msgstr "Mids"
 
+msgid "Medios (L2)"
+msgstr "Media (L2)"
+
 msgid "Medios agudos"
 msgstr "High mids"
 
@@ -1483,9 +1486,6 @@ msgstr "ScreenScraper media..."
 
 msgid "Medios graves"
 msgstr "Low mids"
-
-msgid "Medios..."
-msgstr "Media..."
 
 msgid "Medir de nuevo"
 msgstr "Measure again"
@@ -2286,6 +2286,9 @@ msgid ""
 msgstr ""
 "Measures this game's input lag again from now, while you play\n"
 "(not paused or in a cutscene: the game has to answer the pad)."
+
+msgid "Vídeo (R2)"
+msgstr "Video (R2)"
 
 msgid "Vóxeles"
 msgstr "Voxels"
