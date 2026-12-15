@@ -1131,7 +1131,7 @@ void Ui::chooseTrack(bool forNintendo) {
 
 void Ui::drawVideo(const UiState& state, UiActions& out) {
     ImGui::SetNextWindowSize(ImVec2(theme::px(420), 0), ImGuiCond_Appearing);
-    if (!ImGui::Begin(tr("Vídeo"), &showVideo_)) {
+    if (!theme::beginScreen(tr("Vídeo"), &showVideo_)) {
         ImGui::End();
         return;
     }
@@ -1680,7 +1680,7 @@ void Ui::drawAbout() {
 // The games whose levels plumemu reads whole, a table for each system that has some.
 void Ui::drawMapGames() {
     ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 40, ImGui::GetFontSize() * 30), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(tr("Juegos con mapas de niveles"), &showMapGames_)) {
+    if (!theme::beginScreen(tr("Juegos con mapas de niveles"), &showMapGames_)) {
         ImGui::End();
         return;
     }
@@ -3496,7 +3496,7 @@ void Ui::drawBios(UiActions& out) {
     ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, std::max(theme::px(200), view->Size.y - 40)));
     ImGui::SetNextWindowPos(ImVec2(view->Pos.x + view->Size.x * 0.5f, view->Pos.y + view->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
-    if (!ImGui::Begin(tr("BIOS"), &showBios_)) {
+    if (!theme::beginScreen(tr("BIOS"), &showBios_)) {
         ImGui::End();
         return;
     }
@@ -3849,7 +3849,7 @@ void Ui::drawCheats(const UiState& state, UiActions& out) {
     const CheatDecoder decoder = cheatDecoderFor(state.cheatsSystem);
     ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(560), ImGui::GetMainViewport()->Size.x - 20), 0), ImGuiCond_Appearing);
     if (cheatsRefit_ > 0) ImGui::SetNextWindowSize(ImVec2(cheatsWidth_, 0));  // grow to fit the list that arrived
-    if (!ImGui::Begin(tr("Trucos"), &showCheats_)) {
+    if (!theme::beginScreen(tr("Trucos"), &showCheats_)) {
         ImGui::End();
         return;
     }

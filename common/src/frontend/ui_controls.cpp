@@ -183,7 +183,7 @@ void Ui::consoleButtonsChanged(int system) {
 
 void Ui::drawControls(const UiState& state, UiActions& out) {
     ImGui::SetNextWindowSize(ImVec2(theme::px(760), 0), ImGuiCond_Appearing);
-    if (!ImGui::Begin(tr("Controles"), &showControls_)) {
+    if (!theme::beginScreen(tr("Controles"), &showControls_)) {
         ImGui::End();
         return;
     }
@@ -373,7 +373,7 @@ void Ui::drawGameControls(const GameOptionsView& v, UiActions& out) {
 // The options this game keeps a value of its own for, in two tabs: Ajustes and Controles.
 void Ui::drawGameOptions(const UiState& state, UiActions& out) {
     ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(700), ImGui::GetMainViewport()->Size.x - 20), 0), ImGuiCond_Appearing);
-    if (!ImGui::Begin(tr("Opciones de este juego"), &showGameOptions_)) {
+    if (!theme::beginScreen(tr("Opciones de este juego"), &showGameOptions_)) {
         ImGui::End();
         return;
     }

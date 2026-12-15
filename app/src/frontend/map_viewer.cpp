@@ -1,3 +1,4 @@
+#include "frontend/theme.h"
 #include "frontend/map_viewer.h"
 
 #include <algorithm>
@@ -148,7 +149,7 @@ void MapViewerWindow::draw() {
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowSize(ImVec2(std::min(960.0f, display.x * 0.92f), std::min(600.0f, display.y * 0.85f)), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowPos(ImVec2(display.x / 2, display.y / 2), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
-    if (!ImGui::Begin(tr("Visor de mapas"), &open_)) {
+    if (!theme::beginScreen(tr("Visor de mapas"), &open_)) {
         ImGui::End();
         return;
     }

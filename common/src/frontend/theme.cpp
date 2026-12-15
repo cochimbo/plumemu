@@ -421,3 +421,19 @@ void hint(const char* text) {
 }
 
 }  // namespace theme
+
+namespace theme {
+
+bool beginScreen(const char* name, bool* open, int extraFlags) {
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->Pos, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(vp->Size, ImGuiCond_Always);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
+                                   ImGuiWindowFlags_NoSavedSettings | static_cast<ImGuiWindowFlags>(extraFlags);
+    if (open && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) &&
+        (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
+        *open = false;
+    return ImGui::Begin(name, open, flags);
+}
+
+}  // namespace theme

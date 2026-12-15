@@ -33,6 +33,10 @@ inline float px(float pixels) { return pixels * scale(); }
 // title). Between the last End and ImGui::Render.
 void decorateWindows();
 
+// A window that is a screen of its own: fills the program's window, no title bar to drag, B / Esc close it
+// (unless a drop-down is open). Same return value as ImGui::Begin; call ImGui::End() always.
+bool beginScreen(const char* name, bool* open, int extraFlags = 0);
+
 // A night sky in big pixels behind everything: bands of blue, twinkling stars, a moon and
 // three ranges of mountains that drift at their own speeds. `seconds` is the animation's
 // clock. Drawn into `d` over the rectangle min..max.
