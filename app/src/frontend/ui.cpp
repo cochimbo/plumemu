@@ -1906,9 +1906,15 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         if (!library_.scanned() || library_.folders() != settings_.libraryFolders) rescanLibrary();
     }
     const LibraryCounts counts = libraryCounts();
+    // The carousel's cards: the history and the favourites first, then each console with games.
     std::vector<int> consoles;
+    if (counts.all > 0) {
+        consoles.push_back(Settings::kTabHistory);
+        consoles.push_back(Settings::kTabFavorites);
+    }
     for (int i = 0; i < kSystemCount; ++i)
         if (counts.system[i] > 0) consoles.push_back(i);
+    loadConsoleIcons();
     ImDrawList* draw = ImGui::GetBackgroundDrawList();
     const float W = vp->Size.x, H = vp->Size.y - static_cast<float>(menuHeight_);
     const bool narrow = W < theme::px(760.0f);
@@ -1935,7 +1941,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         char clock[16] = "";
         const std::time_t now = std::time(nullptr);
         if (const std::tm* lt = std::localtime(&now)) std::strftime(clock, sizeof clock, "%H:%M", lt);
-        const std::string info = narrow ? std::string(clock) : trf("%d consolas · %d juegos", static_cast<int>(consoles.size()), games) + "   " + clock;
+        const std::string info = narrow ? std::string(clock) : trf("%d consolas · %d juegos", static_cast<int>(consoles.size()) - (counts.all > 0 ? 2 : 0), games) + "   " + clock;
         const float iw = ImGui::CalcTextSize(info.c_str()).x;
         draw->AddText(ImVec2(right - iw, top + pad * 0.5f + title->FontSize + theme::px(8.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), info.c_str());
     }
@@ -2002,12 +2008,37 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                 ImDrawList* d = ImGui::GetWindowDrawList();
                 const ImVec2 b(at.x + cardW, at.y + cardH);
                 const float lift = lit ? -theme::px(10.0f) : 0.0f;
-                theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), systemName(static_cast<ConsoleSystem>(sys)));
+                const bool history = sys == Settings::kTabHistory, favorites = sys == Settings::kTabFavorites;
+                const char* name = history ? tr("Histórico") : favorites ? tr("Favoritos") : systemName(static_cast<ConsoleSystem>(sys));
+                const int total = history ? counts.played : favorites ? counts.favorites : counts.system[sys];
+                theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), name);
                 const float stripH = title->FontSize * 2.6f + ImGui::GetTextLineHeight() + theme::px(14.0f);
+                // The console's icon (the one ScreenScraper has), or a star or a clock for the other two, on the cover.
+                {
+                    const float room = cardH - stripH - theme::px(10.0f);
+                    const ImVec2 mid(at.x + cardW * 0.5f, at.y + lift + theme::px(6.0f) + room * 0.5f);
+                    const float u = std::min(room, cardW * 0.5f) * 0.5f;
+                    if (history) {
+                        d->AddCircleFilled(mid, u, IM_COL32(0, 0, 0, 160), 24);
+                        d->AddCircle(mid, u * 0.9f, cream, 24, 3.0f);
+                        d->AddLine(mid, ImVec2(mid.x, mid.y - u * 0.6f), cream, 3.0f);
+                        d->AddLine(mid, ImVec2(mid.x + u * 0.45f, mid.y), cream, 3.0f);
+                    } else if (favorites) {
+                        d->AddRectFilled(ImVec2(mid.x - u, mid.y - u), ImVec2(mid.x + u, mid.y + u), IM_COL32(0, 0, 0, 160));
+                        drawStar(d, ImVec2(mid.x - u * 0.8f, mid.y - u * 0.8f), u * 1.6f, kFavoriteColour);
+                    } else if (const ConsoleIcon& icon = consoleIcons_[sys]; icon.texture && icon.width > 0 && icon.height > 0) {
+                        const float ih = u * 1.4f, iw = std::min(cardW - theme::px(24.0f), ih * icon.width / icon.height);
+                        const float ihh = iw * icon.height / icon.width;
+                        d->AddRectFilled(ImVec2(mid.x - iw * 0.5f - 6, mid.y - ihh * 0.5f - 6), ImVec2(mid.x + iw * 0.5f + 6, mid.y + ihh * 0.5f + 6),
+                                         IM_COL32(0, 0, 0, 150));
+                        d->AddImage(static_cast<ImTextureID>(icon.texture), ImVec2(mid.x - iw * 0.5f, mid.y - ihh * 0.5f),
+                                    ImVec2(mid.x + iw * 0.5f, mid.y + ihh * 0.5f));
+                    }
+                }
                 d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 210));
                 d->AddText(title, title->FontSize, ImVec2(at.x + theme::px(8.0f), b.y + lift - stripH + theme::px(5.0f)), cream,
-                           systemName(static_cast<ConsoleSystem>(sys)), nullptr, cardW - theme::px(16.0f));
-                const std::string num = trf("%d juegos", counts.system[sys]);
+                           name, nullptr, cardW - theme::px(16.0f));
+                const std::string num = trf("%d juegos", total);
                 d->AddText(ImVec2(at.x + theme::px(8.0f), b.y + lift - ImGui::GetTextLineHeight() - theme::px(4.0f)),
                            theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
                 if (lit) d->AddRect(ImVec2(at.x - 3, at.y + lift - 3), ImVec2(b.x + 3, b.y + lift + 3), gold, 0.0f, 0, 4.0f);
@@ -2846,10 +2877,35 @@ void Ui::drawLibrary(UiActions& out) {
         // The scrollbar always there: appearing only once the description and screenshot
         // arrive, it would narrow the panel and shrink the cover and the screenshot (and,
         // with content just at the edge, bring it back and take it away frame after frame).
-        ImGui::BeginChild("detalles", ImVec2(panelW, 0.0f), ImGuiChildFlags_Borders,
-                          ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(12.0f), theme::px(10.0f)));
+        ImGui::BeginChild("detalles", ImVec2(panelW, 0.0f), ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor();
+        detailAction_ = 0;
         drawLibraryDetails(visible);
         ImGui::EndChild();
+        // What its buttons asked for (they have no `out` of their own).
+        const int detail = detailAction_;
+        detailAction_ = 0;
+        if (detail && libraryView_.selected >= 0 && libraryView_.selected < static_cast<int>(visible.size())) {
+            const Library::Game& g = games[visible[static_cast<size_t>(libraryView_.selected)]];
+            if (detail == 1) {
+                out.cheatsFor = g.path;
+                showCheats_ = true;
+            } else if (familyOf(g.system) == Family::Nintendo && !songsRippedByApp(g.system)) {
+                editorGame_ = g.path;
+                nintendoEditor_.open();
+                showLibrary_ = false;
+            } else {
+                const bool ripped = songsRippedByApp(g.system) && !isNeoGeoPocketGame(g.path);
+                out.editorFor = familyOf(g.system) == Family::Sega || ripped ? g.path : std::string();
+                out.editorElsewhere = ripped;
+                out.openEditor = true;
+                showLibrary_ = false;
+            }
+        }
     }
 
     // The game's menu, opened with the right button, X on the pad or the menu key.
@@ -3006,7 +3062,7 @@ void Ui::drawLibraryRail(const LibraryCounts& n) {
         const char* name = tab == Settings::kTabAll ? tr("Todos") : tab == Settings::kTabHistory ? tr("Histórico")
                            : tab == Settings::kTabFavorites ? tr("Favoritos")
                            : group >= 0 ? familyName(static_cast<Family>(group)) : systemName(static_cast<ConsoleSystem>(tab));
-        need = std::max(need, ImGui::CalcTextSize(name).x + (tab >= 0 ? theme::px(14.0f) : 0.0f));
+        need = std::max(need, ImGui::CalcTextSize(name).x + (tab >= 0 ? theme::px(14.0f) + (consoleIcons_[tab].texture ? ImGui::GetTextLineHeight() * 2.2f : 0.0f) : 0.0f));
     }
     const float wide = need + ImGui::CalcTextSize("0000").x + theme::px(36.0f);
     const float w = std::clamp(wide, theme::px(130.0f), std::max(theme::px(130.0f), ImGui::GetContentRegionAvail().x * 0.34f));
@@ -3036,7 +3092,18 @@ void Ui::drawLibraryRail(const LibraryCounts& n) {
                                                                                     : theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)));
         if (chosen) d->AddRect(ImVec2(at.x + 2, at.y + 2), ImVec2(q.x - 2, q.y - 2), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)), 0.0f, 0, 3.0f);
         const float ty = at.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f;
-        d->AddText(ImVec2(at.x + theme::px(8.0f), ty), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
+        float nameX = at.x + theme::px(8.0f);
+        // A console's own icon before its name, when ScreenScraper's has been downloaded.
+        if (system) {
+            const ConsoleIcon& icon = consoleIcons_[tab];
+            if (icon.texture && icon.width > 0 && icon.height > 0) {
+                const float ih = rowH - theme::px(12.0f), iw = std::min(ih * 1.7f, ih * icon.width / icon.height);
+                d->AddImage(static_cast<ImTextureID>(icon.texture), ImVec2(nameX, at.y + (rowH - ih) * 0.5f),
+                            ImVec2(nameX + iw, at.y + (rowH + ih) * 0.5f));
+                nameX += iw + theme::px(6.0f);
+            }
+        }
+        d->AddText(ImVec2(nameX, ty), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
         const std::string num = std::to_string(count);
         d->AddText(ImVec2(at.x + rowW - ImGui::CalcTextSize(num.c_str()).x - theme::px(8.0f), ty), chosen ? theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)) : theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), num.c_str());
         if (system) ImGui::Unindent(theme::px(14.0f));
@@ -3579,7 +3646,7 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
                     const ConsoleIcon& icon = consoleIcons_[static_cast<int>(g.system)];
                     if (icon.texture && icon.width > 0 && icon.height > 0) {
                         const float ih = ImGui::GetTextLineHeight() * 1.5f;
-                        const float iw = std::min(ih * 3.0f, ih * icon.width / icon.height);
+                        const float iw = std::min(ih * 1.7f, ih * icon.width / icon.height);
                         ImGui::Image(static_cast<ImTextureID>(icon.texture), ImVec2(iw, ih));
                         ImGui::SameLine();
                     }
@@ -3601,26 +3668,7 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
         if (!d && gameInfo_.detailsBusy()) ImGui::TextDisabled("%s", tr("Descargando los datos de los juegos..."));
     }
     ImGui::Spacing();
-    // The button to play it and, next to it, the star that marks it as a favourite or
-    // takes it out of them.
-    const float starW = ImGui::GetFrameHeight() * 1.6f;
-    if (theme::primaryButton(tr("Jugar"), std::max(40.0f, width - starW - ImGui::GetStyle().ItemSpacing.x))) libraryView_.load = n;
-    {
-        ImGui::SameLine();
-        const bool favorite = isFavorite(g);
-        const float h = ImGui::GetItemRectSize().y;
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        if (ImGui::Button("##favorito", ImVec2(starW, h))) {
-            settings_.setFavorite(g.path, !favorite);
-            pendingSave_ = true;
-        }
-        const float s = h * 0.62f;
-        drawStar(draw, ImVec2(at.x + (starW - s) * 0.5f, at.y + (h - s) * 0.5f), s,
-                 favorite ? kFavoriteColour : IM_COL32(120, 120, 130, 255));
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos"));
-    }
-    // The media downloaded from ScreenScraper (covers, sleeves, screenshots, videos...) and,
-    // when it has its video, a play button that shows it in front of everything.
+    // The chips, as the mock-up's: Mapas, Música, Medios and Vídeo, each when the game has it.
     {
         const double now = ImGui::GetTime();
         if (g.path != videoFor_ || now - videoChecked_ > 3.0) {
@@ -3631,50 +3679,63 @@ void Ui::drawLibraryDetails(const std::vector<size_t>& visible) {
             videoFile_ = !dir.empty() && std::filesystem::is_regular_file(std::filesystem::u8path(dir + "video.mp4"), ec)
                              ? dir + "video.mp4" : std::string();
         }
-        const bool hasVideo = !videoFile_.empty();
-        const float gap = ImGui::GetStyle().ItemSpacing.x;
-        const float half = hasVideo ? (width - gap) * 0.5f : width;
-        if (ImGui::Button(tr("Medios..."), ImVec2(half, 0))) openMedia(visible[static_cast<size_t>(n)]);
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("Carátulas, imágenes, vídeos y demás que se han descargado\nde ScreenScraper, y descargar lo que falte."));
-        if (hasVideo) {
-            ImGui::SameLine();
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            const float h = ImGui::GetFrameHeight();
-            if (ImGui::Button("##video", ImVec2(half, 0))) playVideo(videoFile_, g.title);
-            const char* label = tr("Vídeo");
-            const float s = h * 0.5f, tw = ImGui::CalcTextSize(label).x;
-            const float x0 = at.x + (half - (s + 6.0f + tw)) * 0.5f;
-            draw->AddTriangleFilled(ImVec2(x0, at.y + (h - s) * 0.5f), ImVec2(x0, at.y + (h + s) * 0.5f),
-                                    ImVec2(x0 + s * 0.9f, at.y + h * 0.5f), ImGui::GetColorU32(ImGuiCol_Text));
-            draw->AddText(ImVec2(x0 + s + 6.0f, at.y + (h - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), label);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Reproduce el vídeo descargado de ScreenScraper"));
-        }
-    }
-    if (hasLevelMaps(g.system, g.title, g.stem)) {
-        // Under the button, a map and a button to play with it over the game.
-        const float s = ImGui::GetTextLineHeight();
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        drawMapIcon(draw, ImVec2(at.x, at.y + (ImGui::GetFrameHeight() - s) * 0.5f), s, kMapColour);
-        ImGui::Dummy(ImVec2(s, ImGui::GetFrameHeight()));
-        ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Jugar con el mapa"))) {
+        const float right = ImGui::GetCursorScreenPos().x + width;
+        bool first = true;
+        auto chip = [&](const char* label, const char* tip) {
+            const float w = ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2;
+            if (!first && ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + w <= right) ImGui::SameLine();
+            first = false;
+            const bool pressed = ImGui::Button(label);
+            if (tip && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
+            return pressed;
+        };
+        if (hasLevelMaps(g.system, g.title, g.stem) &&
+            chip(tr("Mapas"), tr("plumemu lee sus niveles enteros del juego: lo abre con el mapa encima,\ncentrado en ti. Se muestra u oculta con N."))) {
             libraryView_.load = n;
             libraryView_.loadWithMap = true;
         }
+        if (gamesWithMusic().count(g.stem) && chip(tr("Música"), tr("Sus canciones, en el Editor de instrumentos."))) detailAction_ = 3;
+        if (chip(tr("Medios..."), tr("Carátulas, imágenes, vídeos y demás que se han descargado\nde ScreenScraper, y descargar lo que falte."))) openMedia(visible[static_cast<size_t>(n)]);
+        if (!videoFile_.empty() && chip(tr("Vídeo"), tr("Reproduce el vídeo descargado de ScreenScraper"))) playVideo(videoFile_, g.title);
+    }
+    ImGui::Spacing();
+    // JUGAR, big and red with its triangle, then Favorito and Trucos side by side.
+    {
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const float h = std::floor(ImGui::GetFrameHeight() * 1.5f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, (h - ImGui::GetTextLineHeight()) * 0.5f));
+        if (theme::primaryButton(tr("Jugar"), width)) libraryView_.load = n;
+        ImGui::PopStyleVar();
+        const float t = h * 0.3f;
+        draw->AddTriangleFilled(ImVec2(at.x + h * 0.5f, at.y + h * 0.5f - t), ImVec2(at.x + h * 0.5f, at.y + h * 0.5f + t),
+                                ImVec2(at.x + h * 0.5f + t * 1.6f, at.y + h * 0.5f), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)));
+    }
+    {
+        const float gap = ImGui::GetStyle().ItemSpacing.x, half = (width - gap) * 0.5f;
+        const bool favorite = isFavorite(g);
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const float h = ImGui::GetFrameHeight();
+        if (favorite) ImGui::PushStyleColor(ImGuiCol_Button, theme::tint(IM_COL32(0x8A, 0x6A, 0x10, 255)));
+        if (ImGui::Button("##favorito", ImVec2(half, 0))) {
+            settings_.setFavorite(g.path, !favorite);
+            pendingSave_ = true;
+        }
+        if (favorite) ImGui::PopStyleColor();
+        const char* label = tr("Favorito");
+        const float s = h * 0.55f, tw = ImGui::CalcTextSize(label).x;
+        const float x0 = at.x + (half - (s + 6.0f + tw)) * 0.5f;
+        drawStar(draw, ImVec2(x0, at.y + (h - s) * 0.5f), s, favorite ? kFavoriteColour : IM_COL32(150, 150, 160, 255));
+        draw->AddText(ImVec2(x0 + s + 6.0f, at.y + (h - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), label);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos"));
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Trucos"), ImVec2(half, 0))) detailAction_ = 1;
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", tr("plumemu lee sus niveles enteros del juego: lo abre con el mapa encima,\n"
-                                       "centrado en ti. Se muestra u oculta con N o en el menú Juego."));
+            ImGui::SetTooltip("%s", tr("Se aplican al abrir el juego. Se cambian en Trucos..., en el menú del juego."));
     }
     if (const auto c = gamesWithCheats().find(g.stem); c != gamesWithCheats().end()) {
-        // Under the button, a bolt and how many.
-        const float s = ImGui::GetTextLineHeight();
-        drawCheatIcon(draw, ImGui::GetCursorScreenPos(), s, kCheatColour);
-        ImGui::Dummy(ImVec2(s, s));
-        ImGui::SameLine();
-        ImGui::TextUnformatted(trf(c->second == 1 ? N_("%d truco activo") : N_("%d trucos activos"), c->second).c_str());
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Se aplican al abrir el juego. Se cambian en Trucos..., en el menú del juego."));
+        ImGui::TextDisabled("%s", trf(c->second == 1 ? N_("%d truco activo") : N_("%d trucos activos"), c->second).c_str());
     }
+    ImGui::Spacing();
 
     if (sheet.snap && sheet.width > 0 && sheet.height > 0) {
         ImGui::Spacing();

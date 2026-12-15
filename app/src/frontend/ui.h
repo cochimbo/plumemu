@@ -415,6 +415,7 @@ private:
     int heldCode_ = 0;
     double heldSince_ = 0, heldNext_ = 0;
     void repeatHeldDirection();
+    int detailAction_ = 0;  // what the library's side panel asked for: 1 the cheats, 3 the instrument editor
     // 0 the grid, 1 the list, 2 the 3D boxes.
     void setLibraryView(int view);
     void buildFonts();
