@@ -79,6 +79,13 @@ msgstr ""
 "vert, fenêtre cyan, sprites rouge, fond gris ; jaunâtre s'il a\n"
 "la priorité haute) ; ce ne sont pas les couleurs du jeu."
 
+msgid ""
+"A o Intro: jugar   X: opciones   B o Esc: volver\n"
+"L / R: consola   Select: vista"
+msgstr ""
+"A ou Entrée : jouer   X : options   B ou Échap : retour\n"
+"L / R : console   Select : vue"
+
 msgid "A: abrir"
 msgstr "A : ouvrir"
 

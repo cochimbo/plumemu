@@ -393,6 +393,9 @@ void hint(const char* text) {
         ImVec2 start = ImGui::GetCursorScreenPos();
         start.y += ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset;  // after SameLine by a button
         float x = start.x;
+        float y = start.y;
+        // The right edge: the window's, less a margin; a word that would cross it starts a new row.
+        const float maxX = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x - 8.0f;
         // Word by word: a pad button's name (A, L1, Start...) on its own, before any ':'
         // or ',', is drawn as the button.
         for (const char* s = p; s < eol;) {
@@ -403,19 +406,23 @@ void hint(const char* text) {
             }
             const char* e = s;
             while (e < eol && *e != ' ') ++e;
+            if (x > start.x && x + ImGui::CalcTextSize(s, e).x + line > maxX) {
+                x = start.x;
+                y += line + 2;
+            }
             const char* name = e;
             while (name > s && (name[-1] == ':' || name[-1] == ',' || name[-1] == ';')) --name;
             if (isPadButton(s, static_cast<size_t>(name - s))) {
-                x += padButton(d, ImVec2(x, start.y), line, s, static_cast<size_t>(name - s)) + 1;
+                x += padButton(d, ImVec2(x, y), line, s, static_cast<size_t>(name - s)) + 1;
                 s = name;
             }
             if (s < e) {
-                d->AddText(ImVec2(x, start.y), dim, s, e);
+                d->AddText(ImVec2(x, y), dim, s, e);
                 x += ImGui::CalcTextSize(s, e).x;
             }
             s = e;
         }
-        ImGui::Dummy(ImVec2(x - start.x, line + 2));
+        ImGui::Dummy(ImVec2(maxX - start.x, y - start.y + line + 2));
         p = *eol ? eol + 1 : eol;
     }
 }

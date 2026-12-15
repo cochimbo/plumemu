@@ -2831,11 +2831,19 @@ void Ui::drawLibraryFoot() {
     d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + 4), IM_COL32(0x3B, 0x4A, 0x8F, 0xFF));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + theme::px(14.0f), origin.y + theme::px(12.0f)));
     ImGui::Indent(theme::px(14.0f));
-    theme::hint(romLoaded_
-                    ? tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
-                         "B o Esc: volver al juego   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D")
-                    : tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
-                         "Esc: cerrar   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D"));
+    const char* full = romLoaded_
+                           ? tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
+                                "B o Esc: volver al juego   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D")
+                           : tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
+                                "Esc: cerrar   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D");
+    // Too narrow for the whole hints (in the theme's pad-button style they are wide): the essentials.
+    const char* eol = std::strchr(full, '\n');
+    if (ImGui::CalcTextSize(full, eol).x + theme::px(80.0f) > ImGui::GetWindowSize().x) {
+        theme::hint(tr("A o Intro: jugar   X: opciones   B o Esc: volver\nL / R: consola   Select: vista"));
+        ImGui::Unindent(theme::px(14.0f));
+        return;
+    }
+    theme::hint(full);
     ImGui::Unindent(theme::px(14.0f));
 }
 
