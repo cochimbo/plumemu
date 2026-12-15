@@ -180,7 +180,7 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
         d->AddText(title, big, at, theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), word);
     }
     // The pages, one under another (in rows when narrow).
-    const float rowH = std::floor(ImGui::GetTextLineHeight() * (narrow ? 1.6f : 1.9f));
+    const float rowH = std::floor(ImGui::GetTextLineHeight() * (narrow ? 1.6f : 2.5f));
     float y = origin.y + (narrow ? pad * 1.3f : pad * 1.6f) + big + theme::px(14.0f);
     float rowX = origin.x + pad;
     for (int t = 0; t < StateMenu::kTabs; ++t) {
@@ -211,8 +211,41 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
                                      ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)));
             }
         }
-        d->AddText(ImVec2(a.x + (narrow ? rowH * 0.65f : 12 + rowH * 0.45f), a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f),
-                   theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
+        // The page's icon (8x8 pixels), its name and, under it, what it is set to.
+        {
+            static const unsigned char kIcons[StateMenu::kTabs][8] = {
+                {0x7E, 0x81, 0xBD, 0xA5, 0xBD, 0x81, 0x7E, 0x00},  // the slots: a floppy
+                {0x7E, 0x42, 0x5A, 0x5A, 0x42, 0x7E, 0x18, 0x3C},  // the picture: a screen on its stand
+                {0x18, 0x3C, 0x7E, 0xFF, 0x7E, 0x3C, 0x18, 0x00},  // 3D: a gem
+                {0x08, 0x1C, 0xF8, 0xF8, 0xF8, 0x1C, 0x08, 0x00},  // the sound: a speaker
+                {0x00, 0xCC, 0x66, 0x33, 0x66, 0xCC, 0x00, 0x00},  // the speed: double arrow
+                {0x18, 0xDB, 0x7E, 0x66, 0x66, 0x7E, 0xDB, 0x18},  // the system: a gear
+            };
+            const float u = std::max(2.0f, std::floor(rowH * 0.5f / 8.0f));
+            const float ix = a.x + 14.0f + (chosen ? rowH * 0.3f : 0.0f);
+            const ImVec2 ip(ix, a.y + (rowH - u * 8) * 0.5f);
+            if (!narrow)
+                for (int ry = 0; ry < 8; ++ry)
+                    for (int rx = 0; rx < 8; ++rx)
+                        if (kIcons[t][ry] & (0x80 >> rx))
+                            d->AddRectFilled(ImVec2(ip.x + rx * u, ip.y + ry * u), ImVec2(ip.x + (rx + 1) * u, ip.y + (ry + 1) * u),
+                                             theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)));
+            char summary[64] = "";
+            switch (t) {
+                case 0: std::snprintf(summary, sizeof summary, "%s %d", tr("Ranura"), settings_.stateSlot); break;
+                case 1: std::snprintf(summary, sizeof summary, "%s", settings_.view.c_str()); break;
+                case 2: std::snprintf(summary, sizeof summary, "%s", settings_.render.pseudo3d ? tr("activado") : tr("desactivado")); break;
+                case 3: std::snprintf(summary, sizeof summary, "%s %d %%", tr("Volumen"), settings_.volume); break;
+                case 4: std::snprintf(summary, sizeof summary, "x%d / %d %%", settings_.fastForward, settings_.slowMotion); break;
+                default: break;
+            }
+            const float tx = narrow ? a.x + rowH * 0.65f : ix + u * 8 + 12.0f;
+            const float lh = ImGui::GetTextLineHeight();
+            const bool two = !narrow && summary[0];
+            const float ty = a.y + (two ? (rowH - lh * 2.0f) * 0.5f : (rowH - lh) * 0.5f);
+            d->AddText(ImVec2(tx, ty), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), name);
+            if (two) d->AddText(ImVec2(tx, ty + lh), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), summary);
+        }
         ImGui::PopID();
         if (narrow) rowX += w + theme::px(6.0f);
         else y += rowH + theme::px(8.0f);

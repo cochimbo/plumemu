@@ -1275,6 +1275,9 @@ msgstr "Clear all"
 msgid "Qué descargar"
 msgstr "What to download"
 
+msgid "Ranura"
+msgstr "Slot"
+
 msgid "Ranura %d"
 msgstr "Slot %d"
 

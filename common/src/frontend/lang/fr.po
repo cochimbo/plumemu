@@ -1275,6 +1275,9 @@ msgstr "Tout enlever"
 msgid "Qué descargar"
 msgstr "Que télécharger"
 
+msgid "Ranura"
+msgstr "Emplacement"
+
 msgid "Ranura %d"
 msgstr "Emplacement %d"
 

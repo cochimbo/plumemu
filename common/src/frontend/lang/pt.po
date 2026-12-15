@@ -1275,6 +1275,9 @@ msgstr "Tirar todos"
 msgid "Qué descargar"
 msgstr "O que descarregar"
 
+msgid "Ranura"
+msgstr "Compartimento"
+
 msgid "Ranura %d"
 msgstr "Slot %d"
 
