@@ -2646,9 +2646,12 @@ void Ui::drawLibrary(UiActions& out) {
     // The covers' size, at the right end of that line: smaller ones fit more to a row.
     if (libraryView == 0) {
         const char* label = tr("Tamaño");
-        const float sliderW = 160.0f;
+        const float sliderW = theme::px(160.0f);
         const float w = sliderW + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label).x;
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - w));
+        // On the same line only if the room is there; else on a line of its own, at the right end.
+        const float right = ImGui::GetWindowContentRegionMax().x - w;
+        if (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetStyle().ItemSpacing.x < right) ImGui::SameLine(right);
+        else ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), right));
         ImGui::SetNextItemWidth(sliderW);
         ImGui::SliderInt(label, &settings_.libraryCoverWidth, Settings::kMinCoverWidth, Settings::kMaxCoverWidth, "",
                          ImGuiSliderFlags_AlwaysClamp);
@@ -2856,7 +2859,17 @@ void Ui::drawLibraryHeader(UiActions& out) {
 // The consoles' list: all, history, favourites, then each maker and its consoles, with their
 // counts. The pad's L and R and the mouse change the one chosen.
 void Ui::drawLibraryRail(const LibraryCounts& n) {
-    const float w = std::clamp(ImGui::GetContentRegionAvail().x * 0.13f, theme::px(130.0f), theme::px(220.0f));
+    // As wide as the longest name needs (with its indent and its count), within a third of the room.
+    float need = 0;
+    for (const int tab : shownLibraryTabs(n)) {
+        const int group = Settings::tabGroup(tab);
+        const char* name = tab == Settings::kTabAll ? tr("Todos") : tab == Settings::kTabHistory ? tr("Histórico")
+                           : tab == Settings::kTabFavorites ? tr("Favoritos")
+                           : group >= 0 ? familyName(static_cast<Family>(group)) : systemName(static_cast<ConsoleSystem>(tab));
+        need = std::max(need, ImGui::CalcTextSize(name).x + (tab >= 0 ? theme::px(14.0f) : 0.0f));
+    }
+    const float wide = need + ImGui::CalcTextSize("0000").x + theme::px(36.0f);
+    const float w = std::clamp(wide, theme::px(130.0f), std::max(theme::px(130.0f), ImGui::GetContentRegionAvail().x * 0.34f));
     ImGui::BeginChild("consolas", ImVec2(w, 0), ImGuiChildFlags_None);
     for (const int tab : shownLibraryTabs(n)) {
         const int group = Settings::tabGroup(tab);
