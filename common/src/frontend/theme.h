@@ -33,6 +33,8 @@ void setLooksFolder(const std::string& folder);  // and (re)reads it
 const std::string& looksFolder();
 // The look in use (by name; the first one when unknown). Takes effect on the next apply().
 void setLook(const std::string& name);
+// A colour of the default palette as it would look under `look` (for the previews in the list).
+ImU32 tintWith(const Look& look, ImU32 color);
 const Look& look();
 // A colour drawn for the default palette, as the look in use shows it.
 ImU32 tint(ImU32 color);

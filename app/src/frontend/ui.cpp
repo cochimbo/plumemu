@@ -765,16 +765,42 @@ void Ui::drawMenuBar(const UiState& state, UiActions& out) {
 // Apariencia: the colours and typefaces (a look), the size of the letters and the background.
 void Ui::drawMenuLook(const UiState&, UiActions& out) {
     ImGui::TextDisabled("%s", tr("Los colores y las tipografías de todo el programa."));
-    for (const theme::Look& l : theme::looks()) {
-        const bool chosen = l.name == settings_.look;
-        if (ImGui::Selectable(l.name.c_str(), chosen)) {
-            settings_.look = l.name;
-            theme::setLook(l.name);
-            theme::apply(scale_);
-            fontsDirty_ = true;
-            out.settingsChanged = true;
+    {
+        // A card per look: its sky, its plate, its red and its gold, side by side, and its name.
+        const float cardW = theme::px(150.0f), cardH = theme::px(72.0f), gap = ImGui::GetStyle().ItemSpacing.x;
+        const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        bool firstCard = true;
+        for (const theme::Look& l : theme::looks()) {
+            if (!firstCard && ImGui::GetItemRectMax().x + gap + cardW <= right) ImGui::SameLine();
+            firstCard = false;
+            ImGui::PushID(l.name.c_str());
+            const ImVec2 a = ImGui::GetCursorScreenPos();
+            if (ImGui::InvisibleButton("##tema", ImVec2(cardW, cardH))) {
+                settings_.look = l.name;
+                theme::setLook(l.name);
+                theme::apply(scale_);
+                fontsDirty_ = true;
+                out.settingsChanged = true;
+            }
+            const bool chosen = l.name == settings_.look, lit = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+            ImDrawList* d = ImGui::GetWindowDrawList();
+            const ImVec2 b(a.x + cardW, a.y + cardH);
+            d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
+            d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), theme::tintWith(l, IM_COL32(0x0B, 0x10, 0x30, 255)));
+            const ImU32 swatch[] = {theme::tintWith(l, IM_COL32(0x2A, 0x31, 0x70, 255)), theme::tintWith(l, IM_COL32(0xC2, 0x26, 0x1E, 255)),
+                                    theme::tintWith(l, IM_COL32(0xFF, 0xD2, 0x3A, 255)), theme::tintWith(l, IM_COL32(0x4A, 0x7C, 0xD0, 255))};
+            const float sw = (cardW - 12.0f - 3.0f * 4.0f) / 4.0f;
+            for (int i = 0; i < 4; ++i)
+                d->AddRectFilled(ImVec2(a.x + 6 + i * (sw + 4.0f), a.y + 6), ImVec2(a.x + 6 + i * (sw + 4.0f) + sw, a.y + 6 + cardH * 0.34f), swatch[i]);
+            d->AddText(ImVec2(a.x + 8, b.y - ImGui::GetTextLineHeight() - 6.0f), theme::tintWith(l, IM_COL32(0xF4, 0xE9, 0xC8, 255)), l.name.c_str(),
+                       nullptr);
+            if (chosen || lit)
+                d->AddRect(ImVec2(a.x + 1, a.y + 1), ImVec2(b.x - 1, b.y - 1), chosen ? theme::tint(IM_COL32(0xFF, 0xD2, 0x3A, 255)) : IM_COL32(255, 255, 255, 160),
+                           0.0f, 0, chosen ? 4.0f : 2.0f);
+            ImGui::PopID();
         }
     }
+    ImGui::Spacing();
     ImGui::Separator();
     if (ImGui::BeginCombo(tr("Tamaño de la interfaz"), uiScaleName([&] {
                               int i = 0;
@@ -2455,7 +2481,7 @@ void Ui::drawLibraryConsoles(int group, const LibraryCounts& n) {
     const ImGuiStyle& style = ImGui::GetStyle();
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const float iconH = std::round(ImGui::GetFontSize() * 1.3f);
-    const float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
     bool first = true;
     for (const int tab : chips) {
         const bool all = tab < 0;

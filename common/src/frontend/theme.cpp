@@ -188,6 +188,14 @@ ImU32 tint(ImU32 color) {
     return ImGui::ColorConvertFloat4ToU32(out);
 }
 
+ImU32 tintWith(const Look& look, ImU32 color) {
+    const Look saved = gLook;
+    gLook = look;
+    const ImU32 out = tint(color);
+    gLook = saved;
+    return out;
+}
+
 namespace {
 
 std::vector<Look> gBuiltIn, gAll;
