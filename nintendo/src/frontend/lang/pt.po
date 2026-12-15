@@ -179,21 +179,11 @@ msgid "Graves, medios y agudos del sintetizador, aquí y en los juegos."
 msgstr "Graves, médios e agudos do sintetizador, aqui e nos jogos."
 
 msgid ""
-"Guarda la canción que suena en el juego como un .spc (Grabación 01...) y la abre\n"
-"aquí: sigue sonando como en el juego, sin él."
-msgstr ""
-"Guarda a música que toca no jogo como um .spc (Gravação 01...) e abre-a\n"
-"aqui: continua a tocar como no jogo, sem ele."
-
-msgid ""
 "Guarda la mezcla (los instrumentos elegidos para cada canción) en MP3: dos vueltas a su bucle\n"
 "y se apaga. En %smp3/."
 msgstr ""
 "Salva a mixagem (os instrumentos escolhidos para cada música) em MP3: duas voltas no seu loop\n"
 "e vai sumindo. Em %smp3/."
-
-msgid "Guardar lo que suena"
-msgstr "Guardar o que está a tocar"
 
 msgid "Guitarras"
 msgstr "Guitarras"
@@ -222,8 +212,8 @@ msgstr "Instrumento GM"
 msgid "Instrumentos (elige uno para cambiarlo)"
 msgstr "Instrumentos (escolha um para mudá-lo)"
 
-msgid "Juega hasta que suene la canción que quieres probar y pulsa Guardar lo que suena, o abre un .spc con su música, de snesmusic.org por ejemplo. Aquí saldrán sus instrumentos; también los que suenan mientras juegas con el sintetizador puesto."
-msgstr "Jogue até tocar a música que quer testar e carregue em Guardar o que está a tocar, ou abra um .spc com a sua música, do snesmusic.org por exemplo. Aqui aparecerão os seus instrumentos; também os que tocam enquanto joga com o sintetizador ligado."
+msgid "Abre un .spc con su música, de snesmusic.org por ejemplo. Aquí saldrán sus instrumentos; también los que suenan mientras juegas con el sintetizador puesto."
+msgstr "Abra um .spc com a sua música, do snesmusic.org por exemplo. Aqui aparecerão os seus instrumentos; também os que tocam enquanto joga com o sintetizador ligado."
 
 msgid "Juega hasta que suene lo que quieres probar y pulsa Parar. Para usar el teclado en el juego, haz clic fuera de esta ventana."
 msgstr "Jogue até tocar o que você quer testar e clique em Parar. Para usar o teclado no jogo, clique fora desta janela."

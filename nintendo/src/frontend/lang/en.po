@@ -179,21 +179,11 @@ msgid "Graves, medios y agudos del sintetizador, aquí y en los juegos."
 msgstr "The synthesizer's bass, mids and treble, here and in the games."
 
 msgid ""
-"Guarda la canción que suena en el juego como un .spc (Grabación 01...) y la abre\n"
-"aquí: sigue sonando como en el juego, sin él."
-msgstr ""
-"Saves the song playing in the game as an .spc (Recording 01...) and opens it\n"
-"here: it goes on playing as in the game, without it."
-
-msgid ""
 "Guarda la mezcla (los instrumentos elegidos para cada canción) en MP3: dos vueltas a su bucle\n"
 "y se apaga. En %smp3/."
 msgstr ""
 "Saves the mix (the instruments chosen for each song) as MP3: twice round its loop,\n"
 "then it fades out. In %smp3/."
-
-msgid "Guardar lo que suena"
-msgstr "Save what's playing"
 
 msgid "Guitarras"
 msgstr "Guitar"
@@ -222,8 +212,8 @@ msgstr "GM instrument"
 msgid "Instrumentos (elige uno para cambiarlo)"
 msgstr "Instruments (choose one to change it)"
 
-msgid "Juega hasta que suene la canción que quieres probar y pulsa Guardar lo que suena, o abre un .spc con su música, de snesmusic.org por ejemplo. Aquí saldrán sus instrumentos; también los que suenan mientras juegas con el sintetizador puesto."
-msgstr "Play until the song you want to try is playing and press Save what's playing, or open an .spc with its music, from snesmusic.org for example. Its instruments will show up here; also the ones playing while you play with the synthesizer on."
+msgid "Abre un .spc con su música, de snesmusic.org por ejemplo. Aquí saldrán sus instrumentos; también los que suenan mientras juegas con el sintetizador puesto."
+msgstr "Open an .spc with its music, from snesmusic.org for example. Its instruments will show up here; also the ones playing while you play with the synthesizer on."
 
 msgid "Juega hasta que suene lo que quieres probar y pulsa Parar. Para usar el teclado en el juego, haz clic fuera de esta ventana."
 msgstr "Play until what you want to try is heard, then press Stop. To use the keyboard in the game, click outside this window."
