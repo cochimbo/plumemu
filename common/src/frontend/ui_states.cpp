@@ -251,6 +251,28 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
         else y += rowH + theme::px(8.0f);
     }
     if (narrow) y += rowH + theme::px(10.0f);
+    // Two ways out, for the mouse (the pad closes with B, and System has Stop): back to the game, or to the library.
+    if (!narrow) {
+        auto exitRow = [&](const char* id, const char* label, ImU32 fill) {
+            const ImVec2 a(origin.x + pad, y), b(a.x + menuW, a.y + rowH * 0.7f);
+            ImGui::SetCursorScreenPos(a);
+            const bool pressed = ImGui::InvisibleButton(id, ImVec2(menuW, rowH * 0.7f));
+            const bool hot = ImGui::IsItemHovered();
+            d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
+            d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), hot ? theme::tint(IM_COL32(0x2A, 0x3A, 0x8A, 255)) : fill);
+            d->AddText(ImVec2(a.x + 14.0f, a.y + (rowH * 0.7f - ImGui::GetTextLineHeight()) * 0.5f), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), label);
+            y += rowH * 0.7f + theme::px(8.0f);
+            return pressed;
+        };
+        y += theme::px(10.0f);
+        if (exitRow("##continuar", tr("Continuar"), theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)))) stateMenu_.open = false;
+        if (state.romLoaded && !state.netPlaying &&
+            exitRow("##salir", tr("Salir a la biblioteca"), theme::tint(IM_COL32(0x1A, 0x25, 0x52, 255)))) {
+            out.stop = true;
+            stateMenu_.open = false;
+            if (!showLibrary_) toggleLibrary();
+        }
+    }
     stateMenu_.tabChanged = false;
     // The chosen page.
     const float footH = ImGui::GetTextLineHeight() + theme::px(36.0f);

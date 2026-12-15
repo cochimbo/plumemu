@@ -419,6 +419,9 @@ msgstr "Contador de FPS ativado"
 msgid "Contador de FPS desactivado"
 msgstr "Contador de FPS desativado"
 
+msgid "Continuar"
+msgstr "Continuar"
+
 msgid "Contrabajo"
 msgstr "Contrabaixo"
 
@@ -1358,6 +1361,9 @@ msgstr "Run-ahead desativado: o computador não chega a tempo com ele."
 
 msgid "Run-ahead desactivado: no se pudo volver al fotograma actual."
 msgstr "Run-ahead desativado: não foi possível voltar ao quadro atual."
+
+msgid "Salir a la biblioteca"
+msgstr "Sair para a biblioteca"
 
 msgid "Salir de la partida"
 msgstr "Sair da partida"

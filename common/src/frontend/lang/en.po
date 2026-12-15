@@ -419,6 +419,9 @@ msgstr "FPS counter on"
 msgid "Contador de FPS desactivado"
 msgstr "FPS counter off"
 
+msgid "Continuar"
+msgstr "Continue"
+
 msgid "Contrabajo"
 msgstr "Contrabass"
 
@@ -1358,6 +1361,9 @@ msgstr "Run-ahead off: the computer cannot keep up with it."
 
 msgid "Run-ahead desactivado: no se pudo volver al fotograma actual."
 msgstr "Run-ahead turned off: could not go back to the current frame."
+
+msgid "Salir a la biblioteca"
+msgstr "Exit to the library"
 
 msgid "Salir de la partida"
 msgstr "Leave the game"
