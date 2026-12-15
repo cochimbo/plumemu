@@ -636,4 +636,85 @@ bool beginScreen(const char* name, bool* open, int extraFlags) {
     return ImGui::Begin(name, open, flags);
 }
 
+
+RowResult optionRow(const char* id, const char* label, const char* value, RowKind kind, float fraction, bool on, bool selected,
+                    bool enabled) {
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const float h = std::floor(ImGui::GetTextLineHeight() * 1.9f);
+    const float w = ImGui::GetContentRegionAvail().x;
+    const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + w, a.y + h);
+    const float line = ImGui::GetTextLineHeight();
+    RowResult r;
+    ImGui::PushID(id);
+    // The plate: black frame, dark fill; the chosen one has the gold frame and a lighter fill.
+    ImGui::InvisibleButton("##fila", ImVec2(w, h), ImGuiButtonFlags_AllowOverlap);
+    const bool hovered = ImGui::IsItemHovered();
+    r.clicked = ImGui::IsItemClicked();
+    d->AddRectFilled(a, b, kInk);
+    d->AddRectFilled(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), selected ? kPlate : hovered ? tint(IM_COL32(0x10, 0x18, 0x44, 0xFF)) : kPanel);
+    if (selected) d->AddRect(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), kGold, 0.0f, 0, 3.0f);
+    const ImU32 text = enabled ? kCream : (kCream & 0x00FFFFFF) | (0x70u << 24);
+    const ImU32 muted = enabled ? kMuted : (kMuted & 0x00FFFFFF) | (0x70u << 24);
+    const float ty = a.y + (h - line) * 0.5f;
+    const char* labelEnd = label + std::min(std::strlen(label), std::strcspn(label, "#"));
+    d->AddText(ImVec2(a.x + h * 0.4f, ty), text, label, labelEnd);
+    // The control, in the right 44 % of the plate.
+    const float zoneW = std::max(w * 0.44f, h * 4.0f);
+    const float zx = b.x - zoneW - h * 0.3f;
+    ImGuiStorage* st = ImGui::GetStateStorage();
+    (void)st;
+    if (kind == RowKind::Toggle) {
+        const float sw = h * 1.5f, sh = h * 0.6f;
+        const ImVec2 sa(b.x - h * 0.4f - sw, a.y + (h - sh) * 0.5f), sb(sa.x + sw, sa.y + sh);
+        ImGui::SetCursorScreenPos(sa);
+        if (ImGui::InvisibleButton("##sw", ImVec2(sw, sh))) r.toggled = true;
+        d->AddRectFilled(sa, sb, kInk);
+        d->AddRectFilled(ImVec2(sa.x + 2, sa.y + 2), ImVec2(sb.x - 2, sb.y - 2), on && enabled ? tint(IM_COL32(0x2A, 0x8A, 0x3A, 0xFF)) : tint(IM_COL32(0x2A, 0x31, 0x70, 0xFF)));
+        const float k = sh - 6;  // the knob
+        const float kx = on ? sb.x - 3 - k : sa.x + 3;
+        d->AddRectFilled(ImVec2(kx, sa.y + 3), ImVec2(kx + k, sa.y + 3 + k), kCream);
+    } else if (kind == RowKind::Amount) {
+        const float vw = ImGui::CalcTextSize(value).x;
+        const float bw = std::max(h * 2.0f, zoneW - vw - h * 0.5f), bh = h * 0.5f;
+        const ImVec2 ba(zx, a.y + (h - bh) * 0.5f), bb(ba.x + bw, ba.y + bh);
+        ImGui::SetCursorScreenPos(ba);
+        ImGui::InvisibleButton("##barra", ImVec2(bw, bh));
+        if (ImGui::IsItemActive() && enabled) r.fraction = std::clamp((ImGui::GetIO().MousePos.x - ba.x - 3) / (bw - 6), 0.0f, 1.0f);
+        d->AddRectFilled(ba, bb, kInk);
+        d->AddRectFilled(ImVec2(ba.x + 2, ba.y + 2), ImVec2(bb.x - 2, bb.y - 2), kPanel);
+        // Blocks, every four points: the filled ones in red.
+        const float inner = bw - 8, block = std::max(3.0f, std::floor(h * 0.18f)), gap = 1.0f;
+        const int blocks = std::max(1, static_cast<int>(inner / (block + gap)));
+        const int lit = static_cast<int>(std::round(std::clamp(fraction, 0.0f, 1.0f) * blocks));
+        for (int i = 0; i < blocks; ++i) {
+            const float x = ba.x + 4 + i * (block + gap);
+            d->AddRectFilled(ImVec2(x, ba.y + 4), ImVec2(x + block, bb.y - 4), i < lit ? (enabled ? kRed : muted) : tint(IM_COL32(0x1A, 0x25, 0x52, 0xFF)));
+        }
+        d->AddText(ImVec2(bb.x + h * 0.25f, ty), muted, value);
+    } else if (kind == RowKind::Choice) {
+        const float ax = b.x - h * 0.4f - h * 0.5f;  // the right arrow's centre
+        const float lx = zx + h * 0.3f;               // the left one's
+        const float cy = a.y + h * 0.5f, t = h * 0.2f;
+        auto arrow = [&](float cx, int dir, const char* name) {
+            ImGui::SetCursorScreenPos(ImVec2(cx - h * 0.4f, a.y));
+            if (ImGui::InvisibleButton(name, ImVec2(h * 0.8f, h))) r.step = dir;
+            const ImU32 c = ImGui::IsItemHovered() ? kGold : muted;
+            d->AddTriangleFilled(ImVec2(cx + dir * t, cy), ImVec2(cx - dir * t, cy - t * 1.1f), ImVec2(cx - dir * t, cy + t * 1.1f), c);
+        };
+        arrow(lx, -1, "##menos");
+        arrow(ax, 1, "##mas");
+        const float vw = ImGui::CalcTextSize(value).x, mid = (lx + ax) * 0.5f;
+        d->AddText(ImVec2(mid - vw * 0.5f, ty), text, value);
+    } else {  // Action
+        const float vw = ImGui::CalcTextSize(value).x;
+        d->AddText(ImVec2(b.x - h * 0.4f - vw - h * 0.5f, ty), muted, value);
+        const float cx = b.x - h * 0.4f - h * 0.2f, cy = a.y + h * 0.5f, t = h * 0.18f;
+        d->AddTriangleFilled(ImVec2(cx + t, cy), ImVec2(cx - t, cy - t * 1.1f), ImVec2(cx - t, cy + t * 1.1f), selected ? kGold : muted);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(a.x, b.y + 4));
+    ImGui::Dummy(ImVec2(w, 0));
+    ImGui::PopID();
+    return r;
+}
+
 }  // namespace theme

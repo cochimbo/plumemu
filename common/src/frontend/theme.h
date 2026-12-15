@@ -85,6 +85,20 @@ bool primaryButton(const char* label, float width = -1.0f);
 // `offLabel`. Clicking it flips `*on` and returns true.
 bool switchButton(const char* id, bool* on, const char* onLabel, const char* offLabel);
 
+// One option of a menu page, drawn like the mock-up's: a dark plate with the label on the
+// left and, on the right, a switch, a bar of blocks, the choices between arrows, or a line
+// that does something. `selected` lights it with the gold frame. Returns what the mouse
+// did: `step` -1 / +1 for an arrow, `toggled` for the switch, `fraction` (0..1, or -1) for the bar
+// being pressed, `clicked` for the plate.
+enum class RowKind { Choice, Toggle, Amount, Action };
+struct RowResult {
+    bool clicked = false, toggled = false;
+    int step = 0;
+    float fraction = -1;
+};
+RowResult optionRow(const char* id, const char* label, const char* value, RowKind kind, float fraction, bool on, bool selected,
+                    bool enabled);
+
 // A line of controls help ("A / Intro: jugar   B / Esc: cerrar"), dim, with the pad's
 // buttons drawn as buttons. Several lines with '\n'.
 void hint(const char* text);

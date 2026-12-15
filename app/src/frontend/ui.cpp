@@ -1666,55 +1666,32 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
     }
 
     ImGui::BeginChild("opciones");
-    const float arrow = ImGui::GetFrameHeight();
-    const float valueX = ImGui::GetContentRegionAvail().x * 0.56f;
     for (int i = 0; i < count; ++i) {
-        const MenuOption& o = options[static_cast<size_t>(i)];
-        ImGui::PushID(i);
+        MenuOption& o = options[static_cast<size_t>(i)];
         const bool selected = i == stateMenu_.option;
-        const ImVec2 start = ImGui::GetCursorPos();
-        // A click chooses the option and a double click switches it; the arrows change it.
-        if (ImGui::Selectable("##opcion", selected, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_AllowOverlap,
-                              ImVec2(0, arrow))) {
-            stateMenu_.option = i;
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) apply(i, 0);
-        }
+        theme::RowKind kind = theme::RowKind::Choice;
+        if (!o.arrows) kind = theme::RowKind::Action;
+        else if (o.kind == MenuOption::Kind::Toggle) kind = theme::RowKind::Toggle;
+        else if (o.kind == MenuOption::Kind::Amount) kind = theme::RowKind::Amount;
+        const ImVec2 rowPos = ImGui::GetCursorScreenPos();
+        const theme::RowResult r = theme::optionRow(("o" + std::to_string(i)).c_str(), o.label.c_str(), o.value.c_str(), kind,
+                                                    o.fraction, o.on, selected, o.enabled);
         if (selected && stateMenu_.scroll) {
-            ImGui::SetScrollHereY(0.5f);
+            // Bring the chosen row into view: the scroll that puts its middle in the middle.
+            const float rowH = ImGui::GetCursorScreenPos().y - rowPos.y;
+            const float top = rowPos.y - ImGui::GetWindowPos().y + ImGui::GetScrollY();
+            ImGui::SetScrollY(std::max(0.0f, top + rowH * 0.5f - ImGui::GetWindowHeight() * 0.5f));
             stateMenu_.scroll = false;
         }
-        ImGui::BeginDisabled(!o.enabled);
-        ImGui::SetCursorPos(ImVec2(start.x + 4, start.y + ImGui::GetStyle().FramePadding.y));
-        // Without what makes the label unique ("Cámara lenta##velocidad").
-        ImGui::TextUnformatted(o.label.c_str(), o.label.c_str() + std::min(o.label.size(), o.label.find("##")));
-        ImGui::SetCursorPos(ImVec2(start.x + valueX, start.y));
-        if (!o.arrows) {
-            ImGui::Dummy(ImVec2(arrow, arrow));
-        } else if (ImGui::ArrowButton("##menos", ImGuiDir_Left)) {
-            stateMenu_.option = i;
-            apply(i, -1);
-        }
-        ImGui::SameLine();
-        const float textW = ImGui::GetContentRegionAvail().x - arrow - ImGui::GetStyle().ItemSpacing.x;
-        const ImVec2 at = ImGui::GetCursorPos();
-        if (!o.arrows) {
-            // Nothing to change, only to do: a button with the mouse.
-            if (ImGui::Button(o.value.c_str(), ImVec2(-FLT_MIN, 0))) {
-                stateMenu_.option = i;
-                apply(i, 0);
-            }
-        } else {
-            const float w = ImGui::CalcTextSize(o.value.c_str()).x;
-            ImGui::SetCursorPos(ImVec2(at.x + std::max(0.0f, (textW - w) * 0.5f), at.y + ImGui::GetStyle().FramePadding.y));
-            ImGui::TextUnformatted(o.value.c_str());
-            ImGui::SetCursorPos(ImVec2(at.x + textW, at.y));
-            if (ImGui::ArrowButton("##mas", ImGuiDir_Right)) {
-                stateMenu_.option = i;
-                apply(i, 1);
-            }
-        }
-        ImGui::EndDisabled();
-        ImGui::PopID();
+        if (r.clicked || r.toggled || r.step || r.fraction >= 0) stateMenu_.option = i;
+        if (!o.enabled) continue;
+        if (r.toggled) apply(i, 0);
+        else if (r.step) apply(i, r.step);
+        else if (r.fraction >= 0 && o.setFraction) {
+            o.setFraction(r.fraction);
+            if (o.effects & kSave) out.settingsChanged = true;
+        } else if (r.clicked && kind == theme::RowKind::Action) apply(i, 0);
+        else if (r.clicked && kind == theme::RowKind::Choice && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) apply(i, 0);
     }
     ImGui::EndChild();
 }
