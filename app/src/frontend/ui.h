@@ -642,6 +642,7 @@ private:
     int consoleForced_ = -1;   // --modo-consola: 1 on, 0 off, -1 as the settings say
     float scale_ = 1.0f;       // the interface's size the fonts and the style were made at
     int textScaleApplied_ = 100;  // the letters' size (percent) the fonts were made at
+    bool homeShown_ = false;   // the start screen was drawn last frame: the keys and the pad move through it
     bool padNav_ = false;      // the pad drives ImGui's windows this frame
     bool focusMenuBar_ = false;  // put the pad on the menu bar's first menu next frame
     bool menuForPad_ = false;

@@ -1899,13 +1899,16 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                         ImGui::GetTime());
     // The user's picture, when they chose one for the library, over the sky.
     drawLibraryBackground(ImVec2(vp->Pos.x, top), ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y), true);
-    if (showLibrary_ || showSettings_) return;  // the library and the settings cover the rest
+    if (showLibrary_ || showSettings_) {  // the library and the settings cover the rest
+        homeFocused_ = false;  // it takes the focus again when it is back
+        return;
+    }
     // Any other screen on top (the instrument editor, the cheats, the maps...): the start screen
     // stays behind it, without taking the focus or the clicks away from it.
     if (showControls_ || showVideo_ || showAbout_ || showMapGames_ || showCheats_ || showGameOptions_ || showScraping_ || showBios_ ||
         showNetplay_ || (editor_ && editor_->isOpen()) || nintendoEditor_.isOpen() || score_.isOpen() ||
         (achievements_ && achievements_->windowOpen())) {
-        homeFocused_ = true;  // it asks for the focus again when it is back
+        homeFocused_ = false;  // it takes the focus again when it is back
         return;
     }
     // The library's games, for the consoles' carousel (looked for once, from the start screen).
@@ -1913,6 +1916,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         homeScanned_ = true;
         if (!library_.scanned() || library_.folders() != settings_.libraryFolders) rescanLibrary();
     }
+    homeShown_ = true;
     const LibraryCounts counts = libraryCounts();
     // The carousel's cards: the history and the favourites first, then each console with games.
     std::vector<int> consoles;
@@ -1954,7 +1958,9 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         draw->AddText(ImVec2(right - iw, top + pad * 0.5f + title->FontSize + theme::px(8.0f)), theme::tint(IM_COL32(0x9F, 0xB0, 0xFF, 255)), info.c_str());
     }
     const bool recent = !settings_.recent.empty();
-    const float cardW = theme::px(narrow ? 150.0f : 210.0f), cardH = theme::px(narrow ? 120.0f : 170.0f);
+    // The mock's tile: about 18% of the width, 1.3 times as tall as wide, as far as the height allows.
+    const float cardW = narrow ? theme::px(150.0f) : std::clamp(W * 0.18f, theme::px(150.0f), H * 0.42f / 1.3f);
+    const float cardH = narrow ? theme::px(120.0f) : cardW * 1.3f;
     const float carouselH = consoles.empty() ? 0.0f : cardH + ImGui::GetStyle().ScrollbarSize + theme::px(26.0f);
     const float buttonH = std::floor(title->FontSize * 2.4f + ImGui::GetStyle().FramePadding.y);
     const int perRow = narrow ? 2 : 5;
@@ -1980,7 +1986,8 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         auto focusNow = [&] {
             ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
             GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
-            homeFocused_ = first = false;
+            homeFocused_ = true;  // given once: from then on the pad and the keys move the focus themselves
+            first = false;
         };
         const float left = (W - winW) * 0.5f;
         float y = bodyY;
@@ -1997,6 +2004,15 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
             ImGui::SetCursorPosY(theme::px(14.0f));
             const float inner = ImGui::GetContentRegionAvail().x;
             const float row = consoles.size() * (cardW + spacing) - spacing;
+            // The focus starts on the first card that has games (not the empty history).
+            size_t startCard = 0;
+            for (size_t k = 0; k < consoles.size(); ++k) {
+                const int t = consoles[k];
+                if ((t == Settings::kTabHistory ? counts.played : t == Settings::kTabFavorites ? counts.favorites : counts.system[t]) > 0) {
+                    startCard = k;
+                    break;
+                }
+            }
             ImGui::SetCursorPosX(std::max(theme::px(8.0f), (inner - row) * 0.5f));
             for (size_t k = 0; k < consoles.size(); ++k) {
                 const int sys = consoles[k];
@@ -2007,7 +2023,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                     setLibraryTab(sys);
                     toggleLibrary();
                 }
-                if (first && k == 0) focusNow();
+                if (first && k == startCard) focusNow();
                 const bool lit = ImGui::IsItemFocused() || ImGui::IsItemHovered();
                 if (ImGui::IsItemFocused() && homeCard_ != static_cast<int>(k)) {
                     homeCard_ = static_cast<int>(k);
@@ -2019,28 +2035,35 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                 const bool history = sys == Settings::kTabHistory, favorites = sys == Settings::kTabFavorites;
                 const char* name = history ? tr("Histórico") : favorites ? tr("Favoritos") : systemName(static_cast<ConsoleSystem>(sys));
                 const int total = history ? counts.played : favorites ? counts.favorites : counts.system[sys];
-                theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), name);
                 const float stripH = title->FontSize * 2.6f + ImGui::GetTextLineHeight() + theme::px(14.0f);
-                // The console's icon (the one ScreenScraper has), or a star or a clock for the other two, on the cover.
+                const ConsoleIcon* iconPtr = (history || favorites) ? nullptr : &consoleIcons_[sys];
+                const bool hasIcon = iconPtr && iconPtr->texture && iconPtr->width > 0 && iconPtr->height > 0;
+                if (hasIcon || history || favorites) {
+                    // A clean plate, not the pseudo cover: the icon (or the clock, the star) large on it.
+                    const ImU32 top0 = theme::tint(IM_COL32(0x1F, 0x2C, 0x6A, 255)), bottom0 = theme::tint(IM_COL32(0x0B, 0x10, 0x30, 255));
+                    d->AddRectFilledMultiColor(ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), top0, top0, bottom0, bottom0);
+                } else {
+                    theme::drawPixelCover(d, ImVec2(at.x, at.y + lift), ImVec2(b.x, b.y + lift), name);
+                }
                 {
                     const float room = cardH - stripH - theme::px(10.0f);
                     const ImVec2 mid(at.x + cardW * 0.5f, at.y + lift + theme::px(6.0f) + room * 0.5f);
                     const float u = std::min(room, cardW * 0.5f) * 0.5f;
                     if (history) {
-                        d->AddCircleFilled(mid, u, IM_COL32(0, 0, 0, 160), 24);
-                        d->AddCircle(mid, u * 0.9f, cream, 24, 3.0f);
-                        d->AddLine(mid, ImVec2(mid.x, mid.y - u * 0.6f), cream, 3.0f);
-                        d->AddLine(mid, ImVec2(mid.x + u * 0.45f, mid.y), cream, 3.0f);
+                        d->AddCircle(mid, u * 0.95f, cream, 24, 4.0f);
+                        d->AddLine(mid, ImVec2(mid.x, mid.y - u * 0.6f), cream, 4.0f);
+                        d->AddLine(mid, ImVec2(mid.x + u * 0.45f, mid.y), cream, 4.0f);
                     } else if (favorites) {
-                        d->AddRectFilled(ImVec2(mid.x - u, mid.y - u), ImVec2(mid.x + u, mid.y + u), IM_COL32(0, 0, 0, 160));
-                        drawStar(d, ImVec2(mid.x - u * 0.8f, mid.y - u * 0.8f), u * 1.6f, kFavoriteColour);
-                    } else if (const ConsoleIcon& icon = consoleIcons_[sys]; icon.texture && icon.width > 0 && icon.height > 0) {
-                        const float ih = u * 1.4f, iw = std::min(cardW - theme::px(24.0f), ih * icon.width / icon.height);
-                        const float ihh = iw * icon.height / icon.width;
-                        d->AddRectFilled(ImVec2(mid.x - iw * 0.5f - 6, mid.y - ihh * 0.5f - 6), ImVec2(mid.x + iw * 0.5f + 6, mid.y + ihh * 0.5f + 6),
-                                         IM_COL32(0, 0, 0, 150));
-                        d->AddImage(static_cast<ImTextureID>(icon.texture), ImVec2(mid.x - iw * 0.5f, mid.y - ihh * 0.5f),
-                                    ImVec2(mid.x + iw * 0.5f, mid.y + ihh * 0.5f));
+                        drawStar(d, ImVec2(mid.x - u * 0.9f, mid.y - u * 0.9f), u * 1.8f, kFavoriteColour);
+                    } else if (hasIcon) {
+                        // As big as the plate allows, keeping its shape.
+                        float iw = cardW - theme::px(24.0f), ih = iw * iconPtr->height / iconPtr->width;
+                        if (ih > room) {
+                            ih = room;
+                            iw = ih * iconPtr->width / iconPtr->height;
+                        }
+                        d->AddImage(static_cast<ImTextureID>(iconPtr->texture), ImVec2(mid.x - iw * 0.5f, mid.y - ih * 0.5f),
+                                    ImVec2(mid.x + iw * 0.5f, mid.y + ih * 0.5f));
                     }
                 }
                 d->AddRectFilled(ImVec2(at.x, b.y + lift - stripH), ImVec2(b.x, b.y + lift), IM_COL32(0, 0, 0, 210));
@@ -2067,6 +2090,9 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
         doors.push_back({tr("Abrir ROM..."), 1.0f, 2});
         doors.push_back({tr("Ajustes"), 1.0f, 3});
         doors.push_back({tr("Salir"), 1.0f, 4});
+        // The focus goes to the doors only when there are no console cards (and none on their way: the
+        // library is still being looked at).
+        const bool cardsComing = !consoles.empty() || (!settings_.libraryFolders.empty() && (!library_.scanned() || library_.scanning()));
         size_t at = 0;
         while (at < doors.size()) {
             // A row takes as many doors as fit; on a narrow screen, two at a time (the first one alone if it is wide).
@@ -2081,7 +2107,7 @@ void Ui::drawHome(const UiState& state, UiActions& out) {
                 const float w = std::floor(room * doors[i].weight / weights);
                 ImGui::PushID(static_cast<int>(i));
                 const bool pressed = theme::primaryButton(doors[i].label.c_str(), w);
-                if (first) focusNow();
+                if (first && !cardsComing) focusNow();
                 ImGui::PopID();
                 if (pressed) {
                     switch (doors[i].what) {
@@ -2428,7 +2454,7 @@ bool Ui::handleLibrary(const SDL_Event& e) {
         // B goes back to the game; with none running there is nowhere to go back to, and
         // closing it would leave a pad alone on an empty screen (Esc still closes it).
         case Close:
-            if (romLoaded_ || e.type == SDL_KEYDOWN) showLibrary_ = false;
+            showLibrary_ = false;  // with no game running this leaves for Home, the console carousel
             break;
         case Search: libraryView_.focusSearch = true; break;
         case Menu:
@@ -3454,8 +3480,8 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
     }
     const float coverH = std::round(coverW / cardAspect);
     const ImGuiStyle& style = ImGui::GetStyle();
-    const float stripH = ImGui::GetTextLineHeight() * 2 + 8;  // the title, over the cover's foot
-    const ImVec2 card(coverW + 12, coverH + 12);
+    const float stripH = ImGui::GetTextLineHeight() * 2 + 8;  // the title, under the cover
+    const ImVec2 card(coverW + 12, coverH + 12 + stripH);
     const float avail = ImGui::GetContentRegionAvail().x;
     const int cols = std::max(1, static_cast<int>((avail + style.ItemSpacing.x) / (card.x + style.ItemSpacing.x)));
     libraryView_.columns = cols;
@@ -3529,7 +3555,7 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
         // A star in the cover's bottom right corner: one of the favourites.
         if (isFavorite(g)) {
             const float s = std::clamp(coverW * 0.18f, 18.0f, 30.0f);
-            const ImVec2 b0(box.x + coverW - s - 4, box.y + coverH - stripH - s - 4);
+            const ImVec2 b0(box.x + coverW - s - 4, box.y + coverH - s - 4);
             draw->AddRectFilled(b0, ImVec2(b0.x + s, b0.y + s), IM_COL32(20, 20, 24, 210), 4.0f);
             drawStar(draw, ImVec2(b0.x + s * 0.1f, b0.y + s * 0.08f), s * 0.8f, kFavoriteColour);
             if (ImGui::IsMouseHoveringRect(b0, ImVec2(b0.x + s, b0.y + s))) ImGui::SetTooltip("%s", tr("En favoritos"));
@@ -3545,8 +3571,8 @@ void Ui::drawLibraryGrid(const std::vector<size_t>& visible) {
             const ImVec4 badgeClip(b0.x, b0.y, b0.x + size.x + 8, b0.y + size.y + 4);
             draw->AddText(nullptr, 0.0f, ImVec2(b0.x + 4, b0.y + 2), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), badge, nullptr, 0.0f, &badgeClip);
         }
-        // The title on a dark strip at the cover's foot, two lines cut to the card's width.
-        const ImVec2 s0(box.x, box.y + coverH - stripH), s1(box.x + coverW, box.y + coverH);
+        // The title on a dark strip under the cover, two lines cut to the card's width.
+        const ImVec2 s0(box.x, box.y + coverH), s1(box.x + coverW, box.y + coverH + stripH);
         draw->AddRectFilled(s0, s1, IM_COL32(0, 0, 0, 205));
         const ImVec4 clip(s0.x, s0.y, s1.x, s1.y);
         draw->AddText(nullptr, 0.0f, ImVec2(s0.x + 4, s0.y + 4), theme::tint(IM_COL32(0xF4, 0xE9, 0xC8, 255)), g.title.c_str(), nullptr,
