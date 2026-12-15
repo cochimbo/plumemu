@@ -19,6 +19,9 @@ releases.
   the buttons' help at the foot (folders, ScreenScraper and BIOS moved behind «Herramientas»).
   Games without a cover get their own little pixel-art scene instead of a black box. The menu
   bar and the other windows still work as before; the next phases turn them into full-screen pages.
+- **The game's menu (L3 or Esc) is now a full screen over the dimmed game**: PAUSA in big letters,
+  its pages (Estados, Imagen, 3D, Sonido, Velocidad, Sistema) in a vertical list on the left that
+  L1 / R1 and the mouse move through, and the chosen page in a framed panel on the right.
 - **Sincronizar la tarjeta gráfica no longer slows high refresh down.** With vsync, its glFinish
   after presenting made some drivers wait for one more refresh, so the loop lost every other one
   and the game and its music went slow. It now waits before presenting, starts off for everyone

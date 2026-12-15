@@ -134,19 +134,29 @@ bool Ui::handleStateMenu(const SDL_Event& e) {
     return true;
 }
 
+// The game's menu (L3, or Esc), over the dimmed game: its title, the pages in a vertical list on
+// the left (L1 / R1 and the mouse change the one chosen) and the chosen page on the right.
 void Ui::drawStateMenu(const UiState& state, UiActions& out) {
     const ImGuiViewport* vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Always,
-                            ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(std::min(vp->Size.x - 20.0f, theme::px(520.0f)), std::min(vp->Size.y - 40.0f, theme::px(540.0f))),
-                             ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(0.92f);
+    const float top = vp->Pos.y + static_cast<float>(menuHeight_);
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x, top), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(vp->Size.x, vp->Size.y - static_cast<float>(menuHeight_)), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.0f);
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav;
-    if (!ImGui::Begin(tr("Estados"), &stateMenu_.open, flags)) {
+                                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoTitleBar |
+                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    const bool visible = ImGui::Begin(tr("Estados"), &stateMenu_.open, flags);
+    ImGui::PopStyleVar(2);
+    if (!visible) {
         ImGui::End();
         return;
     }
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const ImVec2 origin = ImGui::GetWindowPos();
+    const ImVec2 size = ImGui::GetWindowSize();
+    d->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0, 0, 0, 175));  // the game, dimmed
     // The pad's left or right held down repeats, faster than the keyboard's.
     if (stateMenu_.held && stateMenu_.tab != 0 && SDL_GetTicks() >= stateMenu_.repeatAt) {
         stateMenu_.changes.push_back(stateMenu_.held);
@@ -154,26 +164,71 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
     }
     static const char* const kTabNames[StateMenu::kTabs] = {N_("Estados"), N_("Imagen"), "3D", N_("Sonido"),
                                                             N_("Velocidad"), N_("Sistema")};
-    if (ImGui::BeginTabBar("pestañas")) {
-        for (int t = 0; t < StateMenu::kTabs; ++t) {
-            const ImGuiTabItemFlags tabFlags =
-                stateMenu_.tabChanged && stateMenu_.tab == t ? ImGuiTabItemFlags_SetSelected : 0;
-            if (ImGui::BeginTabItem(tr(kTabNames[t]), nullptr, tabFlags)) {
-                // Clicked with the mouse.
-                if (!stateMenu_.tabChanged && stateMenu_.tab != t) {
-                    stateMenu_.tab = t;
-                    stateMenu_.option = 0;
-                    stateMenu_.changes.clear();
-                }
-                ImGui::EndTabItem();
-            }
+    const float pad = theme::px(28.0f);
+    const float menuW = std::min(theme::px(330.0f), size.x * 0.32f);
+    ImFont* title = theme::fonts().title;
+    // PAUSA, in big letters with its shadow.
+    {
+        const char* word = tr("Pausa");
+        const float big = title->FontSize * 2.0f;
+        const ImVec2 at(origin.x + pad, origin.y + pad);
+        d->AddText(title, big, ImVec2(at.x + 6, at.y + 6), IM_COL32(0xC2, 0x26, 0x1E, 255), word);
+        d->AddText(title, big, ImVec2(at.x + 3, at.y + 3), IM_COL32(0, 0, 0, 255), word);
+        d->AddText(title, big, at, IM_COL32(0xF4, 0xE9, 0xC8, 255), word);
+    }
+    // The pages, one under another.
+    const float rowH = std::floor(ImGui::GetTextLineHeight() * 1.9f);
+    float y = origin.y + pad * 1.6f + title->FontSize * 2.0f + theme::px(14.0f);
+    for (int t = 0; t < StateMenu::kTabs; ++t) {
+        const ImVec2 a(origin.x + pad, y), b(a.x + menuW, a.y + rowH);
+        ImGui::SetCursorScreenPos(a);
+        ImGui::PushID(t);
+        if (ImGui::InvisibleButton("##pagina", ImVec2(menuW, rowH)) && stateMenu_.tab != t) {
+            stateMenu_.tab = t;
+            stateMenu_.option = 0;
+            stateMenu_.changes.clear();
+            stateMenu_.scroll = true;
         }
-        ImGui::EndTabBar();
+        const bool chosen = stateMenu_.tab == t, hover = ImGui::IsItemHovered();
+        d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255));
+        d->AddRectFilled(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3),
+                         chosen ? IM_COL32(0xC2, 0x26, 0x1E, 255) : hover ? IM_COL32(0x2A, 0x3A, 0x8A, 255) : IM_COL32(0x1A, 0x25, 0x52, 255));
+        if (chosen) {
+            d->AddRect(ImVec2(a.x + 3, a.y + 3), ImVec2(b.x - 3, b.y - 3), IM_COL32(0xFF, 0xD2, 0x3A, 255), 0.0f, 0, 3.0f);
+            const float s = rowH * 0.3f;
+            d->AddTriangleFilled(ImVec2(a.x + 12, a.y + rowH * 0.5f - s * 0.6f), ImVec2(a.x + 12, a.y + rowH * 0.5f + s * 0.6f),
+                                 ImVec2(a.x + 12 + s, a.y + rowH * 0.5f), IM_COL32(0xFF, 0xD2, 0x3A, 255));
+        }
+        d->AddText(ImVec2(a.x + 12 + rowH * 0.45f, a.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), IM_COL32(0xF4, 0xE9, 0xC8, 255),
+                   tr(kTabNames[t]));
+        ImGui::PopID();
+        y += rowH + theme::px(8.0f);
     }
     stateMenu_.tabChanged = false;
-    theme::hint(tr("L1 / R1 (o Q / E): cambiar de pestaña   B / Esc: cerrar"));
+    // The chosen page.
+    const float footH = ImGui::GetTextLineHeight() + theme::px(36.0f);
+    const ImVec2 panelPos(origin.x + pad + menuW + pad, origin.y + pad);
+    const ImVec2 panelSize(size.x - (panelPos.x - origin.x) - pad, size.y - pad - footH);
+    ImGui::SetCursorScreenPos(panelPos);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(18.0f), theme::px(14.0f)));
+    ImGui::BeginChild("pagina", panelSize, ImGuiChildFlags_Borders);
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor();
+    ImFont* titleFont = theme::fonts().title;
+    ImGui::PushFont(titleFont);
+    ImGui::TextColored(ImVec4(1.0f, 0.82f, 0.23f, 1.0f), "%s", tr(kTabNames[stateMenu_.tab]));
+    ImGui::PopFont();
+    ImGui::Spacing();
     if (stateMenu_.tab == 0) drawStateSlots(state);
     else drawStateOptions(stateMenu_.tab, state, out);
+    ImGui::EndChild();
+    // The foot.
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(0x06, 0x08, 0x1A, 0xF2));
+    d->AddRectFilled(ImVec2(origin.x, origin.y + size.y - footH), ImVec2(origin.x + size.x, origin.y + size.y - footH + 4), IM_COL32(0x3B, 0x4A, 0x8F, 255));
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + size.y - footH + theme::px(14.0f)));
+    theme::hint(tr("L1 / R1 (o Q / E): cambiar de pestaña   B / Esc: cerrar"));
     ImGui::End();
 }
 
