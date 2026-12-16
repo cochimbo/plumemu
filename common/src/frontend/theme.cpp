@@ -645,6 +645,37 @@ bool beginScreen(const char* name, bool* open, int extraFlags) {
 }
 
 
+bool beginWindow(const char* name, bool* open, int flags) {
+    const bool shown = ImGui::Begin(name, open, static_cast<ImGuiWindowFlags>(flags));
+    if (open && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) &&
+        ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))
+        *open = false;
+    return shown;
+}
+
+PadMove padMove(bool focused, float seconds) {
+    PadMove m;
+    if (!focused || !(ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableGamepad)) return m;
+    auto analog = [](ImGuiKey key) { return ImGui::GetKeyData(key)->AnalogValue; };
+    // Quadratic, so a light push is a slow, exact move and a full one crosses the screen in a second or two.
+    auto curve = [](float v) { return v * std::abs(v); };
+    const float speed = px(900.0f) * seconds;
+    m.x = curve(analog(ImGuiKey_GamepadRStickRight) - analog(ImGuiKey_GamepadRStickLeft)) * speed;
+    m.y = curve(analog(ImGuiKey_GamepadRStickDown) - analog(ImGuiKey_GamepadRStickUp)) * speed;
+    m.zoom = std::pow(2.5f, (analog(ImGuiKey_GamepadR2) - analog(ImGuiKey_GamepadL2)) * seconds);
+    m.fit = ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp, false);
+    return m;
+}
+
+bool beginChild(const char* name, ImVec2 size, int childFlags, int windowFlags) {
+    return ImGui::BeginChild(name, size, static_cast<ImGuiChildFlags>(childFlags) | ImGuiChildFlags_NavFlattened,
+                             static_cast<ImGuiWindowFlags>(windowFlags));
+}
+
+bool beginChild(const char* name, ImVec2 size, bool border, int windowFlags) {
+    return beginChild(name, size, border ? static_cast<int>(ImGuiChildFlags_Borders) : 0, windowFlags);
+}
+
 void focusFrame(ImDrawList* d, ImVec2 a, ImVec2 b) { d->AddRect(a, b, kGold, 0.0f, 0, 3.0f); }
 
 void hoverFrame(ImDrawList* d, ImVec2 a, ImVec2 b) { d->AddRect(a, b, IM_COL32(255, 255, 255, 170), 0.0f, 0, 2.0f); }

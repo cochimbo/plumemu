@@ -12,6 +12,7 @@
 #include "core/i18n.h"
 #include "frontend/genre_data.h"
 #include "frontend/library_names.h"
+#include "frontend/theme.h"
 
 namespace PLUM_APP_NAMESPACE {
 
@@ -144,7 +145,7 @@ void Ui::drawGenreFilter() {
         ImGui::PopTextWrapPos();
     } else {
         const float rows = std::min(static_cast<float>(keys.size()), 18.0f);
-        ImGui::BeginChild("lista_generos", ImVec2(ImGui::GetFontSize() * 22, rows * ImGui::GetFrameHeightWithSpacing()));
+        theme::beginChild("lista_generos", ImVec2(ImGui::GetFontSize() * 22, rows * ImGui::GetFrameHeightWithSpacing()));
         for (const std::string& key : keys) {
             const auto c = counts.find(key);
             const int count = c == counts.end() ? 0 : c->second;
@@ -213,7 +214,7 @@ void Ui::drawGenreEditor() {
     }
     const Library::Game& g = *it;
     ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 26, ImGui::GetFontSize() * 30), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(tr("Géneros del juego"), &showGenreEditor_, ImGuiWindowFlags_NoCollapse)) {
+    if (!theme::beginWindow(tr("Géneros del juego"), &showGenreEditor_, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End();
         return;
     }
@@ -255,7 +256,7 @@ void Ui::drawGenreEditor() {
     ImGui::InputTextWithHint("##buscar", tr("Buscar género"), genreEditFind_, sizeof genreEditFind_);
     const std::string find = searchKey(genreEditFind_);
     const std::vector<std::string> full = withParents(own);
-    ImGui::BeginChild("generos", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_Borders);
+    theme::beginChild("generos", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_Borders);
     for (const std::string& k : knownGenres()) {
         const std::string name = genres_.name(k);
         if (!find.empty() && searchKey(name).find(find) == std::string::npos) continue;

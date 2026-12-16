@@ -209,10 +209,12 @@ msgstr "Faites glisser pour déplacer la fenêtre"
 
 msgid ""
 "Arrastra para moverte, rueda para acercar o alejar,\n"
-"doble clic para verlo entero."
+"doble clic para verlo entero.\n"
+"Con el mando: stick derecho para moverte, L2 / R2 para acercar o alejar, Y para verlo entero."
 msgstr ""
 "Glissez pour vous déplacer, molette pour zoomer,\n"
-"double-clic pour la voir en entier."
+"double-clic pour la voir en entier.\n"
+"À la manette : stick droit pour se déplacer, L2 / R2 pour zoomer, Y pour la voir en entier."
 
 msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
 msgstr "Glissez une ROM dans la fenêtre ou utilisez Fichier > Ouvrir une ROM."
@@ -581,6 +583,9 @@ msgstr "Correcte"
 
 msgid "Correcta%s%s"
 msgstr "Correct%s%s"
+
+msgid "Cruceta: moverse por la barra   A: elegir o cambiar   B: volver a los juegos"
+msgstr "Croix : se déplacer dans la barre   A : choisir ou changer   B : retour aux jeux"
 
 msgid "Ctrl+O  abrir ROM;  F10  biblioteca de juegos"
 msgstr "Ctrl+O  ouvrir une ROM ;  F10  bibliothèque de jeux"

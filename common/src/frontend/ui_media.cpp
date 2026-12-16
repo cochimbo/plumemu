@@ -230,7 +230,7 @@ void Ui::drawMedia(UiActions& out) {
     const ImVec2 view = ImGui::GetMainViewport()->WorkSize;
     ImGui::SetNextWindowSize(ImVec2(std::min(theme::px(860.0f), view.x - 40), std::min(theme::px(620.0f), view.y - 40)), ImGuiCond_Appearing);
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    if (showMedia_ && ImGui::Begin((std::string(tr("Medios de ScreenScraper")) + "###medios").c_str(), &showMedia_,
+    if (showMedia_ && theme::beginWindow((std::string(tr("Medios de ScreenScraper")) + "###medios").c_str(), &showMedia_,
                                    ImGuiWindowFlags_NoCollapse)) {
         const Library::Game& g = *game;
         const ScreenScraper::Sheet& sheet = scraper_.sheet();
@@ -306,7 +306,7 @@ void Ui::drawMedia(UiActions& out) {
 // opens it), then ScreenScraper's data of the game.
 void Ui::drawMediaFound(const Library::Game& g) {
     const ScreenScraper::Sheet& sheet = scraper_.sheet();
-    ImGui::BeginChild("descargado", ImVec2(0, 0));
+    theme::beginChild("descargado", ImVec2(0, 0));
     if (!sheet.known && sheet.media.empty()) {
         ImGui::TextDisabled("%s", sheet.busy ? "..." : tr("Aún no se ha descargado nada de este juego: pulsa Descargar de ScreenScraper."));
         ImGui::EndChild();
@@ -363,10 +363,13 @@ void Ui::drawMediaFound(const Library::Game& g) {
                                                 IM_COL32(170, 176, 190, 255), what);
             ImGui::Dummy(ImVec2(cell, imageH));
         }
-        if (ImGui::IsItemClicked()) {
+        // Over the picture, a button of the same size: the pad can reach it (A opens, as a click does).
+        ImGui::SetCursorScreenPos(at);
+        if (ImGui::InvisibleButton("##abrir", ImVec2(cell, imageH))) {
             if (m.kind == "video") playVideo(m.file, g.title);
             else openFile(m.file);
         }
+        if (ImGui::IsItemFocused()) theme::focusFrame(ImGui::GetWindowDrawList(), ImVec2(at.x + 1, at.y + 1), ImVec2(at.x + cell - 1, at.y + imageH - 1));
         if (ImGui::IsItemHovered()) {
             ImGui::BeginTooltip();
             if (m.texture && m.width > 0) fitImage(m.texture, m.width, m.height, 420.0f, 420.0f);
@@ -448,7 +451,7 @@ void Ui::drawMediaSearch(const Library::Game& g) {
     else ImGui::TextDisabled("%s", tr("Cambia el nombre si no sale el juego: sin región ni número de versión suele ir mejor."));
 
     const float side = std::min(260.0f, ImGui::GetContentRegionAvail().x * 0.4f);
-    ImGui::BeginChild("resultados", ImVec2(-side - ImGui::GetStyle().ItemSpacing.x, 0), ImGuiChildFlags_Borders);
+    theme::beginChild("resultados", ImVec2(-side - ImGui::GetStyle().ItemSpacing.x, 0), ImGuiChildFlags_Borders);
     for (int i = 0; i < static_cast<int>(search.results.size()); ++i) {
         const SsGame& r = search.results[static_cast<size_t>(i)];
         std::string line = r.name(regions);

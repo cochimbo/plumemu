@@ -238,7 +238,7 @@ bool FileBrowser::draw(std::string* chosen) {
                 picked = true;
             }
         };
-        if (ImGui::BeginChild("archivos", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()))) {
+        if (theme::beginChild("archivos", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()))) {
             for (int i = 0; i < static_cast<int>(entries_.size()); ++i) {
                 const Entry& e = entries_[static_cast<size_t>(i)];
                 const std::string label = e.folder ? "[" + e.name + "]" : e.name;

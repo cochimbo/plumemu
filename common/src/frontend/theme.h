@@ -70,6 +70,26 @@ void decorateWindows();
 // (unless a drop-down is open). Same return value as ImGui::Begin; call ImGui::End() always.
 bool beginScreen(const char* name, bool* open, int extraFlags = 0);
 
+// A floating window (About, an account, a list) that the pad can close: B / Esc close it, unless a drop-down
+// is open. Same return value as ImGui::Begin; call ImGui::End() always.
+bool beginWindow(const char* name, bool* open, int flags = 0);
+
+// What the pad asks of a picture that the mouse drags and zooms (a map, the score): the right stick moves
+// it, L2 / R2 zoom and Y asks to see it whole. Only while `focused` (the pad's cursor is on the picture)
+// and with the pad on the windows; `seconds` is the frame's time. x and y in screen points (to move the
+// picture by), zoom as a factor to multiply its zoom by.
+struct PadMove {
+    float x = 0, y = 0, zoom = 1;
+    bool fit = false;
+    bool any() const { return x != 0 || y != 0 || zoom != 1 || fit; }
+};
+PadMove padMove(bool focused, float seconds);
+
+// ImGui::BeginChild, but the pad's cross passes into and out of it: a child window is a nav scope of its own
+// otherwise, and the pad would have to press A on the frame to get inside. Call ImGui::EndChild() always.
+bool beginChild(const char* name, ImVec2 size = ImVec2(0, 0), int childFlags = 0, int windowFlags = 0);
+bool beginChild(const char* name, ImVec2 size, bool border, int windowFlags = 0);
+
 // A night sky in big pixels behind everything: bands of blue, twinkling stars, a moon and
 // three ranges of mountains that drift at their own speeds. `seconds` is the animation's
 // clock. Drawn into `d` over the rectangle min..max.

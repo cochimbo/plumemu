@@ -647,11 +647,11 @@ void InstrumentEditor::draw(const EditorView& view, EditorRequests& out) {
     const float bottom = ImGui::GetFrameHeightWithSpacing() * 4 + ImGui::GetTextLineHeightWithSpacing() * 2;
     const float height = std::max(120.0f, ImGui::GetContentRegionAvail().y - bottom);
     const float width = ImGui::GetContentRegionAvail().x;
-    ImGui::BeginChild("instrumentos", ImVec2(width * 0.64f, height), ImGuiChildFlags_ResizeX);
+    theme::beginChild("instrumentos", ImVec2(width * 0.64f, height), ImGuiChildFlags_ResizeX);
     drawInstruments(view, list);
     ImGui::EndChild();
     ImGui::SameLine();
-    ImGui::BeginChild("canales", ImVec2(0, height));
+    theme::beginChild("canales", ImVec2(0, height));
     drawChannels(view, list);
     ImGui::EndChild();
     ImGui::Separator();

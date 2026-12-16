@@ -11,6 +11,7 @@
 
 #include "core/i18n.h"
 #include "frontend/file_dialog.h"
+#include "frontend/theme.h"
 #include "imgui.h"
 #include "render/gl.h"
 
@@ -261,7 +262,8 @@ void LevelMapsWindow::draw() {
     const bool mapOnly = mapOnly_ && !romPath_.empty();
     if (mapOnly) ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2, 2));
     ImGuiWindowFlags flags =
-        mapOnly ? ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : 0;
+        mapOnly ? ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNav
+                : 0;  // (over the game, the pad stays the game's)
     if (!mapOnly) {
         // The manager is a screen of its own: it fills the program's window, closes with B / Esc.
         const ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -348,11 +350,11 @@ void LevelMapsWindow::draw() {
 
     // The scenes, with their thumbnails, on the left; the chosen one on the right.
     const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.5f;
-    ImGui::BeginChild("scenes", ImVec2(kThumbWidth + 28.0f, -bottom), true);
+    theme::beginChild("scenes", ImVec2(kThumbWidth + 28.0f, -bottom), true);
     drawList();
     ImGui::EndChild();
     ImGui::SameLine();
-    ImGui::BeginChild("view", ImVec2(0, -bottom), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    theme::beginChild("view", ImVec2(0, -bottom), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     drawViewer();
     ImGui::EndChild();
     drawExport();
@@ -360,7 +362,7 @@ void LevelMapsWindow::draw() {
 }
 
 void LevelMapsWindow::drawMapOnly(bool detached) {
-    ImGui::BeginChild("view", ImVec2(0, 0), false, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    theme::beginChild("view", ImVec2(0, 0), false, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const ImVec2 start = ImGui::GetCursorScreenPos();
     const float width = ImGui::GetContentRegionAvail().x;
     drawViewer();
@@ -531,6 +533,15 @@ void LevelMapsWindow::drawViewer() {
         centerY_ -= d.y / zoom_;
         follow_ = false;
     }
+    // The pad's cursor on the map: right stick moves, L2 / R2 zoom, Y shows it whole.
+    const theme::PadMove pad = theme::padMove(ImGui::IsItemFocused() && !mapOnly_, ImGui::GetIO().DeltaTime);
+    if (pad.any()) {
+        centerX_ += pad.x / zoom_;
+        centerY_ += pad.y / zoom_;
+        zoom_ = std::clamp(zoom_ * pad.zoom, std::min(fitZoom, 1.0f) / 2, 16.0f);
+        follow_ = false;
+        if (pad.fit) fitPending_ = true;
+    }
     if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) fitPending_ = true;
     if (hovered && ImGui::GetIO().MouseWheel != 0) {
         // Zoomed about the pointer: the map's pixel under it stays under it.
@@ -605,6 +616,7 @@ void LevelMapsWindow::drawViewer() {
                             toScreen(static_cast<float>(camX + camW), static_cast<float>(camY + camH)),
                             IM_COL32(255, 80, 80, 220), 0, 0, 2);
     draw->PopClipRect();
+    if (ImGui::IsItemFocused() && !mapOnly_) theme::focusFrame(draw, ImVec2(origin.x + 1, origin.y + 1), ImVec2(origin.x + size.x - 1, origin.y + size.y - 1));
     char info[96];
     std::snprintf(info, sizeof info, "%dx%d  %.0f%%", w, h, zoom_ * 100);
     const ImVec2 infoSize = ImGui::CalcTextSize(info);
@@ -612,7 +624,7 @@ void LevelMapsWindow::drawViewer() {
                         IM_COL32(0, 0, 0, 160), 3);
     draw->AddText(ImVec2(origin.x + 6, origin.y + 4), IM_COL32(255, 255, 255, 230), info);
     if (hovered && !mapOnly_ && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
-        ImGui::SetTooltip("%s", tr("Arrastra para moverte, rueda para acercar o alejar,\ndoble clic para verlo entero."));
+        ImGui::SetTooltip("%s", tr("Arrastra para moverte, rueda para acercar o alejar,\ndoble clic para verlo entero.\nCon el mando: stick derecho para moverte, L2 / R2 para acercar o alejar, Y para verlo entero."));
 }
 
 void LevelMapsWindow::drawExport() {

@@ -209,10 +209,12 @@ msgstr "Arrasta para mover a janela"
 
 msgid ""
 "Arrastra para moverte, rueda para acercar o alejar,\n"
-"doble clic para verlo entero."
+"doble clic para verlo entero.\n"
+"Con el mando: stick derecho para moverte, L2 / R2 para acercar o alejar, Y para verlo entero."
 msgstr ""
 "Arraste para se mover, roda para aproximar ou afastar,\n"
-"duplo clique para o ver inteiro."
+"duplo clique para o ver inteiro.\n"
+"Com o comando: stick direito para mover, L2 / R2 para aproximar ou afastar, Y para o ver inteiro."
 
 msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
 msgstr "Arraste uma ROM para a janela ou use Arquivo > Abrir ROM."
@@ -581,6 +583,9 @@ msgstr "Correta"
 
 msgid "Correcta%s%s"
 msgstr "Correta%s%s"
+
+msgid "Cruceta: moverse por la barra   A: elegir o cambiar   B: volver a los juegos"
+msgstr "Cruzeta: mover-se pela barra   A: escolher ou mudar   B: voltar aos jogos"
 
 msgid "Ctrl+O  abrir ROM;  F10  biblioteca de juegos"
 msgstr "Ctrl+O  abrir ROM;  F10  biblioteca de jogos"

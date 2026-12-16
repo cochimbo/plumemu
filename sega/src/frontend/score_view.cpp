@@ -446,7 +446,8 @@ void ScoreWindow::draw(const ScoreMusic* music, ScoreRequests& out) {
     ImDrawList* wd = ImGui::GetWindowDrawList();
     ImGui::SetCursorScreenPos(ImVec2(left, origin.y));
     ImGui::InvisibleButton("regla", ImVec2(right - left, rulerHeight));
-    if (music->track && ImGui::IsItemActive()) dragSeek_ = std::clamp(timeAt(io.MousePos.x), 0.0, std::max(0.0, music->length));
+    // (with the pad on the windows there is no pointer: its A on the ruler is the staff's, below)
+    if (music->track && ImGui::IsItemActive() && ImGui::IsMousePosValid()) dragSeek_ = std::clamp(timeAt(io.MousePos.x), 0.0, std::max(0.0, music->length));
     if (music->track && ImGui::IsItemDeactivated() && dragSeek_ >= 0) {
         out.seek = dragSeek_;
         dragSeek_ = -1;
@@ -476,7 +477,7 @@ void ScoreWindow::draw(const ScoreMusic* music, ScoreRequests& out) {
 
     // The tracks, scrolling up and down.
     ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + rulerHeight + 2));
-    ImGui::BeginChild("pistas", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    theme::beginChild("pistas", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     if (rows_.empty())
         ImGui::TextDisabled("%s", tr("Esperando notas... (la batería no se escribe: no tiene notas)"));
     ImDrawList* d = ImGui::GetWindowDrawList();
@@ -520,8 +521,18 @@ void ScoreWindow::draw(const ScoreMusic* music, ScoreRequests& out) {
             follow_ = false;
             panned_ = true;
         }
+        // The pad's cursor on a staff: the right stick moves along the music, L2 / R2 zoom, Y follows the
+        // playhead again and A plays or pauses (a click goes to a point of a track: there is no pointer).
+        const bool padFocus = ImGui::IsItemFocused();
+        const theme::PadMove pad = theme::padMove(padFocus, io.DeltaTime);
+        if (pad.any()) {
+            viewStart_ += static_cast<double>(pad.x) * perPixel;
+            seconds_ = std::clamp(seconds_ / pad.zoom, 1.5f, 30.0f);
+            follow_ = pad.fit || (follow_ && pad.x == 0);
+        }
         if (ImGui::IsItemDeactivated()) {
-            if (!panned_ && music->track) out.seek = std::clamp(timeAt(io.MousePos.x), 0.0, music->length);
+            if (!ImGui::IsMousePosValid()) out.togglePlay = true;
+            else if (!panned_ && music->track) out.seek = std::clamp(timeAt(io.MousePos.x), 0.0, music->length);
             panned_ = false;
         }
         const bool hovered = ImGui::IsItemHovered();
@@ -545,6 +556,7 @@ void ScoreWindow::draw(const ScoreMusic* music, ScoreRequests& out) {
         }
 
         d->AddRectFilled(ImVec2(left, y0 + 1), ImVec2(right, y0 + rowHeight - 1), kPaper, 3.0f);
+        if (padFocus) theme::focusFrame(d, ImVec2(left + 1, y0 + 2), ImVec2(right - 1, y0 + rowHeight - 2));
         d->PushClipRect(ImVec2(left, y0 + 1), ImVec2(right, y0 + rowHeight - 1), true);
         const Staff st{y0 + rowHeight / 2, s / 2, row.treble ? 34 : 22};
         const int lowLine = st.center - 4, highLine = st.center + 4;
