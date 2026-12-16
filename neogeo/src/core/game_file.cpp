@@ -447,14 +447,25 @@ bool readRomSet(const std::string& path, RomSet& set, std::string* error) {
         }
     }
     // C: chips 1 and 2 make the first pair, the odd one the even bytes; then 3 and 4...
+    // Each pair has its own place, as big as the largest pair: a smaller one leaves a gap
+    // after it, where the cartridge has nothing (World Heroes Perfect's 4 MB pairs after an
+    // 8 MB one, at 8, 16 and 24 MB, as MAME loads them; the same in King of Fighters '95,
+    // Kizuna Encounter and Metal Slug 5's bootleg). Packed together, the tiles of the later
+    // pairs would be read from the wrong place, and parts of a stage would come out empty.
     int lastC = 0;
+    size_t slot = 0;
     for (const auto& c : chips)
-        if (c.first.first == 'c') lastC = std::max(lastC, c.first.second);
+        if (c.first.first == 'c') {
+            lastC = std::max(lastC, c.first.second);
+            slot = std::max(slot, c.second.size() * 2);
+        }
+    size_t place = 0;
     for (int pair = 1; pair <= lastC; pair += 2) {
         auto a = chips.find({'c', pair}), b = chips.find({'c', pair + 1});
         if (a == chips.end() && b == chips.end()) continue;
         const size_t n = std::max(a != chips.end() ? a->second.size() : 0, b != chips.end() ? b->second.size() : 0);
-        const size_t base = set.c.size();
+        const size_t base = place;
+        place += slot;
         set.c.resize(base + n * 2, 0);
         for (size_t i = 0; i < n; ++i) {
             if (a != chips.end() && i < a->second.size()) set.c[base + i * 2] = a->second[i];
