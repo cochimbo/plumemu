@@ -368,6 +368,27 @@ void testFiles(const fs::path& dir) {
     writeZip(dir / "enc.zip", {{"002-p1.p1", garbled}, {"002-m1.m1", t.m1}, {"002-c1.c1", t.c1}});
     check(!readRomSet((dir / "enc.zip").u8string(), set, &error) && error.find("cifrado") != std::string::npos,
           "an encrypted program says so");
+
+    // World Heroes Perfect (issue #172): an 8 MB pair of C ROMs, then three of 4 MB, each
+    // in a place of 8 MB as MAME has them (at 8, 16 and 24 MB), the end of each place
+    // empty. Here a pair of 128 KB and three of 64 KB, each chip's bytes its own number.
+    {
+        std::vector<std::pair<std::string, std::vector<uint8_t>>> files = {
+            {"090-p1.p1", t.p1}, {"090-s1.s1", t.s1}, {"090-m1.m1", t.m1}, {"090-v1.v1", t.v1}};
+        for (int chip = 1; chip <= 8; ++chip)
+            files.push_back({"064-c" + std::to_string(chip) + ".c" + std::to_string(chip),
+                             std::vector<uint8_t>(chip <= 2 ? 0x10000 : 0x8000, static_cast<uint8_t>(chip))});
+        writeZip(dir / "whp.zip", files);
+        error.clear();
+        const bool read = readRomSet((dir / "whp.zip").u8string(), set, &error);
+        check(read && set.c.size() == 0x70000, "the C ROMs end where the last pair does (whp): " + error);
+        auto at = [&](size_t i) { return i < set.c.size() ? set.c[i] : -1; };
+        check(at(0) == 1 && at(1) == 2 && at(0x1FFFF) == 2, "the first pair at 0");
+        check(at(0x20000) == 3 && at(0x20001) == 4 && at(0x2FFFF) == 4 && at(0x30000) == 0 && at(0x3FFFF) == 0,
+              "the second pair at its place, the rest of it empty");
+        check(at(0x40000) == 5 && at(0x40001) == 6 && at(0x60000) == 7 && at(0x60001) == 8 && at(0x6FFFF) == 8,
+              "the third and fourth pairs a place apart, not packed after the second");
+    }
 }
 
 void testCalendar() {
