@@ -4,6 +4,7 @@
 #include <SDL.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -26,6 +27,7 @@
 #include "frontend/genre_data.h"
 #include "frontend/http.h"
 #include "frontend/languages.h"
+#include "frontend/screenscraper_data.h"
 #include "miniz.h"
 #include "net/udp.h"
 #include "render/profile3d.h"
@@ -928,6 +930,49 @@ int main(int argc, char** argv) {
         extras.cheatsFor(path);
         if (path != app->romPath || !app->romLoaded) otherCheats = app->readCheats(path);
     };
+    // "Borrar ROM...", confirmed in the library: the file (a .cue's tracks too) goes, and with
+    // `withData` its battery save, states, profile, cheats and ScreenScraper media.
+    auto deleteRom = [&](const UiActions::DeleteRom& d) {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        if (app->romLoaded && Settings::samePath(app->romPath, d.path)) {
+            ui->notify(tr("Ese juego está en marcha: ciérralo antes de borrarlo"));
+            return;
+        }
+        std::vector<fs::path> files = {fs::u8path(d.path)};
+        std::string ext = d.path.substr(d.path.find_last_of('.') == std::string::npos ? d.path.size() : d.path.find_last_of('.'));
+        for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (ext == ".cue") {
+            std::vector<uint8_t> text;
+            if (readFile(d.path, text)) {
+                std::istringstream in(std::string(text.begin(), text.end()));
+                std::string line;
+                while (std::getline(in, line)) {
+                    const size_t file = line.find("FILE"), q1 = line.find('"');
+                    const size_t q2 = q1 == std::string::npos ? q1 : line.find('"', q1 + 1);
+                    if (file != std::string::npos && q2 != std::string::npos)
+                        files.push_back(fs::u8path(d.path).parent_path() / fs::u8path(line.substr(q1 + 1, q2 - q1 - 1)));
+                }
+            }
+        }
+        for (const fs::path& f : files) fs::remove(f, ec);
+        if (d.withData) {
+            fs::remove(fs::u8path(withoutExtension(d.path) + ".sav"), ec);
+            const std::string name = withoutExtension(fileName(d.path));
+            for (int slot = 0; slot <= kAutoSlot; ++slot) {
+                fs::remove(fs::u8path(paths.states + name + ".s" + std::to_string(slot)), ec);
+                fs::remove(fs::u8path(paths.states + name + ".s" + std::to_string(slot) + ".achievements"), ec);
+            }
+            fs::remove(fs::u8path(paths.profiles + name + ".ini"), ec);
+            fs::remove(fs::u8path(paths.cheats + name + ".txt"), ec);
+            const std::string media = ssGameFolder(paths.info + "screenscraper/", d.system, d.stem);
+            if (!media.empty()) fs::remove_all(fs::u8path(media), ec);
+        }
+        settings.removeHistory(d.path);
+        settings.removeRecent(d.path);
+        settings.setFavorite(d.path, false);
+        save();
+    };
     extras.openWindows(cmd.app, 2);
     if (cmd.cheats && app->romLoaded) {
         openCheats(app->romPath);
@@ -1270,6 +1315,7 @@ int main(int argc, char** argv) {
             app->writeCheats(cheatsGame, otherCheats);
         }
         if (!act.optionsFor.empty()) openGameOptions(act.optionsFor);
+        if (!act.deleteRom.path.empty()) deleteRom(act.deleteRom);
         if (act.gameOptionsChanged && optionsLoaded) {
             applyControls();
             save();

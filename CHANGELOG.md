@@ -12,6 +12,8 @@ releases.
   los planos de detrás es más oscura y más larga, con un control «Intensidad de la sombra». Ambos se guardan en los
   perfiles 3D por juego (`sway_3d`, `shadow_strength_3d`); desmarcando «Cámara viva» la vista queda fija.
 
+- Neo Geo: World Heroes Perfect ya muestra los escenarios y el fondo de la selección de personaje, que salían en negro. Un sprite de más de 32 filas se dibuja en todas las líneas, como en el hardware (y en MAME), y no solo en las primeras (#172).
+
 - **Todo el programa se maneja con mando, también fuera del modo consola.** Antes, con el mando solo se
   manejaban el inicio, la biblioteca, la pausa y el teclado en pantalla; las demás pantallas (Ajustes, Controles,
   Trucos, BIOS, Scraping, Red, editores de instrumentos, visor de mapas...) solo respondían al ratón si no estabas en

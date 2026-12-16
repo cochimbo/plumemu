@@ -702,6 +702,9 @@ msgstr "Saisissez l'adresse de l'hôte."
 msgid "Escribe un código."
 msgstr "Saisissez un code."
 
+msgid "Ese juego está en marcha: ciérralo antes de borrarlo"
+msgstr "Ce jeu est en cours: fermez-le avant de le supprimer"
+
 msgid "Espacio"
 msgstr "Espace"
 
