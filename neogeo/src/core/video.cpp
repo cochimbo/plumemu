@@ -23,10 +23,10 @@ constexpr uint8_t kZoomX[16][16] = {
 // it on the back plane, and the rest on the sprites' plane.
 constexpr int kBackgroundChain = 10;
 
-bool onLine(int line, int y, int rows) {
-    const int maxY = (y + rows * 16 - 1) & 0x1FF;
-    return (maxY >= y && line >= y && line <= maxY) || (maxY < y && (line >= y || line <= maxY));
-}
+// Whether a sprite `rows` tiles tall, starting at line `y`, is on `line`. One of 32 rows
+// or more is on every line: the hardware's line counter goes round its 512 lines inside it
+// (World Heroes Perfect's stages and its character select stand on sprites of 33 rows).
+bool onLine(int line, int y, int rows) { return rows >= 0x20 || ((line - y) & 0x1FF) < rows * 16; }
 
 }  // namespace
 
