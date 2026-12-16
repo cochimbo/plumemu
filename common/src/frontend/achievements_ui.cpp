@@ -149,7 +149,7 @@ bool AchievementsUi::drawWindows() {
 }
 
 void AchievementsUi::drawAccount(bool& changed) {
-    if (!ImGui::Begin("RetroAchievements", &showAccount_, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (!theme::beginWindow("RetroAchievements", &showAccount_, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::End();
         return;
     }
@@ -221,7 +221,7 @@ void AchievementsUi::drawList() {
     if (!presence.empty()) ImGui::TextDisabled("%s", presence.c_str());
     ImGui::EndGroup();
 
-    ImGui::BeginChild("lista");
+    theme::beginChild("lista");
     for (const Achievements::Group& g : ra_.achievementList()) {
         ImGui::SeparatorText(g.label.c_str());
         for (const Achievements::Item& a : g.items) {

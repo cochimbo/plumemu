@@ -147,8 +147,10 @@ bool Ui::handleEvent(const SDL_Event& e) {
         (e.type == SDL_CONTROLLERAXISMOTION && std::abs(static_cast<int>(e.caxis.value)) > kPadAxisDeadZone) ||
         (e.type == SDL_JOYAXISMOTION && std::abs(static_cast<int>(e.jaxis.value)) > kPadAxisDeadZone))
         padDriving_ = true;
-    else if ((e.type == SDL_MOUSEMOTION && (e.motion.xrel || e.motion.yrel)) || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL)
+    else if ((e.type == SDL_MOUSEMOTION && (e.motion.xrel || e.motion.yrel)) || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL) {
         padDriving_ = false;
+        libraryPadTools_ = false;  // the mouse took over: the pad is the games' again in the library
+    }
     if (capture_.active) {
         if (e.type == SDL_KEYDOWN) {
             if (e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) capture_.active = false;
@@ -157,7 +159,10 @@ bool Ui::handleEvent(const SDL_Event& e) {
         }
         if (e.type == SDL_KEYUP || e.type == SDL_TEXTINPUT) return true;
         if (e.type == SDL_CONTROLLERBUTTONDOWN) {
+            // A pad cannot press a key: asked for one, it gives up (and, for a button, a pad that
+            // pressed the wrong place can wait: capture_ lapses by itself, see prepareFrame).
             if (capture_.column == 2) finishCapture(e.cbutton.button);
+            else capture_.active = false;
             return true;
         }
         if (e.type == SDL_CONTROLLERBUTTONUP) return true;
@@ -274,16 +279,23 @@ void Ui::prepareFrame() {
         theme::apply(scale_);
         fontsDirty_ = true;
     }
-    // In console mode the pad drives ImGui's windows (the d-pad moves, A presses, B goes
-    // back, X the menu bar) while one of them has the focus; the library, the states menu
-    // and the file browser drive themselves. The game waits meanwhile (padInWindows()).
+    // A button or a key being waited for lapses after a while, for the pad's sake (a keyboard has Esc).
+    if (!capture_.active) captureSince_ = 0;
+    else if (!captureSince_) captureSince_ = SDL_GetTicks();
+    else if (SDL_GetTicks() - captureSince_ > kCaptureLapse) capture_.active = false;
+    // The pad drives ImGui's windows (the d-pad moves, A presses, B goes back, X the menu bar)
+    // while one of them has the focus: always in console mode, and on a desktop as soon as the
+    // pad is what was used last (the mouse takes the pointer back when it moves). The library,
+    // the states menu and the file browser drive themselves (the library's toolbar hands the
+    // pad over to ImGui, see libraryPadTools_). The game waits meanwhile (padInWindows()).
     // B with nothing left to close takes the focus away, and the pad is the game's again.
     ImGuiIO& io = ImGui::GetIO();
     const bool console = consoleMode();
-    io.ConfigNavEscapeClearFocusWindow = console;
+    const bool padUser = console || padDriving_;
+    io.ConfigNavEscapeClearFocusWindow = padUser;
     // A text box being typed in without a keyboard (with the pad, a touch or the Steam
     // Deck's trackpads): the on-screen keyboard, which takes the pad meanwhile.
-    if (console && io.WantTextInput && !typedOnKeys_) osk_.open();
+    if (padUser && io.WantTextInput && !typedOnKeys_) osk_.open();
     else osk_.close();
     // A window counts while it has the focus and takes the pad: not the overlays nor the
     // states menu (NoNav), and the menu bar only with the pad on its menus (ImGui may hand it
@@ -293,8 +305,15 @@ void Ui::prepareFrame() {
     bool focused = w && w->WasActive && !(w->RootWindow->Flags & ImGuiWindowFlags_NoNav);
     if (focused && (w->RootWindow->Flags & ImGuiWindowFlags_MenuBar) && (w->RootWindow->Flags & ImGuiWindowFlags_NoTitleBar))
         focused = g.NavLayer == ImGuiNavLayer_Menu || g.OpenPopupStack.Size > 0;
-    padNav_ = console && !osk_.isOpen() && !stateMenu_.open && !showLibrary_ && !browser_.isOpen() && !capture_.active &&
-              (focusMenuBar_ || focused);
+    // Whether a drop-down was open before this frame: B closes that first, not the toolbar mode.
+    popupOpenBefore_ = g.OpenPopupStack.Size > 0;
+    // The library's toolbar, with the pad on it: it is the library's window that has the focus.
+    if (libraryPadTools_ && !libraryEnterTools_ && !(showLibrary_ && w && w->WasActive)) libraryPadTools_ = false;
+    // The library drives itself with the pad (handleLibrary), but for its toolbar and for the windows opened
+    // from it (Trucos, Opciones de este juego, the media...), which take the pad from it.
+    const bool libraryOwns = showLibrary_ && !libraryPadTools_ && !screenOverLibrary();
+    padNav_ = padUser && !osk_.isOpen() && !stateMenu_.open && !libraryOwns && !browser_.isOpen() &&
+              !capture_.active && (focusMenuBar_ || focused || libraryPadTools_);
     if (menuForPad_ && !padNav_ && !focusMenuBar_) {
         settings_.showMenu = false;
         menuForPad_ = false;

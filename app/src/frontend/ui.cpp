@@ -106,7 +106,7 @@ UiActions Ui::frame(const UiState& state) {
         std::string path;
         // In full screen the system dialog can open behind the game's window and never
         // be seen, so there the built-in browser is used instead.
-        const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+        const bool fullscreen = builtInBrowser();
         browseFor_ = BrowseFor::Game;
         switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, settings_.lastFolder, Pick::Game, &path)) {
             case DialogResult::Chosen: out.load = path; break;
@@ -996,7 +996,7 @@ void Ui::drawSettings(const UiState& state, UiActions& out) {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(18.0f), theme::px(14.0f)));
-    ImGui::BeginChild("pagina", panelSize, ImGuiChildFlags_Borders);
+    theme::beginChild("pagina", panelSize, ImGuiChildFlags_Borders);
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor();
     ImGui::PushFont(title);
@@ -1198,7 +1198,7 @@ void Ui::chooseSoundfont(UiActions& out) {
                                                           : settings_.soundfont.substr(0, settings_.soundfont.find_last_of("/\\"));
     std::string chosen;
     browseFor_ = BrowseFor::Soundfont;
-    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    const bool fullscreen = builtInBrowser();
     switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
         case DialogResult::Chosen:
             settings_.soundfont = chosen;
@@ -1214,7 +1214,7 @@ void Ui::chooseBot(UiActions& out) {
     std::string start = settings_.lastFolder;
     std::string chosen;
     browseFor_ = BrowseFor::Bot;
-    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    const bool fullscreen = builtInBrowser();
     switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
         case DialogResult::Chosen: out.loadBot = chosen; break;
         case DialogResult::Cancelled: break;
@@ -1256,7 +1256,7 @@ void Ui::chooseTrack(bool forNintendo) {
     trackForNintendo_ = forNintendo;
     std::string chosen;
     browseFor_ = BrowseFor::Track;
-    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    const bool fullscreen = builtInBrowser();
     switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, settings_.lastFolder, Pick::AnyFile, &chosen)) {
         case DialogResult::Chosen:
             if (forNintendo) nintendoEditor_.openTrack(chosen);
@@ -1739,7 +1739,7 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
         stateMenu_.changes.erase(stateMenu_.changes.begin());
     }
 
-    ImGui::BeginChild("opciones");
+    theme::beginChild("opciones");
     for (int i = 0; i < count; ++i) {
         MenuOption& o = options[static_cast<size_t>(i)];
         const bool selected = i == stateMenu_.option;
@@ -1771,7 +1771,7 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
 }
 
 void Ui::drawAbout() {
-    if (!ImGui::Begin(tr("Acerca de plumemu"), &showAbout_, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (!theme::beginWindow(tr("Acerca de plumemu"), &showAbout_, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::End();
         return;
     }
@@ -2457,10 +2457,13 @@ void Ui::repeatHeldDirection() {
 }
 
 bool Ui::handleLibrary(const SDL_Event& e) {
+    // The pad on the library's toolbar belongs to ImGui (padNav_): its presses are not the grid's.
+    if (libraryPadTools_ && (e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP || e.type == SDL_CONTROLLERAXISMOTION))
+        return false;
     // The right stick scrolls the chosen game's sheet (to read its description); the
     // triggers open its media (L2) and play its video (R2).
     if (e.type == SDL_CONTROLLERAXISMOTION) {
-        if (browser_.isOpen() || showBios_ || showCheats_ || showGameOptions_ || libraryView_.menuGame >= 0) return false;
+        if (browser_.isOpen() || screenOverLibrary() || libraryView_.menuGame >= 0) return false;
         const float v = static_cast<float>(e.caxis.value) / 32767.0f;
         if (e.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTY) {
             libraryView_.detailScroll = std::abs(v) > 0.25f ? v : 0.0f;
@@ -2483,7 +2486,7 @@ bool Ui::handleLibrary(const SDL_Event& e) {
     if (held_ && ((e.type == SDL_KEYUP && !heldPad_ && e.key.keysym.scancode == heldCode_) ||
                   (e.type == SDL_CONTROLLERBUTTONUP && heldPad_ && e.cbutton.button == heldCode_)))
         held_ = false;
-    if (browser_.isOpen() || showBios_ || showCheats_ || showGameOptions_) return false;
+    if (browser_.isOpen() || screenOverLibrary()) return false;
     const bool typing = ImGui::GetIO().WantTextInput;
     if (typing && e.type != SDL_CONTROLLERBUTTONDOWN && e.type != SDL_CONTROLLERBUTTONUP) {
         // The search box gets the keys; Enter or the arrows hand them back to the grid.
@@ -2600,7 +2603,15 @@ bool Ui::handleLibrary(const SDL_Event& e) {
     const int side = settings_.libraryList ? 10 : 1;
     int& sel = libraryView_.selected;
     switch (action) {
-        case Up: if (sel - cols >= 0) sel -= cols; break;
+        case Up:
+            if (sel - cols >= 0) sel -= cols;
+            else if (e.type == SDL_CONTROLLERBUTTONDOWN && !heldSynthetic_ && (!settings_.libraryBoxes || !shelf_ || shelf_->stage() == BoxShelf::Stage::Shelf)) {
+                // Up from the first row: the toolbar above (search, genres, views, sort, Herramientas, Inicio...).
+                libraryPadTools_ = libraryEnterTools_ = true;
+                held_ = false;
+                return true;
+            }
+            break;
         case Down: sel = std::min(count - 1, sel + cols); break;
         case Left: sel = std::max(0, sel - side); break;
         case Right: sel = std::min(count - 1, sel + side); break;
@@ -2853,7 +2864,7 @@ void Ui::drawLibrary(UiActions& out) {
     const float margin = theme::px(14.0f);
     if (libraryTools_) {
         ImGui::SetCursorPosX(margin);
-        ImGui::BeginChild("herramientas", ImVec2(ImGui::GetContentRegionAvail().x - margin, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
+        theme::beginChild("herramientas", ImVec2(ImGui::GetContentRegionAvail().x - margin, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
     const std::string foldersLabel = settings_.libraryFolders.size() == 1
                                          ? trf("Carpeta: %s", settings_.libraryFolders[0].c_str())
                                          : trf("%d carpetas", static_cast<int>(settings_.libraryFolders.size()));
@@ -2888,8 +2899,8 @@ void Ui::drawLibrary(UiActions& out) {
     const float footH = (ImGui::GetTextLineHeight() + 2) * 2 + theme::px(30.0f);
     const float bodyH = std::max(40.0f, ImGui::GetContentRegionAvail().y - footH);
     ImGui::SetCursorPosX(margin);
-    ImGui::BeginChild("cuerpo", ImVec2(ImGui::GetContentRegionAvail().x - margin, bodyH), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
-    ImGui::BeginChild("centro", ImVec2(0, 0), ImGuiChildFlags_None);
+    theme::beginChild("cuerpo", ImVec2(ImGui::GetContentRegionAvail().x - margin, bodyH), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
+    theme::beginChild("centro", ImVec2(0, 0), ImGuiChildFlags_None);
     drawLibraryRail(n);
     if (libraryView_.focusSearch) {
         ImGui::SetKeyboardFocusHere();
@@ -3025,7 +3036,8 @@ void Ui::drawLibrary(UiActions& out) {
     const float full = ImGui::GetContentRegionAvail().x;
     // The panel needs room: with less than ~520 points left of it, the games get the whole width.
     const float panelW = settings_.libraryDetails && full >= 520.0f ? std::clamp(full * 0.3f, theme::px(200.0f), theme::px(460.0f)) : 0.0f;
-    ImGui::BeginChild("juegos", ImVec2(panelW > 0 ? full - panelW - style.ItemSpacing.x : 0.0f, 0.0f));
+    theme::beginChild("juegos", ImVec2(panelW > 0 ? full - panelW - style.ItemSpacing.x : 0.0f, 0.0f), 0,
+                      libraryPadTools_ ? ImGuiWindowFlags_NoNav : 0);  // the pad on the toolbar does not wander into the games
     // While covers are still being looked for, the ones around the chosen game (what is on
     // screen) go first, the nearest first.
     if (library_.pending() > 0 && !visible.empty() &&
@@ -3074,7 +3086,7 @@ void Ui::drawLibrary(UiActions& out) {
         ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
         ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(12.0f), theme::px(10.0f)));
-        ImGui::BeginChild("detalles", ImVec2(panelW, 0.0f), ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        theme::beginChild("detalles", ImVec2(panelW, 0.0f), ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
         ImGui::PopStyleVar(2);
         ImGui::PopStyleColor();
         // The right stick held up or down scrolls it, faster the further it is pushed.
@@ -3245,8 +3257,21 @@ void Ui::drawLibraryHeader(UiActions& out) {
     const float bw2 = ImGui::CalcTextSize(romLoaded_ ? tr("Volver al juego") : tr("Inicio")).x + ImGui::GetStyle().FramePadding.x * 2;
     ImGui::SetCursorScreenPos(ImVec2(origin.x + width - pad - bw1 - bw2 - ImGui::GetStyle().ItemSpacing.x, origin.y + (h - 4 - ImGui::GetFrameHeight()) * 0.5f));
     if (ImGui::Button(tr("Herramientas"))) libraryTools_ = !libraryTools_;
+    if (libraryEnterTools_) {
+        // Up from the first game: the pad's focus on the first item of the toolbar, which ImGui drives from here.
+        libraryEnterTools_ = false;
+        ImGui::FocusWindow(ImGui::GetCurrentWindow());
+        ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow());
+        GImGui->NavCursorVisible = GImGui->NavHighlightItemUnderNav = true;
+    }
     ImGui::SameLine();
     if (ImGui::Button(romLoaded_ ? tr("Volver al juego") : tr("Inicio"))) showLibrary_ = false;
+    // B on the toolbar (with no drop-down to close first) gives the pad back to the games.
+    if (libraryPadTools_ && !libraryEnterTools_ && !popupOpenBefore_ && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)) {
+        libraryPadTools_ = false;
+        ImGui::SetWindowFocus(nullptr);
+        input_.ignoreHeld();
+    }
     (void)out;
     ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + h + 4 + theme::px(10.0f)));
 }
@@ -3259,7 +3284,7 @@ void Ui::drawLibraryRail(const LibraryCounts& n) {
     loadConsoleIcons();
     const ImGuiStyle& style = ImGui::GetStyle();
     const float rowH = ImGui::GetTextLineHeight() + theme::px(14.0f);
-    ImGui::BeginChild("consolas", ImVec2(0, rowH + style.ScrollbarSize + theme::px(6.0f)), ImGuiChildFlags_None,
+    theme::beginChild("consolas", ImVec2(0, rowH + style.ScrollbarSize + theme::px(6.0f)), ImGuiChildFlags_None,
                       ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoBackground);
     ImDrawList* d = ImGui::GetWindowDrawList();
     bool first = true;
@@ -3326,6 +3351,12 @@ void Ui::drawLibraryFoot() {
     d->AddRectFilled(ImVec2(x0, origin.y), ImVec2(x1, origin.y + 4), theme::tint(IM_COL32(0x3B, 0x4A, 0x8F, 0xFF)));
     ImGui::SetCursorScreenPos(ImVec2(origin.x + theme::px(14.0f), origin.y + theme::px(12.0f)));
     ImGui::Indent(theme::px(14.0f));
+    // The pad on the toolbar (up from the first row of games): what its buttons do there.
+    if (libraryPadTools_) {
+        theme::hint(tr("Cruceta: moverse por la barra   A: elegir o cambiar   B: volver a los juegos"));
+        ImGui::Unindent(theme::px(14.0f));
+        return;
+    }
     const char* full = romLoaded_
                            ? tr("Flechas o cruceta: elegir   A o Intro: jugar   X, botón derecho o tecla de menú: trucos, opciones e instrumentos\n"
                                 "B o Esc: volver al juego   L / R o RePág / AvPág: consola   Select o V: cuadrícula, lista o cajas 3D")
@@ -3417,7 +3448,7 @@ void Ui::chooseLibraryBackgroundImage() {
     const std::string start = current.empty() ? settings_.lastFolder : current.substr(0, current.find_last_of("/\\"));
     std::string chosen;
     browseFor_ = BrowseFor::LibraryBackground;
-    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    const bool fullscreen = builtInBrowser();
     switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::Image, &chosen)) {
         case DialogResult::Chosen:
             settings_.libraryBackgroundImage = chosen;
@@ -4133,7 +4164,7 @@ void Ui::chooseCoverImage(size_t game, CoverImage kind) {
     const std::string start = coverImageFor_.substr(0, coverImageFor_.find_last_of("/\\"));
     std::string chosen;
     browseFor_ = BrowseFor::CoverImage;
-    const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+    const bool fullscreen = builtInBrowser();
     switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::Image, &chosen)) {
         case DialogResult::Chosen: useCoverImage(chosen); break;
         case DialogResult::Cancelled: break;
@@ -4230,7 +4261,7 @@ void Ui::drawBios(UiActions& out) {
                                                                                      : settings_.libraryFolders[0])
                                                  : path.substr(0, path.find_last_of("/\\"));
                 std::string chosen;
-                const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+                const bool fullscreen = builtInBrowser();
                 switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
                     case DialogResult::Chosen:
                         path = chosen;
@@ -4320,7 +4351,7 @@ void Ui::drawSystemCard(UiActions& out) {
         std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
                                          : path.substr(0, path.find_last_of("/\\"));
         std::string chosen;
-        const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+        const bool fullscreen = builtInBrowser();
         switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
             case DialogResult::Chosen:
                 path = chosen;
@@ -4428,7 +4459,7 @@ void Ui::drawBiosFile(UiActions& out, const char* id, const char* label, std::st
         std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
                                          : path.substr(0, path.find_last_of("/\\"));
         std::string chosen;
-        const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+        const bool fullscreen = builtInBrowser();
         switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
             case DialogResult::Chosen:
                 path = chosen;
@@ -4483,7 +4514,7 @@ void Ui::drawNeoGeoBios(UiActions& out) {
         std::string start = path.empty() ? (settings_.libraryFolders.empty() ? settings_.lastFolder : settings_.libraryFolders[0])
                                          : path.substr(0, path.find_last_of("/\\"));
         std::string chosen;
-        const bool fullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+        const bool fullscreen = builtInBrowser();
         switch (fullscreen ? DialogResult::Unavailable : openFileDialog(window_, start, Pick::AnyFile, &chosen)) {
             case DialogResult::Chosen:
                 path = chosen;

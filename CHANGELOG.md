@@ -7,6 +7,23 @@ releases.
 
 ## Unreleased
 
+- **Todo el programa se maneja con mando, también fuera del modo consola.** Antes, con el mando solo se
+  manejaban el inicio, la biblioteca, la pausa y el teclado en pantalla; las demás pantallas (Ajustes, Controles,
+  Trucos, BIOS, Scraping, Red, editores de instrumentos, visor de mapas...) solo respondían al ratón si no estabas en
+  modo consola. Ahora, en cuanto el último dispositivo usado es el mando, la cruceta mueve el foco por cualquier
+  pantalla, A pulsa, B cierra (también las ventanas flotantes: Acerca de, cuenta de RetroAchievements, Géneros,
+  Medios de ScreenScraper) y, al escribir en una caja de texto, sale el teclado en pantalla. El ratón recupera el
+  control al moverlo.
+- **Biblioteca con mando: la barra de arriba.** Cruceta arriba desde la primera fila de juegos entra en la barra
+  (buscar, géneros, «con mapa», vistas, orden, Vista..., Fondo..., Herramientas, Inicio) y las herramientas; B vuelve
+  a los juegos. Las ventanas que se abren desde la biblioteca (Trucos, Opciones de este juego, BIOS, Medios) ya se manejan
+  con el mando.
+- **Mapas y Partitura con mando**: con el cursor sobre el mapa (Visor de mapas, Mapas de niveles) o sobre un
+  pentagrama, el stick derecho se mueve, L2 / R2 acercan o alejan, Y lo muestra entero (en la Partitura, A reproduce
+  o pausa). Los medios de ScreenScraper (miniaturas) se abren con A.
+- Con el mando se usa el explorador de archivos propio en vez del diálogo del sistema (que el mando no maneja), y un
+  botón que se espera en Controles se abandona solo a los 8 segundos (o con un botón del mando al pedir una tecla).
+
 - Interfaz: el editor de instrumentos (Sega y Nintendo) y la Partitura pasan a pantalla completa, como el resto de pantallas; se cierran con B o Esc.
 
 - Interfaz: pantalla de Ajustes a pantalla completa (Opciones, Sonido, Consola, Scraping, Red, Logros, Ayuda) con L1/R1 y B; sustituye a los menús desplegables. La barra de menús queda oculta por defecto (se puede activar en Ajustes > Opciones) y Esc abre la Pausa en juego. Nuevo `--settings-page N` para capturas.

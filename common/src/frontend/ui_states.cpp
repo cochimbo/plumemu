@@ -296,7 +296,7 @@ void Ui::drawStateMenu(const UiState& state, UiActions& out) {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::tint(IM_COL32(0x06, 0x08, 0x1A, 0xF2)));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 4.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(theme::px(18.0f), theme::px(14.0f)));
-    ImGui::BeginChild("pagina", panelSize, ImGuiChildFlags_Borders);
+    theme::beginChild("pagina", panelSize, ImGuiChildFlags_Borders);
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor();
     ImFont* titleFont = theme::fonts().title;
@@ -324,7 +324,7 @@ void Ui::drawStateSlots(const UiState& state) {
         theme::hint(tr("Y / Espacio otra vez: guardar encima   B / Esc: cancelar"));
     else theme::hint(full ? tr("A / Intro: cargar   Y / Espacio: guardar encima") : tr("A / Intro: guardar aquí"));
     ImGui::Separator();
-    ImGui::BeginChild("ranuras");
+    theme::beginChild("ranuras");
     const float thumbH = theme::px(112.0f);  // big enough to recognise the moment
     for (int i = 0; i < static_cast<int>(state.slots.size()); ++i) {
         const SlotInfo& info = state.slots[static_cast<size_t>(i)];

@@ -647,7 +647,22 @@ private:
     float scale_ = 1.0f;       // the interface's size the fonts and the style were made at
     int textScaleApplied_ = 100;  // the letters' size (percent) the fonts were made at
     bool homeShown_ = false;   // the start screen was drawn last frame: the keys and the pad move through it
+    // The file browser of our own instead of the system's dialog (which a pad cannot drive, and which can open
+    // behind the game in full screen): in full screen, in console mode and when the pad was used last.
+    bool builtInBrowser() const {
+        return (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0 || consoleMode() || padDriving_;
+    }
     bool padNav_ = false;      // the pad drives ImGui's windows this frame
+    bool popupOpenBefore_ = false;  // a drop-down or popup was open when this frame began
+    // The library's toolbar (search, genres, views, sort, Vista..., Herramientas, Inicio...) with the
+    // pad on it: up from the first row of games gets in, B (or Play) gets out. ImGui drives it.
+    bool libraryPadTools_ = false;
+    bool libraryEnterTools_ = false;  // put the pad's focus on the toolbar's first item this frame
+    // A window opened from the library (Trucos, Opciones de este juego, BIOS, the media, genres...) is
+    // in front of it: the pad is that window's, not the library's.
+    bool screenOverLibrary() const {
+        return showBios_ || showCheats_ || showGameOptions_ || showMedia_ || showScraping_ || showGenreEditor_ || playerOpen_;
+    }
     bool focusMenuBar_ = false;  // put the pad on the menu bar's first menu next frame
     bool menuForPad_ = false;
     OnScreenKeyboard osk_;       // console mode's, while a text box is being typed in with the pad
@@ -667,6 +682,8 @@ private:
     bool handleHome(const SDL_Event& e);
     bool homeFocused_ = false;  // the start screen's first button was given the pad's focus
     Capture capture_;
+    Uint32 captureSince_ = 0;  // when the binding being waited for began to be (0: none)
+    static constexpr Uint32 kCaptureLapse = 8000;  // ms after which a binding still waited for is given up
     struct StateMenu {
         static constexpr int kTabs = 6;  // Estados, Imagen, 3D, Sonido, Velocidad, Sistema
         bool open = false;

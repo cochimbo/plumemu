@@ -160,11 +160,11 @@ void MapViewerWindow::draw() {
         return;
     }
     const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.5f;
-    ImGui::BeginChild("maps", ImVec2(kThumbWidth + 28.0f, -bottom), true);
+    theme::beginChild("maps", ImVec2(kThumbWidth + 28.0f, -bottom), true);
     drawList();
     ImGui::EndChild();
     ImGui::SameLine();
-    ImGui::BeginChild("view", ImVec2(0, -bottom), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    theme::beginChild("view", ImVec2(0, -bottom), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     drawViewer();
     ImGui::EndChild();
     drawExport();
@@ -240,6 +240,14 @@ void MapViewerWindow::drawViewer() {
         centerX_ -= io.MouseDelta.x / zoom_;
         centerY_ -= io.MouseDelta.y / zoom_;
     }
+    // The pad's cursor on the map: right stick moves, L2 / R2 zoom, Y shows it whole.
+    const theme::PadMove pad = theme::padMove(ImGui::IsItemFocused(), io.DeltaTime);
+    if (pad.any()) {
+        centerX_ += pad.x / zoom_;
+        centerY_ += pad.y / zoom_;
+        zoom_ = std::clamp(zoom_ * pad.zoom, std::min(fitZoom, 1.0f) / 2, 16.0f);
+        if (pad.fit) fitPending_ = true;
+    }
     if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) fitPending_ = true;
     if (hovered && io.MouseWheel != 0) {
         const ImVec2 m = io.MousePos;
@@ -276,13 +284,14 @@ void MapViewerWindow::drawViewer() {
                        ImVec2((x1 - a.x) / (2 * kSquare), (y1 - a.y) / (2 * kSquare)));
     draw->AddImage(static_cast<ImTextureID>(view_), a, b);
     draw->PopClipRect();
+    if (ImGui::IsItemFocused()) theme::focusFrame(draw, ImVec2(origin.x + 1, origin.y + 1), ImVec2(origin.x + size.x - 1, origin.y + size.y - 1));
     char info[96];
     std::snprintf(info, sizeof info, "%dx%d  %.0f%%", width_, height_, zoom_ * 100);
     const ImVec2 infoSize = ImGui::CalcTextSize(info);
     draw->AddRectFilled(ImVec2(origin.x + 2, origin.y + 2), ImVec2(origin.x + 10 + infoSize.x, origin.y + 6 + infoSize.y), IM_COL32(0, 0, 0, 160), 3);
     draw->AddText(ImVec2(origin.x + 6, origin.y + 4), IM_COL32(255, 255, 255, 230), info);
     if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
-        ImGui::SetTooltip("%s", tr("Arrastra para moverte, rueda para acercar o alejar,\ndoble clic para verlo entero."));
+        ImGui::SetTooltip("%s", tr("Arrastra para moverte, rueda para acercar o alejar,\ndoble clic para verlo entero.\nCon el mando: stick derecho para moverte, L2 / R2 para acercar o alejar, Y para verlo entero."));
 }
 
 void MapViewerWindow::drawExport() {

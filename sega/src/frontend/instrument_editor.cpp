@@ -709,11 +709,11 @@ void InstrumentEditor::draw(const EditorView& view, EditorRequests& out) {
     const float bottom = ImGui::GetFrameHeightWithSpacing() * 4 + ImGui::GetTextLineHeightWithSpacing() * 2;
     const float height = std::max(120.0f, ImGui::GetContentRegionAvail().y - bottom);
     const float width = ImGui::GetContentRegionAvail().x;
-    ImGui::BeginChild("instrumentos", ImVec2(width * 0.64f, height), ImGuiChildFlags_ResizeX);
+    theme::beginChild("instrumentos", ImVec2(width * 0.64f, height), ImGuiChildFlags_ResizeX);
     drawInstruments(list);
     ImGui::EndChild();
     ImGui::SameLine();
-    ImGui::BeginChild("canales", ImVec2(0, height));
+    theme::beginChild("canales", ImVec2(0, height));
     drawChannels(list);
     ImGui::EndChild();
     ImGui::Separator();
@@ -774,7 +774,7 @@ void InstrumentEditor::drawElsewhere(const EditorView& view, EditorRequests& out
         return;
     }
     ImGui::Text("%s", trf(elsewhereSongs_.size() == 1 ? N_("%d canción:") : N_("%d canciones:"), static_cast<int>(elsewhereSongs_.size())).c_str());
-    ImGui::BeginChild("canciones", ImVec2(0, 0), ImGuiChildFlags_Borders);
+    theme::beginChild("canciones", ImVec2(0, 0), ImGuiChildFlags_Borders);
     for (size_t i = 0; i < elsewhereSongs_.size(); ++i) {
         ImGui::PushID(static_cast<int>(i));
         if (ImGui::Selectable(elsewhereSongs_[i].c_str(), false, ImGuiSelectableFlags_AllowDoubleClick) &&

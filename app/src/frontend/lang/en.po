@@ -209,10 +209,12 @@ msgstr "Drag to move the window"
 
 msgid ""
 "Arrastra para moverte, rueda para acercar o alejar,\n"
-"doble clic para verlo entero."
+"doble clic para verlo entero.\n"
+"Con el mando: stick derecho para moverte, L2 / R2 para acercar o alejar, Y para verlo entero."
 msgstr ""
 "Drag to move around, wheel to zoom in or out,\n"
-"double-click to see it whole."
+"double-click to see it whole.\n"
+"With the pad: right stick to move, L2 / R2 to zoom in or out, Y to see it whole."
 
 msgid "Arrastra una ROM a la ventana o usa Archivo > Abrir ROM."
 msgstr "Drag a ROM onto the window or use File > Open ROM."
@@ -581,6 +583,9 @@ msgstr "Correct"
 
 msgid "Correcta%s%s"
 msgstr "Correct%s%s"
+
+msgid "Cruceta: moverse por la barra   A: elegir o cambiar   B: volver a los juegos"
+msgstr "D-pad: move along the bar   A: choose or change   B: back to the games"
 
 msgid "Ctrl+O  abrir ROM;  F10  biblioteca de juegos"
 msgstr "Ctrl+O  open ROM;  F10  game library"
