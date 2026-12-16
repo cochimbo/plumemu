@@ -398,6 +398,9 @@ private:
     void drawLibraryBackground(ImVec2 min, ImVec2 max, bool imageOnly = false);
     // The Fondo button's popup: colour or picture, which one and how opaque.
     void drawLibraryBackgroundMenu(UiActions& out);
+    void drawLibraryBackgroundControls(UiActions& out);
+    // Vista...: the details panel, the covers' size and the background, in one menu.
+    void drawLibraryViewMenu(int libraryView, UiActions& out);
     void chooseLibraryBackgroundImage();
     // Decodes the chosen picture into libraryBgTexture_ when it changes; false if it cannot.
     bool loadLibraryBackground();
@@ -669,6 +672,8 @@ private:
         bool open = false;
         int selected = 0;
         int slots = 0;
+        std::vector<bool> used;  // which slots hold a state, as last drawn
+        int overwrite = -1;      // a full slot that Y was pressed on once: a second Y saves over it
         bool scroll = false;  // bring the selected row into view on the next frame
         int load = -1, save = -1;  // chosen this frame, handed over by frame()
         int tab = 0;               // 0 the slots, then the tabs of options (L1 / R1)
@@ -698,6 +703,9 @@ private:
         int menuItem = 0;
         bool openMenu = false;
         int menuAction = -1;   // item picked with the pad or the keys this frame
+        float detailScroll = 0;    // the right stick's up / down (-1..1): scrolls the game's sheet
+        bool l2Down = false, r2Down = false;  // the triggers, pulled past half: L2 Medios, R2 Vídeo
+        int padMedia = 0;          // asked with a trigger this frame: 1 Medios, 2 Vídeo
         char search[96] = "";
         std::vector<std::string> genres;  // the genres chosen to filter by (keys)
         bool genresAll = false;           // the game has every one of them, not just one
@@ -743,6 +751,9 @@ private:
     std::string error_;  // showError(), until acknowledged
     std::string toast_;
     Uint32 toastUntil_ = 0;
+    // The pad was used after the mouse: the pointer is hidden and hovers nothing until the mouse moves.
+    bool padDriving_ = false;
+    static constexpr int kPadAxisDeadZone = 12000;  // of 32767: a stick pushed on purpose
     Uint32 lastMouseMove_ = 0;  // SDL_GetTicks() of the last mouse motion, click or wheel
 };
 

@@ -746,6 +746,9 @@ msgstr "Le monde entier, chaque maison et grotte, et chaque labyrinthe"
 msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
 msgstr "Le monde entier, et la ville, le château ou le donjon où vous êtes"
 
+msgid "El panel de detalles, el tamaño de las carátulas y el fondo de la biblioteca."
+msgstr "Le panneau de détails, la taille des jaquettes et le fond de la bibliothèque."
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
@@ -765,9 +768,6 @@ msgid ""
 msgstr ""
 "Le son en attente avant de sortir des haut-parleurs : avec moins, on entend plus tôt\n"
 "ce qui se passe dans le jeu, mais sur un ordinateur lent ou occupé il peut grésiller."
-
-msgid "El tamaño de las carátulas: más pequeñas caben más en cada fila."
-msgstr "La taille des jaquettes : plus petites, il en tient plus par ligne."
 
 msgid "Elegir carpeta..."
 msgstr "Choisir un dossier..."
@@ -948,6 +948,9 @@ msgid ""
 msgstr ""
 "Flèches ou croix : choisir   A ou Entrée : jouer   X, bouton droit ou touche menu : codes, options et instruments\n"
 "Échap : fermer   L / R ou Page préc. / Page suiv. : console   Select ou V : grille, liste ou boîtes 3D"
+
+msgid "Fondo"
+msgstr "Fond"
 
 msgid "Fondo transparente"
 msgstr "Fond transparent"
@@ -1151,9 +1154,6 @@ msgstr "Kanto et les Îles Sevii en extérieur, et chaque intérieur"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "Koholint entière et chaque donjon"
-
-msgid "L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"
-msgstr "L1 / R1 (ou Page préc. / suiv.) : changer de page   B / Échap : fermer"
 
 msgid ""
 "LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
@@ -1475,6 +1475,9 @@ msgstr "Cartes des niveaux..."
 msgid "Medios"
 msgstr "Médiums"
 
+msgid "Medios (L2)"
+msgstr "Médias (L2)"
+
 msgid "Medios agudos"
 msgstr "Hauts médiums"
 
@@ -1483,9 +1486,6 @@ msgstr "Médias ScreenScraper..."
 
 msgid "Medios graves"
 msgstr "Bas médiums"
-
-msgid "Medios..."
-msgstr "Médias..."
 
 msgid "Medir de nuevo"
 msgstr "Mesurer à nouveau"
@@ -2137,11 +2137,11 @@ msgstr "System Card"
 msgid "Tab o gatillo derecho (mantener)  avance rápido;  F9  cámara lenta"
 msgstr "Tab ou gâchette droite (maintenir)  avance rapide ;  F9  ralenti"
 
-msgid "Tamaño"
-msgstr "Taille"
-
 msgid "Tamaño de la interfaz"
 msgstr "Taille de l'interface"
+
+msgid "Tamaño de las carátulas"
+msgstr "Taille des jaquettes"
 
 msgid "Tamaño del texto"
 msgstr "Taille du texte"
@@ -2262,6 +2262,9 @@ msgstr "Visionneuse de cartes"
 msgid "Visor de mapas..."
 msgstr "Visionneuse de cartes..."
 
+msgid "Vista..."
+msgstr "Affichage..."
+
 msgid "Volver a buscar"
 msgstr "Chercher à nouveau"
 
@@ -2283,6 +2286,9 @@ msgid ""
 msgstr ""
 "Mesure à nouveau la latence de ce jeu à partir de maintenant, pendant que vous jouez\n"
 "(pas en pause ni pendant une cinématique : le jeu doit répondre à la manette)."
+
+msgid "Vídeo (R2)"
+msgstr "Vidéo (R2)"
 
 msgid "Vóxeles"
 msgstr "Voxels"

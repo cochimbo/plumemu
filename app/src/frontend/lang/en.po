@@ -746,6 +746,9 @@ msgstr "The whole world, every house and cave, and every labyrinth"
 msgid "El mundo entero, y el pueblo, castillo o mazmorra en que estés"
 msgstr "The whole world, and the town, castle or dungeon you are in"
 
+msgid "El panel de detalles, el tamaño de las carátulas y el fondo de la biblioteca."
+msgstr "The details panel, the covers' size and the library's background."
+
 msgid ""
 "El plano de detrás del escenario. Si el juego lo mueve más despacio\n"
 "(parallax), en el mapa sale descolocado: quítalo para ver solo el nivel."
@@ -765,9 +768,6 @@ msgid ""
 msgstr ""
 "The sound waiting in line before it reaches the speakers: with less, what happens in the game\n"
 "is heard sooner, but on a slow or busy computer it may crackle."
-
-msgid "El tamaño de las carátulas: más pequeñas caben más en cada fila."
-msgstr "The size of the covers: smaller ones fit more to a row."
 
 msgid "Elegir carpeta..."
 msgstr "Choose folder..."
@@ -948,6 +948,9 @@ msgid ""
 msgstr ""
 "Arrows or d-pad: choose   A or Enter: play   X, right button or menu key: cheats, options and instruments\n"
 "Esc: close   L / R or Page Up / Page Down: console   Select or V: grid, list or 3D boxes"
+
+msgid "Fondo"
+msgstr "Background"
 
 msgid "Fondo transparente"
 msgstr "Transparent background"
@@ -1151,9 +1154,6 @@ msgstr "Kanto and the Sevii Islands outdoors, and every interior"
 
 msgid "Koholint entera y cada mazmorra"
 msgstr "All of Koholint and each dungeon"
-
-msgid "L1 / R1 (o RePág / AvPág): cambiar de pestaña   B / Esc: cerrar"
-msgstr "L1 / R1 (or PgUp / PgDn): change page   B / Esc: close"
 
 msgid ""
 "LCD: la pantalla de una consola portátil, pensado para la Game Boy y la Game Gear: la\n"
@@ -1475,6 +1475,9 @@ msgstr "Level maps..."
 msgid "Medios"
 msgstr "Mids"
 
+msgid "Medios (L2)"
+msgstr "Media (L2)"
+
 msgid "Medios agudos"
 msgstr "High mids"
 
@@ -1483,9 +1486,6 @@ msgstr "ScreenScraper media..."
 
 msgid "Medios graves"
 msgstr "Low mids"
-
-msgid "Medios..."
-msgstr "Media..."
 
 msgid "Medir de nuevo"
 msgstr "Measure again"
@@ -2137,11 +2137,11 @@ msgstr "System Card"
 msgid "Tab o gatillo derecho (mantener)  avance rápido;  F9  cámara lenta"
 msgstr "Tab or right trigger (hold)  fast forward;  F9  slow motion"
 
-msgid "Tamaño"
-msgstr "Size"
-
 msgid "Tamaño de la interfaz"
 msgstr "Interface size"
+
+msgid "Tamaño de las carátulas"
+msgstr "Cover size"
 
 msgid "Tamaño del texto"
 msgstr "Text size"
@@ -2262,6 +2262,9 @@ msgstr "Map viewer"
 msgid "Visor de mapas..."
 msgstr "Map viewer..."
 
+msgid "Vista..."
+msgstr "View..."
+
 msgid "Volver a buscar"
 msgstr "Search again"
 
@@ -2283,6 +2286,9 @@ msgid ""
 msgstr ""
 "Measures this game's input lag again from now, while you play\n"
 "(not paused or in a cutscene: the game has to answer the pad)."
+
+msgid "Vídeo (R2)"
+msgstr "Video (R2)"
 
 msgid "Vóxeles"
 msgstr "Voxels"
