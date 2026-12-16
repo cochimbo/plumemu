@@ -1,6 +1,7 @@
 #include "render/gl_renderers.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace plum {
@@ -499,8 +500,12 @@ void Pseudo3DRenderer::draw(const VideoFrame& frame, const Viewport& area) {
     float yawDeg = options_.tiltCamera ? std::clamp(options_.yaw, -kMaxYaw, kMaxYaw) : 0.0f;
     if (options_.liveCamera) {
         live_.update(frame, planes_);
-        tiltDeg += live_.tilt();
-        yawDeg += live_.yaw();
+        // The follow-the-action sway plus a slow drift that never stops, so the layers keep
+        // sliding over each other even when nothing moves on screen.
+        const float k = std::clamp(options_.swayAmount, 0.0f, 1.0f) * 2.5f;
+        const float t = std::chrono::duration<float>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        yawDeg += k * (live_.yaw() + 1.2f * std::sin(t * 0.7f));
+        tiltDeg += k * (live_.tilt() + 0.8f * std::sin(t * 0.45f + 1.0f));
     } else {
         live_.reset();
     }
@@ -601,12 +606,14 @@ void Pseudo3DRenderer::draw(const VideoFrame& frame, const Viewport& area) {
         const gl::GLint alpha = gl::GetUniformLocation(program_, "uShadowAlpha");
         for (const Shadow& sh : shadows) {
             const float lift = nominal[sh.caster] - nominal[sh.target];
-            const float reach = sh.soft ? std::min(0.15f * lift, 6.0f) : 0.3f * lift;  // in pixels
+            // The sprites' shadow grows with its strength: 0.3 of the gap at 0, 0.9 at 100 %.
+            const float reach = sh.soft ? std::min(0.15f * lift, 6.0f)
+                                        : (0.3f + 0.6f * options_.shadowStrength) * lift;  // in pixels
             const float spread = sh.soft ? 1.0f + std::min(0.1f * lift, 3.0f) : 0.0f;
             gl::Uniform1f(top, height[sh.target] + 0.05f);
             gl::Uniform2f(shift, reach / static_cast<float>(pw), reach / static_cast<float>(ph));
             gl::Uniform2f(blur, spread / static_cast<float>(pw), spread / static_cast<float>(ph));
-            gl::Uniform1f(alpha, sh.soft ? 0.35f : 0.4f);
+            gl::Uniform1f(alpha, sh.soft ? 0.35f : 0.25f + 0.65f * options_.shadowStrength);
             gl::ActiveTexture(gl::TEXTURE0);
             gl::BindTexture(gl::TEXTURE_2D, textures_[sh.caster]);
             gl::ActiveTexture(gl::TEXTURE0 + 1);

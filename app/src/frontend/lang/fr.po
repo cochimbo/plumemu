@@ -192,6 +192,9 @@ msgstr ""
 msgid "Alejar"
 msgstr "Dézoomer"
 
+msgid "Amplitud del balanceo"
+msgstr "Amplitude du balancement"
+
 msgid "Anaglifo (gafas rojo y cian)"
 msgstr "Anaglyphe (lunettes rouge et cyan)"
 
@@ -1106,6 +1109,9 @@ msgstr "Accueil"
 msgid "Instrumentos"
 msgstr "Instruments"
 
+msgid "Intensidad de la sombra"
+msgstr "Intensité de l'ombre"
+
 msgid "Intro  Start;  Mayús derecha  Mode"
 msgstr "Entrée  Start ;  Maj droite  Mode"
 
@@ -1187,11 +1193,13 @@ msgid "La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la 
 msgstr "La croix est celle de gauche de la manette Virtual Boy ; celle de droite va sur la croix de la manette 2."
 
 msgid ""
-"La cámara se balancea unos grados siguiendo la acción,\n"
-"así las capas se mueven entre sí aunque mires de frente."
+"La cámara se balancea unos grados siguiendo la acción y,\n"
+"con la imagen quieta, flota suavemente: así las capas se mueven\n"
+"entre sí aunque mires de frente. Desmárcala para una vista fija."
 msgstr ""
-"La caméra oscille de quelques degrés en suivant l'action,\n"
-"ainsi les couches bougent entre elles même vues de face."
+"La caméra se balance de quelques degrés en suivant l'action et,\n"
+"l'image immobile, flotte doucement : les plans bougent ainsi les uns par rapport\n"
+"aux autres même de face. Décochez pour une vue fixe."
 
 msgid "La lámina de colores que cada juego ponía sobre la pantalla: plumemu la busca junto al juego (juego.overlay.png) o en una carpeta overlays (juego.png)."
 msgstr "La feuille colorée que chaque jeu posait sur l'écran : plumemu la cherche à côté du jeu (jeu.overlay.png) ou dans un dossier overlays (jeu.png)."

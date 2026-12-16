@@ -45,7 +45,9 @@ struct RenderOptions {
     float thickness = 1.0f;  // how much of the gap below a plane its sides (or blocks) fill
     bool shadows = true;     // sprites cast a shadow on the planes behind them
     bool lighting = true;    // side light on the blocks and soft shadows of every plane on those behind
-    bool liveCamera = false; // the camera sways a few degrees following the action
+    bool liveCamera = true;  // the camera sways a few degrees following the action (and drifts gently when idle)
+    float swayAmount = 0.6f; // 0..1, how far the live camera sways (0.4 is the old reach, 1 is 2.5x that)
+    float shadowStrength = 0.7f;  // 0..1, how dark and how long the sprites' shadow is
     bool squarePixels = false;  // show pixels square instead of the TV's 4:3 picture
     bool highBInFront = false;  // high-priority plane B tiles stand with the priority plane
     bool flatB = false;         // plane B stays flat, as part of the sky

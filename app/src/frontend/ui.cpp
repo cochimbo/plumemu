@@ -1507,9 +1507,20 @@ void Ui::drawVideo(const UiState& state, UiActions& out) {
                           "Hace que el relieve se vea también con la cámara de frente."));
     changed |= ImGui::Checkbox(tr("Cámara viva"), &r.liveCamera);
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("La cámara se balancea unos grados siguiendo la acción,\n"
-                          "así las capas se mueven entre sí aunque mires de frente."));
+        ImGui::SetTooltip("%s", tr("La cámara se balancea unos grados siguiendo la acción y,\n"
+                          "con la imagen quieta, flota suavemente: así las capas se mueven\n"
+                          "entre sí aunque mires de frente. Desmárcala para una vista fija."));
+    ImGui::BeginDisabled(!r.liveCamera);
+    float sway = r.swayAmount * 100.0f;
+    if (ImGui::SliderFloat(tr("Amplitud del balanceo"), &sway, 0.0f, 100.0f, "%.0f %%")) r.swayAmount = sway / 100.0f;
+    changed |= ImGui::IsItemDeactivatedAfterEdit();
+    ImGui::EndDisabled();
     changed |= ImGui::Checkbox(tr("Sombra de los sprites"), &r.shadows);
+    ImGui::BeginDisabled(!r.shadows);
+    float shadow = r.shadowStrength * 100.0f;
+    if (ImGui::SliderFloat(tr("Intensidad de la sombra"), &shadow, 0.0f, 100.0f, "%.0f %%")) r.shadowStrength = shadow / 100.0f;
+    changed |= ImGui::IsItemDeactivatedAfterEdit();
+    ImGui::EndDisabled();
     changed |= ImGui::Checkbox(tr("Plano B con prioridad delante"), &r.highBInFront);
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("Los tiles del plano B con prioridad alta se ponen delante, con los del plano A."));
@@ -1607,7 +1618,11 @@ void Ui::drawStateOptions(int tab, const UiState& state, UiActions& out) {
                                  on && r.style == Style3D::Voxels));
         options.push_back(toggle(N_("Iluminación"), r.lighting, kSave, on));
         options.push_back(toggle(N_("Cámara viva"), r.liveCamera, kSave, on));
+        options.push_back(amount(N_("Amplitud del balanceo"), r.swayAmount, 0.0f, 1.0f, 0.05f, "%.0f %%", 100.0f, kSave,
+                                 on && r.liveCamera));
         options.push_back(toggle(N_("Sombra de los sprites"), r.shadows, kSave, on));
+        options.push_back(amount(N_("Intensidad de la sombra"), r.shadowStrength, 0.0f, 1.0f, 0.05f, "%.0f %%", 100.0f,
+                                 kSave, on && r.shadows));
         options.push_back(toggle(N_("Plano B con prioridad delante"), r.highBInFront, kSave, on));
         options.push_back(toggle(N_("Plano B plano (como el cielo)"), r.flatB, kSave, on));
         options.push_back({tr("Valores por defecto"), tr("A: aplicar"), on, [&r](int dir) {

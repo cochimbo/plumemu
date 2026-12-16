@@ -192,6 +192,9 @@ msgstr ""
 msgid "Alejar"
 msgstr "Zoom out"
 
+msgid "Amplitud del balanceo"
+msgstr "Sway amount"
+
 msgid "Anaglifo (gafas rojo y cian)"
 msgstr "Anaglyph (red-cyan glasses)"
 
@@ -1106,6 +1109,9 @@ msgstr "Home"
 msgid "Instrumentos"
 msgstr "Instruments"
 
+msgid "Intensidad de la sombra"
+msgstr "Shadow strength"
+
 msgid "Intro  Start;  Mayús derecha  Mode"
 msgstr "Enter  Start;  Right Shift  Mode"
 
@@ -1187,11 +1193,13 @@ msgid "La cruceta es la izquierda del mando de Virtual Boy; la derecha va en la 
 msgstr "The D-pad is the Virtual Boy controller's left one; the right one goes on pad 2's D-pad."
 
 msgid ""
-"La cámara se balancea unos grados siguiendo la acción,\n"
-"así las capas se mueven entre sí aunque mires de frente."
+"La cámara se balancea unos grados siguiendo la acción y,\n"
+"con la imagen quieta, flota suavemente: así las capas se mueven\n"
+"entre sí aunque mires de frente. Desmárcala para una vista fija."
 msgstr ""
-"The camera sways a few degrees following the action,\n"
-"so the layers move against each other even when looking straight on."
+"The camera sways a few degrees following the action and,\n"
+"with a still picture, drifts gently: so the layers move against\n"
+"each other even when you look straight on. Untick it for a fixed view."
 
 msgid "La lámina de colores que cada juego ponía sobre la pantalla: plumemu la busca junto al juego (juego.overlay.png) o en una carpeta overlays (juego.png)."
 msgstr "The coloured sheet each game put over the screen: plumemu looks for it beside the game (game.overlay.png) or in an overlays folder (game.png)."
