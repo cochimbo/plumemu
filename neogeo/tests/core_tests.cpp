@@ -241,6 +241,26 @@ void testVideo() {
     check(red == 8 + 16, "a sprite shrunk to 8 columns and the one chained to it at full size (" + std::to_string(red) + ")");
     check(f.pixel(108, 64) == 0xFFFF0000u && f.pixel(123, 64) == 0xFFFF0000u && f.pixel(124, 64) == 0xFF0000FFu,
           "the chained one right after the shrunk one");
+
+    // A sprite of 33 rows (more than 32) is on every line, wherever its Y puts it, as World
+    // Heroes Perfect's stages are (issue #172): here at Y 256, the line counter's other half.
+    v.setModulo(1);
+    v.setAddress(300 * 64);
+    for (int tile = 0; tile < 32; ++tile) {
+        v.writeData(0x0002);
+        v.writeData(0x0100);  // palette 1, red
+    }
+    v.setAddress(0x8000 + 300);
+    v.writeData(0x0FFF);
+    v.setAddress(0x8200 + 300);
+    v.writeData(static_cast<uint16_t>((0x200 - 256) << 7 | 0x21));
+    v.setAddress(0x8400 + 300);
+    v.writeData(static_cast<uint16_t>(240 << 7));
+    ng.runFrame();
+    bool tall = true;
+    for (int row : {0, 64, 150, 223})
+        if (ng.frame().pixel(240, row) != 0xFFFF0000u || ng.frame().pixel(255, row) != 0xFFFF0000u) tall = false;
+    check(tall, "a sprite of more than 32 rows on every line");
 }
 
 uint32_t fnv(const std::vector<uint8_t>& v) {

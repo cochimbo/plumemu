@@ -7,6 +7,8 @@ releases.
 
 ## Unreleased
 
+- Neo Geo: World Heroes Perfect ya muestra los escenarios y el fondo de la selección de personaje, que salían en negro. Un sprite de más de 32 filas se dibuja en todas las líneas, como en el hardware (y en MAME), y no solo en las primeras (#172).
+
 - **Todo el programa se maneja con mando, también fuera del modo consola.** Antes, con el mando solo se
   manejaban el inicio, la biblioteca, la pausa y el teclado en pantalla; las demás pantallas (Ajustes, Controles,
   Trucos, BIOS, Scraping, Red, editores de instrumentos, visor de mapas...) solo respondían al ratón si no estabas en
