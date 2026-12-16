@@ -702,6 +702,9 @@ msgstr "Type the host's address."
 msgid "Escribe un código."
 msgstr "Type a code."
 
+msgid "Ese juego está en marcha: ciérralo antes de borrarlo"
+msgstr "That game is running: close it before deleting it"
+
 msgid "Espacio"
 msgstr "Space"
 

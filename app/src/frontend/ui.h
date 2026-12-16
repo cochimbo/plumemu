@@ -90,6 +90,13 @@ struct UiActions {
     bool openRecordings = false;      // show the folder the recordings go to
     ScoreRequests score;              // the Partitura's transport and switches (a game's play button is togglePause)
     double musicSpeed = 1.0;          // the speed the Partitura asks the music to play at
+    // "Borrar ROM...", once confirmed: the file goes (and its saves, states and media with
+    // `withData`); the library forgets the game.
+    struct DeleteRom {
+        std::string path, stem;
+        int system = 0;
+        bool withData = false;
+    } deleteRom;
 };
 
 // What the Estado menu shows for each savestate slot.
@@ -443,6 +450,7 @@ private:
                       const char* wrongSize, const char* problem, uintmax_t otherSize = 0);
     void drawNetplay(const UiState& state, UiActions& out);
     void rescanLibrary();
+    void drawDeleteRom(UiActions& out);
     bool handleLibrary(const SDL_Event& e);
     // The games of the chosen tab that match the search and, with `byGenre`, the genres
     // chosen; sorted unless `sorted` is false.
@@ -720,6 +728,11 @@ private:
         int menuItem = 0;
         bool openMenu = false;
         int menuAction = -1;   // item picked with the pad or the keys this frame
+        // The confirmation of "Borrar ROM...": the game, and the item chosen (0 Cancelar, the default).
+        bool deleteOpen = false, deleteAsk = false;
+        int deleteItem = 0, deleteAction = -1;
+        std::string deleteTitle, deletePath, deleteStem;
+        int deleteSystem = 0;
         float detailScroll = 0;    // the right stick's up / down (-1..1): scrolls the game's sheet
         bool l2Down = false, r2Down = false;  // the triggers, pulled past half: L2 Medios, R2 Vídeo
         int padMedia = 0;          // asked with a trigger this frame: 1 Medios, 2 Vídeo
