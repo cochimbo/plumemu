@@ -199,6 +199,7 @@ public:
     void toggleLibrary();
     void openSettings(int page = 0) { showSettings_ = true; settingsPage_ = page; }
     bool libraryOpen() const { return showLibrary_; }
+    bool settingsOpen() const { return showSettings_; }
     // Puts the keyboard on the library's search box (Y on the pad): in console mode, with
     // the on-screen keyboard.
     void focusLibrarySearch() { libraryView_.focusSearch = true; }

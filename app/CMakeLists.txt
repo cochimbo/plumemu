@@ -23,12 +23,16 @@ set_source_files_properties(src/app_info.cpp PROPERTIES COMPILE_DEFINITIONS "PLU
 
 # What plumemu tells the common code about itself (its name, its twelve consoles, the pad of
 # the game being run) and how it tells a Sega game from a Nintendo one.
+# plumemu_app_use: only what compiling against it takes (the cores, the include folder, the namespace);
+# plumemu_app adds its two sources to whoever links it.
+add_library(plumemu_app_use INTERFACE)
+target_include_directories(plumemu_app_use INTERFACE src)
+target_link_libraries(plumemu_app_use INTERFACE plumsg_core plumnin_core plumpce_core plumws_core plumatari_core plumneo_core plumngp_core plumcv_core plummsx_core plumvb_core plumvec_core)
+target_compile_definitions(plumemu_app_use INTERFACE PLUM_APP_NAMESPACE=plumemu)
 add_library(plumemu_app INTERFACE)
 target_sources(plumemu_app INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src/app_info.cpp
                ${CMAKE_CURRENT_SOURCE_DIR}/src/core/system.cpp)
-target_include_directories(plumemu_app INTERFACE src)
-target_link_libraries(plumemu_app INTERFACE plumsg_core plumnin_core plumpce_core plumws_core plumatari_core plumneo_core plumngp_core plumcv_core plummsx_core plumvb_core plumvec_core)
-target_compile_definitions(plumemu_app INTERFACE PLUM_APP_NAMESPACE=plumemu)
+target_link_libraries(plumemu_app INTERFACE plumemu_app_use)
 
 # The emulator without a window: each core's runner (sega/src/headless/headless.cpp,
 # nintendo/src/headless/headless.cpp, pcengine/src/headless/headless.cpp,
@@ -83,8 +87,9 @@ include(FetchContent)
 # nintendo/ core; each core's own windows (Sega's instrument editor, Partitura and music
 # batch, Nintendo's instrument editor) and 3D models come with it. SDL2 and ImGui are
 # sega/'s.
-add_executable(plumemu WIN32
-  ${PLUM_COMMON_DIR}/src/frontend/main.cpp
+# Everything but main() is an object library, so that the interface's tests (tests/ui_tests.cpp)
+# link the very same code.
+add_library(plumemu_frontend OBJECT
   src/frontend/app_main.cpp
   src/frontend/neogeo_music.cpp
   src/core/game_console.cpp
@@ -157,11 +162,12 @@ add_executable(plumemu WIN32
   ${PLUM_COMMON_DIR}/src/render/gltf_model.cpp
   ${PLUM_COMMON_DIR}/src/render/upscale.cpp
 )
+add_executable(plumemu WIN32 ${PLUM_COMMON_DIR}/src/frontend/main.cpp)
 if(WIN32)
   target_sources(plumemu PRIVATE src/frontend/plumemu.rc)
 endif()
 FetchContent_GetProperties(rcheevos)
-target_include_directories(plumemu PRIVATE src/frontend ${PLUM_ROOT}/third_party/stb ${PLUM_ROOT}/third_party/cgltf
+target_include_directories(plumemu_frontend PUBLIC src/frontend ${PLUM_ROOT}/third_party/stb ${PLUM_ROOT}/third_party/cgltf
                            ${rcheevos_SOURCE_DIR}/src/rhash)
 
 # The PLUMEMU logo, the plum icon and the interface's fonts, built into the executable as
@@ -230,7 +236,7 @@ endforeach()
 set(out ${CMAKE_CURRENT_BINARY_DIR}/generated/lang_po.h)
 file(WRITE ${out}.tmp "${lang_header}")
 configure_file(${out}.tmp ${out} COPYONLY)
-target_include_directories(plumemu PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_include_directories(plumemu_frontend PUBLIC ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
 # SDL2 as sega/ found it (an installed one is imported in each folder that asks).
 if(NOT TARGET SDL2::SDL2 AND NOT TARGET SDL2::SDL2-static)
@@ -242,12 +248,16 @@ else()
   set(plumemu_sdl2 SDL2::SDL2-static)
 endif()
 find_package(Threads REQUIRED)
-target_link_libraries(plumemu PRIVATE plumemu_app plum_net plumsg_rcheevos plumsg_imgui ${plumemu_sdl2} Threads::Threads)
+# plumemu_app (an interface library with sources of its own) is compiled once, here; whoever links the
+# objects gets what compiling against it takes through plumemu_app_use.
+target_link_libraries(plumemu_frontend PRIVATE plumemu_app)
+target_link_libraries(plumemu_frontend PUBLIC plumemu_app_use plum_net plumsg_rcheevos plumsg_imgui ${plumemu_sdl2} Threads::Threads)
+target_link_libraries(plumemu PRIVATE plumemu_frontend)
 if(TARGET SDL2::SDL2main)
-  target_link_libraries(plumemu PRIVATE SDL2::SDL2main)
+  target_link_libraries(plumemu PRIVATE SDL2::SDL2main)  # (main() is plumemu's)
 endif()
 if(WIN32)
-  target_link_libraries(plumemu PRIVATE comdlg32 wininet crypt32 dbghelp advapi32 mfplat mfreadwrite mfuuid ole32 propsys)
+  target_link_libraries(plumemu_frontend PUBLIC comdlg32 wininet crypt32 dbghelp advapi32 mfplat mfreadwrite mfuuid ole32 propsys)
 endif()
 # ScreenScraper's developer account for plumemu: the installer's build passes it from the
 # repository's secrets. Without one the user can type one in the library's media window.
@@ -285,6 +295,22 @@ if(PLUM_BUILD_TESTS)
     target_include_directories(plumemu_migrate_tests PRIVATE src/frontend)
     target_link_libraries(plumemu_migrate_tests PRIVATE plumemu_app ${plumemu_sdl2})
     add_test(NAME plumemu_migrate COMMAND plumemu_migrate_tests ${CMAKE_CURRENT_BINARY_DIR}/migrate_test)
+    # The interface itself, drawn in a window nobody sees and driven by a virtual pad: screenshots of
+    # the main screens against tests/ui_golden, and walks with the pad (tests/ui_tests.cpp). It needs an X
+    # server and OpenGL 3.3: with xvfb-run at hand it runs in one (Mesa's software renderer), else on the
+    # display there is; with neither it is skipped (exit code 77).
+    add_executable(plumemu_ui_tests tests/ui_tests.cpp)
+    target_include_directories(plumemu_ui_tests PRIVATE ${PLUM_ROOT}/third_party/stb ${PLUM_ROOT}/third_party/miniz
+                               ${imgui_SOURCE_DIR})
+    target_link_libraries(plumemu_ui_tests PRIVATE plumemu_frontend)
+    find_program(PLUM_XVFB_RUN xvfb-run)
+    set(ui_test_command $<TARGET_FILE:plumemu_ui_tests> ${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_golden ${CMAKE_CURRENT_BINARY_DIR}/ui_test)
+    if(PLUM_XVFB_RUN AND UNIX AND NOT APPLE)
+      set(ui_test_command ${PLUM_XVFB_RUN} -a -s "-screen 0 1920x1080x24" ${ui_test_command})
+    endif()
+    add_test(NAME plumemu_ui COMMAND ${ui_test_command})
+    set_tests_properties(plumemu_ui PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300
+                         ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1;SDL_AUDIODRIVER=dummy")
   endif()
   # Every text in plumemu's tr() has its translation in every .po it reads.
   find_package(Python3 COMPONENTS Interpreter QUIET)

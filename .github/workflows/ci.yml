@@ -1,6 +1,6 @@
 # The one check of every pull request and push to main: plumemu built with both cores and
 # all the tests ctest knows (the cores', the headless ones, the 240p suite, migration,
-# translations). The slow ones are in full-checks.yml, the installer and AppImage in
+# translations, the interface's screenshots and pad walks). The slow ones are in full-checks.yml, the installer and AppImage in
 # release.yml, both run by hand.
 name: CI
 
@@ -29,9 +29,10 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE_SHA: ${{ github.event.before }}
         run: bash tools/ci/needs-build.sh
-      - name: Install SDL2
+      - name: Install SDL2 and a virtual display
+        # xvfb and Mesa's software OpenGL: the interface's tests (plumemu_ui) draw it in a window nobody sees.
         if: steps.changes.outputs.build == 'true'
-        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev xvfb libgl1-mesa-dri
       - name: Build
         if: steps.changes.outputs.build == 'true'
         run: |
@@ -40,3 +41,11 @@ jobs:
       - name: Tests
         if: steps.changes.outputs.build == 'true'
         run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: Interface pictures that differ
+        # What plumemu_ui drew, and where it differs from app/tests/ui_golden (see app/tests/ui_tests.cpp).
+        if: failure() && steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ui-test-pictures
+          path: build/app/ui_test/*.png
+          if-no-files-found: ignore
