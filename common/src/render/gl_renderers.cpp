@@ -1,7 +1,6 @@
 #include "render/gl_renderers.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 
 namespace plum {
@@ -503,7 +502,7 @@ void Pseudo3DRenderer::draw(const VideoFrame& frame, const Viewport& area) {
         // The follow-the-action sway plus a slow drift that never stops, so the layers keep
         // sliding over each other even when nothing moves on screen.
         const float k = std::clamp(options_.swayAmount, 0.0f, 1.0f) * 2.5f;
-        const float t = std::chrono::duration<float>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        const float t = static_cast<float>(frame.frameNumber % 360000) / 60.0f;  // game time: it stops when the game does
         yawDeg += k * (live_.yaw() + 1.2f * std::sin(t * 0.7f));
         tiltDeg += k * (live_.tilt() + 0.8f * std::sin(t * 0.45f + 1.0f));
     } else {
