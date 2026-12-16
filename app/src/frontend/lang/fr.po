@@ -47,6 +47,9 @@ msgstr "%s n'est pas une image PNG ou JPEG"
 msgid "%s ya no está en favoritos"
 msgstr "%s n'est plus dans les favoris"
 
+msgid "%s, borrada"
+msgstr "%s, supprimé"
+
 msgid "%s, en favoritos"
 msgstr "%s ajouté aux favoris"
 
@@ -294,8 +297,17 @@ msgstr "Bibliothèque de jeux"
 msgid "Biblioteca..."
 msgstr "Bibliothèque..."
 
+msgid "Borrar ROM..."
+msgstr "Supprimer la ROM..."
+
+msgid "Borrar la ROM y sus datos"
+msgstr "Supprimer la ROM et ses données"
+
 msgid "Borrar lista"
 msgstr "Effacer la liste"
+
+msgid "Borrar solo la ROM"
+msgstr "Supprimer seulement la ROM"
 
 msgid "Borrar todo"
 msgstr "Tout effacer"
@@ -704,6 +716,9 @@ msgid ""
 msgstr ""
 "L'adaptateur cinq joueurs (TurboTap) dans l'unique port de la console, pour les jeux\n"
 "multijoueurs (Bomberman, Dungeon Explorer...). plumemu y branche les manettes 1 et 2."
+
+msgid "El archivo de la ROM se borra de verdad (no va a la papelera). Sus partidas guardadas, estados, trucos, opciones y medios descargados se conservan, salvo que elijas borrarlos también."
+msgstr "Le fichier de la ROM est vraiment supprimé (pas de corbeille). Ses sauvegardes, états, codes, options et médias téléchargés sont conservés, sauf si vous choisissez de les supprimer aussi."
 
 msgid "El castillo entero, con todas sus salas"
 msgstr "Le château entier, avec toutes ses salles"
@@ -2544,3 +2559,6 @@ msgstr "· %d sans jaquette"
 
 msgid "¿A QUÉ JUGAMOS HOY?"
 msgstr "À QUOI JOUE-T-ON AUJOURD'HUI ?"
+
+msgid "¿Borrar %s del disco?"
+msgstr "Supprimer %s du disque ?"

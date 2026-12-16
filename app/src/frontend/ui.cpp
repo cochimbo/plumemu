@@ -2463,7 +2463,7 @@ bool Ui::handleLibrary(const SDL_Event& e) {
     // The right stick scrolls the chosen game's sheet (to read its description); the
     // triggers open its media (L2) and play its video (R2).
     if (e.type == SDL_CONTROLLERAXISMOTION) {
-        if (browser_.isOpen() || screenOverLibrary() || libraryView_.menuGame >= 0) return false;
+        if (browser_.isOpen() || screenOverLibrary() || libraryView_.menuGame >= 0 || libraryView_.deleteOpen) return false;
         const float v = static_cast<float>(e.caxis.value) / 32767.0f;
         if (e.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTY) {
             libraryView_.detailScroll = std::abs(v) > 0.25f ? v : 0.0f;
@@ -2551,6 +2551,17 @@ bool Ui::handleLibrary(const SDL_Event& e) {
             heldSince_ = ImGui::GetTime();
             heldNext_ = heldSince_ + 0.4;  // a pause, then it goes on
         }
+    }
+    // The confirmation of "Borrar ROM...": Cancelar, Borrar la ROM, Borrar la ROM y sus datos.
+    if (libraryView_.deleteOpen) {
+        switch (action) {
+            case Up: libraryView_.deleteItem = (libraryView_.deleteItem + 2) % 3; break;
+            case Down: libraryView_.deleteItem = (libraryView_.deleteItem + 1) % 3; break;
+            case Play: libraryView_.deleteAction = libraryView_.deleteItem; break;
+            case Close: case Menu: libraryView_.deleteOpen = false; break;
+            default: break;
+        }
+        return true;
     }
     // With a game's menu open the arrows move through it, A picks and B closes it.
     if (libraryView_.menuGame >= 0) {
@@ -3133,7 +3144,7 @@ void Ui::drawLibrary(UiActions& out) {
             ImGui::TextDisabled("%s", g.title.c_str());
             ImGui::Separator();
             // What each item does: the place in `items`, then the favourite and the history.
-            enum { Favorite = 100, Unplayed, WithMap, Genres };
+            enum { Favorite = 100, Unplayed, WithMap, Genres, DeleteRom };
             static const char* items[] = {N_("Jugar"), N_("Trucos..."), N_("Opciones de este juego..."),
                                           N_("Editor de instrumentos..."), N_("Buscar en ScreenScraper por nombre..."),
                                           N_("Carátula desde imagen..."), N_("Portada completa..."),
@@ -3145,6 +3156,7 @@ void Ui::drawLibrary(UiActions& out) {
             if (historyTab) entries.push_back({Unplayed, tr("Quitar del histórico")});
             entries.push_back({Genres, tr("Géneros...")});
             for (int i = 1; i < static_cast<int>(std::size(items)); ++i) entries.push_back({i, tr(items[i])});
+            entries.push_back({DeleteRom, tr("Borrar ROM...")});
             libraryView_.menuItems = static_cast<int>(entries.size());
             int picked = libraryView_.menuAction >= 0 && libraryView_.menuAction < libraryView_.menuItems
                              ? entries[static_cast<size_t>(libraryView_.menuAction)].first
@@ -3172,6 +3184,15 @@ void Ui::drawLibrary(UiActions& out) {
                     out.settingsChanged = true;
                     break;
                 case Genres: openGenreEditor(visible[static_cast<size_t>(n)]); break;
+                case DeleteRom:
+                    // Asked before anything goes; Cancelar is where it starts.
+                    libraryView_.deleteAsk = true;
+                    libraryView_.deleteItem = 0;
+                    libraryView_.deleteTitle = g.title;
+                    libraryView_.deletePath = g.path;
+                    libraryView_.deleteStem = g.stem;
+                    libraryView_.deleteSystem = static_cast<int>(g.system);
+                    break;
                 case 0: libraryView_.load = n; break;
                 case WithMap:
                     libraryView_.load = n;
@@ -3209,6 +3230,7 @@ void Ui::drawLibrary(UiActions& out) {
         libraryView_.menuGame = -1;  // closed by clicking elsewhere
     }
     libraryView_.menuAction = -1;
+    drawDeleteRom(out);
     ImGui::EndChild();  // centro
     ImGui::EndChild();  // cuerpo
     drawLibraryFoot();
@@ -4914,3 +4936,49 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
 
 
 }  // namespace plumemu
+
+namespace PLUM_APP_NAMESPACE {
+
+// "Borrar ROM...": what goes is said in the dialog itself, and Cancelar is the item it opens on.
+void Ui::drawDeleteRom(UiActions& out) {
+    LibraryView& v = libraryView_;
+    if (v.deleteAsk) {
+        v.deleteAsk = false;
+        v.deleteOpen = true;
+        ImGui::OpenPopup("borrar_rom");
+    }
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal("borrar_rom", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
+        v.deleteOpen = false;
+        return;
+    }
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
+    ImGui::TextUnformatted(trf("¿Borrar %s del disco?", v.deleteTitle.c_str()).c_str());
+    ImGui::TextDisabled("%s", v.deletePath.c_str());
+    ImGui::Spacing();
+    ImGui::TextUnformatted(tr("El archivo de la ROM se borra de verdad (no va a la papelera). "
+                              "Sus partidas guardadas, estados, trucos, opciones y medios descargados "
+                              "se conservan, salvo que elijas borrarlos también."));
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    const char* labels[3] = {tr("Cancelar"), tr("Borrar solo la ROM"), tr("Borrar la ROM y sus datos")};
+    int picked = v.deleteAction;
+    v.deleteAction = -1;
+    for (int i = 0; i < 3; ++i) {
+        if (ImGui::Selectable(labels[i], v.deleteItem == i, ImGuiSelectableFlags_NoAutoClosePopups)) picked = i;
+        if (ImGui::IsItemHovered() && ImGui::GetIO().MouseDelta.x != 0) v.deleteItem = i;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) picked = 0;
+    if (picked == 1 || picked == 2) {
+        out.deleteRom = {v.deletePath, v.deleteStem, v.deleteSystem, picked == 2};
+        notify(trf("%s, borrada", v.deleteTitle.c_str()));
+        rescanLibrary();
+    }
+    if (picked >= 0) {
+        v.deleteOpen = false;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
+
+}  // namespace PLUM_APP_NAMESPACE
