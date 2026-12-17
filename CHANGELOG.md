@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: el timer interrumpe en el ciclo exacto.** Cuando TIMA se desborda, el bit del timer en IF se ve al
+  leer IF un ciclo después (con la recarga desde TMA), una escritura a IF en el ciclo del desbordamiento no lo borra,
+  y un HALT despierta con él en ese mismo ciclo de recarga. Pasan 48 tests más (Gambatte tima y gbmicrotest).
+
 - **Game Boy: el modo 3 se dibuja píxel a píxel.** El procesador de imagen ya no pinta cada línea de golpe al final:
   un fetcher llena una FIFO (fondo, ventana y sprites) y sale un píxel por punto, así que cambiar SCX, SCY, BGP, las
   paletas Color, LCDC o la ventana a mitad de línea afecta solo a los píxeles siguientes, como en el hardware, y la
