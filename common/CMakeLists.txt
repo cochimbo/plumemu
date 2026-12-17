@@ -72,6 +72,7 @@ endif()
 
 add_library(plum_common STATIC
   src/core/console_base.cpp
+  src/core/game_file_util.cpp
   src/core/video_frame.cpp
   src/core/seven_zip.cpp
   src/core/song_hunt.cpp

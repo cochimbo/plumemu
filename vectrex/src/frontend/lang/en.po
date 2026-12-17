@@ -8,9 +8,6 @@ msgstr ""
 msgid "el .7z no tiene ningún cartucho de Vectrex (.vec)"
 msgstr "the .7z has no Vectrex cartridge (.vec)"
 
-msgid "el .zip está dañado"
-msgstr "the .zip is damaged"
-
 msgid "el .zip no tiene ningún cartucho de Vectrex (.vec)"
 msgstr "the .zip has no Vectrex cartridge (.vec)"
 
@@ -34,9 +31,6 @@ msgstr "the address is not in RAM (C800-CBFF)"
 
 msgid "no es un cartucho de Vectrex"
 msgstr "it is not a Vectrex cartridge"
-
-msgid "no se pudo leer el archivo"
-msgstr "the file could not be read"
 
 msgid "un código de Vectrex es una dirección de la RAM y su byte: XXXX:YY"
 msgstr "a Vectrex code is a RAM address and its byte: XXXX:YY"

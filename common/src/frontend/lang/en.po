@@ -1765,6 +1765,9 @@ msgstr "the .chd has an empty track"
 msgid "el .chd usa un tipo de pista que plumemu no lee (%s)"
 msgstr "the .chd uses a kind of track plumemu cannot read (%s)"
 
+msgid "el .zip está dañado"
+msgstr "the .zip is damaged"
+
 msgid "el archivo es demasiado pequeño para ser un disco"
 msgstr "the file is too small to be a disc"
 
@@ -1803,6 +1806,9 @@ msgstr "no song was found"
 
 msgid "no se encuentra %s, que la hoja .cue necesita"
 msgstr "%s, which the .cue sheet needs, cannot be found"
+
+msgid "no se pudo leer el archivo"
+msgstr "the file could not be read"
 
 msgid "no se puede abrir %s"
 msgstr "%s cannot be opened"

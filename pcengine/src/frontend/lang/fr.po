@@ -11,9 +11,6 @@ msgstr "Les disques PC Engine CD ont besoin du BIOS de la console, la System Car
 msgid "No se pudo leer la BIOS de la PC Engine CD (%s): %s"
 msgstr "Impossible de lire le BIOS de la PC Engine CD (%s) : %s"
 
-msgid "el .zip está dañado"
-msgstr "le .zip est endommagé"
-
 msgid "el .zip no tiene ninguna HuCard (.pce)"
 msgstr "le .zip ne contient aucune HuCard (.pce)"
 
@@ -40,9 +37,6 @@ msgstr "ce n'est pas une HuCard de PC Engine"
 
 msgid "no hay disco"
 msgstr "il n'y a pas de disque"
-
-msgid "no se pudo leer el archivo"
-msgstr "le fichier n'a pas pu être lu"
 
 msgid "un código de PC Engine es una dirección de la RAM y su byte: F8XXXX:YY"
 msgstr "un code de PC Engine est une adresse de la RAM et son octet : F8XXXX:YY"
