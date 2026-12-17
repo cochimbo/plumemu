@@ -14,6 +14,13 @@
 //              that end with LD B,B (Mealybug Tearoom's PPU ones, age's m3-*), the picture
 //              once there
 //   micro      gbmicrotest's: 01 at FF82 (FF on failure)
+//   gambatte   Gambatte's 3500 tests: the expected result is in the file name ("_out3" is
+//              the digit 3 drawn in the corner, "_outaudio1" sound, "_outaudio0" silence)
+//              or a picture next to it; each is run for 16 frames. Only the model the
+//              cartridge's header picks is run (the Color for the .gbc ones, which is
+//              nearly all of them), so the original Game Boy's expectations of those
+//              are not checked. The ones that do not pass yet are listed in
+//              gb_gambatte_known_failures.txt (a path below ROOT per line); --all runs them.
 //
 // The folders' tests are found by name, and only those for the models plumnin is run as:
 // the original Game Boy (DMG, CPU revision C) for a cartridge without the Color's flag,
@@ -27,7 +34,9 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -214,6 +223,29 @@ const Test kTests[] = {
     {"blargg/interrupt_time/interrupt_time.gb", Kind::Screen, 300, "blargg/interrupt_time/interrupt_time-cgb.png"},
     {"dmg-acid2/dmg-acid2.gb", Kind::Screen, 60, "dmg-acid2/dmg-acid2-dmg.png"},
     {"cgb-acid2/cgb-acid2.gbc", Kind::Screen, 60, "cgb-acid2/cgb-acid2.png"},
+    // blargg's OAM bug (the corruption of sprite memory by 16-bit increments in mode 2).
+    {"blargg/oam_bug/rom_singles/1-lcd_sync.gb", Kind::Serial, 3000},
+    {"blargg/oam_bug/rom_singles/2-causes.gb", Kind::Serial, 3000, nullptr, false},
+    {"blargg/oam_bug/rom_singles/3-non_causes.gb", Kind::Serial, 3000},
+    {"blargg/oam_bug/rom_singles/4-scanline_timing.gb", Kind::Serial, 3000, nullptr, false},
+    {"blargg/oam_bug/rom_singles/5-timing_bug.gb", Kind::Serial, 3000, nullptr, false},
+    {"blargg/oam_bug/rom_singles/6-timing_no_bug.gb", Kind::Serial, 3000},
+    {"blargg/oam_bug/rom_singles/7-timing_effect.gb", Kind::Serial, 3000, nullptr, false},
+    {"blargg/oam_bug/rom_singles/8-instr_effect.gb", Kind::Serial, 3000, nullptr, false},
+    // Picture tests, each beside the picture a correct Game Boy draws.
+    {"bully/bully.gb", Kind::Screen, 60, "bully/bully.png", false},
+    {"strikethrough/strikethrough.gb", Kind::Screen, 60, "strikethrough/strikethrough-dmg.png", false},
+    {"turtle-tests/window_y_trigger/window_y_trigger.gb", Kind::Screen, 40, "turtle-tests/window_y_trigger/window_y_trigger.png"},
+    {"turtle-tests/window_y_trigger_wx_offscreen/window_y_trigger_wx_offscreen.gb", Kind::Screen, 40,
+     "turtle-tests/window_y_trigger_wx_offscreen/window_y_trigger_wx_offscreen.png"},
+    {"mbc3-tester/mbc3-tester.gb", Kind::Screen, 60, "mbc3-tester/mbc3-tester-dmg.png"},
+    {"cgb-acid-hell/cgb-acid-hell.gbc", Kind::Screen, 60, "cgb-acid-hell/cgb-acid-hell.png", false},
+    {"little-things-gb/firstwhite.gb", Kind::Screen, 60, "little-things-gb/firstwhite-dmg-cgb.png", false},
+    {"scribbltests/lycscy/lycscy.gb", Kind::Screen, 20, "scribbltests/lycscy/lycscy-cgb-dmg.png"},
+    {"scribbltests/lycscx/lycscx.gb", Kind::Screen, 20, "scribbltests/lycscx/lycscx-cgb-dmg.png"},
+    {"scribbltests/scxly/scxly.gb", Kind::Screen, 20, "scribbltests/scxly/scxly-dmg.png"},
+    {"scribbltests/palettely/palettely.gb", Kind::Screen, 20, "scribbltests/palettely/palettely-dmg.png"},
+    {"scribbltests/statcount/statcount-auto.gb", Kind::Screen, 280, "scribbltests/statcount/statcount_auto-cgb-dmg.png"},
 };
 
 // The folders whose tests are found by name. A ROM that ends with LD B,B and has a
@@ -545,6 +577,154 @@ std::string referenceFor(const std::filesystem::path& rom, bool color) {
     return "";
 }
 
+
+// ---- Gambatte -----------------------------------------------------------------------------
+
+// The digits Gambatte's test ROMs draw: one 8x8 tile for each hexadecimal digit, '#' black
+// (gambatte-core's test/testrunner.cpp).
+const char* const kGlyphs[16][8] = {
+    {"........", ".#######", ".#.....#", ".#.....#", ".#.....#", ".#.....#", ".#.....#", ".#######"},  // 0
+    {"........", "....#...", "....#...", "....#...", "....#...", "....#...", "....#...", "....#..."},  // 1
+    {"........", ".#######", ".......#", ".......#", ".#######", ".#......", ".#......", ".#######"},  // 2
+    {"........", ".#######", ".......#", ".......#", "..######", ".......#", ".......#", ".#######"},  // 3
+    {"........", ".#.....#", ".#.....#", ".#.....#", ".#######", ".......#", ".......#", ".......#"},  // 4
+    {"........", ".#######", ".#......", ".#......", ".######.", ".......#", ".......#", ".######."},  // 5
+    {"........", ".#######", ".#......", ".#......", ".#######", ".#.....#", ".#.....#", ".#######"},  // 6
+    {"........", ".#######", ".......#", "......#.", ".....#..", "....#...", "...#....", "...#...."},  // 7
+    {"........", "..#####.", ".#.....#", ".#.....#", "..#####.", ".#.....#", ".#.....#", "..#####."},  // 8
+    {"........", ".#######", ".#.....#", ".#.....#", ".#######", ".......#", ".......#", ".#######"},  // 9
+    {"........", "....#...", "..#...#.", ".#.....#", ".#######", ".#.....#", ".#.....#", ".#.....#"},  // A
+    {"........", ".######.", ".#.....#", ".#.....#", ".######.", ".#.....#", ".#.....#", ".######."},  // B
+    {"........", "..#####.", ".#.....#", ".#......", ".#......", ".#......", ".#.....#", "..#####."},  // C
+    {"........", ".######.", ".#.....#", ".#.....#", ".#.....#", ".#.....#", ".#.....#", ".######."},  // D
+    {"........", ".#######", ".#......", ".#......", ".#######", ".#......", ".#......", ".#######"},  // E
+    {"........", ".#######", ".#......", ".#......", ".#######", ".#......", ".#......", ".#......"},  // F
+};
+
+int hexValue(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+// The digits drawn from the corner of the screen are those of `digits` (until its first
+// character that is not one). Gambatte compares the top five bits of each channel.
+bool picturesDigits(const GameBoy& gb, const std::string& digits, int* wrongDigit = nullptr) {
+    const auto& f = gb.frame();
+    for (size_t i = 0; i < digits.size() && hexValue(digits[i]) >= 0; ++i)
+        for (int y = 0; y < 8; ++y)
+            for (int x = 0; x < 8; ++x) {
+                const bool black = kGlyphs[hexValue(digits[i])][y][x] == '#';
+                const uint32_t px = f.pixel(static_cast<int>(i) * 8 + x, y) & 0xF8F8F8;
+                if (px != (black ? 0x000000u : 0xF8F8F8u)) {
+                    if (wrongDigit) *wrongDigit = static_cast<int>(i);
+                    return false;
+                }
+            }
+    return true;
+}
+
+// What a Gambatte ROM's name says it should do on this model (empty: nothing for it).
+// "dmg08_cgb04c_out3": the digit 3 on both; "dmg08_out3_cgb04c_out5"; "_out5" alone is
+// the Color's. "_outaudio1", "_outaudio0": sound or silence. Else a picture beside it,
+// "NAME_dmg08.png", "NAME_cgb04c.png" or "NAME_dmg08_cgb04c.png".
+std::string gambatteExpectation(const std::string& stem, bool color, std::string* png) {
+    png->clear();
+    auto after = [&](const char* tag) {
+        const size_t at = stem.find(tag);
+        return at == std::string::npos ? std::string() : stem.substr(at + std::strlen(tag));
+    };
+    std::string out = after("dmg08_cgb04c_out");
+    if (out.empty()) out = after(color ? "cgb04c_out" : "dmg08_out");
+    if (out.empty() && color && stem.find("dmg08_out") == std::string::npos) out = after("_out");
+    if (!out.empty()) return out;
+    const std::string base = stem.substr(0, stem.size());
+    const std::vector<const char*> tags = color ? std::vector<const char*>{"_dmg08_cgb04c", "_cgb04c"}
+                                                : std::vector<const char*>{"_dmg08_cgb04c", "_dmg08", "_xdmg08"};
+    for (const char* tag : tags) {
+        const std::string candidate = base + tag + ".png";
+        if (std::filesystem::exists(candidate)) {
+            *png = candidate;
+            return "png";
+        }
+    }
+    return "";
+}
+
+// The picture beside a Gambatte ROM, whose Color shades come from its own formula, not
+// plumnin's (which spreads the five bits over eight): the five bits are taken back from
+// the frame and put through Gambatte's, and only the top five bits of each channel count.
+bool comparePngGambatte(const GameBoy& gb, const std::string& ref, std::string* detail) {
+    int w = 0, h = 0, n = 0;
+    unsigned char* px = stbi_load(ref.c_str(), &w, &h, &n, 3);
+    if (!px) {
+        *detail = "no reference " + ref;
+        return false;
+    }
+    const auto& f = gb.frame();
+    if (w != f.width || h != f.height) {
+        *detail = "reference is " + std::to_string(w) + "x" + std::to_string(h);
+        stbi_image_free(px);
+        return false;
+    }
+    const bool color = gb.system() == ConsoleSystem::GameBoyColor;
+    int wrong = 0, firstX = -1, firstY = -1;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const unsigned char* p = px + (y * w + x) * 3;
+            const uint32_t want = (static_cast<uint32_t>(p[0]) << 16 | static_cast<uint32_t>(p[1]) << 8 | p[2]) & 0xF8F8F8;
+            uint32_t got = f.pixel(x, y);
+            if (color) {
+                const uint32_t r = (got >> 19) & 31, g = (got >> 11) & 31, b = (got >> 3) & 31;
+                got = ((r * 13 + g * 2 + b) >> 1) << 16 | ((g * 3 + b) << 1) << 8 | ((r * 3 + g * 2 + b * 11) >> 1);
+            }
+            if ((got & 0xF8F8F8) != want && !wrong++) firstX = x, firstY = y;
+        }
+    stbi_image_free(px);
+    if (wrong) {
+        char b[96];
+        std::snprintf(b, sizeof b, "%d pixels differ, first at %d,%d", wrong, firstX, firstY);
+        *detail = b;
+    }
+    return !wrong;
+}
+
+Result runGambatte(const std::string& rom, const std::string& expectation, const std::string& png) {
+    Result r;
+    std::string error;
+    auto gb = load(rom, &error);
+    if (!gb) {
+        r.detail = error;
+        return r;
+    }
+    for (int i = 0; i < 16; ++i) {
+        if (i) gb->audio().clearSamples();
+        gb->runFrame();
+    }
+    if (!png.empty()) {
+        r.pass = comparePngGambatte(*gb, png, &r.detail);
+    } else if (expectation.rfind("audio", 0) == 0) {
+        const auto& samples = gb->audio().samples();
+        const bool silent = std::all_of(samples.begin(), samples.end(), [&](int16_t v) { return v == samples.front(); });
+        const bool wantSound = expectation[5] == '1';
+        r.pass = !samples.empty() && silent != wantSound;
+        if (!r.pass) r.detail = silent ? "silent, wanted sound" : "sound, wanted silence";
+    } else {
+        int wrong = 0;
+        r.pass = picturesDigits(*gb, expectation, &wrong);
+        if (!r.pass) r.detail = "digit " + std::to_string(wrong + 1) + " is not " + expectation.substr(static_cast<size_t>(wrong), 1) + " (wanted " + expectation + ")";
+    }
+    return r;
+}
+
+std::set<std::string> loadKnownFailures(const char* path) {
+    std::set<std::string> known;
+    std::ifstream in(path);
+    for (std::string line; std::getline(in, line);)
+        if (!line.empty() && line[0] != '#') known.insert(line);
+    return known;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -592,7 +772,9 @@ int main(int argc, char** argv) {
     const std::string root = std::string(argv[1]) + "/";
     const bool all = argc > 2 && !std::strcmp(argv[2], "--all");
     int failed = 0, passed = 0;
+    const bool onlyGambatte = argc > 2 && !std::strcmp(argv[argc - 1], "--list-failures");
     for (const Test& t : kTests) {
+        if (onlyGambatte) break;
         if (!t.expected && !all) continue;
         const Result r = run(root + t.path, t.kind, t.frames, t.reference ? root + t.reference : "");
         std::printf("%s %s%s%s\n", r.pass ? "ok  " : t.expected ? "FAIL" : "fail", t.path, r.detail.empty() ? "" : "  ", r.detail.c_str());
@@ -601,6 +783,7 @@ int main(int argc, char** argv) {
     }
     int skipped = 0;
     for (const Folder& folder : kFolders) {
+        if (onlyGambatte) break;
         std::vector<std::filesystem::path> roms;
         std::error_code ec;
         for (const auto& e : std::filesystem::recursive_directory_iterator(root + folder.path, ec))
@@ -630,6 +813,46 @@ int main(int argc, char** argv) {
             if (r.pass) ++passed;
             else if (expected) ++failed;
         }
+    }
+    if (std::filesystem::is_directory(root + "gambatte")) {
+        const auto known = loadKnownFailures(GB_GAMBATTE_KNOWN_FAILURES);
+        const bool list = argc > 2 && !std::strcmp(argv[argc - 1], "--list-failures");
+        std::vector<std::filesystem::path> roms;
+        std::error_code ec;
+        for (const auto& e : std::filesystem::recursive_directory_iterator(root + "gambatte", ec))
+            if (e.path().extension() == ".gb" || e.path().extension() == ".gbc") roms.push_back(e.path());
+        std::sort(roms.begin(), roms.end());
+        int gPassed = 0, gFailed = 0, gKnown = 0, gRun = 0;
+        for (const auto& rom : roms) {
+            const std::string path = rom.generic_string().substr(root.size());
+            std::string error;
+            auto probe = load(rom.generic_string(), &error);
+            if (!probe) continue;
+            std::string png;
+            const std::string expectation = gambatteExpectation(rom.generic_string().substr(0, rom.generic_string().size() - rom.extension().string().size()),
+                                                                probe->system() == ConsoleSystem::GameBoyColor, &png);
+            if (expectation.empty()) continue;
+            const bool expected = !known.count(path);
+            if (!expected && !all && !list) {
+                ++gKnown;
+                continue;
+            }
+            const Result r = runGambatte(rom.generic_string(), expectation, png);
+            ++gRun;
+            if (r.pass) ++gPassed;
+            else if (expected) ++gFailed;
+            if (list) {
+                if (!r.pass) std::printf("%s\n", path.c_str());
+            } else if (!r.pass || all) {
+                std::printf("%s %s%s%s\n", r.pass ? "ok  " : expected ? "FAIL" : "fail", path.c_str(),
+                            r.detail.empty() ? "" : "  ", r.detail.c_str());
+            }
+        }
+        if (!list)
+            std::printf("gambatte: %d run, %d passed, %d failed, %d known failures not run (--all runs them)\n", gRun, gPassed,
+                        gFailed, gKnown);
+        failed += gFailed;
+        if (list) return 0;
     }
     if (skipped) std::printf("%d known failures not run (--all runs them)\n", skipped);
     std::printf("%d passed, %d failed\n", passed, failed);

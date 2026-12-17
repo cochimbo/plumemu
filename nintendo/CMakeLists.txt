@@ -218,6 +218,7 @@ if(PLUMNIN_BUILD_TESTS)
   # The Game Boy's test ROMs, when their folder is given: -DGB_TEST_ROMS=path/to/game-boy-test-roms
   # (a release of https://github.com/c-sp/game-boy-test-roms, unpacked).
   add_executable(gb-test-roms tests/gb_test_roms.cpp)
+  target_compile_definitions(gb-test-roms PRIVATE GB_GAMBATTE_KNOWN_FAILURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/gb_gambatte_known_failures.txt")
   target_include_directories(gb-test-roms PRIVATE ${PLUM_ROOT}/third_party/stb)
   target_link_libraries(gb-test-roms PRIVATE plumnin_app)
   set(GB_TEST_ROMS "" CACHE PATH "Folder of the game-boy-test-roms release, for the gb_test_roms test")
