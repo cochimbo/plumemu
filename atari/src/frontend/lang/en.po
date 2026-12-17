@@ -8,9 +8,6 @@ msgstr ""
 msgid "el .7z no tiene ningún cartucho de Atari (.a26, .a78, .lnx, .a52)"
 msgstr "the .7z has no Atari cartridge (.a26, .a78, .lnx, .a52) in it"
 
-msgid "el .zip está dañado"
-msgstr "the .zip is damaged"
-
 msgid "el .zip no tiene ningún cartucho de Atari (.a26, .a78, .lnx, .a52)"
 msgstr "the .zip has no Atari cartridge (.a26, .a78, .lnx, .a52) in it"
 
@@ -58,9 +55,6 @@ msgstr "it is not an Atari 7800 cartridge"
 
 msgid "no es un cartucho de Lynx"
 msgstr "it is not a Lynx cartridge"
-
-msgid "no se pudo leer el archivo"
-msgstr "the file could not be read"
 
 msgid "un cartucho de Atari 5200 tiene 4, 8, 16 o 32 KB"
 msgstr "an Atari 5200 cartridge has 4, 8, 16 or 32 KB"

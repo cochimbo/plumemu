@@ -1765,6 +1765,9 @@ msgstr "le .chd a une piste vide"
 msgid "el .chd usa un tipo de pista que plumemu no lee (%s)"
 msgstr "le .chd utilise un type de piste que plumemu ne lit pas (%s)"
 
+msgid "el .zip está dañado"
+msgstr "le .zip est endommagé"
+
 msgid "el archivo es demasiado pequeño para ser un disco"
 msgstr "le fichier est trop petit pour être un disque"
 
@@ -1803,6 +1806,9 @@ msgstr "aucun morceau n'a été trouvé"
 
 msgid "no se encuentra %s, que la hoja .cue necesita"
 msgstr "%s, dont la feuille .cue a besoin, est introuvable"
+
+msgid "no se pudo leer el archivo"
+msgstr "impossible de lire le fichier"
 
 msgid "no se puede abrir %s"
 msgstr "impossible d'ouvrir %s"

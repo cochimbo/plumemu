@@ -5,9 +5,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: pt\n"
 
-msgid "el .zip está dañado"
-msgstr "o .zip está danificado"
-
 msgid "el .zip no tiene ningún cartucho de Neo Geo Pocket (.ngp, .ngc)"
 msgstr "o .zip não tem nenhum cartucho de Neo Geo Pocket (.ngp, .ngc)"
 
@@ -34,9 +31,6 @@ msgstr "o endereço não é da RAM (4000-7FFF)"
 
 msgid "no es un cartucho de Neo Geo Pocket"
 msgstr "não é um cartucho de Neo Geo Pocket"
-
-msgid "no se pudo leer el archivo"
-msgstr "não foi possível ler o arquivo"
 
 msgid "un código de Neo Geo Pocket es una dirección de la RAM y su byte: XXXX:YY"
 msgstr "um código de Neo Geo Pocket é um endereço da RAM e seu byte: XXXX:YY"

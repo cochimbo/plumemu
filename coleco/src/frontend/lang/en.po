@@ -5,9 +5,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
-msgid "el .zip está dañado"
-msgstr "the .zip is damaged"
-
 msgid "el .zip no tiene ningún cartucho de ColecoVision (.col)"
 msgstr "the .zip has no ColecoVision cartridge (.col) in it"
 
@@ -31,9 +28,6 @@ msgstr "the address is not in the RAM (6000-7FFF)"
 
 msgid "no es un cartucho de ColecoVision"
 msgstr "it is not a ColecoVision cartridge"
-
-msgid "no se pudo leer el archivo"
-msgstr "the file could not be read"
 
 msgid "un código de ColecoVision es una dirección de la RAM y su byte: XXXX:YY"
 msgstr "a ColecoVision code is a RAM address and its byte: XXXX:YY"

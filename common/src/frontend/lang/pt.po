@@ -1765,6 +1765,9 @@ msgstr "o .chd tem uma faixa vazia"
 msgid "el .chd usa un tipo de pista que plumemu no lee (%s)"
 msgstr "o .chd usa um tipo de faixa que o plumemu não lê (%s)"
 
+msgid "el .zip está dañado"
+msgstr "o .zip está danificado"
+
 msgid "el archivo es demasiado pequeño para ser un disco"
 msgstr "o arquivo é pequeno demais para ser um disco"
 
@@ -1803,6 +1806,9 @@ msgstr "não se encontrou nenhuma música"
 
 msgid "no se encuentra %s, que la hoja .cue necesita"
 msgstr "não foi encontrado %s, que a folha .cue precisa"
+
+msgid "no se pudo leer el archivo"
+msgstr "não foi possível ler o arquivo"
 
 msgid "no se puede abrir %s"
 msgstr "não é possível abrir %s"

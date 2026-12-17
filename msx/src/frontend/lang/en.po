@@ -5,9 +5,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
-msgid "el .zip está dañado"
-msgstr "the .zip is damaged"
-
 msgid "el .zip no tiene ningún cartucho de MSX (.rom, .mx1, .mx2)"
 msgstr "the .zip has no MSX cartridge (.rom, .mx1, .mx2) in it"
 
@@ -34,9 +31,6 @@ msgstr "the address is not in the RAM (C000-FFFF)"
 
 msgid "no es un cartucho de MSX"
 msgstr "it is not an MSX cartridge"
-
-msgid "no se pudo leer el archivo"
-msgstr "the file could not be read"
 
 msgid "un código de MSX es una dirección de la RAM y su byte: XXXX:YY"
 msgstr "an MSX code is a RAM address and its byte: XXXX:YY"
