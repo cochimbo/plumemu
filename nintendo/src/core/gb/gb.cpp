@@ -124,6 +124,11 @@ void GameBoy::powerCycle() {
 void GameBoy::reset() {
     cart_.reset();
     ppu_.reset(color_);
+    if (color_) {
+        // The Color's boot ROM hands over a line later than the others'.
+        uint8_t irq = 0;
+        ppu_.run(gb::kDotsPerLine, irq);
+    }
     apu_.reset(color_);
     // The registers as the boot ROM leaves them.
     if (color_) {
@@ -202,7 +207,7 @@ void GameBoy::setDiv(uint16_t value) {
         if_ |= 8;
     }
     const uint16_t sound = doubleSpeed_ ? 0x2000 : 0x1000;
-    if ((old & sound) && !(value & sound)) {
+    if ((old & sound) && !(value & sound) && !apuEdgeOff_) {
         apu_.frameSequencerClock();
         if (synth_) pollMusic();  // 512 times a second
     }
@@ -216,10 +221,11 @@ void GameBoy::tick() {
         tima_ = tma_;
         timaReloaded_ = true;
     }
-    setDiv(static_cast<uint16_t>(div_ + 4));
+    if (divHold_) --divHold_;
+    else setDiv(static_cast<uint16_t>(div_ + 4));
 
 
-    if (dmaCopying_) {
+    if (dmaCopying_ && !speedHalt_) {
         // The Color reads nothing from E000 up; the others see work RAM there.
         const uint16_t from = dmaBus();
         ppu_.oam[dmaIndex_] = from < 0xE000 ? dmaRead(from)
@@ -232,7 +238,7 @@ void GameBoy::tick() {
         }
         if (++dmaIndex_ == 0xA0) dmaActive_ = dmaCopying_ = false;
     }
-    if (dmaDelay_ && --dmaDelay_ == 0) {
+    if (dmaDelay_ && !speedHalt_ && --dmaDelay_ == 0) {
         dmaActive_ = dmaCopying_ = true;
         dmaSource_ = dmaNextSource_;
         dmaIndex_ = 0;
@@ -242,8 +248,14 @@ void GameBoy::tick() {
     const int dots = doubleSpeed_ ? 2 : 4;
     ppu_.setDoubleSpeed(doubleSpeed_);
     ppu_.setDmaIndex(dmaCopying_ ? dmaIndex_ : 0);
-    ppu_.run(dots, if_);
-    apu_.run(dots);
+    if (ppuAdjust_) {
+        if (dots + ppuAdjust_ > 0) ppu_.run(dots + ppuAdjust_, if_);
+        ppuAdjust_ = 0;
+    } else {
+        ppu_.run(dots, if_);
+    }
+    if (apuFreeze_) --apuFreeze_;
+    else apu_.run(dots);
     soundClock_ += static_cast<uint64_t>(dots);
     cart_.tickClock(dots);
 }

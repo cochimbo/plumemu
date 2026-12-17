@@ -147,7 +147,7 @@ void GameBoy::interrupt() {
     if (tracer_) tracer_->call(pc_, sp_, true);
 }
 
-void GameBoy::step() {
+void GameBoy::hdmaPoll() {
     if (ppu_.takeHblank() && hdmaActive_ && !halted_) {
         hdmaBlock();
         if (hdmaLength_ == 0) {
@@ -157,6 +157,28 @@ void GameBoy::step() {
             --hdmaLength_;
         }
     }
+}
+
+// Unless an interrupt is pending, the processor then sleeps for 0x20008 clocks while the
+// rest runs (SameBoy's figure), except the OAM DMA, which waits, and the HBlank DMA, which
+// skips the blanks it sleeps through. The small offsets (the counter held a cycle, the
+// sound and the picture a little behind or ahead) are fitted to Gambatte's speedchange
+// tests at the M-cycle this core steps in.
+void GameBoy::speedSwitchPause() {
+    hdmaPoll();  // a blank that began before STOP still gets its block
+    divHold_ = ime_ ? 0 : 1;
+    apuFreeze_ = doubleSpeed_ ? 2 : 1;
+    ppuAdjust_ = doubleSpeed_ ? 2 : -4;
+    speedHalt_ = true;
+    for (int i = 0; i < 0x20008 / 4 - 1; ++i) {
+        tick();
+        ppu_.takeHblank();
+    }
+    speedHalt_ = false;
+}
+
+void GameBoy::step() {
+    hdmaPoll();
     if (stopped_) {
         tick();
         return;
@@ -280,7 +302,11 @@ void GameBoy::execute(uint8_t op) {
             if (color_ && (key1_ & 1)) {
                 doubleSpeed_ = !doubleSpeed_;
                 key1_ = 0;
-                setDiv(0);  // a reset counter can clock the timer, sound and link
+                // The reset does not clock the sound's frame sequencer here.
+                apuEdgeOff_ = true;
+                setDiv(0);  // a reset counter can clock the timer and the link
+                apuEdgeOff_ = false;
+                if (!(ie_ & if_ & 0x1F)) speedSwitchPause();
             } else {
                 stopped_ = true;
                 setDiv(0);
