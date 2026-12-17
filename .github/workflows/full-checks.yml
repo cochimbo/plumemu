@@ -72,7 +72,7 @@ jobs:
           git clone --filter=blob:none --no-checkout https://github.com/SingleStepTests/680x0 harte
           git -C harte sparse-checkout set 68000/v1
           git -C harte checkout e0d5ece9670205cc84a0101081837deb446f86a3
-          ./build/sega/m68k_json_runner --cycles --allow-failures 40 harte/68000/v1/*.json.gz
+          ./build/sega/m68k_json_runner --cycles --allow-failures 3 harte/68000/v1/*.json.gz
       - name: Screenshot of the test ROM
         if: steps.changes.outputs.build == 'true' && matrix.app != 'nintendo'
         run: |
@@ -204,14 +204,14 @@ jobs:
           cmake build -DNES_CPU_TESTS="$PWD/ssnes6502" -DATARI_6502_TESTS="$PWD/ss6502"
           cmake --build build --parallel --target nes-single-step atari-single-step
           ctest --test-dir build --output-on-failure -R "nes_cpu_tests|atari_6502_tests"
-      # SingleStepTests' HuC6280 (the PC Engine's processor, made with Mesen): the start of
-      # each file, in their binary format.
+      # SingleStepTests' HuC6280 (the PC Engine's processor, made with Mesen): every test of
+      # each file (the block transfers that copy over the stack are far in), in their binary format.
       - name: HuC6280 single-step tests
         if: steps.changes.outputs.build == 'true'
         run: |
           mkdir -p sshuc6280
           for i in $(seq 0 255); do printf '%02x.json.bin\n' $i; done |
-            xargs -P 16 -I{} curl -sSfL -r 0-200000 -o sshuc6280/{} \
+            xargs -P 16 -I{} curl -sSfL -o sshuc6280/{} \
               https://raw.githubusercontent.com/SingleStepTests/HuC6280/4ce378e04e243437e6f74dfe76c3cb7c70e45bf1/v1/{}
           cmake build -DHUC6280_TESTS="$PWD/sshuc6280"
           cmake --build build --parallel --target huc6280-single-step
