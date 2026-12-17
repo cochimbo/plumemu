@@ -83,6 +83,8 @@ add_library(plumnin_core STATIC
   src/core/gb/gb_ppu.cpp
   src/core/gb/gb_apu.cpp
   src/core/gb/gb_cart.cpp
+  src/core/gb/gb_look.cpp
+  src/core/gb/gb_sgb.cpp
   src/core/nes/nes.cpp
   src/core/nes/nes_cpu.cpp
   src/core/nes/nes_ppu.cpp

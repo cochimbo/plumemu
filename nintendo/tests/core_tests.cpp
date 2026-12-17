@@ -1483,6 +1483,201 @@ void testGameBoy() {
     check(color->frame().pixel(0, 0) == 0xFFFFFFFFu, "game boy: the Color's palettes start white");
 }
 
+
+// The Super Game Boy's packets, a pulse of the joypad register for each bit, as a game sends them.
+void sgbSend(gb::Sgb& sgb, const std::vector<uint8_t>& packets) {
+    sgb.write(0x00);
+    sgb.write(0x30);
+    for (size_t i = 0; i < packets.size(); ++i) {
+        for (int bit = 0; bit < 8; ++bit) {
+            sgb.write((packets[i] >> bit) & 1 ? 0x10 : 0x20);
+            sgb.write(0x30);
+        }
+        if (i % 16 == 15) {  // the stop bit; the next packet starts with a reset pulse
+            sgb.write(0x20);
+            sgb.write(0x30);
+            if (i + 1 < packets.size()) {
+                sgb.write(0x00);
+                sgb.write(0x30);
+            }
+        }
+    }
+}
+
+// What the game draws to send `data` (4096 bytes): 256 tiles of 2 bits a pixel on the 160x144 screen.
+std::vector<uint8_t> sgbScreenOf(const std::vector<uint8_t>& data) {
+    std::vector<uint8_t> shades(160 * 144, 0);
+    for (int t = 0; t < 256; ++t)
+        for (int y = 0; y < 8; ++y)
+            for (int x = 0; x < 8; ++x) {
+                const uint8_t lo = data[static_cast<size_t>(t * 16 + y * 2)], hi = data[static_cast<size_t>(t * 16 + y * 2 + 1)];
+                shades[static_cast<size_t>((t / 20 * 8 + y) * 160 + t % 20 * 8 + x)] =
+                    static_cast<uint8_t>(((lo >> (7 - x)) & 1) | ((hi >> (7 - x)) & 1) << 1);
+            }
+    return shades;
+}
+
+void testGameBoyModels() {
+    using gb::Model;
+    std::string error;
+    // Each model's boot leaves its own A, and its own screen: the original's greens, the Pocket's
+    // greys, the Light's backlight, the Color's palettes for an old game.
+    auto run = [&](Model model, int palette, std::vector<uint8_t> rom = gameBoyProgram()) {
+        GameBoy::setNextModel(model);
+        auto g = std::make_unique<GameBoy>();
+        g->loadRomData(rom, &error);
+        g->setPalette(palette, gb::kDefaultCustom);
+        for (int i = 0; i < 12; ++i) g->runFrame();
+        GameBoy::setNextModel(Model::Auto);
+        return g;
+    };
+    auto dmg = run(Model::Dmg, gb::PaletteAuto);
+    check(dmg->model() == Model::Dmg && dmg->system() == ConsoleSystem::GameBoy && dmg->frame().width == 160, "game boy models: the original");
+    GameBoy::setNextModel(Model::Pocket);
+    GameBoy pocketBoot;
+    pocketBoot.loadRomData(gameBoyProgram(), &error);
+    GameBoy::setNextModel(Model::Dmg);
+    GameBoy dmgBoot;
+    dmgBoot.loadRomData(gameBoyProgram(), &error);
+    GameBoy::setNextModel(Model::Color);
+    GameBoy colorBoot;
+    colorBoot.loadRomData(gameBoyProgram(), &error);
+    GameBoy::setNextModel(Model::Auto);
+    check((pocketBoot.registers()[0] >> 8) == 0xFF && (dmgBoot.registers()[0] >> 8) == 0x01 &&
+              (colorBoot.registers()[0] >> 8) == 0x11,
+          "game boy models: A after the boot, per model (Pocket 0xFF, original 1, Color 0x11)");
+
+    auto sprite = [](const GameBoy& g) {
+        const int sx = g.peek(0xFE01) - 8 + 3, sy = g.peek(0xFE00) - 16 + 3;
+        return g.frame().pixel(sx, sy);
+    };
+    check(sprite(*dmg) == 0xFF0F380Fu, "game boy models: the original's screen is green");
+    check(sprite(*run(Model::Pocket, gb::PaletteAuto)) == 0xFF1F1F1Fu, "game boy models: the Pocket's is grey");
+    check(sprite(*run(Model::Light, gb::PaletteAuto)) == 0xFF123A3Au, "game boy models: the Light's has its backlight");
+    check(sprite(*run(Model::Dmg, gb::PaletteGrey)) == 0xFF000000u && sprite(*run(Model::Auto, gb::PaletteAuto)) == 0xFF081820u,
+          "game boy models: a palette of its own, and Auto leaves what it was");
+    const uint32_t custom = sprite(*run(Model::Dmg, gb::PaletteCustom));
+    check(custom == gb::kDefaultCustom[3], "game boy models: the player's own colours");
+
+    // The Color colours an old game by its title, as its boot ROM does.
+    std::vector<uint8_t> tetris = gameBoyProgram();
+    const char title[] = "TETRIS";
+    std::fill(tetris.begin() + 0x134, tetris.begin() + 0x144, 0);
+    std::copy(title, title + 6, tetris.begin() + 0x134);
+    tetris[0x14B] = 0x01;  // Nintendo
+    const gb::Look known = gb::colorBootLook(&tetris[0x100], 0);
+    check(known.bg[1] == gb::rgb15(0x03FF) && known.obj0[2] == gb::rgb15(0x001F) && known.obj1[1] == gb::rgb15(0x03FF),
+          "game boy models: the Color's boot ROM picks Tetris' palettes by its title");
+    const std::vector<uint8_t> plain = gameBoyProgram();
+    const gb::Look unknown = gb::colorBootLook(&plain[0x100], 0);
+    check(unknown.bg[1] == gb::rgb15(0x1BEF) && unknown.obj0[1] == gb::rgb15(0x421F),
+          "game boy models: the Color's default is green and blue with red sprites");
+    check(gb::colorBootLook(&tetris[0x100], 2).bg[1] == gb::rgb15(0x7E8C), "game boy models: a pad direction held picks another palette");
+    auto onColor = run(Model::Color, gb::PaletteAuto);
+    check(onColor->model() == Model::Color && onColor->system() == ConsoleSystem::GameBoy, "game boy models: an old game on the Color");
+
+    // A game only the Color can run takes the Color whatever is asked.
+    GameBoy::setNextModel(Model::Dmg);
+    GameBoy forced;
+    std::vector<uint8_t> only = gameBoyProgram();
+    only[0x143] = 0xC0;
+    forced.loadRomData(only, &error);
+    GameBoy::setNextModel(Model::Auto);
+    check(forced.model() == Model::Color && forced.system() == ConsoleSystem::GameBoyColor && !forced.loadNotice().empty(),
+          "game boy models: a Color-only game is taken to the Color, and says so");
+
+    // The names for plumemu.ini.
+    Model m = Model::Auto;
+    check(gb::modelFromIni("sgb2", &m) && m == Model::Sgb2 && !gb::modelFromIni("gameboy3", &m) &&
+              gb::paletteFromIni(gb::paletteIni(gb::PaletteSgb0 + 13)) == gb::PaletteSgb0 + 13 &&
+              std::string(gb::paletteIni(gb::PaletteSgb0 + 13)) == "sgb-2f" && gb::paletteFromIni("custom") == gb::PaletteCustom,
+          "game boy models: the models' and palettes' names");
+}
+
+void testSuperGameBoy() {
+    using gb::Model;
+    std::string error;
+    // The packets: PAL01 gives the first two palettes their colours.
+    gb::Sgb sgb;
+    const std::vector<uint8_t> header = gameBoyProgram();
+    sgb.reset(false, &header[0x100]);
+    check(sgb.colour(0, 0, 0) == gb::rgb15(0x67BF) && sgb.colour(0, 0, 3) == gb::rgb15(0x2866),
+          "super game boy: a game without palettes gets 1-A");
+    std::vector<uint8_t> pal01(16, 0);
+    pal01[0] = 0x01;
+    const uint16_t c[7] = {0x7C00, 0x001F, 0x03E0, 0x7FFF, 0x1111, 0x2222, 0x3333};
+    for (int i = 0; i < 7; ++i) {
+        pal01[1 + i * 2] = static_cast<uint8_t>(c[i]);
+        pal01[2 + i * 2] = static_cast<uint8_t>(c[i] >> 8);
+    }
+    sgbSend(sgb, pal01);
+    check(sgb.colour(0, 0, 0) == 0xFF0000FFu && sgb.colour(0, 0, 1) == 0xFFFF0000u && sgb.colour(0, 0, 2) == 0xFF00FF00u &&
+              sgb.colour(0, 0, 3) == 0xFFFFFFFFu,
+          "super game boy: PAL01 sets the first palette (colour 0 shared)");
+    // The attributes: ATTR_DIV splits the screen at column 10; the left has palette 1 (left from PAL01).
+    std::vector<uint8_t> div(16, 0);
+    div[0] = 0x31;
+    div[1] = 0x27;  // high 3, low 1, the line itself 2, vertical
+    div[2] = 10;
+    sgbSend(sgb, div);
+    check(sgb.colour(0, 0, 1) == gb::rgb15(0x1111) && sgb.colour(8 * 10, 0, 1) == gb::rgb15(0x265B) &&
+              sgb.colour(8 * 11, 0, 0) == 0xFF0000FFu,
+          "super game boy: ATTR_DIV picks the palette of each 8x8 of the screen");
+    // Data drawn on the screen: PAL_TRN reads the 512 palettes three frames after the command.
+    std::vector<uint8_t> data(4096, 0);
+    const uint16_t mine[4] = {0x0001, 0x0002, 0x0003, 0x7FFF};
+    for (int i = 0; i < 4; ++i) {
+        data[8 + i * 2] = static_cast<uint8_t>(mine[i]);
+        data[9 + i * 2] = static_cast<uint8_t>(mine[i] >> 8);
+    }
+    std::vector<uint8_t> trn(16, 0);
+    trn[0] = 0x59;
+    sgbSend(sgb, trn);
+    const std::vector<uint8_t> screen = sgbScreenOf(data);
+    for (int i = 0; i < 3; ++i) sgb.endFrame(screen.data());
+    std::vector<uint8_t> set(16, 0);
+    set[0] = 0x51;
+    set[1] = set[3] = set[5] = set[7] = 1;  // the four from the game's palette 1
+    sgbSend(sgb, set);
+    check(sgb.colour(8 * 11, 0, 3) == gb::rgb15(0x7FFF) && sgb.colour(8 * 11, 0, 2) == gb::rgb15(0x0003) &&
+              sgb.colour(8 * 11, 0, 0) == gb::rgb15(0x0001),
+          "super game boy: PAL_TRN and PAL_SET bring the game's own palette");
+    // MLT_REQ: two players; the pad's number is read with both lines high.
+    std::vector<uint8_t> mlt(16, 0);
+    mlt[0] = 0x89;
+    mlt[1] = 1;
+    sgbSend(sgb, mlt);
+    check(sgb.multiplayer() && sgb.playerId() == 0xF, "super game boy: MLT_REQ asks for two players");
+    // A palette chosen by hand wins over the game's.
+    sgb.setForced(true, {0xFF111111, 0xFF222222, 0xFF333333, 0xFF444444});
+    sgbSend(sgb, pal01);
+    check(sgb.colour(0, 0, 2) == 0xFF333333u, "super game boy: a palette chosen by hand is kept");
+
+    // On a console: the picture is 256x224 with the game in the middle and a border around it, and a
+    // state keeps its colours.
+    GameBoy::setNextModel(Model::Sgb);
+    GameBoy g;
+    check(g.loadRomData(gameBoyProgram(), &error), "super game boy: loads a game");
+    GameBoy::setNextModel(Model::Auto);
+    check((g.registers()[0] >> 8) == 0x01 && g.model() == Model::Sgb, "super game boy: its boot leaves A at 1");
+    for (int i = 0; i < 12; ++i) g.runFrame();
+    const VideoFrame& f = g.frame();
+    check(f.width == 256 && f.height == 224 && f.pixel(1, 1) != 0 && f.pixel(0, 0) != f.pixel(60, 60),
+          "super game boy: the picture is 256x224 with a border");
+    const int sx = g.peek(0xFE01) - 8 + 3 + gb::Sgb::kGameX, sy = g.peek(0xFE00) - 16 + 3 + gb::Sgb::kGameY;
+    check(f.pixel(sx, sy) == gb::rgb15(0x2866), "super game boy: the game's darkest shade is the palette's 4th colour");
+    check(f.lines[gb::Sgb::kGameY + 10].displayEnabled && !f.lines[5].displayEnabled, "super game boy: the game's lines are in the game's place");
+    std::vector<uint8_t> state;
+    check(g.saveState(state) && g.loadState(state, &error), "super game boy: a savestate");
+    g.setPalette(gb::PaletteSgb0 + 9, gb::kDefaultCustom);
+    g.runFrame();
+    check(g.frame().pixel(sx, sy) == gb::sgbBuiltIn(9)[3], "super game boy: a built-in palette chosen by hand");
+    // The Game Boy afterwards is 160x144 again.
+    GameBoy g2;
+    g2.loadRomData(gameBoyProgram(), &error);
+    check(g2.frame().width == 160 && g2.frame().height == 144 && !g2.onSuperGameBoy(), "super game boy: a plain Game Boy has no border");
+}
+
 void testNes() {
     check(emulated(ConsoleSystem::Nes), "nes: emulated");
     auto nes = std::make_unique<Nes>();
@@ -3253,6 +3448,8 @@ int main(int argc, char** argv) {
     testNetplay();
     testAchievements();
     testGameBoy();
+    testGameBoyModels();
+    testSuperGameBoy();
     testGameBoyAdvance();
     testNes();
     testSnes();

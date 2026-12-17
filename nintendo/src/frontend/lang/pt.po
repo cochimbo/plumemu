@@ -47,6 +47,12 @@ msgstr "Abrir os MP3"
 msgid "Al principio"
 msgstr "Do início"
 
+msgid "Automática (la del modelo)"
+msgstr "Automática (a do modelo)"
+
+msgid "Automático (el del cartucho)"
+msgstr "Automático (o do cartucho)"
+
 msgid "Bajos"
 msgstr "Baixos"
 
@@ -87,6 +93,9 @@ msgstr "Carregue um jogo, ou abra isto pelo menu dele na biblioteca: aqui aparec
 
 msgid "Carpeta"
 msgstr "Pasta"
+
+msgid "Colores propios"
+msgstr "Cores próprias"
 
 msgid "Conjuntos"
 msgstr "Conjuntos"
@@ -133,6 +142,9 @@ msgstr "Ouvir só este"
 msgid "Esta canción (%s)"
 msgstr "Esta música (%s)"
 
+msgid "Este juego es solo para Game Boy Color: se ejecuta en una Game Boy Color."
+msgstr "Este jogo é só para Game Boy Color: corre numa Game Boy Color."
+
 msgid "Este juego necesita el programa del chip %s (el archivo %s), que no viene con plumnin: ponlo junto al juego o en la carpeta «firmware» de plumnin."
 msgstr "Este jogo precisa do programa do chip %s (o arquivo %s), que não vem com o plumnin: coloque-o junto ao jogo ou na pasta «firmware» do plumnin."
 
@@ -157,6 +169,18 @@ msgstr "Flautas"
 msgid "Fondos sintetizados"
 msgstr "Fundos sintetizados"
 
+msgid "Game Boy Color: la del juego"
+msgstr "Game Boy Color: a do jogo"
+
+msgid "Game Boy Light (retroiluminada)"
+msgstr "Game Boy Light (retroiluminada)"
+
+msgid "Game Boy Pocket (gris)"
+msgstr "Game Boy Pocket (cinzento)"
+
+msgid "Game Boy original (verde)"
+msgstr "Game Boy original (verde)"
+
 msgid "Game Genie (ABC-DEF-GHI) o GameShark (01FF34C1)"
 msgstr "Game Genie (ABC-DEF-GHI) ou GameShark (01FF34C1)"
 
@@ -180,6 +204,9 @@ msgstr "Gravar do jogo"
 
 msgid "Graves, medios y agudos del sintetizador, aquí y en los juegos."
 msgstr "Graves, médios e agudos do sintetizador, aqui e nos jogos."
+
+msgid "Grises"
+msgstr "Cinzentos"
 
 msgid ""
 "Guarda la mezcla (los instrumentos elegidos para cada canción) en MP3: dos vueltas a su bucle\n"
@@ -488,6 +515,9 @@ msgstr ""
 "Um .vgm ou .vgz, ou o .zip com todas as músicas do jogo do vgmrips.net\n"
 "(da Super Nintendo, um .spc, ou um .zip deles, do snesmusic.org).\n"
 "Fica guardado com as faixas do jogo, para o ter da próxima vez."
+
+msgid "Verde clásica de plumemu"
+msgstr "Verde clássico do plumemu"
 
 msgid "Volver a la sugerencia"
 msgstr "Voltar à sugestão"

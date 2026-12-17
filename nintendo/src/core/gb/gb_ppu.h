@@ -5,6 +5,8 @@
 
 #include "core/state_io.h"
 #include "core/video_frame.h"
+#include "gb_look.h"
+#include "gb_sgb.h"
 
 namespace plumnin::gb {
 
@@ -32,8 +34,21 @@ public:
     void setDoubleSpeed(bool on) { doubleSpeed_ = on; }
     // The OAM byte an OAM DMA writes next (0 when there is none).
     void setDmaIndex(int index) { dmaIndex_ = index; }
+    bool drawing() const { return drawing_; }
     // The four shades of a Game Boy game, 0xFFRRGGBB, lightest first.
-    void setDmgPalette(const std::array<uint32_t, 4>& colours) { dmg_ = colours; }
+    void setDmgPalette(const std::array<uint32_t, 4>& colours) { look_.all(colours); }
+    // The same, a set for the background and one for each of the sprites' palettes (the Color's
+    // boot ROM gives an old game three).
+    void setLook(const Look& look) { look_ = look; }
+    // On the Super Game Boy the shades are coloured by it (nullptr: not on one), and the picture
+    // is drawn from (x, y) of the frame, with its border around.
+    void setSgb(Sgb* sgb, int x, int y) {
+        sgb_ = sgb;
+        originX_ = x;
+        originY_ = y;
+    }
+    // The shades (0-3) of the last picture drawn, 160x144, when on the Super Game Boy.
+    const uint8_t* shades() const { return shades_; }
 
     // A frame ended (the vertical blank started, or 70224 dots went by with the LCD off).
     bool takeFrameDone() {
@@ -65,7 +80,7 @@ public:
     // The Color's background palettes (8 of 4 colours, 2 bytes each), for the level readers.
     const uint8_t* bgPalettes() const { return bgPal_; }
     // The background's colour `index` (0-3) as the original Game Boy shows it now (BGP).
-    uint32_t dmgBgColour(int index) const { return dmg_[static_cast<size_t>((bgp_ >> (index * 2)) & 3)]; }
+    uint32_t dmgBgColour(int index) const { return look_.bg[static_cast<size_t>((bgp_ >> (index * 2)) & 3)]; }
 
     uint8_t vram[2][0x2000] = {};
     uint8_t oam[0xA0] = {};
@@ -111,7 +126,12 @@ private:
     bool color_ = false;
     VideoFrame* frame_ = nullptr;
     bool drawing_ = true;
-    std::array<uint32_t, 4> dmg_{0xFFE0F8D0u, 0xFF88C070u, 0xFF346856u, 0xFF081820u};
+    Look look_{{0xFFE0F8D0u, 0xFF88C070u, 0xFF346856u, 0xFF081820u},
+               {0xFFE0F8D0u, 0xFF88C070u, 0xFF346856u, 0xFF081820u},
+               {0xFFE0F8D0u, 0xFF88C070u, 0xFF346856u, 0xFF081820u}};
+    Sgb* sgb_ = nullptr;
+    int originX_ = 0, originY_ = 0;
+    uint8_t shades_[kScreenWidth * kScreenHeight] = {};
 
     uint8_t lcdc_ = 0x91, stat_ = 0, scy_ = 0, scx_ = 0, ly_ = 0, lyc_ = 0, bgp_ = 0xFC;
     uint8_t obp_[2] = {0xFF, 0xFF};

@@ -292,14 +292,21 @@ void Ppu::renderPixel(M3& m) {
 void Ppu::outputPixel(uint8_t bgIndex, uint8_t bgAttr, uint16_t bgSource, int objSlot, bool bgPriority) {
     VideoFrame& f = *frame_;
     const M3& m = m3_;
-    const size_t i = static_cast<size_t>(line_) * VideoFrame::kMaxWidth + m.lcdX;
+    const int px = m.lcdX;
+    const size_t i = static_cast<size_t>(line_ + originY_) * VideoFrame::kMaxWidth + static_cast<size_t>(px + originX_);
+    // An original Game Boy's colours: the Super Game Boy gives each shade the colour of its 8x8 area.
+    auto mono = [&](const std::array<uint32_t, 4>& set, int shade) {
+        return sgb_ ? sgb_->colour(px, line_, shade) : set[static_cast<size_t>(shade)];
+    };
     const bool bgOn = color_ || (lcdc_ & 1);
     if (!bgOn) bgIndex = 0;
     // Sprites always go over the background when the Color's LCDC bit 0 is off.
     if (color_ && !(lcdc_ & 1)) bgPriority = false;
     const int bgPalette = bgAttr & 7;
-    const uint32_t bc = color_ ? bgRgb(bgPalette, bgIndex) : bgOn ? dmg_[(bgp_ >> (bgIndex * 2)) & 3] : dmg_[0];
-    auto backdrop = [&] { return color_ ? bgRgb(0, 0) : bgOn ? dmg_[bgp_ & 3] : dmg_[0]; };
+    const int bgShade = bgOn ? (bgp_ >> (bgIndex * 2)) & 3 : 0;
+    const uint32_t bc = color_ ? bgRgb(bgPalette, bgIndex) : mono(look_.bg, bgShade);
+    auto backdrop = [&] { return color_ ? bgRgb(0, 0) : mono(look_.bg, bgOn ? bgp_ & 3 : 0); };
+    int topShade = bgShade;
     const Pixel bgPixel{static_cast<uint8_t>(bgPalette * 16 + bgIndex), (bgAttr & 0x40) ? Layer::Window : Layer::Back,
                         static_cast<bool>(bgAttr & 0x80), Shade::Normal, bgSource};
     uint32_t topColour = bc;
@@ -318,7 +325,7 @@ void Ppu::outputPixel(uint8_t bgIndex, uint8_t bgAttr, uint16_t bgSource, int ob
         const int bit = 7 - col;
         int index = ((bank[address + row * 2] >> bit) & 1) | ((bank[address + row * 2 + 1] >> bit) & 1) << 1;
         if (!bgOn) index = 0;
-        const uint32_t c = color_ ? bgRgb(a & 7, index) : bgOn ? dmg_[(bgp_ >> (index * 2)) & 3] : dmg_[0];
+        const uint32_t c = color_ ? bgRgb(a & 7, index) : mono(look_.bg, bgOn ? (bgp_ >> (index * 2)) & 3 : 0);
         f.planeB[i] = index == 0 && c == backdrop() ? 0 : c;
         f.planeBInfo[i] = {static_cast<uint8_t>((a & 7) * 16 + index), Layer::Back, static_cast<bool>(a & 0x80),
                            Shade::Normal, static_cast<uint16_t>(address / 16 | (a & 8) << 6)};
@@ -332,12 +339,14 @@ void Ppu::outputPixel(uint8_t bgIndex, uint8_t bgAttr, uint16_t bgSource, int ob
     }
     if (objSlot >= 0) {
         const int index = m.objIndex[objSlot], palette = m.objAttr[objSlot] & 7;
-        const uint32_t sc = color_ ? obRgb(palette, index) : dmg_[(obp_[palette & 1] >> (index * 2)) & 3];
+        const int shade = (obp_[palette & 1] >> (index * 2)) & 3;
+        const uint32_t sc = color_ ? obRgb(palette, index) : mono(palette & 1 ? look_.obj1 : look_.obj0, shade);
         const bool behind = m.objAttr[objSlot] & 0x80;
         f.sprites[i] = sc;
         f.spriteInfo[i] = {static_cast<uint8_t>((8 + palette) * 16 + index), Layer::Sprite, !behind, Shade::Normal,
                            m.objOam[objSlot]};
         if (!(bgIndex && bgPriority)) {
+            topShade = shade;
             topColour = sc;
             topPixel = f.spriteInfo[i];
         }
@@ -347,6 +356,7 @@ void Ppu::outputPixel(uint8_t bgIndex, uint8_t bgAttr, uint16_t bgSource, int ob
     }
     f.rgba[i] = topColour;
     f.info[i] = topPixel;
+    if (sgb_) shades_[line_ * kScreenWidth + px] = static_cast<uint8_t>(topShade);
     lastColour_ = topColour;
 }
 
@@ -471,18 +481,21 @@ void Ppu::finishLine() {
     const int y = line_;
     // If the screen fell behind, the rest of the line repeats the last pixel.
     for (; m.lcdX < kScreenWidth; ++m.lcdX) {
-        const size_t i = static_cast<size_t>(y) * VideoFrame::kMaxWidth + m.lcdX;
+        const size_t i = static_cast<size_t>(y + originY_) * VideoFrame::kMaxWidth + static_cast<size_t>(m.lcdX + originX_);
+        if (sgb_) shades_[y * kScreenWidth + m.lcdX] = m.lcdX ? shades_[y * kScreenWidth + m.lcdX - 1] : 0;
         f.rgba[i] = lastColour_;
         f.info[i] = Pixel{};
         f.planeB[i] = f.planeA[i] = f.sprites[i] = 0;
         f.planeBInfo[i] = f.planeAInfo[i] = f.spriteInfo[i] = Pixel{};
     }
     const bool bgOn = color_ || (lcdc_ & 1);
-    f.backdrop[static_cast<size_t>(y)] = color_ ? bgRgb(0, 0) : bgOn ? dmg_[bgp_ & 3] : dmg_[0];
+    const int backdropShade = bgOn ? bgp_ & 3 : 0;
+    f.backdrop[static_cast<size_t>(y + originY_)] =
+        color_ ? bgRgb(0, 0) : sgb_ ? sgb_->colour(0, y, backdropShade) : look_.bg[static_cast<size_t>(backdropShade)];
     if (y == kScreenHeight / 2) unwrappedScx_ += static_cast<int8_t>(scx_ - static_cast<uint8_t>(unwrappedScx_));
     const int16_t scroll =
         static_cast<int16_t>(-(unwrappedScx_ + static_cast<int8_t>(scx_ - static_cast<uint8_t>(unwrappedScx_))));
-    f.lines[static_cast<size_t>(y)] = {scroll, scroll, true};
+    f.lines[static_cast<size_t>(y + originY_)] = {scroll, scroll, true};
 }
 
 void Ppu::run(int dots, uint8_t& irq) {
@@ -689,12 +702,13 @@ void Ppu::write(uint16_t address, uint8_t value, uint8_t& irq) {
 void Ppu::blankFrame() {
     if (!drawing_ || !frame_) return;
     VideoFrame& f = *frame_;
-    const uint32_t white = color_ ? 0xFFFFFFFFu : dmg_[0];
     for (int y = 0; y < kScreenHeight; ++y) {
-        f.backdrop[static_cast<size_t>(y)] = white;
-        f.lines[static_cast<size_t>(y)] = {0, 0, false};
+        f.backdrop[static_cast<size_t>(y + originY_)] = color_ ? 0xFFFFFFFFu : sgb_ ? sgb_->colour(0, y, 0) : look_.bg[0];
+        f.lines[static_cast<size_t>(y + originY_)] = {0, 0, false};
         for (int x = 0; x < kScreenWidth; ++x) {
-            const size_t i = static_cast<size_t>(y) * VideoFrame::kMaxWidth + static_cast<size_t>(x);
+            const uint32_t white = color_ ? 0xFFFFFFFFu : sgb_ ? sgb_->colour(x, y, 0) : look_.bg[0];
+            if (sgb_) shades_[y * kScreenWidth + x] = 0;
+            const size_t i = static_cast<size_t>(y + originY_) * VideoFrame::kMaxWidth + static_cast<size_t>(x + originX_);
             f.rgba[i] = white;
             f.info[i] = Pixel{};
             f.planeB[i] = f.planeA[i] = f.sprites[i] = 0;
