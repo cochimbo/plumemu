@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Game Boy Color: la HDMA arranca a mitad de instrucción.** El bloque de 16 bytes de cada HBlank empieza en el
+  primer acceso a memoria tras el comienzo del HBlank, no al terminar la instrucción en curso (salvo durante el salto
+  a una interrupción). Pasan 8 tests más de Gambatte (hdma_start, hdma_late_*).
+
 - **SNES: el DSP de sonido va ciclo a ciclo.** Cada una de las ocho voces lee sus registros y la RAM (dirección del
   sample, ADSR, tono, cabecera BRR) y escribe ENDX, ENVX y OUTX en sus propios ciclos de los 32 de cada muestra, y el
   eco lee, filtra y escribe en los suyos, como el chip. El programa de sonido ve los cambios cuando los vería en una

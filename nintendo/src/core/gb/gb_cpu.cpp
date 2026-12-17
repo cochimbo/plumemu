@@ -125,6 +125,7 @@ uint8_t GameBoy::cb(int op, uint8_t v) {
 }
 
 void GameBoy::interrupt() {
+    dispatching_ = true;
     ime_ = false;
     tick();
     tick();
@@ -144,6 +145,7 @@ void GameBoy::interrupt() {
         pc_ = static_cast<uint16_t>(0x40 + bit * 8);
     }
     tick();
+    dispatching_ = false;
     if (tracer_) tracer_->call(pc_, sp_, true);
 }
 
