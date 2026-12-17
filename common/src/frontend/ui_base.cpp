@@ -181,8 +181,10 @@ bool Ui::handleEvent(const SDL_Event& e) {
     if (!showLibrary_ && !romLoaded_ && homeShown_ && handleHome(e)) return true;  // the start screen
     // With no game running and no window taking the pad, the empty screen has nothing for
     // it: A, B, Start or Back open the library again, so a pad alone never gets stuck there.
-    if (!showLibrary_ && !romLoaded_ && !padNav_ && !stateMenu_.open && !browser_.isOpen() && !osk_.isOpen() &&
-        e.type == SDL_CONTROLLERBUTTONDOWN) {
+    // (padNav_ is decided once a frame, so on the first press of a pad that was not in use yet it is still off:
+    // Settings, opened with the mouse, takes that press itself, to close with B.)
+    if (!showLibrary_ && !romLoaded_ && !padNav_ && !showSettings_ && !stateMenu_.open && !browser_.isOpen() &&
+        !osk_.isOpen() && e.type == SDL_CONTROLLERBUTTONDOWN) {
         switch (e.cbutton.button) {
             case SDL_CONTROLLER_BUTTON_A: case SDL_CONTROLLER_BUTTON_B:
             case SDL_CONTROLLER_BUTTON_START: case SDL_CONTROLLER_BUTTON_BACK:

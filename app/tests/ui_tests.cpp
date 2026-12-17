@@ -95,7 +95,8 @@ struct Harness {
     // Until the covers are in, the screens have stopped moving (a carousel slides, the stars twinkle).
     void settle() {
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-        while (ui->library().pending() > 0 && std::chrono::steady_clock::now() < until) frame();
+        // (and the detail panel's "Downloading the games' data...", which looks in the network folder first)
+        while ((ui->library().pending() > 0 || ui->libraryInfoBusy()) && std::chrono::steady_clock::now() < until) frame();
         const auto calm = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
         while (std::chrono::steady_clock::now() < calm) frame();
     }
@@ -325,9 +326,14 @@ int main(int argc, char** argv) {
     h.ui->openSettings(0);
     h.settle();
     shots.check(h, "ajustes-1280x720");
+    // Desktop mode, Settings opened with the mouse: the first press of the pad, B, closes it (and does not
+    // open the library, as the empty screen's fallback would).
+    h.press(SDL_CONTROLLER_BUTTON_B);
+    h.frames(3);
+    CHECK(!h.ui->libraryOpen());
     h.ui->forceConsoleMode(true);  // the pad is what drives it, as on a handheld
     h.frames(3);
-    h.press(SDL_CONTROLLER_BUTTON_B);
+    if (h.ui->settingsOpen()) h.press(SDL_CONTROLLER_BUTTON_B);
     h.frames(3);
     CHECK(!h.ui->settingsOpen());
     h.ui->forceConsoleMode(false);
