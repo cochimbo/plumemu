@@ -168,6 +168,8 @@ void GameBoy::step() {
             return;
         }
         halted_ = false;
+        // A timer interrupt from this cycle's overflow only wakes it at the reload.
+        if (timaOverflow_ && (pending & 4)) tick();
     }
     if (ime_ && pending) {
         interrupt();

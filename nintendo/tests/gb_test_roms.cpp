@@ -429,8 +429,6 @@ const char* const kKnownFailures[] = {
     "gbmicrotest/int_hblank_halt_scx7.gb",
     "gbmicrotest/int_oam_incs.gb",
     "gbmicrotest/int_oam_nops.gb",
-    "gbmicrotest/int_timer_halt.gb",
-    "gbmicrotest/int_timer_halt_div_b.gb",
     "gbmicrotest/lcdon_to_oam_int_l0.gb",
     "gbmicrotest/lcdon_to_oam_int_l1.gb",
     "gbmicrotest/lcdon_to_oam_int_l2.gb",

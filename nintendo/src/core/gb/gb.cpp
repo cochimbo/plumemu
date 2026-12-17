@@ -174,8 +174,11 @@ bool GameBoy::timerBit(uint16_t div) const { return (tac_ & 4) && (div & kTimerM
 
 void GameBoy::timaIncrement() {
     if (++tima_ != 0) return;
-    // TMA is loaded one M-cycle later; the interrupt is seen from now (the processor
-    // looks at it at the end of the cycle it fetches in), unless TIMA is written first.
+    // TMA is loaded one M-cycle later, and the interrupt flag is latched with it. The
+    // dispatch check already sees it from now (the processor looks at it at the end of
+    // the cycle it fetches in), but reads of IF only from the reload (see busRead), and
+    // a halted processor wakes on it one cycle later too (see step). Writing TIMA first
+    // cancels both.
     timaOverflow_ = true;
     timaIrqNew_ = !(if_ & 4);
     if_ |= 4;
@@ -321,7 +324,12 @@ uint8_t GameBoy::readIo(uint16_t a) const {
         case 0xFF05: return tima_;
         case 0xFF06: return tma_;
         case 0xFF07: return static_cast<uint8_t>(tac_ | 0xF8);
-        case 0xFF0F: return static_cast<uint8_t>(if_ | 0xE0);
+        case 0xFF0F: {
+            // A timer interrupt raised by this cycle's overflow is only latched with the
+            // reload, a cycle later, so a read in between does not see it yet.
+            const bool latching = timaOverflow_ && timaIrqNew_;
+            return static_cast<uint8_t>((latching ? if_ & ~4 : if_) | 0xE0);
+        }
         case 0xFF46: return dmaReg_;
         default: break;
     }
@@ -388,7 +396,10 @@ void GameBoy::writeIo(uint16_t a, uint8_t v) {
             if (before && !timerBit(div_)) timaIncrement();
             return;
         }
-        case 0xFF0F: if_ = v & 0x1F; return;
+        case 0xFF0F:
+            if_ = v & 0x1F;
+            if (timaOverflow_) if_ |= 4;  // the overflow latches it after the write
+            return;
         case 0xFF46:
             dmaReg_ = v;
             dmaNextSource_ = v;
