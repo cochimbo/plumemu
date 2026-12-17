@@ -292,7 +292,7 @@ jobs:
   # The macOS build: plumemu.app in a .dmg, Apple Silicon only, signed ad hoc (see docs/macos.md).
   macos:
     name: macos
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
