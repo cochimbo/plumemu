@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: el modo 3 se dibuja píxel a píxel.** El procesador de imagen ya no pinta cada línea de golpe al final:
+  un fetcher llena una FIFO (fondo, ventana y sprites) y sale un píxel por punto, así que cambiar SCX, SCY, BGP, las
+  paletas Color, LCDC o la ventana a mitad de línea afecta solo a los píxeles siguientes, como en el hardware, y la
+  duración del modo 3 sale de esas lecturas. La búsqueda de sprites del modo 2 lee la OAM de dos en dos puntos y las
+  paletas del Color quedan bloqueadas mientras se dibuja. Pasan 209 tests más (Gambatte, age, Mealybug).
+
 - **Modelos de Game Boy: DMG, Pocket, Light, Color y Super Game Boy.** En Ajustes > Consola (y por juego, en las
   opciones del juego) se elige en qué Game Boy corre cada juego y con qué colores se ve su pantalla. La Game Boy
   original es verde, la Pocket gris, la Light retroiluminada; el arranque deja los registros de cada modelo (la A de
