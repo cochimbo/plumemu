@@ -1,5 +1,5 @@
-# plumemu's Windows installer and Linux AppImage. A v* tag (v0.0.1-alpha, v1.2.0) publishes
-# both in that release. Run by hand without a tag, it only builds them (as artifacts).
+# plumemu's Windows installer, Linux AppImage and macOS disk image (Apple Silicon). A v* tag
+# (v0.0.1-alpha, v1.2.0) publishes all three in that release. Run by hand without a tag, it only builds them (as artifacts).
 name: Release
 
 on:
@@ -24,6 +24,7 @@ env:
   GENERALUSER_LICENSE_SHA256: 7b32efefdf95ce38a043799f0659853ddc00fbaa14d8c50f0aca16b9b8b405be
   PDFIUM_SHA256: 8d48973e3eb472dda0f5f2435e595ac043f9f2219dd71883392f549445afa8a5
   PDFIUM_BUILD: '8138'
+  PDFIUM_MAC_SHA256: 21a1567b397b571f4f77f21ca91eac7b892774219c3c715a5127a20950ccb18b
   # Set when a v* tag is pushed, or when the workflow is run by hand with a release_tag.
   RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
 
@@ -286,4 +287,82 @@ jobs:
           files: |
             dist-appimage/*.AppImage
             dist-appimage/*.sha256
+          prerelease: ${{ contains(env.RELEASE_TAG, '-alpha') || contains(env.RELEASE_TAG, '-beta') || contains(env.RELEASE_TAG, '-rc') }}
+
+  # The macOS build: plumemu.app in a .dmg, Apple Silicon only, signed ad hoc (see docs/macos.md).
+  macos:
+    name: macos
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Only documentation changed?
+        id: changes
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash tools/ci/needs-build.sh
+
+      - name: Compute version
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            tag="v"
+            [[ "$RELEASE_TAG" =~ ^${tag}[0-9] ]] || { echo "::error::release_tag must look like ${tag}1.2.3"; exit 1; }
+            echo "APP_VERSION=${RELEASE_TAG#$tag}" >> "$GITHUB_ENV"
+          else
+            echo "APP_VERSION=0.0.0-dev.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build emulator (Release, arm64)
+        if: steps.changes.outputs.build == 'true'
+        env:
+          SS_DEVID: ${{ secrets.SCREENSCRAPER_DEVID }}
+          SS_DEVPASSWORD: ${{ secrets.SCREENSCRAPER_DEVPASSWORD }}
+        run: |
+          version=""
+          if [ -n "$RELEASE_TAG" ]; then version="$APP_VERSION"; fi
+          p=PLUMEMU
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DPLUM_BUILD_TESTS=OFF -D${p}_VERSION="$version" \
+            -D${p}_SCREENSCRAPER_DEVID="$SS_DEVID" -D${p}_SCREENSCRAPER_DEVPASSWORD="$SS_DEVPASSWORD"
+          cmake --build build --parallel --target plumemu
+
+      - name: Build disk image
+        if: steps.changes.outputs.build == 'true'
+        run: bash app/tools/macos/make-dmg.sh build/app "$APP_VERSION" dist-macos
+
+      - name: SHA-256 of the disk image
+        if: steps.changes.outputs.build == 'true'
+        run: cd dist-macos && for f in *.dmg; do shasum -a 256 "$f" > "$f.sha256"; done
+
+      - name: Upload disk image
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: plumemu-macos-dmg
+          path: |
+            dist-macos/*.dmg
+            dist-macos/*.sha256
+
+  macos-release:
+    needs: [installer, macos]
+    if: needs.macos.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: plumemu-macos-dmg
+          path: dist-macos
+      - name: Attach disk image to release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            dist-macos/*.dmg
+            dist-macos/*.sha256
           prerelease: ${{ contains(env.RELEASE_TAG, '-alpha') || contains(env.RELEASE_TAG, '-beta') || contains(env.RELEASE_TAG, '-rc') }}
