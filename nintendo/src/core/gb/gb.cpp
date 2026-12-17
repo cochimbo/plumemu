@@ -501,6 +501,8 @@ void GameBoy::writeIo(uint16_t a, uint8_t v) {
                 hdmaBlock();
                 hdmaLength_ = static_cast<uint8_t>(left - 1) & 0x7F;
             }
+            // The processor resumes a little after the last block (Gambatte's gdma_cycles tests).
+            for (int i = doubleSpeed_ ? 1 : 2; i > 0; --i) tick();
             hdmaLength_ = 0x7F;
             break;
         case 0xFF70: wramBank_ = (v & 7) ? (v & 7) : 1; break;

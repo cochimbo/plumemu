@@ -280,10 +280,10 @@ void GameBoy::execute(uint8_t op) {
             if (color_ && (key1_ & 1)) {
                 doubleSpeed_ = !doubleSpeed_;
                 key1_ = 0;
-                div_ = 0;
+                setDiv(0);  // a reset counter can clock the timer, sound and link
             } else {
                 stopped_ = true;
-                div_ = 0;
+                setDiv(0);
             }
             return;
         }
