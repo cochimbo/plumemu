@@ -72,6 +72,7 @@ void Dsp::power() {
     regs_.fill(0);
     regs_[Flg] = 0xE0;
     voices_ = {};
+    phase_ = 0;
     counter_ = 0;
     noise_ = 0x4000;
     everyOther_ = true;
@@ -80,13 +81,33 @@ void Dsp::power() {
     esa_ = 0;
     echoPos_ = 0;
     for (auto& h : echoHistory_) h = {0, 0};
+    endxBuf_ = envxBuf_ = outxBuf_ = 0;
+    pmon_ = non_ = eon_ = dir_ = 0;
+    dirAddr_ = 0;
+    srcn_ = adsr1_ = brrHeader_ = brrByte_ = 0;
+    brrNextAddr_ = 0;
+    pitch_ = output_ = 0;
+    looped_ = 0;
+    echoPtr_ = 0;
+    echoEnabled_ = 0;
+    mainOut_ = echoOut_ = echoIn_ = {0, 0};
 }
 
 void Dsp::write(uint8_t address, uint8_t value) {
     if (address & 0x80) return;  // 80-FF only mirror the registers for reading
     regs_[address] = value;
-    if (address == Kon) newKon_ = value;
-    if (address == Endx) regs_[Endx] = 0;
+    switch (address & 0x0F) {
+        case Envx: envxBuf_ = value; break;
+        case Outx: outxBuf_ = value; break;
+        case 0x0C:
+            if (address == Kon) newKon_ = value;
+            if (address == Endx) {
+                endxBuf_ = 0;
+                regs_[Endx] = 0;
+            }
+            break;
+        default: break;
+    }
 }
 
 bool Dsp::counterFires(int rate) const { return (counter_ + kOffsets[rate]) % kRates[rate] == 0; }
@@ -99,17 +120,16 @@ void Dsp::runEnvelope(Voice& v, int index) {
         v.env = env;
         return;
     }
-    const uint8_t adsr1 = reg(index, Adsr1);
     int rate;
     int data = reg(index, Adsr2);
-    if (adsr1 & 0x80) {
+    if (adsr1_ & 0x80) {  // ADSR1 as read on the voice's second step
         if (v.envMode >= Decay) {
             --env;
             env -= env >> 8;
             rate = data & 0x1F;
-            if (v.envMode == Decay) rate = ((adsr1 >> 3) & 0x0E) + 0x10;
+            if (v.envMode == Decay) rate = ((adsr1_ >> 3) & 0x0E) + 0x10;
         } else {
-            rate = (adsr1 & 0x0F) * 2 + 1;
+            rate = (adsr1_ & 0x0F) * 2 + 1;
             env += rate < 31 ? 0x20 : 0x400;
         }
     } else {
@@ -141,10 +161,11 @@ void Dsp::runEnvelope(Voice& v, int index) {
     if (counterFires(rate)) v.env = env;
 }
 
-void Dsp::decodeBrr(Voice& v, uint8_t header) {
-    int nibbles = ram_[static_cast<uint16_t>(v.brrAddr + v.brrOffset)] << 8 | ram_[static_cast<uint16_t>(v.brrAddr + v.brrOffset + 1)];
-    const int shift = header >> 4;
-    const int filter = header & 0x0C;
+void Dsp::decodeBrr(Voice& v) {
+    // The first byte was read on the voice's third step, the second is read now.
+    int nibbles = brrByte_ << 8 | ram_[static_cast<uint16_t>(v.brrAddr + v.brrOffset + 1)];
+    const int shift = brrHeader_ >> 4;
+    const int filter = brrHeader_ & 0x0C;
     for (int i = 0; i < 4; ++i, nibbles <<= 4) {
         int s = static_cast<int16_t>(static_cast<uint16_t>(nibbles)) >> 12;
         s = (s << shift) >> 1;
@@ -190,137 +211,254 @@ int Dsp::interpolate(const Voice& v) const {
     return clamp16(out) & ~1;
 }
 
-void Dsp::sample(std::vector<int16_t>& out) {
-    if (--counter_ < 0) counter_ = kCounterRange - 1;
-    everyOther_ = !everyOther_;
+// --- The voices' steps --------------------------------------------------------------------
+
+void Dsp::voiceOutput(int i, int ch) {
+    const int gain = gains_[static_cast<size_t>(i)];
+    const int heard = gain == 100 ? output_ : output_ * gain / 100;
+    const int amp = (heard * static_cast<int8_t>(reg(i, VolL + ch))) >> 7;
+    mainOut_[static_cast<size_t>(ch)] = clamp16(mainOut_[static_cast<size_t>(ch)] + amp);
+    if (eon_ & (1 << i)) echoOut_[static_cast<size_t>(ch)] = clamp16(echoOut_[static_cast<size_t>(ch)] + amp);
+}
+
+void Dsp::v1(int i) {
+    dirAddr_ = static_cast<uint16_t>(dir_ * 0x100 + srcn_ * 4);
+    srcn_ = reg(i, Srcn);
+}
+
+void Dsp::v2(int i) {
+    // The sample's start on a key on, else its loop.
+    const uint16_t entry = static_cast<uint16_t>(dirAddr_ + (voices_[static_cast<size_t>(i)].konDelay ? 0 : 2));
+    brrNextAddr_ = static_cast<uint16_t>(ram_[entry] | ram_[static_cast<uint16_t>(entry + 1)] << 8);
+    adsr1_ = reg(i, Adsr1);
+    pitch_ = reg(i, PitchL);
+}
+
+void Dsp::v3a(int i) { pitch_ += (reg(i, PitchH) & 0x3F) << 8; }
+
+void Dsp::v3b(int i) {
+    const Voice& v = voices_[static_cast<size_t>(i)];
+    brrByte_ = ram_[static_cast<uint16_t>(v.brrAddr + v.brrOffset)];
+    brrHeader_ = ram_[v.brrAddr];
+}
+
+void Dsp::v3c(int i) {
+    Voice& v = voices_[static_cast<size_t>(i)];
+    const uint8_t bit = static_cast<uint8_t>(1 << i);
+    // Pitch modulation by the previous voice's output.
+    if (pmon_ & bit) pitch_ += ((output_ >> 5) * pitch_) >> 10;
+    if (v.konDelay) {
+        if (v.konDelay == 5) {
+            v.brrAddr = brrNextAddr_;
+            v.brrOffset = 1;
+            v.bufferPos = 0;
+            brrHeader_ = 0;  // so the voice is not released by an end flag left over
+        }
+        v.env = v.hiddenEnv = 0;
+        v.interpPos = 0;
+        if (--v.konDelay & 3) v.interpPos = 0x4000;
+        pitch_ = 0;
+    }
+    int output = interpolate(v);
+    if (non_ & bit) output = static_cast<int16_t>(static_cast<uint16_t>(noise_ * 2));
+    output_ = ((output * v.env) >> 11) & ~1;
+    v.envxOut = static_cast<uint8_t>(v.env >> 4);
+    if ((regs_[Flg] & 0x80) || (brrHeader_ & 3) == 1) {
+        v.envMode = Release;
+        v.env = 0;
+    }
     if (everyOther_) {
-        newKon_ &= static_cast<uint8_t>(~kon_);
-        kon_ = newKon_;
-        koff_ = regs_[Koff];
+        if (koff_ & bit) v.envMode = Release;
+        if (kon_ & bit) {
+            ++kons_[static_cast<size_t>(i)];
+            v.konDelay = 5;
+            v.envMode = Attack;
+        }
     }
-    if (counterFires(regs_[Flg] & 0x1F)) {
-        const int feedback = (noise_ << 13) ^ (noise_ << 14);
-        noise_ = (feedback & 0x4000) ^ (noise_ >> 1);
-    }
+    if (!v.konDelay) runEnvelope(v, i);
+}
 
-    int mainOut[2] = {0, 0}, echoOut[2] = {0, 0};
-    int lastOutput = 0;
-    uint8_t endx = regs_[Endx];
-    const uint8_t pmon = regs_[Pmon] & 0xFE, non = regs_[Non], eon = regs_[Eon];
-    for (int i = 0; i < 8; ++i) {
-        Voice& v = voices_[static_cast<size_t>(i)];
-        const uint8_t bit = static_cast<uint8_t>(1 << i);
-        const uint16_t dirAddr = static_cast<uint16_t>(regs_[Dir] * 0x100 + reg(i, Srcn) * 4);
-        const uint16_t entry = static_cast<uint16_t>(dirAddr + (v.konDelay ? 0 : 2));
-        const uint16_t nextAddr = static_cast<uint16_t>(ram_[entry] | ram_[static_cast<uint16_t>(entry + 1)] << 8);
-        int pitch = reg(i, PitchL) | (reg(i, PitchH) & 0x3F) << 8;
-        uint8_t header = ram_[v.brrAddr];
-        if (pmon & bit) pitch += ((lastOutput >> 5) * pitch) >> 10;
-        if (v.konDelay) {
-            if (v.konDelay == 5) {
-                v.brrAddr = nextAddr;
-                v.brrOffset = 1;
-                v.bufferPos = 0;
-                header = 0;
+void Dsp::v4(int i) {
+    Voice& v = voices_[static_cast<size_t>(i)];
+    // The next four samples of BRR, and on to the next block (or the loop) when this one
+    // is done.
+    looped_ = 0;
+    if (v.interpPos >= 0x4000) {
+        decodeBrr(v);
+        v.brrOffset = static_cast<uint8_t>(v.brrOffset + 2);
+        if (v.brrOffset >= 9) {
+            v.brrAddr = static_cast<uint16_t>(v.brrAddr + 9);
+            if (brrHeader_ & 1) {
+                v.brrAddr = brrNextAddr_;
+                looped_ = static_cast<uint8_t>(1 << i);
             }
-            v.env = v.hiddenEnv = 0;
-            v.interpPos = 0;
-            if (--v.konDelay & 3) v.interpPos = 0x4000;
-            pitch = 0;
+            v.brrOffset = 1;
         }
-        int output = interpolate(v);
-        if (non & bit) output = static_cast<int16_t>(static_cast<uint16_t>(noise_ * 2));
-        output = ((output * v.env) >> 11) & ~1;
-        const uint8_t envx = static_cast<uint8_t>(v.env >> 4);
-        if ((regs_[Flg] & 0x80) || (header & 3) == 1) {
-            v.envMode = Release;
-            v.env = 0;
+    }
+    v.interpPos = (v.interpPos & 0x3FFF) + pitch_;
+    if (v.interpPos > 0x7FFF) v.interpPos = 0x7FFF;
+    voiceOutput(i, 0);
+}
+
+void Dsp::v5(int i) {
+    voiceOutput(i, 1);
+    uint8_t endx = static_cast<uint8_t>(regs_[Endx] | looped_);
+    if (voices_[static_cast<size_t>(i)].konDelay == 5) endx = static_cast<uint8_t>(endx & ~(1 << i));  // keyed on just now
+    endxBuf_ = endx;
+}
+
+void Dsp::v6(int) { outxBuf_ = static_cast<uint8_t>(output_ >> 8); }
+
+void Dsp::v7(int i) {
+    regs_[Endx] = endxBuf_;
+    envxBuf_ = voices_[static_cast<size_t>(i)].envxOut;
+}
+
+void Dsp::v8(int i) { reg(i, Outx) = outxBuf_; }
+
+void Dsp::v9(int i) { reg(i, Envx) = envxBuf_; }
+
+// --- The echo's steps ----------------------------------------------------------------------
+
+// Tap 0 is the oldest of the eight samples, tap 7 the one just read.
+int Dsp::fir(int tap, int ch) const {
+    const int s = echoHistory_[static_cast<size_t>(echoPos_ + tap + 1)][static_cast<size_t>(ch)];
+    return (s * static_cast<int8_t>(regs_[static_cast<size_t>(tap * 0x10 + 0x0F)])) >> 6;
+}
+
+void Dsp::echoRead(int ch) {
+    const uint16_t at = static_cast<uint16_t>(echoPtr_ + ch * 2);
+    const int s = static_cast<int16_t>(static_cast<uint16_t>(ram_[at] | ram_[static_cast<uint16_t>(at + 1)] << 8));
+    echoHistory_[echoPos_][static_cast<size_t>(ch)] = echoHistory_[echoPos_ + 8u][static_cast<size_t>(ch)] = s >> 1;
+}
+
+int Dsp::echoOutput(int ch) const {
+    const size_t c = static_cast<size_t>(ch);
+    return clamp16(static_cast<int16_t>((mainOut_[c] * static_cast<int8_t>(regs_[ch ? Mvolr : Mvoll])) >> 7) +
+                   static_cast<int16_t>((echoIn_[c] * static_cast<int8_t>(regs_[ch ? Evolr : Evoll])) >> 7));
+}
+
+void Dsp::echoWrite(int ch) {
+    const size_t c = static_cast<size_t>(ch);
+    if (!(echoEnabled_ & 0x20)) {
+        const uint16_t at = static_cast<uint16_t>(echoPtr_ + ch * 2);
+        ram_[at] = static_cast<uint8_t>(echoOut_[c]);
+        ram_[static_cast<uint16_t>(at + 1)] = static_cast<uint8_t>(echoOut_[c] >> 8);
+    }
+    echoOut_[c] = 0;
+}
+
+// --- The 32 cycles ----------------------------------------------------------------------
+
+void Dsp::step(std::vector<int16_t>& out) {
+    // Three voices are at different steps on most cycles: V7, V4 and V1 of voices i, i+1
+    // and i+3; V8, V5 and V2 of i, i+1 and i+2; V9, V6 and V3 of i, i+1 and i+2.
+    auto v741 = [&](int i) { v7(i), v1(i + 3), v4(i + 1); };
+    auto v852 = [&](int i) { v8(i), v5(i + 1), v2(i + 2); };
+    auto v963 = [&](int i) { v9(i), v6(i + 1), v3(i + 2); };
+    switch (phase_) {
+        case 0: v5(0), v2(1); break;
+        case 1: v6(0), v3(1); break;
+        case 2: v741(0); break;
+        case 3: v852(0); break;
+        case 4: v963(0); break;
+        case 5: v741(1); break;
+        case 6: v852(1); break;
+        case 7: v963(1); break;
+        case 8: v741(2); break;
+        case 9: v852(2); break;
+        case 10: v963(2); break;
+        case 11: v741(3); break;
+        case 12: v852(3); break;
+        case 13: v963(3); break;
+        case 14: v741(4); break;
+        case 15: v852(4); break;
+        case 16: v963(4); break;
+        case 17: v1(0), v7(5), v4(6); break;
+        case 18: v852(5); break;
+        case 19: v963(5); break;
+        case 20: v1(1), v7(6), v4(7); break;
+        case 21: v8(6), v5(7), v2(0); break;
+        case 22: {
+            v3a(0), v9(6), v6(7);
+            // Echo: on along the history, the left sample read and the first tap.
+            echoPos_ = static_cast<uint8_t>((echoPos_ + 1) & 7);
+            echoPtr_ = static_cast<uint16_t>(esa_ * 0x100 + echoOffset_);
+            echoRead(0);
+            echoIn_[0] = fir(0, 0);
+            echoIn_[1] = fir(0, 1);
+            break;
         }
-        if (everyOther_) {
-            if (koff_ & bit) v.envMode = Release;
-            if (kon_ & bit) {
-                ++kons_[static_cast<size_t>(i)];
-                v.konDelay = 5;
-                v.envMode = Attack;
+        case 23:
+            v7(7);
+            echoIn_[0] += fir(1, 0) + fir(2, 0);
+            echoIn_[1] += fir(1, 1) + fir(2, 1);
+            echoRead(1);
+            break;
+        case 24:
+            v8(7);
+            echoIn_[0] += fir(3, 0) + fir(4, 0) + fir(5, 0);
+            echoIn_[1] += fir(3, 1) + fir(4, 1) + fir(5, 1);
+            break;
+        case 25:
+            v3b(0), v9(7);
+            for (int ch = 0; ch < 2; ++ch) {
+                int s = static_cast<int16_t>(echoIn_[static_cast<size_t>(ch)] + fir(6, ch));
+                s += static_cast<int16_t>(fir(7, ch));
+                echoIn_[static_cast<size_t>(ch)] = clamp16(s) & ~1;
             }
-        }
-        if (!v.konDelay) runEnvelope(v, i);
-
-        // The next four samples of BRR, and on to the next block (or the loop) when
-        // this one is done.
-        bool looped = false;
-        if (v.interpPos >= 0x4000) {
-            decodeBrr(v, header);
-            v.brrOffset = static_cast<uint8_t>(v.brrOffset + 2);
-            if (v.brrOffset >= 9) {
-                v.brrAddr = static_cast<uint16_t>(v.brrAddr + 9);
-                if (header & 1) {
-                    v.brrAddr = nextAddr;
-                    looped = true;
-                }
-                v.brrOffset = 1;
+            break;
+        case 26:
+            mainOut_[0] = echoOutput(0);  // the left output, kept until the right is ready
+            for (int ch = 0; ch < 2; ++ch) {
+                const size_t c = static_cast<size_t>(ch);
+                echoOut_[c] = clamp16(echoOut_[c] + static_cast<int16_t>((echoIn_[c] * static_cast<int8_t>(regs_[Efb])) >> 7)) & ~1;
             }
+            break;
+        case 27: {
+            pmon_ = regs_[Pmon] & 0xFE;
+            int l = mainOut_[0];
+            int r = echoOutput(1);
+            mainOut_ = {0, 0};
+            if (regs_[Flg] & 0x40) l = r = 0;
+            out.push_back(static_cast<int16_t>(l));
+            out.push_back(static_cast<int16_t>(r));
+            break;
         }
-        v.interpPos = (v.interpPos & 0x3FFF) + pitch;
-        if (v.interpPos > 0x7FFF) v.interpPos = 0x7FFF;
-
-        const int heard = gains_[static_cast<size_t>(i)] == 100 ? output : output * gains_[static_cast<size_t>(i)] / 100;
-        for (int ch = 0; ch < 2; ++ch) {
-            const int amp = (heard * static_cast<int8_t>(reg(i, VolL + ch))) >> 7;
-            mainOut[ch] = clamp16(mainOut[ch] + amp);
-            if (eon & bit) echoOut[ch] = clamp16(echoOut[ch] + amp);
-        }
-        if (looped) endx |= bit;
-        if (v.konDelay == 5) endx = static_cast<uint8_t>(endx & ~bit);  // keyed on just now
-        reg(i, Outx) = static_cast<uint8_t>(output >> 8);
-        reg(i, Envx) = envx;
-        lastOutput = output;
+        case 28:
+            non_ = regs_[Non];
+            eon_ = regs_[Eon];
+            dir_ = regs_[Dir];
+            echoEnabled_ = regs_[Flg];
+            break;
+        case 29:
+            everyOther_ = !everyOther_;
+            if (everyOther_) newKon_ &= static_cast<uint8_t>(~kon_);
+            esa_ = regs_[Esa];
+            if (!echoOffset_) echoLength_ = static_cast<uint16_t>((regs_[Edl] & 0x0F) * 0x800);
+            echoOffset_ = static_cast<uint16_t>(echoOffset_ + 4);
+            if (echoOffset_ >= echoLength_) echoOffset_ = 0;
+            echoWrite(0);
+            echoEnabled_ = regs_[Flg];
+            break;
+        case 30:
+            if (everyOther_) {
+                kon_ = newKon_;
+                koff_ = regs_[Koff];
+            }
+            if (--counter_ < 0) counter_ = kCounterRange - 1;
+            if (counterFires(regs_[Flg] & 0x1F)) {
+                const int feedback = (noise_ << 13) ^ (noise_ << 14);
+                noise_ = (feedback & 0x4000) ^ (noise_ >> 1);
+            }
+            v3c(0);
+            echoWrite(1);
+            break;
+        default:  // 31
+            v4(0), v1(2);
+            break;
     }
-    regs_[Endx] = endx;
-
-    // The echo: the oldest sample of the buffer through the filter, mixed in, and the
-    // voices that echo written back with its feedback.
-    echoPos_ = static_cast<uint8_t>((echoPos_ + 1) & 7);
-    const uint16_t echoPtr = static_cast<uint16_t>(esa_ * 0x100 + echoOffset_);
-    for (int ch = 0; ch < 2; ++ch) {
-        const uint16_t at = static_cast<uint16_t>(echoPtr + ch * 2);
-        const int s = static_cast<int16_t>(static_cast<uint16_t>(ram_[at] | ram_[static_cast<uint16_t>(at + 1)] << 8));
-        echoHistory_[echoPos_][static_cast<size_t>(ch)] = s >> 1;
-    }
-    int echoIn[2];
-    for (int ch = 0; ch < 2; ++ch) {
-        auto tap = [&](int t) {
-            // Tap 0 is the oldest of the eight, tap 7 the sample just read.
-            const int s = echoHistory_[static_cast<size_t>((echoPos_ + 1 + t) & 7)][static_cast<size_t>(ch)];
-            return (s * static_cast<int8_t>(regs_[static_cast<size_t>(t * 0x10 + 0x0F)])) >> 6;
-        };
-        int sum = 0;
-        for (int t = 0; t < 7; ++t) sum += tap(t);
-        sum = static_cast<int16_t>(sum);
-        sum += static_cast<int16_t>(tap(7));
-        echoIn[ch] = clamp16(sum) & ~1;
-    }
-    int result[2];
-    for (int ch = 0; ch < 2; ++ch) {
-        result[ch] = clamp16(static_cast<int16_t>((mainOut[ch] * static_cast<int8_t>(regs_[ch ? Mvolr : Mvoll])) >> 7) +
-                             static_cast<int16_t>((echoIn[ch] * static_cast<int8_t>(regs_[ch ? Evolr : Evoll])) >> 7));
-        echoOut[ch] = clamp16(echoOut[ch] + static_cast<int16_t>((echoIn[ch] * static_cast<int8_t>(regs_[Efb])) >> 7)) & ~1;
-    }
-    if (regs_[Flg] & 0x40) result[0] = result[1] = 0;
-    out.push_back(static_cast<int16_t>(result[0]));
-    out.push_back(static_cast<int16_t>(result[1]));
-
-    if (!echoOffset_) echoLength_ = static_cast<uint16_t>((regs_[Edl] & 0x0F) * 0x800);
-    if (!(regs_[Flg] & 0x20)) {
-        for (int ch = 0; ch < 2; ++ch) {
-            const uint16_t at = static_cast<uint16_t>(echoPtr + ch * 2);
-            ram_[at] = static_cast<uint8_t>(echoOut[ch]);
-            ram_[static_cast<uint16_t>(at + 1)] = static_cast<uint8_t>(echoOut[ch] >> 8);
-        }
-    }
-    echoOffset_ = static_cast<uint16_t>(echoOffset_ + 4);
-    if (echoOffset_ >= echoLength_) echoOffset_ = 0;
-    esa_ = regs_[Esa];
+    phase_ = static_cast<uint8_t>((phase_ + 1) & 31);
 }
 
 std::vector<int16_t> Dsp::decodeSample(const std::array<uint8_t, 0x10000>& ram, uint16_t start, uint16_t loop,
@@ -459,6 +597,7 @@ void Apu::reset() {
     smp_.power();
     dsp_.power();
     in_.fill(0);
+    aux_.fill(0);
     out_.fill(0);
     control_ = 0x80;
     dspAddr_ = 0;
@@ -512,9 +651,9 @@ void Apu::cycle() {
             tm.output = (tm.output + 1) & 0x0F;
         }
     }
+    dsp_.step(samples_);
     if (++dspClock_ == 32) {
         dspClock_ = 0;
-        dsp_.sample(samples_);
         ++dspSamples_;
         if (synth_ && dspSamples_ % 64 == 0) {  // 500 times a second
             for (int i = 0; i < 8; ++i) {
@@ -537,7 +676,7 @@ uint8_t Apu::read(uint16_t a) {
             case 0xF6:
             case 0xF7: return in_[a - 0xF4u];
             case 0xF8:
-            case 0xF9: return ram_[a];
+            case 0xF9: return aux_[a - 0xF8u];  // registers of their own: not the RAM under them
             case 0xFD:
             case 0xFE:
             case 0xFF: {
@@ -576,6 +715,8 @@ void Apu::write(uint16_t a, uint8_t v) {
         case 0xF5:
         case 0xF6:
         case 0xF7: out_[a - 0xF4u] = v; break;
+        case 0xF8:
+        case 0xF9: aux_[a - 0xF8u] = v; break;
         case 0xFA:
         case 0xFB:
         case 0xFC: timers_[a - 0xFAu].target = v; break;
@@ -610,7 +751,8 @@ constexpr size_t kSpcSize = 0x10200;
 // After the file, plumnin's own state of the sound processor and the DSP: with it the
 // notes that were sounding go on (an SPC alone has only the registers), and other players
 // ignore it.
-constexpr char kStateMark[16] = "plumnin APU 1";
+constexpr char kStateMark[16] = "plumnin APU 2";
+constexpr char kOldStateMark[16] = "plumnin APU 1";  // before the DSP went a cycle at a time
 }  // namespace
 
 bool Apu::isSpc(const std::vector<uint8_t>& data) {
@@ -686,6 +828,7 @@ bool Apu::loadSpc(const std::vector<uint8_t>& f) {
     }
     dspAddr_ = ram_[0xF2];
     for (int i = 0; i < 4; ++i) in_[static_cast<size_t>(i)] = out_[static_cast<size_t>(i)] = ram_[0xF4 + static_cast<size_t>(i)];
+    aux_ = {ram_[0xF8], ram_[0xF9]};
     // The DSP: its registers as they were, then the voices that were keyed on, keyed on
     // again (an SPC keeps no more of them than the registers).
     const uint8_t* dsp = &f[0x10100];
@@ -696,10 +839,13 @@ bool Apu::loadSpc(const std::vector<uint8_t>& f) {
     dsp_.write(0x5C, 0);
     dsp_.write(0x4C, dsp[0x4C]);
     // Saved by plumnin: exactly as it was.
-    if (f.size() > kSpcSize + sizeof kStateMark && std::memcmp(&f[kSpcSize], kStateMark, sizeof kStateMark) == 0) {
+    const bool current = f.size() > kSpcSize + sizeof kStateMark && std::memcmp(&f[kSpcSize], kStateMark, sizeof kStateMark) == 0;
+    const bool old = f.size() > kSpcSize + sizeof kStateMark && std::memcmp(&f[kSpcSize], kOldStateMark, sizeof kStateMark) == 0;
+    if (current || old) {
         const std::array<uint8_t, 0x10000> ram = ram_;
         StateReader reader(&f[kSpcSize + sizeof kStateMark], f.size() - kSpcSize - sizeof kStateMark);
-        state(reader);
+        if (current) state(reader);
+        else oldState(reader);
         if (!reader.ok()) {  // broken: the registers, as from any SPC
             ram_ = ram;
             return true;
