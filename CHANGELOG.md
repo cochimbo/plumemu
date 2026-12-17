@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: el modo 3 se dibuja píxel a píxel.** El procesador de imagen ya no pinta cada línea de golpe al final:
+  un fetcher llena una FIFO (fondo, ventana y sprites) y sale un píxel por punto, así que cambiar SCX, SCY, BGP, las
+  paletas Color, LCDC o la ventana a mitad de línea afecta solo a los píxeles siguientes, como en el hardware, y la
+  duración del modo 3 sale de esas lecturas. La búsqueda de sprites del modo 2 lee la OAM de dos en dos puntos y las
+  paletas del Color quedan bloqueadas mientras se dibuja. Pasan 209 tests más (Gambatte, age, Mealybug).
+
 - **El efecto 3D se nota más al jugar.** La cámara viva (ahora activada por defecto) además de seguir la acción flota
   despacio aunque la imagen esté quieta, y tiene su control «Amplitud del balanceo». La sombra de los sprites sobre
   los planos de detrás es más oscura y más larga, con un control «Intensidad de la sombra». Ambos se guardan en los

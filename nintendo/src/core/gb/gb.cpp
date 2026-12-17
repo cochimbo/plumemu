@@ -146,6 +146,8 @@ void GameBoy::tick() {
     }
 
     const int dots = doubleSpeed_ ? 2 : 4;
+    ppu_.setDoubleSpeed(doubleSpeed_);
+    ppu_.setDmaIndex(dmaCopying_ ? dmaIndex_ : 0);
     ppu_.run(dots, if_);
     apu_.run(dots);
     soundClock_ += static_cast<uint64_t>(dots);
