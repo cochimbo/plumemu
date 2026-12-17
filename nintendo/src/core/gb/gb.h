@@ -146,9 +146,13 @@ protected:
 private:
     // One M-cycle of everything but the processor: timer, picture, sound, DMA, link.
     void tick();
+    // The HBlank DMA starts at the first memory access after the blank begins, even
+    // within an instruction, but waits for an interrupt dispatch to finish.
     void hdmaPoll();
+    bool dispatching_ = false;
     void speedSwitchPause();
     uint8_t read(uint16_t address) {
+        if (!dispatching_) hdmaPoll();
         tick();
         const uint8_t v = dmaCopying_ && address < 0xFE00 && dmaConflicts(address) ? conflictRead(address)
                                                                                      : busRead(address);
@@ -156,6 +160,7 @@ private:
         return v;
     }
     void write(uint16_t address, uint8_t value) {
+        if (!dispatching_) hdmaPoll();
         tick();
         if (tracer_) tracer_->access(address, value, true);
         if (dmaCopying_ && address < 0xFE00 && dmaConflicts(address)) conflictWrite(address, value);

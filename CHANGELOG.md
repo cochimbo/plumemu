@@ -7,6 +7,10 @@ releases.
 
 ## Unreleased
 
+- **Game Boy Color: la HDMA arranca a mitad de instrucción.** El bloque de 16 bytes de cada HBlank empieza en el
+  primer acceso a memoria tras el comienzo del HBlank, no al terminar la instrucción en curso (salvo durante el salto
+  a una interrupción). Pasan 8 tests más de Gambatte (hdma_start, hdma_late_*).
+
 - **Game Boy Color: el cambio de velocidad se toma su tiempo.** Tras el STOP que cambia de velocidad, el procesador
   duerme 0x20008 ciclos (si no hay una interrupción pendiente) mientras el resto sigue: el PPU, el timer y el sonido
   avanzan, la DMA de OAM espera y la HDMA no copia en los HBlank que caen dentro. Además el Color arranca una línea
