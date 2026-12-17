@@ -138,7 +138,9 @@ jobs:
           tools/reference/run.sh $b $b reference-roms reference-base.txt > /dev/null
           tools/reference/compare.sh reference-now.txt reference-base.txt
       # The Game Boy's test ROMs (blargg, mooneye, the acid2 pictures, SameSuite, age,
-      # Mealybug Tearoom, gbmicrotest): downloaded, never committed.
+      # Mealybug Tearoom, gbmicrotest, Gambatte's 3400, bully, scribbltests, turtle-tests...):
+      # downloaded, never committed. The ones that fail today are known and not counted
+      # (gb_test_roms.cpp, gb_gambatte_known_failures.txt); a new failure turns the step red.
       - name: Game Boy test ROMs
         if: steps.changes.outputs.build == 'true'
         run: |
@@ -183,6 +185,12 @@ jobs:
           $h nestr/mmc5test_v2/mmc5test.nes --frames 160 --do "100+5 select" --expect-hash f0b4f285 --quiet
           $h nestr/mmc5test_v2/mmc5test.nes --frames 160 --do "100+5 right" --expect-hash 7a927c97 --quiet
           $h nestr/m22chrbankingtest/0-127.nes --frames 2044 --expect-hash 004a75d7 --quiet
+          # dmc_tests (sample buffer, start latency, status flag and IRQ of the DMC channel):
+          # they paint the whole screen green when they pass (red otherwise), so that is
+          # a solid screen with one hash.
+          for t in buffer_retained latency status status_irq; do
+            $h nestr/dmc_tests/$t.nes --frames 600 --expect-hash d4421dc5 --quiet
+          done
       # SingleStepTests' 6502s (the start of each file): the NES's 2A03 (nes6502) and the
       # NMOS 6502 of the Atari consoles.
       - name: 6502 single-step tests (NES, Atari)
