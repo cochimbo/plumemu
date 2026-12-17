@@ -86,38 +86,15 @@ int headlessMain(int argc, char** argv) {
     RunOptions o;
     bool turbografx = false, multitap = false;
     std::string systemCard, ripDir, readLevelOut;
-    if (argc < 2) {
-        std::fputs(kUsage, stderr);
-        return 2;
-    }
-    for (Args args(argc, argv); args.next();) {
+    if (const int code = parseCommandLine(argc, argv, o, kUsage, [&](Args& args) {
         const std::string& a = args.arg();
-        if (a == "--help" || a == "-h") {
-            std::fputs(kUsage, stdout);
-            return 0;
-        } else if (o.parse(args)) {
-        } else if (a == "--turbografx") turbografx = true;
-        else if (a == "--multitap") multitap = true;
-        else if (a == "--system-card") systemCard = args.value();
-        else if (a == "--rip-songs") ripDir = args.value();
-        else if (a == "--read-level") readLevelOut = args.value();
-        else if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
-            std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
-            return 2;
-        } else if (!o.game.empty()) {
-            std::fprintf(stderr, "only one game at a time (%s and %s)\n", o.game.c_str(), a.c_str());
-            return 2;
-        } else o.game = a;
-        if (args.missing()) {
-            std::fprintf(stderr, "%s needs a valid value (see --help)\n", a.c_str());
-            return 2;
-        }
-    }
-    if (o.game.empty()) {
-        std::fputs(kUsage, stderr);
-        return 2;
-    }
-    if (const int code = o.loadInput(); code >= 0) return code;
+        if (a == "--turbografx") { turbografx = true; return Option::Taken; }
+        if (a == "--multitap") { multitap = true; return Option::Taken; }
+        if (a == "--system-card") { systemCard = args.value(); return Option::Taken; }
+        if (a == "--rip-songs") { ripDir = args.value(); return Option::Taken; }
+        if (a == "--read-level") { readLevelOut = args.value(); return Option::Taken; }
+        return Option::NotMine;
+    }); code >= 0) return code;
 
     if (!ripDir.empty()) {
         std::vector<uint8_t> rom;

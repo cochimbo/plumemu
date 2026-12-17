@@ -129,6 +129,45 @@ int RunOptions::loadInput() {
     return -1;
 }
 
+int parseCommandLine(int argc, char** argv, RunOptions& o, const char* usage,
+                     const std::function<Option(Args& args)>& own) {
+    if (argc < 2) {
+        std::fputs(usage, stderr);
+        return 2;
+    }
+    for (Args args(argc, argv); args.next();) {
+        const std::string& a = args.arg();
+        if (a == "--help" || a == "-h") {
+            std::fputs(usage, stdout);
+            return 0;
+        }
+        if (!o.parse(args)) {
+            const Option mine = own(args);
+            if (mine == Option::Fail) return 2;
+            if (mine == Option::NotMine) {
+                if (a.size() > 2 && a.compare(0, 2, "--") == 0) {
+                    std::fprintf(stderr, "unknown option %s (see --help)\n", a.c_str());
+                    return 2;
+                }
+                if (!o.game.empty()) {
+                    std::fprintf(stderr, "only one game at a time (%s and %s)\n", o.game.c_str(), a.c_str());
+                    return 2;
+                }
+                o.game = a;
+            }
+        }
+        if (args.missing()) {
+            std::fprintf(stderr, "%s needs a valid value (see --help)\n", a.c_str());
+            return 2;
+        }
+    }
+    if (o.game.empty()) {
+        std::fputs(usage, stderr);
+        return 2;
+    }
+    return o.loadInput();
+}
+
 bool loadStateFile(ConsoleBase& console, const std::string& path) {
     std::vector<uint8_t> data;
     std::string error;

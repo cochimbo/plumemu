@@ -6,6 +6,7 @@
 // options around these, builds its console and says, through a RunGame, what only it
 // knows (its sound's extras, its memory, its names).
 #include <cstdint>
+#include <functional>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -70,6 +71,15 @@ struct RunOptions {
     // all is well, else the exit code (after saying why).
     int loadInput();
 };
+
+// What a runner's own option parser says about the argument in front of it.
+enum class Option { NotMine, Taken, Fail };  // Fail: it said why on stderr; exit with 2
+
+// The command line as every runner reads it: --help, the shared options, the runner's own
+// (through own, which is asked with the argument in args.arg()), one game. -1 if the run
+// goes on, else the exit code (after the usage or the reason).
+int parseCommandLine(int argc, char** argv, RunOptions& options, const char* usage,
+                     const std::function<Option(Args& args)>& own);
 
 // A savestate file into the console, saying why not when it cannot.
 bool loadStateFile(ConsoleBase& console, const std::string& path);
