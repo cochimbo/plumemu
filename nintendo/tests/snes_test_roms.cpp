@@ -317,14 +317,14 @@ int runGilyon(const std::string& rom) {
     return text.find("Success") != std::string::npos ? 0 : 1;
 }
 
-// blargg's SPC tests. spc_dsp6 times when the DSP reads each voice's BRR header after a
-// key-on to the cycle, which plumnin's DSP (a sample at a time) cannot: a known failure.
+// blargg's SPC tests: the SPC700's instructions, its timers, its memory timing, and the
+// DSP to the cycle (spc_dsp6: when each voice reads and writes each register).
 int runBlarggSpc(const std::filesystem::path& dir) {
     struct Spc {
         const char* file;
         bool expected;
     };
-    const Spc tests[] = {{"spc_smp.sfc", true}, {"spc_timer.sfc", true}, {"spc_mem_access_times.sfc", true}, {"spc_dsp6.sfc", false}};
+    const Spc tests[] = {{"spc_smp.sfc", true}, {"spc_timer.sfc", true}, {"spc_mem_access_times.sfc", true}, {"spc_dsp6.sfc", true}};
     int bad = 0;
     for (const Spc& t : tests) {
         Snes snes;
@@ -336,7 +336,8 @@ int runBlarggSpc(const std::filesystem::path& dir) {
             continue;
         }
         std::string text;
-        for (int f = 0; f < 3600; ++f) {
+        // spc_dsp6 runs for about five minutes.
+        for (int f = 0; f < 25000; ++f) {
             snes.runFrame();
             text = snes.screenText();
             if (text.find("PASSED") != std::string::npos || text.find("Failed") != std::string::npos) break;

@@ -281,7 +281,11 @@ void HuC6280::blockTransfer(uint8_t op) {
     uint16_t dst = fetch16();
     uint32_t length = fetch16();
     if (length == 0) length = 0x10000;
-    // The real chip pushes Y, A and X while it copies and pulls them back after.
+    // The chip pushes Y, A and X before it copies and pulls them back after: a copy over
+    // the stack changes what comes back.
+    push(st_.y);
+    push(st_.a);
+    push(st_.x);
     for (uint32_t i = 0; i < length; ++i) {
         write(dst, read(src));
         cycles_ += 6;
@@ -294,6 +298,9 @@ void HuC6280::blockTransfer(uint8_t op) {
             default: src = static_cast<uint16_t>(src + alt); ++dst; break;      // TAI
         }
     }
+    st_.x = pull();
+    st_.a = pull();
+    st_.y = pull();
 }
 
 void HuC6280::execute(uint8_t op) {
