@@ -71,3 +71,13 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DPLUM_BUILD_TESTS=OFF
           cmake --build build --parallel --target plumemu plumemu-headless
+      - name: Build disk image
+        # Also checks that the packaging works, and leaves the .dmg to try.
+        if: steps.changes.outputs.build == 'true'
+        run: bash app/tools/macos/make-dmg.sh build/app 0.0.0-dev.${{ github.run_number }} dist-macos
+      - name: Upload disk image
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: plumemu-macos-dmg
+          path: dist-macos/*.dmg
