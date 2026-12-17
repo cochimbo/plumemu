@@ -31,6 +31,7 @@ std::string optionFor(const std::string& name) {
     const std::string& key = iniName(name);
     if (key == "pad1" || key == "pad2" || key == "nintendo_pad2" || key.rfind("ports_", 0) == 0) return "pads";
     if (key == "widescreen_left" || key == "widescreen_right") return "widescreen";
+    if (key == "gb_custom") return "gb_palette";
     return key;
 }
 

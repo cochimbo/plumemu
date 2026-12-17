@@ -7,6 +7,20 @@ releases.
 
 ## Unreleased
 
+- **Modelos de Game Boy: DMG, Pocket, Light, Color y Super Game Boy.** En Ajustes > Consola (y por juego, en las
+  opciones del juego) se elige en qué Game Boy corre cada juego y con qué colores se ve su pantalla. La Game Boy
+  original es verde, la Pocket gris, la Light retroiluminada; el arranque deja los registros de cada modelo (la A de
+  la Pocket y la Light, la de la Color...). En una **Game Boy Color** los juegos antiguos se pintan con las paletas de
+  su boot ROM, elegidas por el título como en la consola (o las de cada dirección del pad con A/B al arrancar). La
+  **Super Game Boy** y la **Super Game Boy 2** hablan su protocolo por el registro del mando (PAL01-PAL12, ATTR_*,
+  PAL_SET, MASK_EN, MLT_REQ, y PAL_TRN, CHR_TRN, PCT_TRN y ATTR_TRN, que leen los datos de la pantalla): los juegos con
+  mejoras SGB dibujan sus colores y su **borde** (imagen de 256x224), las 32 paletas incorporadas (1-A a 4-H) se dan
+  por título como en la consola, y se puede fijar una a mano. La paleta se elige aparte del modelo (`gb_model`,
+  `gb_palette`, `gb_custom`), con cuatro colores propios. Un juego solo para Game Boy Color corre siempre en una Color.
+  Las tablas de paletas salen de SameBoy (MIT); el borde por defecto de la Super Game Boy es un marco sencillo, porque
+  el de Nintendo es arte con derechos. Quedan fuera de esta versión el 61,17 Hz de la Super Game Boy original, la
+  música y los efectos que el SGB reproduce y la animación de arranque.
+
 - **El efecto 3D se nota más al jugar.** La cámara viva (ahora activada por defecto) además de seguir la acción flota
   despacio aunque la imagen esté quieta, y tiene su control «Amplitud del balanceo». La sombra de los sprites sobre
   los planos de detrás es más oscura y más larga, con un control «Intensidad de la sombra». Ambos se guardan en los

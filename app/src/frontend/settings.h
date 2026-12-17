@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "../../../nintendo/src/core/gb/gb_look.h"
 #include "../../../nintendo/src/core/pad.h"
 #include "../../../sega/src/core/io.h"
 #include "../core/system.h"
@@ -66,6 +67,11 @@ struct Settings : SettingsBase {
     bool effectsOriginal = true;  // the game's sound effects keep the chips' sound
     bool compareSound = true;     // the Roland sound's instruments tuned by comparing sounds
     Region region = Region::Auto;
+    // The Game Boy: the model it runs on (and shows its screen as), a palette for the screen on its own
+    // (plumnin::gb::Palette; Auto is the model's), and the four colours of the player's own.
+    plumnin::gb::Model gbModel = plumnin::gb::Model::Auto;
+    int gbPalette = plumnin::gb::PaletteAuto;
+    plumnin::gb::Shades gbCustom = plumnin::gb::kDefaultCustom;
     // What is plugged into the ports of each console (controllers.h says what each takes).
     AllPorts ports = defaultPorts();
     PortDevices& portsOf(ConsoleSystem s) { return ports[static_cast<size_t>(s)]; }

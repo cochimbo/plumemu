@@ -6,6 +6,7 @@
 #include <ctime>
 #include <filesystem>
 
+#include "../../../nintendo/src/core/gb/gb.h"
 #include "../../../nintendo/src/core/gba/gba.h"
 #include "../../../nintendo/src/core/test_console.h"
 #include "../../../pcengine/src/core/game_file.h"
@@ -600,6 +601,12 @@ void AppMain::applyConsole() {
         neo->setDipSwitches(static_cast<uint8_t>((settings.neoGeoDipSetting ? plumneo::NeoGeo::kDipSettingMode : 0) |
                                                  (settings.neoGeoFreePlay ? plumneo::NeoGeo::kDipFreePlay : 0)));
     console.setRegion(settings.region);
+    // The Game Boy it is played on: a new model starts the game again (the console's reset follows this).
+    if (plumnin::Console* n = console.nintendo())
+        if (plumnin::GameBoy* gb = dynamic_cast<plumnin::GameBoy*>(n)) {
+            gb->setModel(settings.gbModel);
+            gb->setPalette(settings.gbPalette, settings.gbCustom);
+        }
     // What is plugged into the ports of this console (each takes only its own: controllers.h).
     const ConsoleSystem system = console.system();
     const PortDevices& ports = settings.portsOf(system);
@@ -709,6 +716,7 @@ void AppMain::beforeLoad(const std::string& path) {
     neoGeoBios = m_->settings.neoGeoBios;
     neoGeoBiosKind = m_->settings.neoGeoBiosKind;
     plumnin::GameBoyAdvance::setBiosFile(m_->settings.gbaBios);
+    plumnin::GameBoy::setNextModel(m_->settings.gbModel);
     if (familyOf(path) != Family::Sega) return;
     const plumsg::ConsoleSystem system = plumsg::detectSystem(path);
     if (system == plumsg::ConsoleSystem::MegaCD || !plumsg::msuMdCue(path).empty()) {
@@ -899,6 +907,8 @@ void AppMain::everyTurn(bool canOverclock, int overclock) {
         md->vdp().setWidescreen(settings.wideLeft, settings.wideRight);
         if (canOverclock) md->setOverclock(overclock);
     } else if (plumnin::Console* n = nintendo()) {
+        // The colours of the Game Boy's screen change at once, whenever they are chosen.
+        if (plumnin::GameBoy* gb = dynamic_cast<plumnin::GameBoy*>(n)) gb->setPalette(settings.gbPalette, settings.gbCustom);
         n->setUnlimitedSprites(settings.unlimitedSprites);
         n->setWidescreen(nintendoColumns(settings.wideLeft), nintendoColumns(settings.wideRight));
         if (canOverclock) n->setOverclock(overclock);
