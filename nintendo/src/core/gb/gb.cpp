@@ -117,6 +117,7 @@ void GameBoy::applyLook() {
 void GameBoy::powerCycle() {
     wram_.fill(0);
     hram_.fill(0);
+    extraOam_.fill(0);
     reset();
 }
 
@@ -162,6 +163,7 @@ void GameBoy::reset() {
     key1_ = 0;
     dmaActive_ = dmaCopying_ = false;
     dmaDelay_ = dmaSource_ = dmaNextSource_ = dmaIndex_ = 0;
+    dmaBusWrite_ = -1;
     dmaReg_ = 0xFF;
     hdmaSource_ = hdmaDest_ = 0;
     hdmaLength_ = 0x7F;
@@ -218,9 +220,16 @@ void GameBoy::tick() {
 
 
     if (dmaCopying_) {
-        uint16_t from = static_cast<uint16_t>(dmaSource_ << 8 | dmaIndex_);
-        if (from >= 0xE000) from = static_cast<uint16_t>(from - 0x2000);
-        ppu_.oam[dmaIndex_] = dmaRead(from);
+        // The Color reads nothing from E000 up; the others see work RAM there.
+        const uint16_t from = dmaBus();
+        ppu_.oam[dmaIndex_] = from < 0xE000 ? dmaRead(from)
+                              : color_     ? 0xFF
+                                           : dmaRead(static_cast<uint16_t>(from - 0x2000));
+        if (dmaBusWrite_ >= 0) {
+            uint8_t& o = ppu_.oam[dmaIndex_];
+            o = dmaBusWrite_ & 0x200 ? o & dmaBusWrite_ : dmaBusWrite_ & 0xFF;
+            dmaBusWrite_ = -1;
+        }
         if (++dmaIndex_ == 0xA0) dmaActive_ = dmaCopying_ = false;
     }
     if (dmaDelay_ && --dmaDelay_ == 0) {
@@ -228,6 +237,7 @@ void GameBoy::tick() {
         dmaSource_ = dmaNextSource_;
         dmaIndex_ = 0;
     }
+    if (!dmaCopying_) dmaBusWrite_ = -1;
 
     const int dots = doubleSpeed_ ? 2 : 4;
     ppu_.setDoubleSpeed(doubleSpeed_);
@@ -252,13 +262,70 @@ uint8_t GameBoy::busRead(uint16_t a) const {
     if (a < 0xE000) return wram_[static_cast<size_t>(wramBank_) * 0x1000 + (a - 0xD000)];
     if (a < 0xFE00) return busRead(static_cast<uint16_t>(a - 0x2000));
     if (a < 0xFEA0) return dmaActive_ || ppu_.oamBlocked() ? 0xFF : ppu_.oam[a - 0xFE00];
-    if (a < 0xFF00) return color_ ? 0x00 : 0xFF;
+    if (a < 0xFF00) {
+        // The Color (up to revision C) has RAM here, with 0xFEC0 up mirroring 0xFEA0-0xFEBF.
+        if (!color_ || dmaActive_ || ppu_.oamBlocked()) return 0xFF;
+        return extraOam_[(a & ~0x18) - 0xFEA0];
+    }
     if (a < 0xFF80) return readIo(a);
     if (a < 0xFFFF) return hram_[a - 0xFF80];
     return ie_;
 }
 
 uint8_t GameBoy::peek(uint16_t address) const { return busRead(address); }
+
+// Which bus an address below FE00 is on: the cartridge's (with work RAM, except on the
+// Color, which gives work RAM a bus of its own) or video RAM's.
+GameBoy::Bus GameBoy::busOf(uint16_t a) const {
+    if (a >= 0x8000 && a < 0xA000) return Bus::Video;
+    if (a >= 0xC000 && color_) return Bus::Ram;
+    return Bus::Main;
+}
+
+// While the OAM DMA runs, it holds the bus of the byte it reads next, and the processor
+// cannot use that bus: a read gets that byte, and a write's value is what the DMA then
+// reads. Which buses clash, and the Color's work RAM (which answers in the half the DMA
+// is in), follow SameBoy's memory.c (MIT, Lior Halphon); the values the DMA reads after
+// a write follow Gambatte's oamdma hardware tests.
+uint16_t GameBoy::dmaBus() const { return static_cast<uint16_t>(dmaSource_ << 8 | dmaIndex_); }
+
+bool GameBoy::dmaConflicts(uint16_t a) const {
+    const uint16_t bus = dmaBus();
+    if (a == bus || (bus >= 0xE000 && (bus & ~0x2000) == a)) return false;
+    if (color_) {
+        if (a >= 0xC000) return busOf(bus) != Bus::Video;
+        if (bus >= 0xE000) return busOf(a) != Bus::Video;
+    }
+    return busOf(a) == busOf(bus);
+}
+
+uint8_t GameBoy::conflictRead(uint16_t a) {
+    const uint16_t bus = dmaBus();
+    if (color_) {
+        if (busOf(a) == Bus::Main && bus >= 0xE000) return 0xFF;
+        if (a >= 0xC000 && (busOf(bus) != Bus::Ram || bus >= 0xE000))
+            return busRead(static_cast<uint16_t>((bus & 0x1000) | (a & 0xFFF) | 0xC000));
+        if (busOf(a) == Bus::Video) dmaBusWrite_ = 0;  // the Color's DMA then reads zero
+    }
+    return dmaRead(bus >= 0xE000 ? static_cast<uint16_t>(bus - 0x2000) : bus);
+}
+
+void GameBoy::conflictWrite(uint16_t a, uint8_t v) {
+    // The write does not reach memory: the DMA reads its value instead (ANDed with the
+    // byte when it reads work RAM on a DMG, zero when it reads video RAM on a Color). The
+    // Color's work RAM ignores it while the DMA reads work RAM.
+    const uint16_t bus = dmaBus();
+    if (color_) {
+        if (a >= 0xC000) {
+            if (busOf(bus) != Bus::Ram || bus >= 0xE000)
+                busWrite(static_cast<uint16_t>((bus & 0x1000) | (a & 0xFFF) | 0xC000), v);
+            return;
+        }
+        dmaBusWrite_ = busOf(a) == Bus::Video ? 0 : 0x100 | v;
+        return;
+    }
+    dmaBusWrite_ = (bus >= 0xC000 && busOf(a) == Bus::Main ? 0x200 : 0x100) | v;
+}
 
 // The DMAs read past what the picture processor blocks for the processor.
 uint8_t GameBoy::dmaRead(uint16_t a) const {
@@ -282,6 +349,7 @@ void GameBoy::busWrite(uint16_t a, uint8_t v) {
     else if (a < 0xFEA0) {
         if (!dmaActive_ && !ppu_.oamWriteBlocked()) ppu_.oam[a - 0xFE00] = v;
     } else if (a < 0xFF00) {
+        if (color_ && !dmaActive_ && !ppu_.oamWriteBlocked()) extraOam_[(a & ~0x18) - 0xFEA0] = v;
     } else if (a < 0xFF80) writeIo(a, v);
     else if (a < 0xFFFF) hram_[a - 0xFF80] = v;
     else ie_ = v;
@@ -573,6 +641,7 @@ void GameBoy::saveBlocks(StateBlocks& blocks) {
           serialCycles_, doubleSpeed_, key1_, dmaActive_, dmaCopying_, dmaDelay_, dmaSource_, dmaNextSource_,
           dmaIndex_, dmaReg_, hdmaSource_, hdmaDest_, hdmaLength_, hdmaActive_, cycles_);
     });
+    blocks.add("GBDB", [&](StateWriter& w) { w(extraOam_, dmaBusWrite_); });
     blocks.add("GBPP", [&](StateWriter& w) { ppu_.state(w); });
     blocks.add("GBAP", [&](StateWriter& w) { apu_.state(w); });
     blocks.add("GBCT", [&](StateWriter& w) { cart_.state(w); });
@@ -585,6 +654,7 @@ bool GameBoy::loadBlock(uint32_t id, StateReader& r) {
         r(wram_, hram_, wramBank_, if_, ie_, p1_, sb_, sc_, div_, tima_, tma_, tac_, timaOverflow_, timaReloaded_, timaIrqNew_,
           serialCycles_, doubleSpeed_, key1_, dmaActive_, dmaCopying_, dmaDelay_, dmaSource_, dmaNextSource_,
           dmaIndex_, dmaReg_, hdmaSource_, hdmaDest_, hdmaLength_, hdmaActive_, cycles_);
+    else if (id == fourcc("GBDB")) r(extraOam_, dmaBusWrite_);
     else if (id == fourcc("GBPP")) ppu_.state(r);
     else if (id == fourcc("GBAP")) apu_.state(r);
     else if (id == fourcc("GBCT")) cart_.state(r);

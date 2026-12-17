@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: la DMA de OAM ocupa el bus.** Mientras copia, el procesador no puede usar el bus que la DMA está
+  leyendo (cartucho y RAM, o la VRAM; en el Color la RAM de trabajo va por su propio bus): una lectura recibe el byte
+  que lee la DMA y una escritura acaba en la OAM en vez de en memoria. El Color tiene además RAM en FEA0-FEFF. Pasan
+  278 tests más de Gambatte (oamdma).
+
 - **Game Boy: el timer interrumpe en el ciclo exacto.** Cuando TIMA se desborda, el bit del timer en IF se ve al
   leer IF un ciclo después (con la recarga desde TMA), una escritura a IF en el ciclo del desbordamiento no lo borra,
   y un HALT despierta con él en ese mismo ciclo de recarga. Pasan 48 tests más (Gambatte tima y gbmicrotest).
