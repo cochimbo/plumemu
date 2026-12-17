@@ -141,6 +141,14 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
+`plumemu_ui` prueba la interfaz de verdad: la dibuja en una ventana que nadie ve (con `xvfb-run`
+si está instalado; sin pantalla se salta) y la maneja con un mando virtual. Compara capturas del
+inicio, la biblioteca, los ajustes y la pausa con las de `app/tests/ui_golden/` (con tolerancia) y
+comprueba que el mando llega a los controles y que B cierra cada pantalla. Tras un cambio de
+aspecto a propósito, se regeneran las capturas con
+`xvfb-run -s "-screen 0 1920x1080x24" build/app/plumemu_ui_tests app/tests/ui_golden /tmp/ui --update`
+y se revisan antes de subirlas.
+
 plumemu y plumemu-headless salen en `build/app/`. Opciones:
 
 | Opción | Por defecto | Qué hace |
