@@ -9,7 +9,9 @@
 #include "../cpu_tracer.h"
 #include "gb_apu.h"
 #include "gb_cart.h"
+#include "gb_look.h"
 #include "gb_ppu.h"
+#include "gb_sgb.h"
 
 namespace plumnin {
 
@@ -49,6 +51,20 @@ public:
 
     // The shades of a Game Boy game, lightest first (the green of its screen by default).
     void setDmgPalette(const std::array<uint32_t, 4>& colours) { ppu_.setDmgPalette(colours); }
+
+    // The model the next game runs on (gb::Model): a cartridge made for the Color cannot run on
+    // the others, and takes the Color. Chosen when the game is loaded; it stays until changed.
+    static void setNextModel(gb::Model model) { nextModel_ = model; }
+    // Changes the model of the game being played (a reset has to follow); the same one again does nothing.
+    void setModel(gb::Model model);
+    // The model the game runs on now.
+    gb::Model model() const { return model_; }
+    // What the four shades of an original Game Boy game look like: a gb::Palette (Auto: the model's
+    // own), and the player's own four colours for PaletteCustom. Takes effect at once.
+    void setPalette(int palette, const gb::Shades& custom);
+    // The Super Game Boy's border and colours, for the tests.
+    const gb::Sgb& sgb() const { return sgb_; }
+    bool onSuperGameBoy() const { return model_ == gb::Model::Sgb || model_ == gb::Model::Sgb2; }
     // What the game sent through the link cable (blargg's tests print their results there).
     const std::string& serialOutput() const { return serial_; }
     // The registers, for tests: A F B C D E H L, then SP and PC.
@@ -154,6 +170,11 @@ private:
     void updateJoypad();
     void applyRamCheats();
 
+    // The model the cartridge runs on, from the one asked for; the picture's size and colours.
+    void chooseModel();
+    void setupFrame();
+    void applyLook();
+
     // The processor (gb_cpu.cpp).
     void step();
     void execute(uint8_t op);
@@ -190,7 +211,13 @@ private:
     gb::Cartridge cart_;
     gb::Ppu ppu_;
     gb::Apu apu_;
+    gb::Sgb sgb_;
     bool color_ = false;
+    gb::Model model_ = gb::Model::Auto;
+    gb::Model requested_ = gb::Model::Auto;  // what was asked for, before a Color-only game took the Color
+    int palette_ = gb::PaletteAuto;
+    gb::Shades custom_ = gb::kDefaultCustom;
+    static inline gb::Model nextModel_ = gb::Model::Auto;
 
     // Processor.
     uint8_t a_ = 0, f_ = 0, b_ = 0, c_ = 0, d_ = 0, e_ = 0, h_ = 0, l_ = 0;

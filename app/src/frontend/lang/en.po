@@ -525,6 +525,9 @@ msgstr "Background colour"
 msgid "Color por defecto"
 msgstr "Default colour"
 
+msgid "Colores de la pantalla"
+msgstr "Screen colours"
+
 msgid ""
 "Como si no hubiera nada enchufado en el segundo puerto. Algunos juegos lo miran: ESPN\n"
 "Sunday Night NFL pone entonces al ordenador de jugador 2 en vez de esperar al mando 2\n"
@@ -556,6 +559,17 @@ msgid ""
 msgstr ""
 "With less opacity, the window and the map let the game show through:\n"
 "put it over the game to play with the map in view."
+
+msgid ""
+"Con qué consola corre el juego y qué pantalla tiene: la Game Boy original es verde, la Pocket gris, la Light\n"
+"retroiluminada; la Color pinta los juegos antiguos con sus paletas; la Super Game Boy les pone borde y paletas\n"
+"(los juegos que la usan mandan las suyas). Un juego solo para Game Boy Color siempre corre en una Color.\n"
+"Cambiarlo reinicia el juego."
+msgstr ""
+"Which console the game runs on and what screen it has: the original Game Boy is green, the Pocket grey, the Light\n"
+"backlit; the Color paints old games with its palettes; the Super Game Boy gives them a border and palettes\n"
+"(the games that support it send their own). A Game Boy Color-only game always runs on a Color.\n"
+"Changing it restarts the game."
 
 msgid ""
 "Con refresco alto (vsync): espera a que la tarjeta termine cada imagen, para que\n"
@@ -984,8 +998,20 @@ msgstr "Background..."
 msgid "Fuente: ScreenScraper"
 msgstr "Source: ScreenScraper"
 
+msgid "Game Boy"
+msgstr "Game Boy"
+
 msgid "Game Boy Advance"
 msgstr "Game Boy Advance"
+
+msgid "Game Boy Color: botones al arrancar"
+msgstr "Game Boy Color: buttons held at start"
+
+msgid "Game Boy: colores de la pantalla"
+msgstr "Game Boy: screen colours"
+
+msgid "Game Boy: modelo"
+msgstr "Game Boy: model"
 
 msgid "Game Genie (3A8-6CF-E66) o Action Replay (00C0-1205)"
 msgstr "Game Genie (3A8-6CF-E66) or Action Replay (00C0-1205)"
@@ -1366,6 +1392,13 @@ msgstr "Vectrex cartridges need the console's BIOS (8 KB, or 4 KB without Mine S
 msgid "Los cartuchos de la Lynx (.lnx) arrancan con la ROM de arranque de la consola (lynxboot.img, 512 bytes), que plumemu tampoco incluye."
 msgstr "Lynx cartridges (.lnx) start with the console's boot ROM (lynxboot.img, 512 bytes), which plumemu does not include either."
 
+msgid ""
+"Los colores de los cuatro tonos de un juego de Game Boy. Automática es la del modelo. En la Super Game Boy,\n"
+"elegir una la fija e ignora las que mande el juego."
+msgstr ""
+"The colours of the four shades of a Game Boy game. Automatic is the model's own. On the Super Game Boy,\n"
+"choosing one fixes it and ignores the ones the game sends."
+
 msgid "Los colores y las tipografías de todo el programa."
 msgstr "The colours and typefaces of the whole program."
 
@@ -1539,6 +1572,9 @@ msgstr ""
 "Watches how the game asks for its music, asks it for each song, one by one, and records\n"
 "it: each is saved as a .vgz (with its loop) and an MP3 (a minute or two, in the background).\n"
 "They go in the sound tracks folder."
+
+msgid "Modelo"
+msgstr "Model"
 
 msgid "Modo consola"
 msgstr "Console mode"
@@ -2204,6 +2240,12 @@ msgstr "All"
 msgid "Todos"
 msgstr "All"
 
+msgid "Tono más claro"
+msgstr "Lightest shade"
+
+msgid "Tono más oscuro"
+msgstr "Darkest shade"
+
 msgid "Truco"
 msgstr "Cheat"
 
@@ -2348,6 +2390,9 @@ msgid ""
 msgstr ""
 "dB per band.\n"
 "Synthesizer only."
+
+msgid "del más claro al más oscuro"
+msgstr "lightest to darkest"
 
 msgid "el incluido"
 msgstr "the included one"

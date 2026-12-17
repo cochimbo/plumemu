@@ -107,6 +107,27 @@ void Settings::parseKey(const std::string& section, const std::string& key, cons
             s.vbStereo = v == "left" ? plumvb::Stereo::LeftEye : v == "right" ? plumvb::Stereo::RightEye : plumvb::Stereo::Anaglyph;
         } else if (key == "vectrex_overlay") {
             s.vectrexOverlay = yes(value);
+        } else if (key == "gb_model") {
+            plumnin::gb::Model m;
+            if (plumnin::gb::modelFromIni(lower(value), &m)) s.gbModel = m;
+        } else if (key == "gb_palette") {
+            const int id = plumnin::gb::paletteFromIni(lower(value));
+            if (id >= 0) s.gbPalette = id;
+        } else if (key == "gb_custom") {
+            // Four colours, lightest first: #RRGGBB, separated by commas.
+            plumnin::gb::Shades colours = s.gbCustom;
+            size_t at = 0;
+            for (size_t i = 0; i < colours.size() && at < value.size(); ++i) {
+                size_t comma = value.find(',', at);
+                if (comma == std::string::npos) comma = value.size();
+                std::string word = value.substr(at, comma - at);
+                word.erase(0, word.find_first_not_of(" \t#"));
+                word.erase(word.find_last_not_of(" \t") + 1);
+                if (word.size() == 6 && word.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos)
+                    colours[i] = 0xFF000000u | static_cast<uint32_t>(std::strtoul(word.c_str(), nullptr, 16));
+                at = comma + 1;
+            }
+            s.gbCustom = colours;
         } else if (key == "overclock") {
             s.overclock = std::clamp(std::atoi(value.c_str()), 100, kMaxOverclock);
         } else if (key == "neogeo_dip_setting") {
@@ -151,6 +172,18 @@ void Settings::writeAudio(std::ostream& out) const {
         << "compare_sound = " << flag(compareSound) << "\n";
 }
 
+namespace {
+std::string hexColours(const plumnin::gb::Shades& colours) {
+    std::string out;
+    for (size_t i = 0; i < colours.size(); ++i) {
+        char word[16];
+        std::snprintf(word, sizeof word, "%s#%06X", i ? ", " : "", static_cast<unsigned>(colours[i] & 0xFFFFFF));
+        out += word;
+    }
+    return out;
+}
+}  // namespace
+
 void Settings::writeConsole(std::ostream& out) const {
     out << "# region: auto (the game's), japan, usa or europe.\n"
         << "region = " << kRegionNames[static_cast<int>(region)] << "\n"
@@ -168,6 +201,15 @@ void Settings::writeConsole(std::ostream& out) const {
         out << "\n";
     }
     out
+        << "# gb_model: the Game Boy the games run on and the screen they look on: auto (the cartridge's own),\n"
+        << "# dmg, pocket, light, color, sgb or sgb2 (the Super Game Boys, with their border and palettes).\n"
+        << "gb_model = " << plumnin::gb::modelIni(gbModel) << "\n"
+        << "# gb_palette: the colours of the original Game Boy's four shades: auto (the model's), dmg, pocket, light,\n"
+        << "# grey, classic, color-game (what the Color's boot ROM picks for the game), color-right, color-up-a...\n"
+        << "# (the ones a Color gives by a pad direction held at start), sgb-1a to sgb-4h or custom (gb_custom).\n"
+        << "gb_palette = " << plumnin::gb::paletteIni(gbPalette) << "\n"
+        << "# gb_custom: the four colours of gb_palette = custom, lightest first, as #RRGGBB.\n"
+        << "gb_custom = " << hexColours(gbCustom) << "\n"
         << "# fm_master_system: yes, the Master System FM unit outside Japan too.\n"
         << "fm_master_system = " << flag(smsFm) << "\n"
         << "# virtualboy_stereo: how the Virtual Boy's two eyes are shown: anaglyph (red and cyan), left or right.\n"
@@ -219,6 +261,12 @@ std::vector<GameOption> consoleGameOptions() {
     return {
         {"region", N_("Región"), N_("Consola"), [](const Settings& f, Settings& t) { t.region = f.region; }},
         {"pads", N_("Puertos de mando"), N_("Consola"), [](const Settings& f, Settings& t) { t.ports = f.ports; }},
+        // Only a Game Boy game's window shows them.
+        {"gb_model", N_("Game Boy: modelo"), N_("Consola"), [](const Settings& f, Settings& t) { t.gbModel = f.gbModel; }},
+        {"gb_palette", N_("Game Boy: colores de la pantalla"), N_("Consola"), [](const Settings& f, Settings& t) {
+             t.gbPalette = f.gbPalette;
+             t.gbCustom = f.gbCustom;
+         }},
         {"overclock", N_("Overclock"), N_("Consola"), [](const Settings& f, Settings& t) { t.overclock = f.overclock; }},
         // Only a Neo Geo game's window shows it: whether it runs on the home console or the arcade board.
         {"neogeo_bios", N_("Neo Geo: AES o MVS"), N_("Consola"),

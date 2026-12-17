@@ -38,11 +38,80 @@ bool GameBoy::insert(const std::vector<uint8_t>& rom, std::string* error) {
     gb::Cartridge cart;
     if (!cart.load(rom, error)) return false;
     cart_ = std::move(cart);
-    color_ = cart_.colorGame();
+    chooseModel();
     romCheats_.clear();
     ramCheats_.clear();
     powerCycle();
     return true;
+}
+
+// The cartridge's header, for the palettes the consoles choose by it.
+static std::array<uint8_t, 0x50> headerOf(const gb::Cartridge& cart) {
+    std::array<uint8_t, 0x50> h{};
+    for (size_t i = 0; i < h.size(); ++i) h[i] = cart.romAt(0x100 + i);
+    return h;
+}
+
+void GameBoy::chooseModel() {
+    using gb::Model;
+    const bool colourGame = cart_.colorGame();
+    // 0xC0: a game that only the Color can run.
+    const bool colourOnly = cart_.romAt(0x143) == 0xC0;
+    Model m = requested_ = nextModel_;
+    if (m == Model::Auto) {
+        m = colourGame ? Model::Color : Model::Auto;
+    } else if (colourOnly && m != Model::Color) {
+        loadNotice_ = tr("Este juego es solo para Game Boy Color: se ejecuta en una Game Boy Color.");
+        m = Model::Color;
+    }
+    model_ = m;
+    // A Color game runs in its colour mode only on a Color; the rest see it as an original Game Boy's.
+    color_ = colourGame && m == Model::Color;
+    setupFrame();
+    sgb_.reset(m == Model::Sgb2, headerOf(cart_).data());
+    applyLook();
+}
+
+// The picture is the Game Boy's 160x144, or the Super Nintendo's 256x224 with the Super Game
+// Boy's border around it.
+void GameBoy::setupFrame() {
+    VideoFrame& f = *frame_;
+    const bool sgb = onSuperGameBoy();
+    f.width = sgb ? gb::Sgb::kWidth : gb::kScreenWidth;
+    f.height = sgb ? gb::Sgb::kHeight : gb::kScreenHeight;
+    f.aspectLines = sgb ? 224 : gb::kScreenHeight;
+    f.screenAspect = sgb ? 0.0f : static_cast<float>(gb::kScreenWidth) / gb::kScreenHeight;
+    f.oneBackground = true;
+    // What an earlier game's picture left outside the new one's size.
+    f.rgba.fill(0);
+    f.planeA.fill(0);
+    f.planeB.fill(0);
+    f.sprites.fill(0);
+    f.backdrop.fill(0);
+    f.lines.fill({0, 0, false});
+    ppu_.setSgb(sgb ? &sgb_ : nullptr, sgb ? gb::Sgb::kGameX : 0, sgb ? gb::Sgb::kGameY : 0);
+}
+
+void GameBoy::setModel(gb::Model model) {
+    nextModel_ = model;
+    if (!loaded() || model == requested_) return;
+    loadNotice_.clear();
+    chooseModel();
+}
+
+void GameBoy::setPalette(int palette, const gb::Shades& custom) {
+    if (palette == palette_ && custom == custom_) return;
+    palette_ = palette;
+    custom_ = custom;
+    applyLook();
+}
+
+void GameBoy::applyLook() {
+    const auto header = headerOf(cart_);
+    const gb::Look look = gb::lookFor(palette_, model_, header.data(), custom_);
+    ppu_.setLook(look);
+    // On the Super Game Boy a palette chosen by hand wins over the game's own.
+    sgb_.setForced(onSuperGameBoy() && palette_ != gb::PaletteAuto, look.bg);
 }
 
 void GameBoy::powerCycle() {
@@ -59,10 +128,22 @@ void GameBoy::reset() {
     if (color_) {
         a_ = 0x11, f_ = 0x80, b_ = 0x00, c_ = 0x00, d_ = 0xFF, e_ = 0x56, h_ = 0x00, l_ = 0x0D;
         div_ = 0x1EA0;
+    } else if (model_ == gb::Model::Color) {
+        // A Game Boy game on the Color: its boot ROM leaves the Color's A, and its palettes.
+        a_ = 0x11, f_ = 0x80, b_ = 0x00, c_ = 0x00, d_ = 0x00, e_ = 0x08, h_ = 0x00, l_ = 0x7C;
+        div_ = 0x1EA0;
+    } else if (onSuperGameBoy()) {
+        a_ = model_ == gb::Model::Sgb2 ? 0xFF : 0x01, f_ = 0x00, b_ = 0x00, c_ = 0x14, d_ = 0x00, e_ = 0x00,
+        h_ = 0xC0, l_ = 0x60;
+        div_ = 0xD85C;
     } else {
-        a_ = 0x01, f_ = 0xB0, b_ = 0x00, c_ = 0x13, d_ = 0x00, e_ = 0xD8, h_ = 0x01, l_ = 0x4D;
+        // The Pocket's and the Light's boot ROM leaves A at 0xFF; the original's, at 1.
+        const bool pocket = model_ == gb::Model::Pocket || model_ == gb::Model::Light;
+        a_ = pocket ? 0xFF : 0x01, f_ = 0xB0, b_ = 0x00, c_ = 0x13, d_ = 0x00, e_ = 0xD8, h_ = 0x01, l_ = 0x4D;
         div_ = 0xABC8;
     }
+    sgb_.reset(model_ == gb::Model::Sgb2, headerOf(cart_).data());
+    applyLook();
     sp_ = 0xFFFE;
     pc_ = 0x0100;
     ime_ = eiDelay_ = halted_ = haltBug_ = stopped_ = false;
@@ -203,6 +284,12 @@ void GameBoy::busWrite(uint16_t a, uint8_t v) {
 
 uint8_t GameBoy::joypad() const {
     uint8_t low = 0x0F;
+    // More than one pad asked for (the Super Game Boy's MLT_REQ): with both lines high the
+    // low bits say which pad is up next; the others have no buttons held.
+    if (onSuperGameBoy() && sgb_.multiplayer()) {
+        if ((p1_ & 0x30) == 0x30) return static_cast<uint8_t>(0xF0 | sgb_.playerId());
+        if (sgb_.player() != 0) return static_cast<uint8_t>(0xC0 | (p1_ & 0x30) | low);
+    }
     if (!(p1_ & 0x10)) low &= static_cast<uint8_t>(~(buttons_ & 0x0F));
     if (!(p1_ & 0x20)) low &= static_cast<uint8_t>(~(buttons_ >> 4));
     return static_cast<uint8_t>(0xC0 | (p1_ & 0x30) | low);
@@ -268,6 +355,7 @@ void GameBoy::writeIo(uint16_t a, uint8_t v) {
     switch (a) {
         case 0xFF00: {
             const uint8_t before = joypad();
+            if (onSuperGameBoy()) sgb_.write(v);
             p1_ = v & 0x30;
             if (before & ~joypad() & 0x0F) if_ |= 0x10;
             return;
@@ -360,6 +448,10 @@ void GameBoy::runFrame() {
         synth_->beginFrame(soundClock_);
     }
     while (!ppu_.takeFrameDone() && cycles_ < limit) step();
+    if (onSuperGameBoy() && ppu_.drawing()) {
+        sgb_.endFrame(ppu_.shades());
+        sgb_.compose(*frame_);
+    }
     apu_.takeSamples(audio_.output());
     if (synth_) synth_->endFrame(soundClock_, audio_.output(), before, outputRate_);
     ++frames_;
@@ -471,6 +563,7 @@ void GameBoy::saveBlocks(StateBlocks& blocks) {
     blocks.add("GBPP", [&](StateWriter& w) { ppu_.state(w); });
     blocks.add("GBAP", [&](StateWriter& w) { apu_.state(w); });
     blocks.add("GBCT", [&](StateWriter& w) { cart_.state(w); });
+    if (onSuperGameBoy()) blocks.add("GBSG", [&](StateWriter& w) { sgb_.state(w); });
 }
 
 bool GameBoy::loadBlock(uint32_t id, StateReader& r) {
@@ -482,6 +575,7 @@ bool GameBoy::loadBlock(uint32_t id, StateReader& r) {
     else if (id == fourcc("GBPP")) ppu_.state(r);
     else if (id == fourcc("GBAP")) apu_.state(r);
     else if (id == fourcc("GBCT")) cart_.state(r);
+    else if (id == fourcc("GBSG")) sgb_.state(r);
     return r.ok();
 }
 

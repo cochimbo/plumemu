@@ -66,6 +66,81 @@ namespace {
 constexpr const char* kNeoGeoDipTip =
     N_("Solo con la BIOS MVS (recreativa): en AES no tienen efecto. El modo de ajustes abre el menú de la BIOS\n"
        "(dificultad, sangre, continuaciones...); el botón de test de la placa, R del mando, lo abre mientras se mantiene.");
+// The Game Boy's screens (plumnin::gb::Palette), in the menu and in a game's window. The Color's and the
+// Super Game Boy's have too many to list in a row: each a menu of its own.
+struct GbGroup {
+    const char* name;
+    int first, count;
+};
+constexpr GbGroup kGbGroups[] = {{N_("Game Boy Color: botones al arrancar"), plumnin::gb::PaletteColorKey0, 16},
+                                 {"Super Game Boy 1", plumnin::gb::PaletteSgb0, 8},
+                                 {"Super Game Boy 2", plumnin::gb::PaletteSgb0 + 8, 8},
+                                 {"Super Game Boy 3", plumnin::gb::PaletteSgb0 + 16, 8},
+                                 {"Super Game Boy 4", plumnin::gb::PaletteSgb0 + 24, 8}};
+constexpr const char* kGbModelTip =
+    N_("Con qué consola corre el juego y qué pantalla tiene: la Game Boy original es verde, la Pocket gris, la Light\n"
+       "retroiluminada; la Color pinta los juegos antiguos con sus paletas; la Super Game Boy les pone borde y paletas\n"
+       "(los juegos que la usan mandan las suyas). Un juego solo para Game Boy Color siempre corre en una Color.\n"
+       "Cambiarlo reinicia el juego.");
+constexpr const char* kGbPaletteTip =
+    N_("Los colores de los cuatro tonos de un juego de Game Boy. Automática es la del modelo. En la Super Game Boy,\n"
+       "elegir una la fija e ignora las que mande el juego.");
+
+// The four colours of "Colores propios", lightest first; true if one changed.
+bool gbCustomColours(plumnin::gb::Shades& custom) {
+    bool changed = false;
+    for (size_t i = 0; i < custom.size(); ++i) {
+        float rgb[3] = {static_cast<float>((custom[i] >> 16) & 255) / 255.0f, static_cast<float>((custom[i] >> 8) & 255) / 255.0f,
+                        static_cast<float>(custom[i] & 255) / 255.0f};
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::ColorEdit3(i == 0 ? tr("Tono más claro") : i == 3 ? tr("Tono más oscuro") : "", rgb,
+                              ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel)) {
+            custom[i] = 0xFF000000u | static_cast<uint32_t>(rgb[0] * 255.0f + 0.5f) << 16 |
+                        static_cast<uint32_t>(rgb[1] * 255.0f + 0.5f) << 8 | static_cast<uint32_t>(rgb[2] * 255.0f + 0.5f);
+            changed = true;
+        }
+        ImGui::PopID();
+        if (i + 1 < custom.size()) ImGui::SameLine();
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", tr("del más claro al más oscuro"));
+    return changed;
+}
+
+bool gbPaletteMenu(int& palette, plumnin::gb::Shades& custom) {
+    using namespace plumnin::gb;
+    bool changed = false;
+    auto item = [&](int id) {
+        if (ImGui::MenuItem(tr(paletteLabel(id)), nullptr, palette == id)) {
+            palette = id;
+            changed = true;
+        }
+    };
+    for (int id = PaletteAuto; id < PaletteColorKey0; ++id) item(id);
+    for (const GbGroup& g : kGbGroups)
+        if (ImGui::BeginMenu(tr(g.name))) {
+            for (int i = 0; i < g.count; ++i) item(g.first + i);
+            ImGui::EndMenu();
+        }
+    item(PaletteCustom);
+    if (palette == PaletteCustom) changed |= gbCustomColours(custom);
+    return changed;
+}
+
+bool gbPaletteCombo(const char* label, int& palette, plumnin::gb::Shades& custom) {
+    using namespace plumnin::gb;
+    bool changed = false;
+    if (ImGui::BeginCombo(label, tr(paletteLabel(palette)))) {
+        for (int id = 0; id < PaletteCount; ++id)
+            if (ImGui::Selectable(tr(paletteLabel(id)), palette == id)) {
+                palette = id;
+                changed = true;
+            }
+        ImGui::EndCombo();
+    }
+    if (palette == PaletteCustom) changed |= gbCustomColours(custom);
+    return changed;
+}
 constexpr const char* kOverclockTip =
     N_("Hace más rápido el procesador de la consola, para los juegos que se ralentizan cuando hay\n"
        "mucho en pantalla. Cuanto más alto, más pide al ordenador. Algún juego puede ir demasiado\n"
@@ -584,6 +659,22 @@ void Ui::drawMenuConsole(const UiState& state, UiActions& out) {
                 ImGui::SetTooltip("%s", tr("La lámina de colores que cada juego ponía sobre la pantalla: plumemu la busca "
                                            "junto al juego (juego.overlay.png) o en una carpeta overlays (juego.png)."));
         }
+        ImGui::SeparatorText(tr("Game Boy"));
+        if (ImGui::BeginMenu(tr("Modelo"))) {
+            for (int m = 0; m < plumnin::gb::kModelCount; ++m)
+                if (ImGui::MenuItem(tr(plumnin::gb::modelLabel(static_cast<plumnin::gb::Model>(m))), nullptr,
+                                    static_cast<int>(settings_.gbModel) == m)) {
+                    settings_.gbModel = static_cast<plumnin::gb::Model>(m);
+                    out.consoleChanged = out.settingsChanged = true;
+                }
+            ImGui::EndMenu();
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kGbModelTip));
+        if (ImGui::BeginMenu(tr("Colores de la pantalla"))) {
+            if (gbPaletteMenu(settings_.gbPalette, settings_.gbCustom)) out.settingsChanged = true;
+            ImGui::EndMenu();
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kGbPaletteTip));
         // The ports of the running game's console, with what can be plugged into each.
         if (state.romLoaded && hasPortChoices(state.system) && drawPorts(state.system, settings_.portsOf(state.system), true))
             out.consoleChanged = out.settingsChanged = true;
@@ -4805,6 +4896,9 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
         const std::string key = opt.key;
         if (key == "neogeo_bios" && !neoGeoOptionsGame_) continue;
         if (key == "pads" && !hasPortChoices(optionsSystem_)) continue;  // its pads are always the same
+        if ((key == "gb_model" || key == "gb_palette") && optionsSystem_ != ConsoleSystem::GameBoy &&
+            optionsSystem_ != ConsoleSystem::GameBoyColor)
+            continue;
         if (group != opt.group) {
             group = opt.group;
             ImGui::SeparatorText(tr(opt.group));
@@ -4900,6 +4994,18 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
                 s.region = static_cast<Region>(i);
                 edited = true;
             }
+        } else if (key == "gb_model") {
+            const char* names[plumnin::gb::kModelCount];
+            for (int m = 0; m < plumnin::gb::kModelCount; ++m) names[m] = plumnin::gb::modelLabel(static_cast<plumnin::gb::Model>(m));
+            int i = static_cast<int>(s.gbModel);
+            if (comboTr(tr(opt.label), &i, names, plumnin::gb::kModelCount)) {
+                s.gbModel = static_cast<plumnin::gb::Model>(i);
+                edited = true;
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kGbModelTip));
+        } else if (key == "gb_palette") {
+            edited |= gbPaletteCombo(tr(opt.label), s.gbPalette, s.gbCustom);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr(kGbPaletteTip));
         } else if (key == "pads") {
             // Only what this game's console takes.
             ImGui::TextUnformatted(tr(opt.label));
@@ -4942,7 +5048,7 @@ void Ui::drawGameSettings(const UiState& state, UiActions& out) {
         ImGui::PopID();
         if (!edited) continue;
         out.gameOptionsChanged = true;
-        if (v.loaded && (key == "region" || key == "pads" || key == "neogeo_bios")) out.consoleChanged = true;
+        if (v.loaded && (key == "region" || key == "pads" || key == "neogeo_bios" || key == "gb_model")) out.consoleChanged = true;
         if (v.loaded && key == "neogeo_bios") out.neoGeoBiosChanged = true;
         if (v.loaded && key == "rewind_seconds") out.rewindChanged = true;
         if (v.loaded && std::string(opt.group) == "Sonido") out.soundChanged = true;
