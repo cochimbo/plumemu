@@ -49,3 +49,25 @@ jobs:
           name: ui-test-pictures
           path: build/app/ui_test/*.png
           if-no-files-found: ignore
+
+  # plumemu for macOS (Apple Silicon) has to keep compiling with AppleClang and OpenGL 3.3 core.
+  macos:
+    name: macos build
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Only documentation changed?
+        id: changes
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash tools/ci/needs-build.sh
+      - name: Build
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DPLUM_BUILD_TESTS=OFF
+          cmake --build build --parallel --target plumemu plumemu-headless
