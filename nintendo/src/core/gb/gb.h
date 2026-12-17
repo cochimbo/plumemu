@@ -146,6 +146,8 @@ protected:
 private:
     // One M-cycle of everything but the processor: timer, picture, sound, DMA, link.
     void tick();
+    void hdmaPoll();
+    void speedSwitchPause();
     uint8_t read(uint16_t address) {
         tick();
         const uint8_t v = dmaCopying_ && address < 0xFE00 && dmaConflicts(address) ? conflictRead(address)
@@ -250,6 +252,9 @@ private:
     // OAM DMA.
     bool dmaActive_ = false, dmaCopying_ = false;
     int dmaBusWrite_ = -1;  // a write the processor put on the DMA's bus, for its next read
+    // The pause after a speed switch (see speedSwitchPause).
+    bool speedHalt_ = false, apuEdgeOff_ = false;
+    int divHold_ = 0, apuFreeze_ = 0, ppuAdjust_ = 0;
     uint8_t dmaDelay_ = 0, dmaSource_ = 0, dmaNextSource_ = 0, dmaIndex_ = 0, dmaReg_ = 0xFF;
     // The Color's VRAM DMA.
     uint16_t hdmaSource_ = 0, hdmaDest_ = 0;

@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Game Boy Color: el cambio de velocidad se toma su tiempo.** Tras el STOP que cambia de velocidad, el procesador
+  duerme 0x20008 ciclos (si no hay una interrupción pendiente) mientras el resto sigue: el PPU, el timer y el sonido
+  avanzan, la DMA de OAM espera y la HDMA no copia en los HBlank que caen dentro. Además el Color arranca una línea
+  más tarde, como deja su boot ROM. Pasan 79 tests más de Gambatte (sobre todo speedchange: de 105 a 179).
+
 - **Game Boy Color: GDMA y cambio de velocidad más exactos.** El procesador sigue un poco después del último bloque de
   una DMA general (HDMA5 con el bit 7 a 0), y el reinicio del divisor al hacer STOP (con o sin cambio de velocidad)
   puede hacer avanzar el timer, el sonido y el puerto serie, como al escribir DIV. Pasan 20 tests más de Gambatte.
