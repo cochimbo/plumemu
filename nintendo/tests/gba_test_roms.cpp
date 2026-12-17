@@ -36,7 +36,7 @@ const Test kTests[] = {
     {"save/sram.gba"},
     {"save/flash64.gba"},
     {"save/flash128.gba"},
-    {"unsafe/unsafe.gba", false},
+    {"unsafe/unsafe.gba"},
 };
 
 }  // namespace

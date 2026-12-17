@@ -6,7 +6,8 @@
 // Each test sets up registers and memory, runs one instruction and compares registers,
 // SR, PC and memory. --cycles also compares the cycle count. Prints one line per file
 // and exits non-zero if any test failed (or more than N with --allow-failures: CI
-// tolerates the 40 known failures, all address-error corner cases).
+// tolerates 3, tests whose expected state no 68000 could reach: two ASL.b that change
+// the register's upper bytes, and a DIVU by zero that stacks the instruction's own PC).
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

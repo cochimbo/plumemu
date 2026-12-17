@@ -671,7 +671,11 @@ void M68000::move(uint16_t op) {
     // (An)+ destination faults before the increment; a long -(An) one writes its low
     // word first, two bytes down.
     setNZ(v, size);
-    if (dstMode == 7 && dstReg == 1) faultPcAdjust_ = 2;
+    // MOVE to (xxx).L from memory writes before fetching the address's second word, so a
+    // fault stacks a PC one word earlier; from a register or an immediate it fetches that
+    // word (and the next prefetch) first.
+    const bool srcInRegOrImm = srcMode < 2 || (srcMode == 7 && srcReg == 4);
+    if (dstMode == 7 && dstReg == 1 && !srcInRegOrImm) faultPcAdjust_ = 2;
     if (dstMode == 4) faultPcAdjust_ = -2;
     if (size > 1 && (a[dstReg] & 1)) {
         if (dstMode == 3) throw AddressError{a[dstReg], false, false};
@@ -681,8 +685,6 @@ void M68000::move(uint16_t op) {
         }
     }
     const Ea dst = resolve(dstMode, dstReg, size, false);
-    // MOVE to (xxx).L writes before fetching the address's second word, so a fault
-    // stacks a PC one word earlier.
     if (dstMode == 4 && size == 4) {
         // A long MOVE to -(An) writes its low word first (the VDP sees the two in that order).
         write16(dst.addr + 2, static_cast<uint16_t>(v));
