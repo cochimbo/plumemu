@@ -148,15 +148,23 @@ private:
     void tick();
     uint8_t read(uint16_t address) {
         tick();
-        const uint8_t v = busRead(address);
+        const uint8_t v = dmaCopying_ && address < 0xFE00 && dmaConflicts(address) ? conflictRead(address)
+                                                                                     : busRead(address);
         if (tracer_) tracer_->access(address, v, false);
         return v;
     }
     void write(uint16_t address, uint8_t value) {
         tick();
         if (tracer_) tracer_->access(address, value, true);
-        busWrite(address, value);
+        if (dmaCopying_ && address < 0xFE00 && dmaConflicts(address)) conflictWrite(address, value);
+        else busWrite(address, value);
     }
+    enum class Bus { Main, Ram, Video };
+    Bus busOf(uint16_t address) const;
+    uint16_t dmaBus() const;
+    bool dmaConflicts(uint16_t address) const;
+    uint8_t conflictRead(uint16_t address);
+    void conflictWrite(uint16_t address, uint8_t value);
     uint8_t busRead(uint16_t address) const;
     uint8_t dmaRead(uint16_t address) const;
     void busWrite(uint16_t address, uint8_t value);
@@ -228,6 +236,7 @@ private:
     // Memory and registers.
     std::array<uint8_t, 0x8000> wram_{};
     std::array<uint8_t, 0x7F> hram_{};
+    std::array<uint8_t, 0x48> extraOam_{};  // the Color's RAM at 0xFEA0-0xFEFF
     uint8_t wramBank_ = 1;
     uint8_t if_ = 0xE1, ie_ = 0;
     uint8_t p1_ = 0x30, sb_ = 0, sc_ = 0;
@@ -240,6 +249,7 @@ private:
     uint8_t key1_ = 0;
     // OAM DMA.
     bool dmaActive_ = false, dmaCopying_ = false;
+    int dmaBusWrite_ = -1;  // a write the processor put on the DMA's bus, for its next read
     uint8_t dmaDelay_ = 0, dmaSource_ = 0, dmaNextSource_ = 0, dmaIndex_ = 0, dmaReg_ = 0xFF;
     // The Color's VRAM DMA.
     uint16_t hdmaSource_ = 0, hdmaDest_ = 0;
