@@ -902,7 +902,9 @@ void testProfiles() {
     r.flatB = true;
     r.tiltCamera = false;
     r.lighting = false;
-    r.liveCamera = true;
+    r.liveCamera = false;
+    r.swayAmount = 0.3f;
+    r.shadowStrength = 0.9f;
     r.smooth = true;  // not part of a profile
     const std::string text = formatProfile(r, "Sonic.md");
     RenderOptions back;

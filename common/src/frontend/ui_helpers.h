@@ -138,6 +138,8 @@ inline void reset3D(RenderOptions& r) {
     r.tiltCamera = defaults.tiltCamera;
     r.lighting = defaults.lighting;
     r.liveCamera = defaults.liveCamera;
+    r.swayAmount = defaults.swayAmount;
+    r.shadowStrength = defaults.shadowStrength;
     r.highBInFront = defaults.highBInFront;
     r.flatB = defaults.flatB;
 }

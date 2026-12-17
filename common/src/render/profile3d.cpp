@@ -50,6 +50,8 @@ void copy3D(const RenderOptions& from, RenderOptions& to) {
     to.tiltCamera = from.tiltCamera;
     to.lighting = from.lighting;
     to.liveCamera = from.liveCamera;
+    to.swayAmount = from.swayAmount;
+    to.shadowStrength = from.shadowStrength;
     to.highBInFront = from.highBInFront;
     to.flatB = from.flatB;
 }
@@ -58,7 +60,7 @@ bool same3D(const RenderOptions& a, const RenderOptions& b) {
     return a.pseudo3d == b.pseudo3d && a.style == b.style && a.depth == b.depth && a.tilt == b.tilt &&
            a.yaw == b.yaw && a.zoom == b.zoom && a.extrusion == b.extrusion && a.thickness == b.thickness &&
            a.shadows == b.shadows &&
-           a.tiltCamera == b.tiltCamera && a.lighting == b.lighting && a.liveCamera == b.liveCamera && a.highBInFront == b.highBInFront && a.flatB == b.flatB;
+           a.tiltCamera == b.tiltCamera && a.lighting == b.lighting && a.liveCamera == b.liveCamera && a.swayAmount == b.swayAmount && a.shadowStrength == b.shadowStrength && a.highBInFront == b.highBInFront && a.flatB == b.flatB;
 }
 
 bool read3DKey(const std::string& key, const std::string& value, RenderOptions& r) {
@@ -74,6 +76,8 @@ bool read3DKey(const std::string& key, const std::string& value, RenderOptions& 
     else if (key == "tilt_camera") r.tiltCamera = yes(value);
     else if (key == "lighting_3d") r.lighting = yes(value);
     else if (key == "live_camera") r.liveCamera = yes(value);
+    else if (key == "sway_3d") r.swayAmount = percent(value);
+    else if (key == "shadow_strength_3d") r.shadowStrength = percent(value);
     else if (key == "high_b_in_front") r.highBInFront = yes(value);
     else if (key == "flat_b") r.flatB = yes(value);
     else return false;
@@ -98,6 +102,10 @@ void write3D(std::ostream& out, const RenderOptions& r) {
         << "tilt_camera = " << flag(r.tiltCamera) << "\n"
         << "lighting_3d = " << flag(r.lighting) << "\n"
         << "live_camera = " << flag(r.liveCamera) << "\n"
+        << "# sway_3d: how far the live camera sways, 0 to 100. shadow_strength_3d: how dark and long the\n"
+        << "# sprites' shadow is, 0 to 100.\n"
+        << "sway_3d = " << std::lround(r.swayAmount * 100) << "\n"
+        << "shadow_strength_3d = " << std::lround(r.shadowStrength * 100) << "\n"
         << "# high_b_in_front: plane B's priority tiles go in front, with plane A's.\n"
         << "high_b_in_front = " << flag(r.highBInFront) << "\n"
         << "# flat_b: plane B stays flat, as part of the sky.\n"

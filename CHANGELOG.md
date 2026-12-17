@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **El efecto 3D se nota más al jugar.** La cámara viva (ahora activada por defecto) además de seguir la acción flota
+  despacio aunque la imagen esté quieta, y tiene su control «Amplitud del balanceo». La sombra de los sprites sobre
+  los planos de detrás es más oscura y más larga, con un control «Intensidad de la sombra». Ambos se guardan en los
+  perfiles 3D por juego (`sway_3d`, `shadow_strength_3d`); desmarcando «Cámara viva» la vista queda fija.
+
 - Neo Geo: World Heroes Perfect ya muestra los escenarios y el fondo de la selección de personaje, que salían en negro. Un sprite de más de 32 filas se dibuja en todas las líneas, como en el hardware (y en MAME), y no solo en las primeras (#172).
 
 - **Todo el programa se maneja con mando, también fuera del modo consola.** Antes, con el mando solo se
