@@ -726,7 +726,8 @@ uint8_t Snes::peek(uint32_t address) {
 std::string Snes::screenText(int first) const {
     std::string text;
     const uint16_t base = ppu_.mapBase(0);
-    for (int row = 0; row < 28; ++row) {
+    // All 32 rows of the map: a test that scrolls as it prints ends on any of them.
+    for (int row = 0; row < 32; ++row) {
         std::string line;
         for (int col = 0; col < 32; ++col) {
             const int t = (ppu_.vramWord(static_cast<uint16_t>(base + row * 32 + col)) & 0x3FF) - first + 0x20;
@@ -875,7 +876,7 @@ void Snes::saveBlocks(StateBlocks& blocks) {
             w(c.dmap, c.bbad, c.a1b, c.dasb, c.ntrl, c.unused, c.a1t, c.das, c.a2a, c.hdmaDone, c.hdmaDo);
     });
     blocks.add("SNPP", [&](StateWriter& w) { ppu_.state(w); });
-    blocks.add("SNAP", [&](StateWriter& w) { apu_.state(w); });
+    blocks.add("SNA2", [&](StateWriter& w) { apu_.state(w); });
     blocks.add("SNCT", [&](StateWriter& w) { w(cart_.ram()); });
     if (copro_) blocks.add("SNCO", [&](StateWriter& w) { copro_->save(w); });
     blocks.add("SNSS", [&](StateWriter& w) { w(scopeBits_, fireLock_, pauseLock_, scopeDoneLine_); });
@@ -894,8 +895,10 @@ bool Snes::loadBlock(uint32_t id, StateReader& r) {
             r(c.dmap, c.bbad, c.a1b, c.dasb, c.ntrl, c.unused, c.a1t, c.das, c.a2a, c.hdmaDone, c.hdmaDo);
     } else if (id == fourcc("SNPP")) {
         ppu_.state(r);
-    } else if (id == fourcc("SNAP")) {
+    } else if (id == fourcc("SNA2")) {
         apu_.state(r);
+    } else if (id == fourcc("SNAP")) {  // saved before the DSP went a cycle at a time
+        apu_.oldState(r);
     } else if (id == fourcc("SNCT")) {
         std::vector<uint8_t> ram;
         r(ram);
