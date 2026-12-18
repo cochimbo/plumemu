@@ -98,15 +98,6 @@ uint16_t Apu::sweepCalc(Square& s) {
     return f;
 }
 
-void Apu::envelope(uint8_t& volume, bool up, uint8_t period, uint8_t& timer) {
-    if (!period) return;
-    if (timer) --timer;
-    if (timer) return;
-    timer = period;
-    if (up && volume < 15) ++volume;
-    else if (!up && volume > 0) --volume;
-}
-
 void Apu::frameSequencerClock() {
     if (!power_) return;
     const uint8_t step = seqStep_;
@@ -133,10 +124,57 @@ void Apu::frameSequencerClock() {
             }
         }
     }
-    if (step == 7) {
+    if (step == 6) {
         for (auto& s : sq_)
-            if (s.on) envelope(s.volume, s.envUp, s.envPeriod, s.envTimer);
-        if (noise_.on) envelope(noise_.volume, noise_.envUp, noise_.envPeriod, noise_.envTimer);
+            if (!s.env.clock) s.env.countdown = (s.env.countdown - 1) & 7;
+        if (!noise_.env.clock) noise_.env.countdown = (noise_.env.countdown - 1) & 7;
+    }
+    for (auto& s : sq_)
+        if (s.env.clock) envelopeTick(s.env, s.volume, s.nrx2);
+    if (noise_.env.clock) envelopeTick(noise_.env, noise_.volume, noise_.nr42);
+}
+
+void Apu::frameSequencerSecondary() {
+    if (!power_) return;
+    auto raise = [](Envelope& e, uint8_t volume, uint8_t nrx2) {
+        if (e.countdown) return;
+        if (!e.clock) {
+            e.clock = true;
+            e.shouldLock = (volume == 15 && (nrx2 & 8)) || (volume == 0 && !(nrx2 & 8));
+        }
+        e.countdown = nrx2 & 7;
+    };
+    for (auto& s : sq_)
+        if (s.on) raise(s.env, s.volume, s.nrx2);
+    if (noise_.on) raise(noise_.env, noise_.volume, noise_.nr42);
+}
+
+void Apu::envelopeTick(Envelope& e, uint8_t& volume, uint8_t nrx2) {
+    e.clock = false;
+    e.locked |= e.shouldLock;
+    if (e.locked || !(nrx2 & 7)) return;
+    volume = (volume + (nrx2 & 8 ? 1 : -1)) & 0xF;
+}
+
+// Writing NRx2 while the channel plays: the "zombie mode" glitches (SameBoy's Color D/E).
+void Apu::envelopeWrite(Envelope& e, uint8_t& volume, uint8_t value, uint8_t old) {
+    if (e.clock) e.countdown = value & 7;
+    bool tick = (value & 7) && !(old & 7) && !e.locked;
+    if ((value & 0xF) == 8 && (old & 0xF) == 8 && !e.locked) tick = true;
+    if ((value ^ old) & 8) {
+        if (value & 8) {
+            if (!(old & 7) && !e.locked) volume ^= 0xF;
+            else volume = (0xE - volume) & 0xF;
+            tick = false;
+        } else {
+            volume = (0x10 - volume) & 0xF;
+        }
+    }
+    if (tick) {
+        volume = (volume + (value & 8 ? 1 : -1)) & 0xF;
+    } else if (!(value & 7) && e.clock) {
+        e.clock = false;
+        e.locked |= e.shouldLock;
     }
 }
 
@@ -154,7 +192,8 @@ void Apu::trigger(int ch) {
         if (!s.on) s.quiet = true;
         s.on = s.dac;
         s.volume = s.envInit;
-        s.envTimer = s.envPeriod;
+        s.env = Envelope{};
+        s.env.countdown = s.nrx2 & 7;
         if (ch == 0) {
             s.shadow = s.freq;
             s.sweepTimer = s.sweepPeriod ? s.sweepPeriod : 8;
@@ -178,7 +217,8 @@ void Apu::trigger(int ch) {
         noiseTrigger();
         noise_.on = noise_.dac;
         noise_.volume = noise_.envInit;
-        noise_.envTimer = noise_.envPeriod;
+        noise_.env = Envelope{};
+        noise_.env.countdown = noise_.nr42 & 7;
     }
 }
 
@@ -289,6 +329,7 @@ void Apu::write(uint16_t address, uint8_t value) {
         case 0x02:
         case 0x07: {
             Square& s = sq_[r / 5];
+            if (s.on && (value & 0xF8)) envelopeWrite(s.env, s.volume, value, s.nrx2);
             s.nrx2 = value;
             s.envInit = value >> 4;
             s.envUp = value & 8;
@@ -333,6 +374,7 @@ void Apu::write(uint16_t address, uint8_t value) {
             break;
         case 0x10: noise_.length = 64 - (value & 63); break;
         case 0x11:
+            if (noise_.on && (value & 0xF8)) envelopeWrite(noise_.env, noise_.volume, value, noise_.nr42);
             noise_.nr42 = value;
             noise_.envInit = value >> 4;
             noise_.envUp = value & 8;
