@@ -228,6 +228,7 @@ void GameBoy::setDiv(uint16_t value) {
         apu_.frameSequencerClock();
         if (synth_) pollMusic();  // 512 times a second
     }
+    if (!(old & sound) && (value & sound) && !apuEdgeOff_) apu_.frameSequencerSecondary();
 }
 
 void GameBoy::tick() {
@@ -677,6 +678,7 @@ void GameBoy::saveBlocks(StateBlocks& blocks) {
     blocks.add("GBSC", [&](StateWriter& w) { w(serialClock_); });
     blocks.add("GBAT", [&](StateWriter& w) { apu_.timingState(w); });
     blocks.add("GBAN", [&](StateWriter& w) { apu_.noiseState(w); });
+    blocks.add("GBAE", [&](StateWriter& w) { apu_.envelopeState(w); });
     blocks.add("GBPP", [&](StateWriter& w) { ppu_.state(w); });
     blocks.add("GBAP", [&](StateWriter& w) { apu_.state(w); });
     blocks.add("GBCT", [&](StateWriter& w) { cart_.state(w); });
@@ -693,6 +695,7 @@ bool GameBoy::loadBlock(uint32_t id, StateReader& r) {
     else if (id == fourcc("GBSC")) r(serialClock_);
     else if (id == fourcc("GBAT")) apu_.timingState(r);
     else if (id == fourcc("GBAN")) apu_.noiseState(r);
+    else if (id == fourcc("GBAE")) apu_.envelopeState(r);
     else if (id == fourcc("GBPP")) ppu_.state(r);
     else if (id == fourcc("GBAP")) apu_.state(r);
     else if (id == fourcc("GBCT")) cart_.state(r);

@@ -17,6 +17,7 @@ public:
     void run(int cycles);
     // A falling edge of the divider's bit 12 (13 in double speed): the frame sequencer.
     void frameSequencerClock();
+    void frameSequencerSecondary();  // the rising edge of the counter bit, half a step later
     uint8_t read(uint16_t address) const;
     void write(uint16_t address, uint8_t value);
 
@@ -80,6 +81,10 @@ public:
         ar(clocks_, lastRun_, sq_[0].quiet, sq_[1].quiet);
     }
     template <class Ar>
+    void envelopeState(Ar& ar) {
+        for (Envelope* e : {&sq_[0].env, &sq_[1].env, &noise_.env}) ar(e->countdown, e->clock, e->locked, e->shouldLock);
+    }
+    template <class Ar>
     void noiseState(Ar& ar) {
         ar(alignment_, noise_.counter, noise_.countdown, noise_.counting, noise_.background, noise_.startedDacOff,
            noise_.didStep);
@@ -88,6 +93,13 @@ public:
 private:
     uint32_t clocks_ = 0;  // 4 MHz clocks run, for the 1 MHz phase
     int lastRun_ = 4;      // clocks in the last M-cycle: 2 at double speed
+    // The envelope as SameBoy models it: a 3-bit countdown that steps on the frame
+    // sequencer's step 7, a clock raised half a step after it reaches 0 and the volume
+    // change on the step after that, a lock once the volume is at its end.
+    struct Envelope {
+        uint8_t countdown = 0;
+        bool clock = false, locked = false, shouldLock = false;
+    };
     struct Square {
         bool on = false, dac = false;
         int length = 0;
@@ -106,6 +118,7 @@ private:
         bool negUsed = false;
         uint8_t nrx2 = 0;
         bool quiet = false;
+        Envelope env;
     };
     struct Wave {
         bool on = false, dac = false;
@@ -127,19 +140,21 @@ private:
         bool envUp = false;
         uint8_t envPeriod = 0, envTimer = 0;
         uint8_t nr42 = 0;
+        Envelope env;
         uint16_t counter = 0;  // the divider's 14-bit counter, clocking the LFSR
         int countdown = 0;     // 2 MHz ticks to its next count
         bool counting = false, background = false, startedDacOff = false, didStep = false;
     };
     uint32_t alignment_ = 0;  // 2 MHz ticks run
     void noiseTrigger();
+    static void envelopeTick(Envelope& e, uint8_t& volume, uint8_t nrx2);
+    static void envelopeWrite(Envelope& e, uint8_t& volume, uint8_t value, uint8_t old);
     void noiseTicks(int ticks);
 
     uint16_t sweepCalc(Square& s);
     bool waveJustRead() const;
     void trigger(int ch);
     void lengthWrite(bool& lengthOn, int& length, bool& on, uint8_t value, int max);
-    static void envelope(uint8_t& volume, bool up, uint8_t period, uint8_t& timer);
     void mix(int cycles);
 
     Square sq_[2];

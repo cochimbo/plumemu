@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: la envolvente de volumen y el glitch de NRx2.** La envolvente cuenta hacia atrás en el paso 7 del
+  secuenciador, levanta su reloj medio paso después y cambia el volumen en el paso siguiente; se bloquea al llegar
+  a 0 o 15. Escribir NRx2 con el canal sonando altera el volumen como en el hardware ("zombie mode", cifras de
+  SameBoy para Color D/E). Pasan 5 tests más (channel_1_volume, los dos nrx2_glitch y dos de Gambatte); un test de
+  Gambatte de la misma pareja (ch2_init_reset_env_counter_timing_14) deja de pasar.
+
 - **Game Boy: el canal de ruido con el contador del hardware.** Un contador de 14 bits avanza cada 4r ticks de
   2 MHz y el LFSR se desplaza cuando sube el bit s; el contador sigue corriendo entre notas y el disparo recarga su
   cuenta según la fase de los relojes de 2 y 1 MHz (el modelo de SameBoy). Pasan 5 tests más de SameSuite

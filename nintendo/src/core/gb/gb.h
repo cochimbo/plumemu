@@ -126,6 +126,7 @@ public:
             apu_.run(4);
             soundClock_ += 4;
             if (soundClock_ % 8192 < 4) apu_.frameSequencerClock();
+            else if (soundClock_ % 8192 - 4096 < 4) apu_.frameSequencerSecondary();
         }
     }
     void poke(uint16_t address, uint8_t value) { busWrite(address, value); }
