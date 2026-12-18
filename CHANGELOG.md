@@ -7,6 +7,12 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: el reloj del cable serie como en el hardware.** El reloj interno cambia de nivel en cada flanco de
+  bajada del bit 7 del divisor (bit 2 en el modo rápido del Color) y saca un bit en cada bajada; empezar una
+  transferencia lo deja en su mitad baja, así que el primer bit sale entre medio y un periodo después. SB va
+  recibiendo los unos bit a bit en lugar de todos al final, y la lógica de interrupciones ve el final de la
+  transferencia un poco antes que el registro IF. Pasan los 46 tests de serie de Gambatte (22 más).
+
 - **Game Boy Color: la HDMA arranca a mitad de instrucción.** El bloque de 16 bytes de cada HBlank empieza en el
   primer acceso a memoria tras el comienzo del HBlank, no al terminar la instrucción en curso (salvo durante el salto
   a una interrupción). Pasan 8 tests más de Gambatte (hdma_start, hdma_late_*).

@@ -252,6 +252,10 @@ private:
     uint8_t tima_ = 0, tma_ = 0, tac_ = 0;
     bool timaOverflow_ = false, timaReloaded_ = false, timaIrqNew_ = false;
     int serialCycles_ = 0;  // bits left to shift
+    bool serialClock_ = false;
+    uint16_t serialBit() const;
+    void serialShift();
+    void serialLookahead(int clocks);
     bool doubleSpeed_ = false;
     uint8_t key1_ = 0;
     // OAM DMA.

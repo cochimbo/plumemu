@@ -164,6 +164,7 @@ void GameBoy::reset() {
     tac_ = 0;
     timaOverflow_ = timaReloaded_ = timaIrqNew_ = false;
     serialCycles_ = 0;
+    serialClock_ = false;
     doubleSpeed_ = false;
     key1_ = 0;
     dmaActive_ = dmaCopying_ = false;
@@ -191,20 +192,36 @@ void GameBoy::timaIncrement() {
     if_ |= 4;
 }
 
+// The link cable's clock is divided from the same counter: it flips on every falling edge
+// of bit 7 (bit 2 at the Color's fast speed) and a bit goes out each time it falls, so a
+// byte takes eight full periods. Starting a transfer resets the clock to its low half.
+uint16_t GameBoy::serialBit() const { return color_ && (sc_ & 2) ? 0x4 : 0x80; }
+
+void GameBoy::serialShift() {
+    if ((sc_ & 0x81) != 0x81 || serialCycles_ == 0) return;
+    sb_ = static_cast<uint8_t>(sb_ << 1 | 1);  // nobody on the other end of the cable
+    if (--serialCycles_ == 0) {
+        sc_ &= 0x7F;
+        if_ |= 8;
+    }
+}
+
+// The interrupt logic sees the end of a transfer a little before the register does
+// (Gambatte's tests): the last bit is taken as sent when its edge comes within `clocks`.
+void GameBoy::serialLookahead(int clocks) {
+    if (!(ie_ & 8) || !serialClock_ || serialCycles_ != 1) return;
+    const uint16_t bit = serialBit();
+    if ((div_ & bit) && (div_ & (2 * bit - 1)) + clocks >= 2 * bit) serialShift();
+}
+
 void GameBoy::setDiv(uint16_t value) {
     const uint16_t old = div_;
     div_ = value;
     if (timerBit(old) && !timerBit(value)) timaIncrement();
-    // The link cable's clock is divided from the same counter: a bit every falling edge
-    // of bit 8 (bit 3 at the Color's fast speed), so a transfer ends on its eighth. Its
-    // interrupt is seen by the fetch of the next cycle, hence the counter one cycle on.
-    const uint16_t link = color_ && (sc_ & 2) ? 0x8 : 0x100;
-    const uint16_t next = static_cast<uint16_t>(value + 4);
-    if ((sc_ & 0x81) == 0x81 && serialCycles_ > 0 && (static_cast<uint16_t>(old + 4) & link) && !(next & link) &&
-        --serialCycles_ == 0) {
-        sb_ = 0xFF;  // nobody on the other end of the cable
-        sc_ &= 0x7F;
-        if_ |= 8;
+    const uint16_t link = serialBit();
+    if ((old & link) && !(value & link)) {
+        serialClock_ = !serialClock_;
+        if (!serialClock_) serialShift();
     }
     const uint16_t sound = doubleSpeed_ ? 0x2000 : 0x1000;
     if ((old & sound) && !(value & sound) && !apuEdgeOff_) {
@@ -452,6 +469,7 @@ void GameBoy::writeIo(uint16_t a, uint8_t v) {
         }
         case 0xFF01: sb_ = v; return;
         case 0xFF02:
+            serialClock_ = false;
             sc_ = v & (color_ ? 0x83 : 0x81);
             if ((sc_ & 0x81) == 0x81) {
                 serial_ += static_cast<char>(sb_);
@@ -656,6 +674,7 @@ void GameBoy::saveBlocks(StateBlocks& blocks) {
           dmaIndex_, dmaReg_, hdmaSource_, hdmaDest_, hdmaLength_, hdmaActive_, cycles_);
     });
     blocks.add("GBDB", [&](StateWriter& w) { w(extraOam_, dmaBusWrite_); });
+    blocks.add("GBSC", [&](StateWriter& w) { w(serialClock_); });
     blocks.add("GBPP", [&](StateWriter& w) { ppu_.state(w); });
     blocks.add("GBAP", [&](StateWriter& w) { apu_.state(w); });
     blocks.add("GBCT", [&](StateWriter& w) { cart_.state(w); });
@@ -669,6 +688,7 @@ bool GameBoy::loadBlock(uint32_t id, StateReader& r) {
           serialCycles_, doubleSpeed_, key1_, dmaActive_, dmaCopying_, dmaDelay_, dmaSource_, dmaNextSource_,
           dmaIndex_, dmaReg_, hdmaSource_, hdmaDest_, hdmaLength_, hdmaActive_, cycles_);
     else if (id == fourcc("GBDB")) r(extraOam_, dmaBusWrite_);
+    else if (id == fourcc("GBSC")) r(serialClock_);
     else if (id == fourcc("GBPP")) ppu_.state(r);
     else if (id == fourcc("GBAP")) apu_.state(r);
     else if (id == fourcc("GBCT")) cart_.state(r);
