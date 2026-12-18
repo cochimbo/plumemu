@@ -675,6 +675,7 @@ void GameBoy::saveBlocks(StateBlocks& blocks) {
     });
     blocks.add("GBDB", [&](StateWriter& w) { w(extraOam_, dmaBusWrite_); });
     blocks.add("GBSC", [&](StateWriter& w) { w(serialClock_); });
+    blocks.add("GBAT", [&](StateWriter& w) { apu_.timingState(w); });
     blocks.add("GBPP", [&](StateWriter& w) { ppu_.state(w); });
     blocks.add("GBAP", [&](StateWriter& w) { apu_.state(w); });
     blocks.add("GBCT", [&](StateWriter& w) { cart_.state(w); });
@@ -689,6 +690,7 @@ bool GameBoy::loadBlock(uint32_t id, StateReader& r) {
           dmaIndex_, dmaReg_, hdmaSource_, hdmaDest_, hdmaLength_, hdmaActive_, cycles_);
     else if (id == fourcc("GBDB")) r(extraOam_, dmaBusWrite_);
     else if (id == fourcc("GBSC")) r(serialClock_);
+    else if (id == fourcc("GBAT")) apu_.timingState(r);
     else if (id == fourcc("GBPP")) ppu_.state(r);
     else if (id == fourcc("GBAP")) apu_.state(r);
     else if (id == fourcc("GBCT")) cart_.state(r);

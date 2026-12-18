@@ -74,7 +74,15 @@ public:
         ar(power_, nr50_, nr51_, seqStep_, regs_, acc_, accCycles_, sampleClock_, dcL_, dcR_);
     }
 
+    // What the trigger timing adds, saved apart so that older states still load.
+    template <class Ar>
+    void timingState(Ar& ar) {
+        ar(clocks_, lastRun_, sq_[0].quiet, sq_[1].quiet);
+    }
+
 private:
+    uint32_t clocks_ = 0;  // 4 MHz clocks run, for the 1 MHz phase
+    int lastRun_ = 4;      // clocks in the last M-cycle: 2 at double speed
     struct Square {
         bool on = false, dac = false;
         int length = 0;
@@ -92,6 +100,7 @@ private:
         uint16_t shadow = 0;
         bool negUsed = false;
         uint8_t nrx2 = 0;
+        bool quiet = false;
     };
     struct Wave {
         bool on = false, dac = false;
