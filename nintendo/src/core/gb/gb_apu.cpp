@@ -20,9 +20,11 @@ const uint8_t kReadMask[0x30] = {
     0x00, 0x00, 0x70,              // NR50-NR52
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-int noisePeriod(uint8_t nr43) {
-    const int r = nr43 & 7;
-    return (r ? r * 16 : 8) << (nr43 >> 4);
+// One shift of the noise LFSR; the 7-bit mode also feeds bit 6.
+void shiftLfsr(uint16_t& lfsr, bool narrow) {
+    const uint16_t x = (lfsr ^ (lfsr >> 1)) & 1;
+    lfsr = static_cast<uint16_t>((lfsr >> 1) | x << 14);
+    if (narrow) lfsr = static_cast<uint16_t>((lfsr & ~0x40) | x << 6);
 }
 
 }  // namespace
@@ -173,9 +175,8 @@ void Apu::trigger(int ch) {
         wave_.pos = 0;
         wave_.loaded = 0;
     } else {
+        noiseTrigger();
         noise_.on = noise_.dac;
-        noise_.timer = noisePeriod(noise_.nr43);
-        noise_.lfsr = 0x7FFF;
         noise_.volume = noise_.envInit;
         noise_.envTimer = noise_.envPeriod;
     }
@@ -337,7 +338,14 @@ void Apu::write(uint16_t address, uint8_t value) {
             noise_.envUp = value & 8;
             noise_.envPeriod = value & 7;
             noise_.dac = value & 0xF8;
-            if (!noise_.dac) noise_.on = false;
+            if (!noise_.dac) {
+                if (noise_.on && (noise_.nr43 & 7)) {
+                    if (noise_.countdown <= 2) noise_.counter = (noise_.counter + 1) & 0x3FFF;
+                    noise_.background = false;
+                }
+                noise_.on = false;
+                noise_.counting = false;
+            }
             break;
         case 0x12: noise_.nr43 = value; break;
         case 0x13:
@@ -415,6 +423,82 @@ std::vector<uint32_t> Apu::effectFingerprints() {
     return out;
 }
 
+// The noise channel's divider (SameBoy's model): a 14-bit counter steps every 4r ticks
+// of 2 MHz (2 for r = 0) and the LFSR shifts when bit s of it rises. The counter keeps
+// running between notes, and a trigger reloads its countdown with offsets that depend
+// on the phase of the 2 MHz and 1 MHz clocks.
+void Apu::noiseTicks(int ticks) {
+    alignment_ += ticks;
+    if (!noise_.counting && !noise_.background) return;
+    const int divisor = (noise_.nr43 & 7) ? (noise_.nr43 & 7) << 2 : 2;
+    if (noise_.countdown == 0) noise_.countdown = divisor;
+    int left = ticks;
+    while (left >= noise_.countdown) {
+        left -= noise_.countdown;
+        noise_.countdown = divisor;
+        const uint16_t mask = static_cast<uint16_t>(1u << (noise_.nr43 >> 4));
+        const bool before = noise_.counter & mask;
+        noise_.counter = (noise_.counter + 1) & 0x3FFF;
+        noise_.didStep = true;
+        if ((noise_.counter & mask) && !before && noise_.on) shiftLfsr(noise_.lfsr, noise_.nr43 & 8);
+    }
+    noise_.countdown -= left;
+}
+
+void Apu::noiseTrigger() {
+    // SameBoy's Color E figures (the 2 MHz phase fitted to SameSuite's tests).
+    const uint32_t al = alignment_ + 2;
+    Noise& n = noise_;
+    n.counting = n.dac;
+    const bool wasDacOff = n.startedDacOff;
+    n.startedDacOff = !n.counting;
+    int divisor = n.nr43 & 7;
+    const bool wasBackground = n.background;
+    n.background = true;
+    bool instant = false, div1Glitch = false;
+    if (divisor > 1 && n.countdown == 1) {
+        n.counter = (n.counter + 1) & 0x3FFF;
+    } else if (n.countdown == 2 && (al & 3) == 0 && n.on) {
+        if (divisor == 0) {
+            divisor = 8;
+        } else if (divisor == 1) {
+            if (!n.didStep) div1Glitch = true;
+            const uint16_t mask = static_cast<uint16_t>(1u << (n.nr43 >> 4));
+            const bool before = n.counter & mask;
+            n.counter = (n.counter + 1) & 0x3FFF;
+            if ((n.counter & mask) && !before) instant = true;
+        }
+    }
+    int c = divisor == 0 ? 6 : divisor * 4 + 6;
+    if (al & 1) {
+        if (!divisor) {
+            c += wasBackground ? -1 : 1;
+        } else if (al & 2) {
+            c += divisor == 1 && !n.on ? 1 : -3;
+        } else {
+            c -= 1;
+            if (divisor == 1 && n.on) c -= 4;
+        }
+    } else if (divisor) {
+        if (al & 2) c -= 2;
+        else if (divisor > 1) c -= 4;
+        else if (divisor == 1 && n.on && !(n.nr43 & 0xF0)) c -= 4;
+    }
+    if (divisor > 1) {
+        if (!n.counting && !(al & 3)) c += 4;
+    } else if (wasBackground && !n.on && !(al & 3)) {
+        if (divisor == 0) {
+            if (wasDacOff) c += 28;
+        } else {
+            c -= 4;
+        }
+    }
+    if (div1Glitch) c -= 4;
+    n.countdown = c;
+    n.lfsr = !divisor && n.on && (al & 3) == 3 ? static_cast<uint16_t>(~0x0055 & 0x7FFF) : 0x7FFF;
+    if (instant) shiftLfsr(n.lfsr, n.nr43 & 8);
+}
+
 void Apu::run(int cycles) {
     clocks_ += cycles;
     lastRun_ = cycles;
@@ -444,15 +528,7 @@ void Apu::run(int cycles) {
             wave_.sample = wave_.pos & 1 ? (b & 0x0F) : (b >> 4);
         }
     }
-    if (noise_.on && (noise_.nr43 >> 4) < 14) {
-        noise_.timer -= cycles;
-        while (noise_.timer <= 0) {
-            noise_.timer += noisePeriod(noise_.nr43);
-            const uint16_t x = (noise_.lfsr ^ (noise_.lfsr >> 1)) & 1;
-            noise_.lfsr = static_cast<uint16_t>((noise_.lfsr >> 1) | x << 14);
-            if (noise_.nr43 & 8) noise_.lfsr = static_cast<uint16_t>((noise_.lfsr & ~0x40) | x << 6);
-        }
-    }
+    noiseTicks(cycles / 2);
     mix(cycles);
 }
 
