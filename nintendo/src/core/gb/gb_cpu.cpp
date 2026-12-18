@@ -133,6 +133,7 @@ void GameBoy::interrupt() {
     write(sp_, static_cast<uint8_t>(pc_ >> 8));
     // Which interrupt is served is decided after the high byte went: a push that
     // overwrote IE can cancel it, and the processor then jumps to 0000.
+    serialLookahead(12);
     const uint8_t pending = ie_ & if_ & 0x1F;
     --sp_;
     write(sp_, static_cast<uint8_t>(pc_));
@@ -185,6 +186,7 @@ void GameBoy::step() {
         tick();
         return;
     }
+    serialLookahead(4);
     const uint8_t pending = ie_ & if_ & 0x1F;
     if (halted_) {
         if (!pending) {
