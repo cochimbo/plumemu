@@ -142,8 +142,15 @@ void Apu::trigger(int ch) {
     ++triggers_[ch];
     if (ch < 2) {
         Square& s = sq_[ch];
+        // The first step comes a little after a full period (SameBoy's figures, in 2 MHz
+        // ticks: 6 less the 1 MHz phase from silence, 4 less it when already playing; at
+        // the Color's double speed, fitted to Gambatte's tests). Until that step a channel
+        // that was silent outputs nothing.
+        const int lf = 1 ^ ((clocks_ >> 1) & 1);
+        const int delay = lastRun_ == 2 ? 8 : s.on ? 6 - 2 * lf : 10 - 2 * lf;
+        s.timer = (2048 - s.freq) * 4 + delay;
+        if (!s.on) s.quiet = true;
         s.on = s.dac;
-        s.timer = (2048 - s.freq) * 4;
         s.volume = s.envInit;
         s.envTimer = s.envPeriod;
         if (ch == 0) {
@@ -409,12 +416,15 @@ std::vector<uint32_t> Apu::effectFingerprints() {
 }
 
 void Apu::run(int cycles) {
+    clocks_ += cycles;
+    lastRun_ = cycles;
     for (auto& s : sq_) {
         if (!s.on) continue;
         s.timer -= cycles;
         while (s.timer <= 0) {
             s.timer += (2048 - s.freq) * 4;
             s.step = (s.step + 1) & 7;
+            s.quiet = false;
         }
     }
     if (wave_.on) {
@@ -449,7 +459,7 @@ void Apu::run(int cycles) {
 uint8_t Apu::pcm(int pair) const {
     if (!power_) return 0;
     if (pair == 0) {
-        auto square = [](const Square& s) { return s.on && kDuty[s.duty][s.step] ? s.volume : 0; };
+        auto square = [](const Square& s) { return s.on && !s.quiet && kDuty[s.duty][s.step] ? s.volume : 0; };
         return static_cast<uint8_t>(square(sq_[1]) << 4 | square(sq_[0]));
     }
     static const int shift[4] = {4, 0, 1, 2};
@@ -464,7 +474,7 @@ void Apu::mix(int cycles) {
         int out[4];
         for (int i = 0; i < 2; ++i) {
             const Square& s = sq_[i];
-            const int d = s.on && kDuty[s.duty][s.step] ? s.volume : 0;
+            const int d = s.on && !s.quiet && kDuty[s.duty][s.step] ? s.volume : 0;
             out[i] = s.dac ? 2 * d - 15 : 0;
         }
         {

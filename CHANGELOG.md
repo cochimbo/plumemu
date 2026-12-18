@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: los canales de pulso arrancan con el retardo del hardware.** Al dispararse, el primer paso llega un
+  poco después de un periodo completo (más si el canal estaba callado, y según la fase de 1 MHz), y un canal que
+  estaba callado no suena hasta ese primer paso. Pasan 36 tests más (17 de SameSuite, 19 de Gambatte); 6 tests de
+  temporización de Gambatte tras cambios de velocidad dejan de pasar.
+
 - **Game Boy: el reloj del cable serie como en el hardware.** El reloj interno cambia de nivel en cada flanco de
   bajada del bit 7 del divisor (bit 2 en el modo rápido del Color) y saca un bit en cada bajada; empezar una
   transferencia lo deja en su mitad baja, así que el primer bit sale entre medio y un periodo después. SB va

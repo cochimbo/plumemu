@@ -178,6 +178,7 @@ void GameBoy::speedSwitchPause() {
         ppu_.takeHblank();
     }
     speedHalt_ = false;
+    if (doubleSpeed_) apu_.run(8);  // the sound comes out of a switch to double speed 8 clocks on
 }
 
 void GameBoy::step() {
