@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: el canal de ruido con el contador del hardware.** Un contador de 14 bits avanza cada 4r ticks de
+  2 MHz y el LFSR se desplaza cuando sube el bit s; el contador sigue corriendo entre notas y el disparo recarga su
+  cuenta según la fase de los relojes de 2 y 1 MHz (el modelo de SameBoy). Pasan 5 tests más de SameSuite
+  (channel_4 align, delay, lfsr_7_15, lfsr_restart y lfsr_restart_fast).
+
 - **Game Boy: los canales de pulso arrancan con el retardo del hardware.** Al dispararse, el primer paso llega un
   poco después de un periodo completo (más si el canal estaba callado, y según la fase de 1 MHz), y un canal que
   estaba callado no suena hasta ese primer paso. Pasan 36 tests más (17 de SameSuite, 19 de Gambatte); 6 tests de

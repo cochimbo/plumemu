@@ -79,6 +79,11 @@ public:
     void timingState(Ar& ar) {
         ar(clocks_, lastRun_, sq_[0].quiet, sq_[1].quiet);
     }
+    template <class Ar>
+    void noiseState(Ar& ar) {
+        ar(alignment_, noise_.counter, noise_.countdown, noise_.counting, noise_.background, noise_.startedDacOff,
+           noise_.didStep);
+    }
 
 private:
     uint32_t clocks_ = 0;  // 4 MHz clocks run, for the 1 MHz phase
@@ -122,7 +127,13 @@ private:
         bool envUp = false;
         uint8_t envPeriod = 0, envTimer = 0;
         uint8_t nr42 = 0;
+        uint16_t counter = 0;  // the divider's 14-bit counter, clocking the LFSR
+        int countdown = 0;     // 2 MHz ticks to its next count
+        bool counting = false, background = false, startedDacOff = false, didStep = false;
     };
+    uint32_t alignment_ = 0;  // 2 MHz ticks run
+    void noiseTrigger();
+    void noiseTicks(int ticks);
 
     uint16_t sweepCalc(Square& s);
     bool waveJustRead() const;
