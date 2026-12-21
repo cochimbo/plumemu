@@ -173,7 +173,7 @@ jobs:
 
       - name: Attach installer to release
         if: steps.changes.outputs.build == 'true' && env.RELEASE_TAG != ''
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           # Only used when the tag does not exist yet (manual run): tag the built commit.
@@ -280,7 +280,7 @@ jobs:
           name: plumemu-linux-appimage
           path: dist-appimage
       - name: Attach AppImage to release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
@@ -358,7 +358,7 @@ jobs:
           name: plumemu-macos-dmg
           path: dist-macos
       - name: Attach disk image to release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
