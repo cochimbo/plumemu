@@ -7,7 +7,7 @@ cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPLUM_BUILD_FRONTEND
 cmake --build build-asan --parallel && ASAN_OPTIONS=detect_leaks=0 ctest --test-dir build-asan --output-on-failure
 ```
 
-El flujo `sanitizers.yml` lo hace cada noche (y a mano desde Actions).
+Ya no hay flujo de CI para esto (se quitó el nocturno); se ejecuta a mano con los comandos de arriba.
 
 ## Fuzzers (libFuzzer, necesita Clang)
 
