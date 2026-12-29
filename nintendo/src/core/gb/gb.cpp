@@ -456,6 +456,7 @@ void GameBoy::hdmaBlock() {
 
 void GameBoy::writeIo(uint16_t a, uint8_t v) {
     if (a >= 0xFF10 && a < 0xFF40) {
+        if (a == 0xFF26) apu_.setDivHigh(div_ & (doubleSpeed_ ? 0x2000 : 0x1000));
         apu_.write(a, v);
         if (recorder_) recorder_->gbWrite(a - 0xFF10, v, soundClock_);
         return;
@@ -678,6 +679,7 @@ void GameBoy::saveBlocks(StateBlocks& blocks) {
     blocks.add("GBSC", [&](StateWriter& w) { w(serialClock_); });
     blocks.add("GBAT", [&](StateWriter& w) { apu_.timingState(w); });
     blocks.add("GBAN", [&](StateWriter& w) { apu_.noiseState(w); });
+    blocks.add("GBAK", [&](StateWriter& w) { apu_.skipState(w); });
     blocks.add("GBAE", [&](StateWriter& w) { apu_.envelopeState(w); });
     blocks.add("GBAS", [&](StateWriter& w) { apu_.sweepState(w); });
     blocks.add("GBPP", [&](StateWriter& w) { ppu_.state(w); });
@@ -696,6 +698,7 @@ bool GameBoy::loadBlock(uint32_t id, StateReader& r) {
     else if (id == fourcc("GBSC")) r(serialClock_);
     else if (id == fourcc("GBAT")) apu_.timingState(r);
     else if (id == fourcc("GBAN")) apu_.noiseState(r);
+    else if (id == fourcc("GBAK")) apu_.skipState(r);
     else if (id == fourcc("GBAE")) apu_.envelopeState(r);
     else if (id == fourcc("GBAS")) apu_.sweepState(r);
     else if (id == fourcc("GBPP")) ppu_.state(r);
