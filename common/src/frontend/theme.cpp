@@ -7,6 +7,7 @@
 #include <fstream>
 #include <map>
 #include <sstream>
+#include <string>
 
 #include "imgui_internal.h"  // the windows' title bars
 #include "press_start_2p_ttf.h"
@@ -539,13 +540,40 @@ void drawPixelCover(ImDrawList* d, ImVec2 min, ImVec2 max, const char* seed) {
 
 bool primaryButton(const char* label, float width) {
     ImFont* font = gFonts.title ? gFonts.title : ImGui::GetFont();
-    const float size = font->FontSize;
+    float size = font->FontSize;
     const char* end = ImGui::FindRenderedTextEnd(label);
-    const ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
     const float h = std::floor(size * 2.5f + ImGui::GetStyle().FramePadding.y);
     const float w = width < 0 ? ImGui::GetContentRegionAvail().x : width;
+    const char* const id = label;
+    // A label longer than the button never spills: it shrinks a little first (down to 70%),
+    // and what still does not fit is cut with "..." (at a character boundary).
+    const float room = std::max(1.0f, w - std::floor(h / 9.0f) * 10.0f);
+    ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
+    std::string cut;
+    if (t.x > room) {
+        size = std::max(size * 0.7f, std::min(size, size * room / t.x));
+        t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
+        if (t.x > room) {
+            std::string text(label, end);
+            while (!text.empty()) {
+                size_t n = text.size() - 1;
+                while (n > 0 && (static_cast<unsigned char>(text[n]) & 0xC0) == 0x80) --n;  // back to a UTF-8 start byte
+                text.resize(n);
+                while (!text.empty() && text.back() == ' ') text.pop_back();
+                const std::string tryText = text + "...";
+                if (font->CalcTextSizeA(size, 1e9f, 0.0f, tryText.c_str()).x <= room) {
+                    text = tryText;
+                    break;
+                }
+            }
+            cut = text.empty() ? std::string("...") : text;
+            label = cut.c_str();
+            end = label + cut.size();
+            t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
+        }
+    }
     const ImVec2 a = ImGui::GetCursorScreenPos();
-    const bool pressed = ImGui::InvisibleButton(label, ImVec2(w, h));
+    const bool pressed = ImGui::InvisibleButton(id, ImVec2(w, h));
     const bool hovered = ImGui::IsItemHovered() || ImGui::IsItemFocused(), held = ImGui::IsItemActive();
     ImDrawList* d = ImGui::GetWindowDrawList();
     const float u = std::max(2.0f, std::floor(h / 9.0f));
