@@ -85,17 +85,48 @@ void Apu::reset(bool color) {
     samples_.clear();
 }
 
-uint16_t Apu::sweepCalc(Square& s) {
-    const uint16_t delta = s.shadow >> s.sweepShift;
-    uint16_t f;
-    if (s.sweepDown) {
-        f = static_cast<uint16_t>(s.shadow - delta);
-        s.negUsed = true;
+void Apu::sweepStep() {
+    const uint8_t nr10 = regs_[0];
+    if (!(nr10 & 0x70) || sweep_.counter != 7) return;
+    Square& s = sq_[0];
+    if (nr10 & 7) s.freq = (sweep_.addend + sweep_.shadow + (nr10 & 8 ? 1 : 0)) & 0x7FF;
+    if (sweep_.hold == 0) sweep_.addend = s.freq >> (nr10 & 7);
+    sweep_.calc = nr10 & 7;
+    sweep_.reload = 1 + (1 ^ ((clocks_ >> 1) & 1));
+    sweep_.unshifted = !(nr10 & 7);
+    sweep_.counter = ((nr10 >> 4) & 7) ^ 7;
+    if (sweep_.calc == 0) sweep_.instant = true;
+}
+
+void Apu::sweepDone() {
+    const uint8_t nr10 = regs_[0];
+    if (sweep_.hold == 0) sweep_.shadow = sq_[0].freq;
+    if (nr10 & 8) sweep_.addend ^= 0x7FF;
+    if (sweep_.shadow + sweep_.addend > 0x7FF && !(nr10 & 8)) sq_[0].on = false;
+    sweep_.completed = sweep_.addend;
+}
+
+void Apu::sweepTicks(int ticks) {
+    const int lf = 1 ^ ((clocks_ >> 1) & 1);
+    int cycles = ticks / 2 + ((ticks & 1) && !lf ? 1 : 0);
+    if (sweep_.reload > cycles) {
+        sweep_.reload -= cycles;
+        cycles = 0;
     } else {
-        f = static_cast<uint16_t>(s.shadow + delta);
+        if (sweep_.reload && !sweep_.calc && sweep_.instant) sweepDone();
+        sweep_.instant = false;
+        cycles -= sweep_.reload;
+        sweep_.reload = 0;
     }
-    if (f > 2047) s.on = false;
-    return f;
+    if (sweep_.calc && ((regs_[0] & 7) || sweep_.unshifted)) {
+        if (sweep_.calc > cycles) {
+            sweep_.calc -= cycles;
+        } else {
+            sweep_.calc = 0;
+            sweepDone();
+        }
+    }
+    sweep_.hold = sweep_.hold > ticks ? sweep_.hold - ticks : 0;
 }
 
 void Apu::frameSequencerClock() {
@@ -111,18 +142,8 @@ void Apu::frameSequencerClock() {
         length(noise_.lengthOn, noise_.length, noise_.on);
     }
     if (step == 2 || step == 6) {
-        Square& s = sq_[0];
-        if (s.sweepTimer) --s.sweepTimer;
-        if (!s.sweepTimer) {
-            s.sweepTimer = s.sweepPeriod ? s.sweepPeriod : 8;
-            if (s.sweepOn && s.sweepPeriod) {
-                const uint16_t f = sweepCalc(s);
-                if (f <= 2047 && s.sweepShift) {
-                    s.freq = s.shadow = f;
-                    sweepCalc(s);
-                }
-            }
-        }
+        sweep_.counter = (sweep_.counter + 1) & 7;
+        sweepStep();
     }
     if (step == 6) {
         for (auto& s : sq_)
@@ -189,17 +210,27 @@ void Apu::trigger(int ch) {
         const int lf = 1 ^ ((clocks_ >> 1) & 1);
         const int delay = lastRun_ == 2 ? 8 : s.on ? 6 - 2 * lf : 10 - 2 * lf;
         s.timer = (2048 - s.freq) * 4 + delay;
+        const bool wasOn = s.on;
         if (!s.on) s.quiet = true;
         s.on = s.dac;
         s.volume = s.envInit;
         s.env = Envelope{};
         s.env.countdown = s.nrx2 & 7;
         if (ch == 0) {
-            s.shadow = s.freq;
-            s.sweepTimer = s.sweepPeriod ? s.sweepPeriod : 8;
-            s.sweepOn = s.sweepPeriod || s.sweepShift;
-            s.negUsed = false;
-            if (s.sweepShift) sweepCalc(s);
+            const uint8_t nr10 = regs_[0];
+            sweep_.instant = false;
+            sweep_.shadow = 0;
+            sweep_.completed = 0;
+            if (nr10 & 7) {
+                sweep_.calc = nr10 & 7;
+                sweep_.reload = 2 + (wasOn ? 0 : 1);
+                sweep_.unshifted = false;
+                sweep_.addend = s.freq >> (nr10 & 7);
+            } else {
+                sweep_.addend = 0;
+            }
+            sweep_.hold = 4 - lf;
+            sweep_.counter = ((nr10 >> 4) & 7) ^ 7;
         }
     } else if (ch == 2) {
         // The Game Boy's bug: retriggered just as it reads a sample, the channel
@@ -286,6 +317,7 @@ void Apu::write(uint16_t address, uint8_t value) {
             for (int i = 0; i < 2; ++i) {
                 const int len = sq_[i].length;
                 sq_[i] = Square{};
+                sweep_ = Sweep{};
                 if (!color_) sq_[i].length = len;
             }
             const int wl = wave_.length, nl = noise_.length;
@@ -308,15 +340,26 @@ void Apu::write(uint16_t address, uint8_t value) {
         else if (r == 0x10) noise_.length = 64 - (value & 63);
         return;
     }
+    const uint8_t oldNr10 = regs_[0];
     regs_[r] = value;
     switch (r) {
         case 0x00: {
+            // Written while the shifter runs: SameBoy's Color E glitches.
+            const uint8_t was = oldNr10;
+            if (sweep_.calc || sweep_.reload) {
+                if (sweep_.reload == 2) {
+                    sweep_.calc = value & 7;
+                    if (!sweep_.calc) sweep_.reload = 0;
+                }
+                const int lf = 1 ^ ((clocks_ >> 1) & 1);
+                if ((value & 7) && !(was & 7) && !lf && sweep_.calc > 1 && --sweep_.calc == 0) sweepDone();
+            }
             Square& s = sq_[0];
             s.sweepPeriod = (value >> 4) & 7;
-            const bool down = value & 8;
-            if (s.sweepDown && !down && s.negUsed) s.on = false;
-            s.sweepDown = down;
+            s.sweepDown = value & 8;
             s.sweepShift = value & 7;
+            if (sweep_.shadow + sweep_.completed + ((was & 8) ? 1 : 0) > 0x7FF && !(value & 8)) s.on = false;
+            sweepStep();
             break;
         }
         case 0x01:
@@ -544,6 +587,7 @@ void Apu::noiseTrigger() {
 void Apu::run(int cycles) {
     clocks_ += cycles;
     lastRun_ = cycles;
+    if (power_) sweepTicks(cycles / 2);
     for (auto& s : sq_) {
         if (!s.on) continue;
         s.timer -= cycles;
