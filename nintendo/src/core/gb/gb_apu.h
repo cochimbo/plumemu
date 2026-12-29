@@ -85,6 +85,11 @@ public:
         for (Envelope* e : {&sq_[0].env, &sq_[1].env, &noise_.env}) ar(e->countdown, e->clock, e->locked, e->shouldLock);
     }
     template <class Ar>
+    void sweepState(Ar& ar) {
+        ar(sweep_.shadow, sweep_.addend, sweep_.completed, sweep_.calc, sweep_.reload, sweep_.counter, sweep_.hold,
+           sweep_.unshifted, sweep_.instant);
+    }
+    template <class Ar>
     void noiseState(Ar& ar) {
         ar(alignment_, noise_.counter, noise_.countdown, noise_.counting, noise_.background, noise_.startedDacOff,
            noise_.didStep);
@@ -151,7 +156,18 @@ private:
     static void envelopeWrite(Envelope& e, uint8_t& volume, uint8_t value, uint8_t old);
     void noiseTicks(int ticks);
 
-    uint16_t sweepCalc(Square& s);
+    // The first channel's sweep as SameBoy models it: the next frequency is worked out
+    // ahead (shadow + addend) and set on the sweep step; the overflow check comes when a
+    // shifter has run for `shift` 1 MHz ticks after it.
+    struct Sweep {
+        uint16_t shadow = 0, addend = 0, completed = 0;
+        int calc = 0, reload = 0, hold = 0;  // 1 MHz ticks, 1 MHz ticks, 2 MHz ticks
+        uint8_t counter = 0;
+        bool unshifted = false, instant = false;
+    } sweep_;
+    void sweepStep();
+    void sweepDone();
+    void sweepTicks(int ticks);
     bool waveJustRead() const;
     void trigger(int ch);
     void lengthWrite(bool& lengthOn, int& length, bool& on, uint8_t value, int max);

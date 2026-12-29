@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: el barrido del canal 1 como en el hardware.** La siguiente frecuencia se calcula por adelantado y se
+  aplica en el paso de barrido; la comprobación de desbordamiento llega cuando el desplazador ha corrido tantos
+  ciclos de 1 MHz como indica el desplazamiento, y reiniciar el canal o escribir NR10 mientras tanto tiene los
+  efectos del hardware (el modelo de SameBoy). Pasan los tres tests de barrido de SameSuite.
+
 - **Game Boy: la envolvente de volumen y el glitch de NRx2.** La envolvente cuenta hacia atrás en el paso 7 del
   secuenciador, levanta su reloj medio paso después y cambia el volumen en el paso siguiente; se bloquea al llegar
   a 0 o 15. Escribir NRx2 con el canal sonando altera el volumen como en el hardware ("zombie mode", cifras de

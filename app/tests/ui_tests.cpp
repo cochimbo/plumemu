@@ -27,6 +27,7 @@
 #include <thread>
 #include <vector>
 
+#include "core/systems.h"
 #include "frontend/languages.h"
 #include "frontend/input.h"
 #include "imgui.h"
@@ -219,6 +220,21 @@ void makeLibrary(const fs::path& dir) {
     }
 }
 
+// libretro-database's metadat files the detail panel would download (see GameInfo::loadDetails),
+// already in the folder and empty of games: the screenshots must not wait on the network.
+void makeGameInfo(const fs::path& dir) {
+    const char* fields[] = {"developer", "publisher", "genre", "releaseyear", "maxusers"};
+    for (int s = 0; s < plum::systemCount(); ++s) {
+        const plum::SystemInfo* info = plum::systemInfo(s);
+        if (!info || !info->libretroName) continue;
+        fs::create_directories(dir / info->key);
+        for (const char* field : fields) {
+            std::ofstream(dir / info->key / (std::string(field) + ".dat"), std::ios::binary)
+                << "clrmamepro (\n\tname \"plumemu ui tests\"\n)\n";
+        }
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -235,6 +251,7 @@ int main(int argc, char** argv) {
     fs::remove_all(work / "data", ec);
     fs::create_directories(work / "data");
     makeLibrary(work / "data" / "roms");
+    makeGameInfo(work / "data" / "info");
 
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER) != 0) {
