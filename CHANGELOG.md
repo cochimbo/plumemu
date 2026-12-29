@@ -7,6 +7,11 @@ releases.
 
 ## Unreleased
 
+- **Game Boy: el APU arranca como en el hardware.** Al encenderlo, el divisor del canal de ruido empieza de cero
+  y, si el bit del DIV que mueve el secuenciador está alto, su primer paso se pierde. Pasan cinco tests más de
+  SameSuite y tres de Gambatte; otros tres de Gambatte, pares de un ciclo de diferencia, cambian de lado.
+- **Game Boy: escribir en STAT con la pantalla apagada** mueve la interrupción de LY=LYC con la comparación que
+  quedó guardada.
 - **Game Boy: el barrido del canal 1 como en el hardware.** La siguiente frecuencia se calcula por adelantado y se
   aplica en el paso de barrido; la comprobación de desbordamiento llega cuando el desplazador ha corrido tantos
   ciclos de 1 MHz como indica el desplazamiento, y reiniciar el canal o escribir NR10 mientras tanto tiene los

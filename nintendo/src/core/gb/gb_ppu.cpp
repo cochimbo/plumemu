@@ -658,7 +658,14 @@ void Ppu::write(uint16_t address, uint8_t value, uint8_t& irq) {
             // fires the interrupt in the horizontal and vertical blanks.
             if (!color_ && (lcdc_ & 0x80) && (mode_ == 0 || mode_ == 1) && !statLine_) irq |= Stat;
             stat_ = value & 0x78;
-            if (lcdc_ & 0x80) updateStat(irq);
+            if (lcdc_ & 0x80) {
+                updateStat(irq);
+            } else {
+                // Off, the LY=LYC result it kept still drives the interrupt line.
+                const bool line = (stat_ & 0x40) && lycFlag_;
+                if (line && !statLine_) irq |= Stat;
+                statLine_ = line;
+            }
             return;
         case 0xFF42: scy_ = value; return;
         case 0xFF43: scx_ = value; return;

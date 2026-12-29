@@ -131,8 +131,19 @@ void Apu::sweepTicks(int ticks) {
 
 void Apu::frameSequencerClock() {
     if (!power_) return;
-    const uint8_t step = seqStep_;
-    seqStep_ = (seqStep_ + 1) & 7;
+    // Switched on while the counter's bit was high: the first step is lost and the next
+    // one repeats the count (SameBoy's figures).
+    if (skipStep_ == 2) {
+        skipStep_ = 1;
+        return;
+    }
+    uint8_t step = seqStep_;
+    if (skipStep_) {
+        skipStep_ = 0;
+        step = (seqStep_ - 1) & 7;
+    } else {
+        seqStep_ = (seqStep_ + 1) & 7;
+    }
     auto length = [](bool lengthOn, int& len, bool& on) {
         if (lengthOn && len > 0 && --len == 0) on = false;
     };
@@ -327,7 +338,9 @@ void Apu::write(uint16_t address, uint8_t value) {
             std::memset(regs_, 0, 0x16);
             nr50_ = nr51_ = 0;
         } else if (!power_ && on) {
-            seqStep_ = 0;
+            seqStep_ = divHigh_ ? 1 : 0;
+            skipStep_ = divHigh_ ? 2 : 0;
+            alignment_ = 0;  // the noise divider's 2 MHz phase starts with the chip
         }
         power_ = on;
         return;
@@ -531,8 +544,8 @@ void Apu::noiseTicks(int ticks) {
 }
 
 void Apu::noiseTrigger() {
-    // SameBoy's Color E figures (the 2 MHz phase fitted to SameSuite's tests).
-    const uint32_t al = alignment_ + 2;
+    // SameBoy's Color E figures.
+    const uint32_t al = alignment_;
     Noise& n = noise_;
     n.counting = n.dac;
     const bool wasDacOff = n.startedDacOff;

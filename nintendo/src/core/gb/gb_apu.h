@@ -17,6 +17,7 @@ public:
     void run(int cycles);
     // A falling edge of the divider's bit 12 (13 in double speed): the frame sequencer.
     void frameSequencerClock();
+    void setDivHigh(bool high) { divHigh_ = high; }  // the counter bit, read when switched on
     void frameSequencerSecondary();  // the rising edge of the counter bit, half a step later
     uint8_t read(uint16_t address) const;
     void write(uint16_t address, uint8_t value);
@@ -90,6 +91,10 @@ public:
            sweep_.unshifted, sweep_.instant);
     }
     template <class Ar>
+    void skipState(Ar& ar) {
+        ar(skipStep_);
+    }
+    template <class Ar>
     void noiseState(Ar& ar) {
         ar(alignment_, noise_.counter, noise_.countdown, noise_.counting, noise_.background, noise_.startedDacOff,
            noise_.didStep);
@@ -151,6 +156,8 @@ private:
         bool counting = false, background = false, startedDacOff = false, didStep = false;
     };
     uint32_t alignment_ = 0;  // 2 MHz ticks run
+    bool divHigh_ = false;
+    uint8_t skipStep_ = 0;
     void noiseTrigger();
     static void envelopeTick(Envelope& e, uint8_t& volume, uint8_t nrx2);
     static void envelopeWrite(Envelope& e, uint8_t& volume, uint8_t value, uint8_t old);
