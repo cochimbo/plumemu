@@ -311,6 +311,17 @@ int main(int argc, char** argv) {
     h.settle();
     shots.check(h, "inicio-1280x720");
 
+    // A long game title on the "Continuar" button must stay inside it (shrunk, then cut with "...").
+    h.settings.recent.insert(h.settings.recent.begin(), "/roms/Mike Tyson's Punch-Out!! (Japan, USA) (Rev 1) (Virtual Console).nes");
+    for (const auto& [w, ht, name] : {std::tuple{1280, 720, "inicio-titulo-largo-1280x720"}, std::tuple{800, 480, "inicio-titulo-largo-800x480"}}) {
+        h.resize(w, ht);
+        h.settle();
+        shots.check(h, name);
+    }
+    h.settings.recent.erase(h.settings.recent.begin());
+    h.resize(1280, 720);
+    h.settle();
+
     h.ui->toggleLibrary();
     h.settle();
     shots.check(h, "biblioteca-1280x720");

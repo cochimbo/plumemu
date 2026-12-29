@@ -545,13 +545,13 @@ bool primaryButton(const char* label, float width) {
     const float h = std::floor(size * 2.5f + ImGui::GetStyle().FramePadding.y);
     const float w = width < 0 ? ImGui::GetContentRegionAvail().x : width;
     const char* const id = label;
-    // A label longer than the button never spills: it shrinks a little first (down to 70%),
+    // A label longer than the button never spills: it shrinks a little first (down to 60%),
     // and what still does not fit is cut with "..." (at a character boundary).
-    const float room = std::max(1.0f, w - std::floor(h / 9.0f) * 10.0f);
+    const float room = std::max(1.0f, w - std::floor(h / 9.0f) * 5.0f);
     ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
     std::string cut;
     if (t.x > room) {
-        size = std::max(size * 0.7f, std::min(size, size * room / t.x));
+        size = std::max(size * 0.6f, std::min(size, size * room / t.x));
         t = font->CalcTextSizeA(size, 1e9f, 0.0f, label, end);
         if (t.x > room) {
             std::string text(label, end);
